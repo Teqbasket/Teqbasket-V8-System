@@ -187,6 +187,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       yearlyDiscount: '',
       features: [] as string[],
       isPopular: false,
+      showInComparison: false,
+      comparisonMetrics: {} as Record<string, any>,
       ctaText: 'Initialize Discovery',
       serviceCategoryId: '',
       packageCategoryIds: [] as string[],
@@ -345,6 +347,19 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setForm({ ...form, metadata: { ...form.metadata, features: current } });
   };
 
+  const updateComparisonMetric = (key: string, val: any) => {
+    setForm(prev => ({
+      ...prev,
+      metadata: {
+        ...prev.metadata,
+        comparisonMetrics: {
+          ...(prev.metadata.comparisonMetrics || {}),
+          [key]: val
+        }
+      }
+    }));
+  };
+
   const openNodeDialog = (node: any = null) => {
     setActiveFormTab('general');
     if (node) {
@@ -384,7 +399,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           yearlyPrice: '',
           monthlyDiscount: '',
           yearlyDiscount: '',
-          baseCurrency: 'USD'
+          baseCurrency: 'USD',
+          showInComparison: false,
+          comparisonMetrics: {}
         }
       });
     } else {
@@ -414,7 +431,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           yearlyPrice: '',
           monthlyDiscount: '',
           yearlyDiscount: '',
-          baseCurrency: 'USD'
+          baseCurrency: 'USD',
+          showInComparison: false,
+          comparisonMetrics: {}
         } 
       });
     }
@@ -563,9 +582,14 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                       <Briefcase className="w-4 h-4" /> General Mesh
                    </TabsTrigger>
                    {activeTab === 'PACKAGES' ? (
-                     <TabsTrigger value="capital" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
-                        <Banknote className="w-4 h-4" /> Capital Protocol
-                     </TabsTrigger>
+                     <>
+                        <TabsTrigger value="capital" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                           <Banknote className="w-4 h-4" /> Capital Protocol
+                        </TabsTrigger>
+                        <TabsTrigger value="comparison" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                           <ListTodo className="w-4 h-4" /> Comparison Mesh
+                        </TabsTrigger>
+                     </>
                    ) : (
                      <TabsTrigger value="content" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                         <Terminal className="w-4 h-4" /> Technical Content
@@ -684,6 +708,15 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                </SelectContent>
                             </Select>
                          </div>
+                         {activeTab === 'PACKAGES' && (
+                           <div className="flex items-center justify-between p-6 bg-primary/5 rounded-2xl border border-primary/10">
+                              <div className="space-y-1">
+                                 <Label className="text-sm font-black uppercase tracking-widest">Most Popular</Label>
+                                 <p className="text-[9px] text-muted-foreground">Highlight as recommended tier.</p>
+                              </div>
+                              <Switch checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: { ...form.metadata, isPopular: c }})} />
+                           </div>
+                         )}
                       </div>
                    </div>
 
@@ -705,7 +738,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                  <ListTodo className="w-4 h-4" /> Included Features (Repeatable Ledger)
                               </Label>
                               <Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase tracking-widest gap-2">
-                                 <PlusCircle className="w-3.5 h-3.5" /> Add Node
+                                 <PlusCircle className="w-3 h-3" /> Add Node
                               </Button>
                            </div>
                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -807,18 +840,64 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                </SelectContent>
                             </Select>
                          </div>
-
-                         <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
-                            <div className="space-y-1">
-                               <p className="text-sm font-black uppercase tracking-widest">Most Popular</p>
-                               <p className="text-[9px] font-medium text-muted-foreground uppercase">Project this as the high-fidelity recommendation.</p>
-                            </div>
-                            <Switch checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: { ...form.metadata, isPopular: c }})} />
-                         </div>
-
                          <div className="space-y-2">
                             <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Call-To-Action Narrative</Label>
                             <Input value={form.metadata.ctaText} onChange={e => setForm({...form, metadata: { ...form.metadata, ctaText: e.target.value }})} className="h-12 rounded-xl" />
+                         </div>
+                      </div>
+                   </div>
+                </TabsContent>
+
+                <TabsContent value="comparison" className="mt-0 space-y-12 animate-fade-in-up">
+                   <div className="flex justify-between items-center bg-primary/5 p-8 rounded-[2.5rem] border border-primary/20">
+                      <div className="space-y-1">
+                         <h3 className="text-xl font-black uppercase tracking-tight">Show in Comparison Table</h3>
+                         <p className="text-sm font-medium text-muted-foreground">Select to project this package into the public comparison mesh.</p>
+                      </div>
+                      <Switch checked={form.metadata.showInComparison} onCheckedChange={c => setForm({...form, metadata: { ...form.metadata, showInComparison: c }})} />
+                   </div>
+
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                      <div className="space-y-6">
+                         <h4 className="text-[11px] font-black uppercase tracking-widest text-primary">Technical Specs</h4>
+                         <div className="space-y-4">
+                            <div className="space-y-2">
+                               <Label className="text-[9px] font-black uppercase opacity-60">Technical Page Count</Label>
+                               <Input placeholder="e.g. Up to 15" value={form.metadata.comparisonMetrics?.pageCount || ''} onChange={e => updateComparisonMetric('pageCount', e.target.value)} />
+                            </div>
+                            <div className="space-y-2">
+                               <Label className="text-[9px] font-black uppercase opacity-60">Technical SEO Mesh</Label>
+                               <Input placeholder="e.g. Advanced" value={form.metadata.comparisonMetrics?.seoMesh || ''} onChange={e => updateComparisonMetric('seoMesh', e.target.value)} />
+                            </div>
+                            <div className="space-y-2">
+                               <Label className="text-[9px] font-black uppercase opacity-60">CRM / ERP Integration</Label>
+                               <Input placeholder="e.g. Standard" value={form.metadata.comparisonMetrics?.crmIntegration || ''} onChange={e => updateComparisonMetric('crmIntegration', e.target.value)} />
+                            </div>
+                            <div className="space-y-2">
+                               <Label className="text-[9px] font-black uppercase opacity-60">Security Certification</Label>
+                               <Input placeholder="e.g. Premium EV" value={form.metadata.comparisonMetrics?.securityCert || ''} onChange={e => updateComparisonMetric('securityCert', e.target.value)} />
+                            </div>
+                         </div>
+                      </div>
+                      <div className="space-y-6">
+                         <h4 className="text-[11px] font-black uppercase tracking-widest text-primary">Operational Specs</h4>
+                         <div className="space-y-4">
+                            <div className="space-y-2">
+                               <Label className="text-[9px] font-black uppercase opacity-60">Support Handshake</Label>
+                               <Input placeholder="e.g. 24/7 Direct" value={form.metadata.comparisonMetrics?.supportHandshake || ''} onChange={e => updateComparisonMetric('supportHandshake', e.target.value)} />
+                            </div>
+                            <div className="space-y-2">
+                               <Label className="text-[9px] font-black uppercase opacity-60">E-Commerce Protocol</Label>
+                               <Input placeholder="e.g. Enterprise" value={form.metadata.comparisonMetrics?.ecommerceProtocol || ''} onChange={e => updateComparisonMetric('ecommerceProtocol', e.target.value)} />
+                            </div>
+                            <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-xl border border-border/50">
+                               <Label className="text-[10px] font-black uppercase">Responsive Engineering</Label>
+                               <Switch checked={form.metadata.comparisonMetrics?.isResponsive} onCheckedChange={c => updateComparisonMetric('isResponsive', c)} />
+                            </div>
+                            <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-xl border border-border/50">
+                               <Label className="text-[10px] font-black uppercase">Registry Access</Label>
+                               <Switch checked={form.metadata.comparisonMetrics?.hasRegistryAccess} onCheckedChange={c => updateComparisonMetric('hasRegistryAccess', c)} />
+                            </div>
                          </div>
                       </div>
                    </div>
@@ -940,7 +1019,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 </div>
                 <div className="flex gap-4">
                    <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border border-border/50">Abort</Button>
-                   <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title || !form.slug} className="px-16 shadow-3xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary text-white">
+                   <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title || !form.slug} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary text-white">
                       {isProcessing === 'save_node' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} 
                       Stabilize {activeTab}
                    </Button>

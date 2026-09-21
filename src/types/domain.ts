@@ -497,6 +497,8 @@ export interface PackageMetadata {
   yearlyDiscount?: number | string;
   features?: string[];
   isPopular?: boolean;
+  showInComparison?: boolean;
+  comparisonMetrics?: Record<string, any>;
   ctaText?: string;
   additionalMedia?: string[];
 }

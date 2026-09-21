@@ -90,14 +90,14 @@ const ICON_MAP: Record<string, any> = {
 };
 
 const COMPARISON_FEATURES = [
-  { label: 'Technical Page Count', values: ['Up to 5', 'Up to 15', 'Unlimited', 'Unlimited'] },
-  { label: 'Responsive Engineering', values: [true, true, true, true] },
-  { label: 'Technical SEO Mesh', values: ['Basic', 'Standard', 'Advanced', 'Full Strategy'] },
-  { label: 'CRM / ERP Integration', values: [false, 'Basic', true, true] },
-  { label: 'E-Commerce Protocol', values: [false, false, true, true] },
-  { label: 'Security Certification', values: ['Standard SSL', 'Standard SSL', 'Premium EV', 'Enterprise Mesh'] },
-  { label: 'Registry Access', values: [true, true, true, true] },
-  { label: 'Support Handshake', values: ['Email', 'Priority Email', '24/7 Direct', 'SLA Managed'] },
+  { label: 'Technical Page Count', key: 'pageCount', type: 'text' },
+  { label: 'Responsive Engineering', key: 'isResponsive', type: 'boolean' },
+  { label: 'Technical SEO Mesh', key: 'seoMesh', type: 'text' },
+  { label: 'CRM / ERP Integration', key: 'crmIntegration', type: 'text' },
+  { label: 'E-Commerce Protocol', key: 'ecommerceProtocol', type: 'text' },
+  { label: 'Security Certification', key: 'securityCert', type: 'text' },
+  { label: 'Registry Access', key: 'hasRegistryAccess', type: 'boolean' },
+  { label: 'Support Handshake', key: 'supportHandshake', type: 'text' },
 ];
 
 export default function PricingPage() {
@@ -159,6 +159,10 @@ export default function PricingPage() {
       pkg.metadata?.packageCategoryIds?.includes(activeCategory)
     );
   }, [packages, activeCategory]);
+
+  const comparePackages = useMemo(() => {
+    return packages.filter((pkg: any) => pkg.metadata?.showInComparison === true).slice(0, 4);
+  }, [packages]);
 
   const handleSelect = (id: string) => {
     setSelectedPackageId(id);
@@ -422,11 +426,14 @@ export default function PricingPage() {
                        </div>
                     </div>
                     <div className="flex-1 overflow-x-auto custom-scrollbar">
-                       <Table>
+                       {comparePackages.length === 0 ? (
+                         <div className="p-24 text-center opacity-40 uppercase font-black text-xs">Comparison registry node quiescent</div>
+                       ) : (
+                        <Table>
                           <TableHeader>
                              <TableRow className="hover:bg-transparent bg-background/40">
                                 <TableHead className="w-[240px] pl-10">Features</TableHead>
-                                {packages.slice(0, 4).map((pkg: any) => (
+                                {comparePackages.map((pkg: any) => (
                                    <TableHead key={pkg.id} className="text-center uppercase font-black text-[9px] text-primary">{pkg.title}</TableHead>
                                 ))}
                              </TableRow>
@@ -435,21 +442,27 @@ export default function PricingPage() {
                              {COMPARISON_FEATURES.map((feat, i) => (
                                <TableRow key={i} className="group transition-all">
                                   <TableCell className="pl-10 text-[10px] font-bold uppercase tracking-widest text-foreground/80">{feat.label}</TableCell>
-                                  {packages.slice(0, 4).map((pkg: any, j: number) => (
-                                    <TableCell key={`${i}-${j}`} className="text-center">
-                                       {feat.values[j] === true ? (
-                                          <CheckCircle2 className="w-4 h-4 text-green-500 mx-auto" />
-                                       ) : feat.values[j] === false ? (
-                                          <span className="text-muted-foreground/30 font-black">—</span>
-                                       ) : (
-                                          <span className="text-[10px] font-black uppercase text-primary">{feat.values[j]}</span>
-                                       )}
-                                    </TableCell>
-                                  ))}
+                                  {comparePackages.map((pkg: any, j: number) => {
+                                    const val = pkg.metadata?.comparisonMetrics?.[feat.key];
+                                    return (
+                                      <TableCell key={`${i}-${j}`} className="text-center">
+                                        {feat.type === 'boolean' ? (
+                                          val === true ? (
+                                            <CheckCircle2 className="w-4 h-4 text-green-500 mx-auto" />
+                                          ) : (
+                                            <span className="text-muted-foreground/30 font-black">—</span>
+                                          )
+                                        ) : (
+                                          <span className="text-[10px] font-black uppercase text-primary">{val || '—'}</span>
+                                        )}
+                                      </TableCell>
+                                    );
+                                  })}
                                 </TableRow>
                              ))}
                           </TableBody>
-                       </Table>
+                        </Table>
+                       )}
                     </div>
                  </Card>
               </div>
