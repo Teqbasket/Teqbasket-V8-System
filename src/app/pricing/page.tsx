@@ -53,14 +53,13 @@ import {
   Palette,
   History,
   FileText,
-  ArrowRight
+  ArrowRight,
+  LayoutGrid
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { Button } from '@/components/ui/button';
 import { 
   Table, 
   TableBody, 
@@ -73,36 +72,23 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useCurrency } from '@/components/currency-context';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
+import { BookingModal } from '@/components/modals/booking-modal';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Pricing Hub - DYNAMIC v15.5
+ * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.0
  * 
  * Clinical viewport for strategic investment nodes.
- * Synchronized with 'pricing-configuration' and 'PACKAGES' registry.
- * Recalibrated for absolute high-density "small length" layout.
+ * Synchronized with 'PACKAGE_CATEGORY' and 'PACKAGES' registries.
+ * Preserves premium design and order flow while enabling total CMS control.
  */
 
 const ICON_MAP: Record<string, any> = {
   Send, BarChart3, Star, Building2, Globe, ShoppingCart, Database, 
   Smartphone, Target, Settings, ShieldCheck, Headset, Clock, FileText, 
-  Edit3, Palette, History, Zap, Monitor
+  Edit3, Palette, History, Zap, Monitor, LayoutGrid, Cpu, Layers, Box
 };
 
-const CATEGORIES = [
-  { id: 'all', label: 'All Solutions', icon: Target, isPopular: true },
-  { id: 'websites', label: 'Websites', icon: Monitor },
-  { id: 'ecommerce', label: 'E-Commerce', icon: ShoppingCart },
-  { id: 'erp', label: 'ERP Systems', icon: Database },
-  { id: 'mobile', label: 'Mobile Apps', icon: Smartphone },
-  { id: 'marketing', label: 'Digital Marketing', icon: BarChart3 },
-  { id: 'custom', label: 'Custom Solutions', icon: Settings },
-];
-
-/**
- * COMPARISON_FEATURES MESH
- * Clinical row labels and values for the 4-tier plan comparison.
- */
 const COMPARISON_FEATURES = [
   { label: 'Technical Page Count', values: ['Up to 5', 'Up to 15', 'Unlimited', 'Unlimited'] },
   { label: 'Responsive Engineering', values: [true, true, true, true] },
@@ -117,10 +103,24 @@ const COMPARISON_FEATURES = [
 export default function PricingPage() {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [activeCategory, setActiveCategory] = useState('all');
+  const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  
   const { selectedCurrency } = useCurrency();
 
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'pricing-configuration');
 
+  // 1. Registry Handshake: Categories
+  const { data: categories, loading: loadingCategories } = useQueryMesh<any>(
+    'managed_content',
+    [
+      where('category', '==', 'PACKAGE_CATEGORY'),
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
+    ]
+  );
+
+  // 2. Registry Handshake: Packages (PUBLISHED ONLY)
   const { data: packages, loading: loadingPackages } = useQueryMesh<any>(
     'managed_content',
     [
@@ -153,7 +153,21 @@ export default function PricingPage() {
     { label: 'Speed Optimization', price: '$149', icon: 'Zap' }
   ];
 
-  if (loadingConfig || loadingPackages) {
+  const filteredPackages = useMemo(() => {
+    if (activeCategory === 'all') return packages;
+    return packages.filter((pkg: any) => 
+      pkg.metadata?.packageCategoryIds?.includes(activeCategory)
+    );
+  }, [packages, activeCategory]);
+
+  const handleSelect = (id: string) => {
+    setSelectedPackageId(id);
+    setIsModalOpen(true);
+  };
+
+  const isLoading = loadingConfig || loadingPackages || loadingCategories;
+
+  if (isLoading && packages.length === 0) {
     return (
       <PublicLayoutShell>
         <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
@@ -228,10 +242,6 @@ export default function PricingPage() {
                   </div>
                   <div className="absolute bottom-4 right-4"><Cpu className="w-6 h-6 text-apn-cyan" /></div>
                </div>
-
-               <div className="absolute -right-8 top-1/2 -translate-y-1/2 flex flex-col items-end gap-1.5 text-[8px] font-black uppercase tracking-[0.4em] text-foreground/20 select-none">
-                  <p>WEBSITES</p><p>APPS</p><p>ERP SYSTEMS</p><p>DIGITAL MARKETING</p><p>CUSTOM SOLUTIONS</p>
-               </div>
             </div>
           </div>
         </section>
@@ -245,7 +255,17 @@ export default function PricingPage() {
               </div>
 
               <div className="flex flex-wrap gap-4 justify-center md:justify-start">
-                 {CATEGORIES.map(cat => (
+                 <button 
+                    onClick={() => setActiveCategory('all')}
+                    className={cn(
+                      "px-6 h-12 rounded-xl flex items-center gap-3 transition-all duration-300 font-bold text-xs border-2",
+                      activeCategory === 'all' ? "bg-background border-primary text-primary shadow-lg" : "bg-secondary/10 border-transparent hover:border-primary/20 text-muted-foreground"
+                    )}
+                  >
+                    <LayoutGrid className="w-4 h-4" />
+                    All Solutions
+                  </button>
+                 {categories.map((cat: any) => (
                    <div key={cat.id} className="relative group">
                       <button 
                         onClick={() => setActiveCategory(cat.id)}
@@ -254,14 +274,9 @@ export default function PricingPage() {
                           activeCategory === cat.id ? "bg-background border-primary text-primary shadow-lg" : "bg-secondary/10 border-transparent hover:border-primary/20 text-muted-foreground"
                         )}
                       >
-                         <cat.icon className="w-4 h-4" />
-                         {cat.label}
+                         {React.createElement(ICON_MAP[cat.icon] || Target, { className: "w-4 h-4" })}
+                         {cat.title}
                       </button>
-                      {cat.isPopular && (
-                        <div className="absolute -bottom-6 left-1/2 -translate-x-1/2">
-                           <Badge variant="default" className="text-[7px] font-black bg-primary px-2 h-4 uppercase tracking-tighter">Most Popular</Badge>
-                        </div>
-                      )}
                    </div>
                  ))}
               </div>
@@ -289,9 +304,19 @@ export default function PricingPage() {
         {/* PHASE 3: DYNAMIC PRICING GRID */}
         <section className="py-12 px-6">
            <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-              {packages.map((pkg: any, i: number) => {
-                const isPopular = pkg.metadata?.isPopular;
-                const price = pkg.metadata?.basePrice || 'Custom';
+              {filteredPackages.length === 0 ? (
+                <div className="col-span-full py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
+                  <Box className="w-12 h-12 mx-auto mb-4" />
+                  <p className="text-sm font-black uppercase tracking-widest">No plans found in this category.</p>
+                </div>
+              ) : filteredPackages.map((pkg: any, i: number) => {
+                const meta = pkg.metadata || {};
+                const isPopular = meta.isPopular;
+                
+                // Capital Resolution
+                const price = billingCycle === 'monthly' ? (meta.monthlyPrice || meta.basePrice) : (meta.yearlyPrice || 'Custom');
+                const discount = billingCycle === 'monthly' ? meta.monthlyDiscount : meta.yearlyDiscount;
+                
                 const Icon = ICON_MAP[pkg.icon] || Briefcase;
 
                 return (
@@ -316,12 +341,21 @@ export default function PricingPage() {
                           <div className="flex items-baseline gap-1">
                               <span className={cn("text-3xl font-black", isPopular ? "text-apn-lime" : "text-primary")}>$</span>
                               <span className="text-5xl font-black tracking-tighter font-headline">{price}</span>
-                              {price !== 'Custom' && <span className={cn("text-[10px] font-black uppercase opacity-60 ml-2", isPopular ? "text-white" : "text-muted-foreground")}>/month</span>}
+                              {price !== 'Custom' && (
+                                <span className={cn("text-[10px] font-black uppercase opacity-60 ml-2", isPopular ? "text-white" : "text-muted-foreground")}>
+                                  /{billingCycle === 'monthly' ? 'mo' : 'yr'}
+                                </span>
+                              )}
                           </div>
+                          {discount > 0 && (
+                             <p className={cn("text-[9px] font-black uppercase mt-1", isPopular ? "text-apn-lime" : "text-green-600")}>
+                               Incl. {discount}% Seasonal Saver
+                             </p>
+                          )}
                         </div>
 
                         <div className="space-y-4 flex-1">
-                          {(pkg.metadata?.features || []).map((feat: string, j: number) => (
+                          {(meta.features || []).map((feat: string, j: number) => (
                             <div key={j} className="flex items-start gap-3">
                                <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", isPopular ? "text-apn-lime" : "text-primary")} />
                                <span className={cn("text-[10px] font-bold uppercase tracking-widest", isPopular ? "text-white/90" : "text-foreground/80")}>{feat}</span>
@@ -330,14 +364,15 @@ export default function PricingPage() {
                         </div>
 
                         <div className="pt-10">
-                          <Link href="/bookings/new" className="w-full">
-                             <Button className={cn(
-                               "w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 transition-all shadow-xl",
-                               isPopular ? "bg-apn-cyan hover:bg-white hover:text-primary" : ""
-                             )}>
-                                Get Started <ArrowRight className="w-3.5 h-3.5" />
-                             </Button>
-                          </Link>
+                           <Button 
+                            onClick={() => handleSelect(pkg.id)}
+                            className={cn(
+                              "w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 transition-all shadow-xl",
+                              isPopular ? "bg-apn-cyan hover:bg-white hover:text-primary" : ""
+                            )}
+                           >
+                              {meta.ctaText || 'Initialize Discovery'} <ArrowRight className="w-3.5 h-3.5" />
+                           </Button>
                         </div>
                     </CardContent>
                   </Card>
@@ -391,7 +426,7 @@ export default function PricingPage() {
                           <TableHeader>
                              <TableRow className="hover:bg-transparent bg-background/40">
                                 <TableHead className="w-[240px] pl-10">Features</TableHead>
-                                {packages.map((pkg: any) => (
+                                {packages.slice(0, 4).map((pkg: any) => (
                                    <TableHead key={pkg.id} className="text-center uppercase font-black text-[9px] text-primary">{pkg.title}</TableHead>
                                 ))}
                              </TableRow>
@@ -400,7 +435,7 @@ export default function PricingPage() {
                              {COMPARISON_FEATURES.map((feat, i) => (
                                <TableRow key={i} className="group transition-all">
                                   <TableCell className="pl-10 text-[10px] font-bold uppercase tracking-widest text-foreground/80">{feat.label}</TableCell>
-                                  {packages.map((pkg: any, j: number) => (
+                                  {packages.slice(0, 4).map((pkg: any, j: number) => (
                                     <TableCell key={`${i}-${j}`} className="text-center">
                                        {feat.values[j] === true ? (
                                           <CheckCircle2 className="w-4 h-4 text-green-500 mx-auto" />
@@ -475,6 +510,12 @@ export default function PricingPage() {
            <p className="text-[10px] font-black uppercase tracking-[0.6em] text-foreground">APN-CAPITAL-REGISTRY • GLOBAL INVESTMENT MESH</p>
         </div>
       </main>
+
+      <BookingModal 
+        isOpen={isModalOpen} 
+        onOpenChange={setIsModalOpen} 
+        packageId={selectedPackageId || undefined} 
+      />
     </PublicLayoutShell>
   );
 }
