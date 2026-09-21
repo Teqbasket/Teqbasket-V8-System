@@ -64,7 +64,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 /**
- * APN Website Monitor Hub - RECALIBRATED v15.6
+ * APN Website Monitor Hub - RECALIBRATED v15.7
  * Orchestrates clinical monitoring and asset stabilization.
  */
 export default function WebsiteMonitorHub() {
@@ -455,7 +455,6 @@ export default function WebsiteMonitorHub() {
         )}
       </div>
 
-      {/* Renewal Dialog */}
       <Dialog open={isRenewalDialogOpen} onOpenChange={setIsRenewalDialogOpen}>
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
@@ -490,7 +489,7 @@ export default function WebsiteMonitorHub() {
              </div>
 
              <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
-                <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+                <ShieldCheck className="w-5 h-5 text-primary" />
                 <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                   Upon verified payment, the system will automatically advance the {renewalForm.type.toLowerCase()} expiry node by 1 year.
                 </p>
@@ -507,7 +506,6 @@ export default function WebsiteMonitorHub() {
         </DialogContent>
       </Dialog>
 
-      {/* Domain Editor Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">

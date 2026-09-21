@@ -7,10 +7,10 @@ import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client'
 import * as admin from 'firebase-admin';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENTS v16.3
+ * APN Portfolio Registry - SERVER COMPONENTS v16.4
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
- * Optimized with explicit serialization mesh to prevent hydration errors.
+ * Optimized with explicit serialization mesh to prevent RSC payload errors.
  */
 
 async function getPortfolioData() {
@@ -41,15 +41,20 @@ async function getPortfolioData() {
       if (!obj || typeof obj !== 'object') return;
       
       Object.keys(obj).forEach(key => {
-        if (obj[key] instanceof admin.firestore.Timestamp) {
-          obj[key] = obj[key].toDate().toISOString();
-        } else if (typeof obj[key] === 'object' && obj[key] !== null) {
-          walk(obj[key]);
+        const val = obj[key];
+        if (val instanceof admin.firestore.Timestamp) {
+          obj[key] = val.toDate().toISOString();
+        } else if (val && typeof val === 'object' && val.constructor.name === 'Timestamp') {
+          // Fallback for hidden Timestamp instances
+          obj[key] = val.toDate().toISOString();
+        } else if (typeof val === 'object' && val !== null) {
+          walk(val);
         }
       });
     };
 
     walk(clean);
+    // Final force serialization check
     return JSON.parse(JSON.stringify(clean));
   };
 
