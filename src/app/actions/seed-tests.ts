@@ -20,7 +20,7 @@ const TEST_CONFIG = {
     { title: 'TEST — AI Orchestration', icon: 'Cpu', displayOrder: 102, status: 'published' },
   ],
   SERVICE: [
-    { title: 'TEST — V8 Migration Mesh', description: 'Technical discover for planetary scale migrations.', icon: 'Zap', status: 'draft' },
+    { title: 'TEST — V8 Migration Mesh', description: 'Technical discovery for planetary scale migrations.', icon: 'Zap', status: 'draft' },
     { title: 'TEST — Identity Guard', description: 'Zero-trust identity mesh stabilization.', icon: 'ShieldCheck', status: 'draft' },
     { title: 'TEST — Neural Data Flow', description: 'Real-time data flow orchestration.', icon: 'Layers', status: 'draft' },
   ],
@@ -50,9 +50,9 @@ const TEST_CONFIG = {
     { title: 'TEST — Ganesha Hub', description: 'Logistics orchestration mesh.', status: 'published' },
   ],
   REQUIREMENT: [
-    { title: 'TEST — Domain Handshake', instructionalNarrative: 'Please provide registrar access nodes.', onboardingKey: 'infrastructure', status: 'published' },
-    { title: 'TEST — Brand Assets', instructionalNarrative: 'Provide vector-based logo artifacts.', onboardingKey: 'branding_assets', status: 'published' },
-    { title: 'TEST — Security Credentials', instructionalNarrative: 'Establish technical secret mesh.', onboardingKey: 'required_access', status: 'published' },
+    { title: 'TEST — Domain Handshake', onboardingKey: 'infrastructure', status: 'published', metadata: { onboardingKey: 'infrastructure', instructionalNarrative: 'Please provide registrar access nodes.', isMandatory: true } },
+    { title: 'TEST — Brand Assets', onboardingKey: 'branding_assets', status: 'published', metadata: { onboardingKey: 'branding_assets', instructionalNarrative: 'Provide vector-based logo artifacts.', isMandatory: true } },
+    { title: 'TEST — Security Credentials', onboardingKey: 'required_access', status: 'published', metadata: { onboardingKey: 'required_access', instructionalNarrative: 'Establish technical secret mesh.', isMandatory: true } },
   ]
 };
 
