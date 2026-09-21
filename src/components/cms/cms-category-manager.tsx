@@ -234,6 +234,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       serviceCategoryId: '',
       packageCategoryIds: [] as string[],
       additionalMedia: [] as string[],
+      pageAssignment: 'NONE',
       // --- BLOCK METADATA ---
       blockType: 'HERO',
       blockData: {} as any
@@ -467,6 +468,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           baseCurrency: 'USD',
           showInComparison: false,
           comparisonMetrics: {},
+          pageAssignment: 'NONE',
           blockType: 'HERO',
           blockData: {}
         }
@@ -503,6 +505,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           baseCurrency: 'USD',
           showInComparison: false,
           comparisonMetrics: {},
+          pageAssignment: 'NONE',
           blockType: 'HERO',
           blockData: {}
         } 
@@ -758,22 +761,40 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             </div>
                          </div>
                          {activeTab === 'BLOCK' && (
-                           <div className="space-y-2 animate-fade-in-up">
-                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Block Archetype</Label>
-                              <Select value={form.metadata.blockType} onValueChange={v => updateMetadataField('blockType', v)}>
-                                 <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                                 <SelectContent className="rounded-xl">
-                                    {BLOCK_TYPES.map(bt => (
-                                      <SelectItem key={bt.id} value={bt.id}>
-                                         <div className="flex items-center gap-3">
-                                            <bt.icon className="w-4 h-4" />
-                                            <span>{bt.label}</span>
-                                         </div>
-                                      </SelectItem>
-                                    ))}
-                                 </SelectContent>
-                              </Select>
-                           </div>
+                           <>
+                              <div className="space-y-2 animate-fade-in-up">
+                                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Page Assignment</Label>
+                                 <Select value={form.metadata.pageAssignment} onValueChange={v => updateMetadataField('pageAssignment', v)}>
+                                    <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="No Assignment" /></SelectTrigger>
+                                    <SelectContent className="rounded-xl">
+                                       <SelectItem value="NONE">NO ASSIGNMENT</SelectItem>
+                                       <SelectItem value="HOME">HOME PAGE</SelectItem>
+                                       <SelectItem value="ABOUT">ABOUT PAGE</SelectItem>
+                                       <SelectItem value="TEAM">TEAM PAGE</SelectItem>
+                                       <SelectItem value="SERVICES">SERVICES PAGE</SelectItem>
+                                       <SelectItem value="INDUSTRIES">INDUSTRIES PAGE</SelectItem>
+                                       <SelectItem value="PRICING">PRICING PAGE</SelectItem>
+                                       <SelectItem value="PORTFOLIO">PORTFOLIO PAGE</SelectItem>
+                                    </SelectContent>
+                                 </Select>
+                              </div>
+                              <div className="space-y-2 animate-fade-in-up">
+                                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Block Archetype</Label>
+                                 <Select value={form.metadata.blockType} onValueChange={v => updateMetadataField('blockType', v)}>
+                                    <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                                    <SelectContent className="rounded-xl">
+                                       {BLOCK_TYPES.map(bt => (
+                                          <SelectItem key={bt.id} value={bt.id}>
+                                             <div className="flex items-center gap-3">
+                                                <bt.icon className="w-4 h-4" />
+                                                <span>{bt.label}</span>
+                                             </div>
+                                          </SelectItem>
+                                       ))}
+                                    </SelectContent>
+                                 </Select>
+                              </div>
+                           </>
                          )}
                       </div>
                       <div className="space-y-6">

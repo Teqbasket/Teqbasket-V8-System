@@ -35,12 +35,12 @@ import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import images from '@/app/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
+import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 
 /**
  * APN Team Registry - DYNAMIC v10.5
  * 
  * Clinical reconstruction synchronized with the TEAM CMS registry.
- * Recalibrated for Light Mode visibility and official Brand Mix Color propagation.
  */
 export default function TeamPage() {
   // --- REGISTRY SYNC MESH ---
@@ -117,7 +117,6 @@ export default function TeamPage() {
               priority
               unoptimized
             />
-            {/* V8 OVERLAY: Optimized for Light/Dark mode contrast */}
             <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/60 to-transparent" />
           </div>
           
@@ -137,7 +136,7 @@ export default function TeamPage() {
                  ))}
               </h1>
               
-              <p className="text-sm md:text-base text-muted-foreground font-medium max-w-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0">
+              <p className="text-sm md:text-base text-muted-foreground font-medium max-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0">
                 {hero.subtitle}
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 md:gap-6 pt-4">
@@ -244,6 +243,9 @@ export default function TeamPage() {
              </div>
           </div>
         </section>
+
+        {/* DYNAMIC REGISTRY PROJECTION: TEAM MESH */}
+        <BlockRegistryMesh page="TEAM" className="py-4" />
 
         {/* PHASE 4: STATS BAR */}
         <section className="py-10 px-6">

@@ -13,6 +13,7 @@ import { RequirementsShowcase } from '@/components/sections/requirements-showcas
 import { PartnerMarquee } from '@/components/sections/partner-marquee';
 import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
+import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 
 /**
  * APN Home Page - High-Fidelity Entry Node
@@ -49,6 +50,9 @@ export default function Home() {
 
           {/* PHASE 4: SERVICES */}
           <CoreCapabilities />
+
+          {/* DYNAMIC REGISTRY PROJECTION: HOME MESH */}
+          <BlockRegistryMesh page="HOME" className="py-4" />
 
           {/* PHASE 5: INDUSTRIES */}
           <div className="pt-2">

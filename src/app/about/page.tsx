@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -28,17 +27,16 @@ import { Badge } from '@/components/ui/badge';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, limit } from 'firebase/firestore';
 import images from '@/app/lib/placeholder-images.json';
+import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 
 const ICON_MAP: Record<string, any> = {
   Briefcase, Users, Trophy, ShieldCheck, Target, Eye, Heart, Zap, Globe
 };
 
 /**
- * APN About Us - Dynamic Orchestration v4.2
+ * APN About Us - Dynamic Orchestration v4.5
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Features recalibrated "From Ideas to Impact" with brand gradient mixing 
- * and a looping staggered timeline animation.
  */
 export default function AboutPage() {
   const { data: nodes, loading } = useQueryMesh<any>(
@@ -248,6 +246,9 @@ export default function AboutPage() {
              </div>
           </div>
         </section>
+
+        {/* DYNAMIC REGISTRY PROJECTION: ABOUT MESH */}
+        <BlockRegistryMesh page="ABOUT" className="py-4" />
 
         {/* PHASE 4: OUR JOURNEY (TIMELINE) - COMPACT LOOPING ANIMATION */}
         <section className="px-6 mb-16">
