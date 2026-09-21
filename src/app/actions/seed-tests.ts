@@ -20,14 +20,14 @@ const TEST_CONFIG = {
     { title: 'TEST — AI Orchestration', icon: 'Cpu', displayOrder: 102, status: 'published' },
   ],
   SERVICE: [
-    { title: 'TEST — V8 Migration Mesh', description: 'Technical discover for planetary scale migrations.', icon: 'Zap' },
-    { title: 'TEST — Identity Guard', description: 'Zero-trust identity mesh stabilization.', icon: 'ShieldCheck' },
-    { title: 'TEST — Neural Data Flow', description: 'Real-time data flow orchestration.', icon: 'Layers' },
+    { title: 'TEST — V8 Migration Mesh', description: 'Technical discover for planetary scale migrations.', icon: 'Zap', status: 'draft' },
+    { title: 'TEST — Identity Guard', description: 'Zero-trust identity mesh stabilization.', icon: 'ShieldCheck', status: 'draft' },
+    { title: 'TEST — Neural Data Flow', description: 'Real-time data flow orchestration.', icon: 'Layers', status: 'draft' },
   ],
   INDUSTRY: [
-    { title: 'TEST — Technical Discovery', description: 'Operational verticals for research.', icon: 'Search' },
-    { title: 'TEST — High-Fidelity Engineering', description: 'Sector-specific engineering protocols.', icon: 'Briefcase' },
-    { title: 'TEST — Global Logistics', description: 'Logistics synchronization mesh.', icon: 'Truck' },
+    { title: 'TEST — Technical Discovery', description: 'Operational verticals for research.', icon: 'Search', status: 'published' },
+    { title: 'TEST — High-Fidelity Engineering', description: 'Sector-specific engineering protocols.', icon: 'Briefcase', status: 'published' },
+    { title: 'TEST — Global Logistics', description: 'Logistics synchronization mesh.', icon: 'Truck', status: 'published' },
   ],
   PACKAGE_CATEGORY: [
     { title: 'TEST — Startup Mesh', icon: 'Rocket', displayOrder: 100, status: 'published' },
@@ -35,24 +35,24 @@ const TEST_CONFIG = {
     { title: 'TEST — Precision Support', icon: 'Headset', displayOrder: 102, status: 'published' },
   ],
   PACKAGES: [
-    { title: 'TEST — Starter Discovery', description: 'Baseline technical initiation.', basePrice: 1500 },
-    { title: 'TEST — Professional V8', description: 'Complete operational ecosystem.', basePrice: 4500 },
-    { title: 'TEST — Planetary Enterprise', description: 'Global scale infrastructure.', basePrice: 12000 },
+    { title: 'TEST — Starter Discovery', description: 'Baseline technical initiation.', basePrice: 1500, status: 'draft' },
+    { title: 'TEST — Professional V8', description: 'Complete operational ecosystem.', basePrice: 4500, status: 'draft' },
+    { title: 'TEST — Planetary Enterprise', description: 'Global scale infrastructure.', basePrice: 12000, status: 'draft' },
   ],
   BLOG: [
-    { title: 'TEST — The Future of Registry Mesh', description: 'A clinical look at database synchronization.' },
-    { title: 'TEST — Forensic Auditing V12', description: 'Hardening technical logs for security.' },
-    { title: 'TEST — Stabilization Protocols', description: 'Ensuring zero-latency UI propagation.' },
+    { title: 'TEST — Future of Registry Mesh', description: 'A clinical look at database synchronization.', status: 'draft' },
+    { title: 'TEST — Forensic Auditing V12', description: 'Hardening technical logs for security.', status: 'draft' },
+    { title: 'TEST — Stabilization Protocols', description: 'Ensuring zero-latency UI propagation.', status: 'draft' },
   ],
   PORTFOLIO: [
-    { title: 'TEST — Solis Energy', description: 'A planetary energy management node.' },
-    { title: 'TEST — Madela Tech', description: 'Technical discovery portal implementation.' },
-    { title: 'TEST — Ganesha Hub', description: 'Logistics orchestration mesh.' },
+    { title: 'TEST — Solis Energy', description: 'A planetary energy management node.', status: 'published' },
+    { title: 'TEST — Madela Tech', description: 'Technical discovery portal implementation.', status: 'published' },
+    { title: 'TEST — Ganesha Hub', description: 'Logistics orchestration mesh.', status: 'published' },
   ],
   REQUIREMENT: [
-    { title: 'TEST — Domain Handshake', instructionalNarrative: 'Please provide registrar access nodes.', onboardingKey: 'infrastructure' },
-    { title: 'TEST — Brand Assets', instructionalNarrative: 'Provide vector-based logo artifacts.', onboardingKey: 'branding_assets' },
-    { title: 'TEST — Security Credentials', instructionalNarrative: 'Establish technical secret mesh.', onboardingKey: 'required_access' },
+    { title: 'TEST — Domain Handshake', instructionalNarrative: 'Please provide registrar access nodes.', onboardingKey: 'infrastructure', status: 'published' },
+    { title: 'TEST — Brand Assets', instructionalNarrative: 'Provide vector-based logo artifacts.', onboardingKey: 'branding_assets', status: 'published' },
+    { title: 'TEST — Security Credentials', instructionalNarrative: 'Establish technical secret mesh.', onboardingKey: 'required_access', status: 'published' },
   ]
 };
 
@@ -83,7 +83,10 @@ export async function bootstrapTestMesh(adminUid: string) {
         createdAt: timestamp,
         updatedAt: timestamp,
         createdBy: adminUid,
-        metadata: data.metadata || {}
+        metadata: data.metadata || {},
+        seo: { title: data.title, description: data.description || '', robotsIndex: true, keywords: [] },
+        body: { html: '<h1>' + data.title + '</h1><p>Technical discovery node initialized via bootstrap.</p>', css: '' },
+        version: 1
       });
     };
 

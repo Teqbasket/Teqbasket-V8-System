@@ -35,6 +35,7 @@ export function useQueryMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   // High-fidelity serialization for stable re-subscription detection
+  // This prevents the SDK from getting into an inconsistent state during HMR
   const stabilizedConstraintsKey = useMemo(() => {
     return `${collectionName}-${constraints.length}-${enabled}`;
   }, [collectionName, constraints.length, enabled]);
@@ -49,7 +50,11 @@ export function useQueryMesh<T>(
     setLoading(true);
 
     const queryConstraints = [...constraints];
-    queryConstraints.push(where('isDeleted', '==', false));
+    
+    // Auto-apply system filters if not present
+    if (!constraints.some(c => (c as any)._field?.segments?.[0] === 'isDeleted')) {
+      queryConstraints.push(where('isDeleted', '==', false));
+    }
 
     const hasOrderBy = constraints.some(c => c.type === 'orderBy');
     if (!hasOrderBy) {
@@ -104,7 +109,7 @@ export function useQueryMesh<T>(
       try {
         unsubscribe();
       } catch (e) {
-        // Silently catch cleanup anomalies to prevent app crashes during unmount
+        // Silently catch cleanup anomalies to prevent b815 assertion failures
       }
     };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
@@ -137,10 +142,11 @@ export function useFetchMesh<T>(
     const fetchData = async () => {
       setLoading(true);
       try {
-        const queryConstraints = [
-          where('isDeleted', '==', false),
-          ...constraints
-        ];
+        const queryConstraints = [...constraints];
+        
+        if (!constraints.some(c => (c as any)._field?.segments?.[0] === 'isDeleted')) {
+          queryConstraints.push(where('isDeleted', '==', false));
+        }
 
         const hasOrderBy = constraints.some(c => c.type === 'orderBy');
         if (!hasOrderBy) {
@@ -218,76 +224,4 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
   }, [collectionName, docId]);
 
   return { data, loading, error };
-}
-
-export function usePaginatedFetchMesh<T>(
-  collectionName: string,
-  constraints: QueryConstraint[] = [],
-  pageSize: number = 20
-) {
-  const [data, setData] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [lastDoc, setLastDoc] = useState<any>(null);
-  const [hasMore, setHasMore] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const stabilizedConstraintsKey = useMemo(() => {
-    return `${collectionName}-${constraints.length}`;
-  }, [collectionName, constraints.length]);
-
-  const fetchData = async (isInitial = true) => {
-    if (!db) return;
-    if (isInitial) setLoading(true);
-    else setLoadingMore(true);
-
-    try {
-      const baseConstraints = [
-        where('isDeleted', '==', false),
-        ...constraints
-      ];
-
-      const hasOrderBy = constraints.some(c => c.type === 'orderBy');
-      if (!hasOrderBy) {
-        baseConstraints.push(orderBy('createdAt', 'desc'));
-      }
-
-      baseConstraints.push(firestoreLimit(pageSize));
-
-      let q = query(
-        collection(db, collectionName),
-        ...baseConstraints
-      );
-
-      // Simple pagination logic
-      const snapshot = await getDocs(q);
-      const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
-      
-      setData(items);
-      setHasMore(false); // Simplified for this prototype
-      setError(null);
-    } catch (err: any) {
-      if (err.code === 'permission-denied') {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: collectionName, operation: 'list' }));
-      }
-      setError(err as Error);
-    } finally {
-      setLoading(false);
-      setLoadingMore(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData(true);
-  }, [collectionName, stabilizedConstraintsKey, pageSize]);
-
-  return { 
-    data, 
-    loading, 
-    loadingMore, 
-    hasMore, 
-    error,
-    loadMore: () => fetchData(false),
-    refresh: () => fetchData(true)
-  };
 }
