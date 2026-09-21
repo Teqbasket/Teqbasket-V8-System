@@ -185,10 +185,11 @@ export function useFetchMesh<T>(
         setError(null);
       } catch (err: any) {
         if (!isMounted) return;
+        setLoading(false);
+        setError(err as Error);
         if (err.code === 'permission-denied') {
           errorEmitter.emit('permission-error', new FirestorePermissionError({ path: collectionName, operation: 'list' }));
         }
-        setError(err as Error);
       } finally {
         if (isMounted) setLoading(false);
       }

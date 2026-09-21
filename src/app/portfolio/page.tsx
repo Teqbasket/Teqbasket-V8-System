@@ -38,7 +38,7 @@ async function getPortfolioData() {
     Object.keys(clean).forEach(key => {
       if (clean[key] instanceof admin.firestore.Timestamp) {
         clean[key] = clean[key].toDate().toISOString();
-      } else if (clean[key] && typeof clean[key] === 'object') {
+      } else if (clean[key] && typeof clean[key] === 'object' && clean[key] !== null) {
         Object.keys(clean[key]).forEach(subKey => {
           if (clean[key][subKey] instanceof admin.firestore.Timestamp) {
             clean[key][subKey] = clean[key][subKey].toDate().toISOString();

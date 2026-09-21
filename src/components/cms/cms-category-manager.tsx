@@ -144,7 +144,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     orderBy('displayOrder', 'asc')
   ], [activeTab]);
 
-  const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
+  const { data: catNodes, loading: loadingNodes, error: queryError } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: serviceCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE_CATEGORY'), where('status', '==', 'published')], 100);
   const { data: packageCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'PACKAGE_CATEGORY'), where('status', '==', 'published')], 100);
 
@@ -223,10 +223,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            {activeTab.replace(/_/g, ' ')}
+            {(activeTab as string).replace(/_/g, ' ')}
           </h1>
         </div>
-        {!activeTab.includes('_PAGE') && (
+        {!(activeTab as string).includes('_PAGE') && (
           <Button onClick={() => openNodeDialog()} className="h-14 px-10 rounded-[2rem] shadow-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-2">
             <Plus className="w-5 h-5" /> Initialize Node
           </Button>
@@ -238,54 +238,67 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         <Input placeholder="Query registry..." className="pl-12 h-12 rounded-2xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
       </div>
 
-      <Card className="border-none glass-card overflow-hidden shadow-2xl">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Identity Node</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loadingNodes ? (
-              <TableRow><TableCell colSpan={3} className="text-center p-12"><Loader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow>
-            ) : filteredNodes.length === 0 ? (
-              <TableRow><TableCell colSpan={3} className="text-center p-24 text-muted-foreground opacity-40 uppercase font-black text-xs">Registry Quiescent</TableCell></TableRow>
-            ) : (
-              filteredNodes.map(n => (
-                <TableRow key={n.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
-                        {(() => {
-                          const IconComp = ICON_MAP[n.icon || 'Zap'] || Zap;
-                          return <IconComp className="w-5 h-5 text-primary" />;
-                        })()}
-                      </div>
-                      <div>
-                        <p className="font-bold">{n.title}</p>
-                        <p className="text-[10px] font-mono opacity-60 uppercase">{n.slug}</p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell><StatusIndicator status={n.status} label={n.status} /></TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button>
-                    <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl" disabled={isProcessing === n.id}>{isProcessing === n.id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}</Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+      {queryError ? (
+        <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl space-y-4">
+           <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+           <div className="space-y-2">
+             <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+             <p className="text-xs font-medium text-muted-foreground">The query requires a composite index. It may be building in the background.</p>
+           </div>
+           <Button variant="outline" className="rounded-xl gap-2" onClick={() => window.location.reload()}>
+             <RefreshCcw className="w-4 h-4" /> Retry Handshake
+           </Button>
+        </div>
+      ) : (
+        <Card className="border-none glass-card overflow-hidden shadow-2xl">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Identity Node</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loadingNodes ? (
+                <TableRow><TableCell colSpan={3} className="text-center p-12"><Loader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow>
+              ) : filteredNodes.length === 0 ? (
+                <TableRow><TableCell colSpan={3} className="text-center p-24 text-muted-foreground opacity-40 uppercase font-black text-xs">Registry Quiescent</TableCell></TableRow>
+              ) : (
+                filteredNodes.map(n => {
+                  const IconComp = ICON_MAP[n.icon || 'Zap'] || Zap;
+                  return (
+                    <TableRow key={n.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
+                            <IconComp className="w-5 h-5 text-primary" />
+                          </div>
+                          <div>
+                            <p className="font-bold">{n.title}</p>
+                            <p className="text-[10px] font-mono opacity-60 uppercase">{n.slug}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell><StatusIndicator status={n.status} label={n.status} /></TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl" disabled={isProcessing === n.id}>{isProcessing === n.id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}</Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh]">
           <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
             <div className="space-y-1">
-              <Badge variant="outline" className="uppercase font-black text-primary border-primary/20">{activeTab}</Badge>
+              <Badge variant="outline" className="uppercase font-black text-primary border-primary/20">{(form.category as string)}</Badge>
               <DialogTitle className="text-3xl font-black uppercase">{form.title || 'New Node'}</DialogTitle>
             </div>
             <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)}><X className="w-6 h-6" /></Button>

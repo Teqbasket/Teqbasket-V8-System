@@ -61,9 +61,13 @@ function resolveDb(): Firestore | null {
     return instance;
   } catch (e: any) {
     // Fallback to existing instance
-    const instance = getFirestore(app);
-    g._apn_db = instance;
-    return instance;
+    try {
+      const instance = getFirestore(app);
+      g._apn_db = instance;
+      return instance;
+    } catch (innerErr) {
+      return null;
+    }
   }
 }
 
