@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -766,11 +765,25 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             <div className="grid grid-cols-2 gap-8">
                                <div className="space-y-2">
                                   <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Monthly Price</Label>
-                                  <Input type="number" placeholder="0.00" value={form.metadata.monthlyPrice} onChange={e => setForm({...form, metadata: { ...form.metadata, monthlyPrice: e.target.value }})} className="h-11 rounded-xl bg-background" />
+                                  <Input 
+                                    type="number" 
+                                    placeholder="0.00" 
+                                    disabled={form.metadata.billingAvailability === 'yearly'}
+                                    value={form.metadata.monthlyPrice} 
+                                    onChange={e => setForm({...form, metadata: { ...form.metadata, monthlyPrice: e.target.value }})} 
+                                    className="h-11 rounded-xl bg-background" 
+                                  />
                                </div>
                                <div className="space-y-2">
                                   <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Yearly Price</Label>
-                                  <Input type="number" placeholder="0.00" value={form.metadata.yearlyPrice} onChange={e => setForm({...form, metadata: { ...form.metadata, yearlyPrice: e.target.value }})} className="h-11 rounded-xl bg-background" />
+                                  <Input 
+                                    type="number" 
+                                    placeholder="0.00" 
+                                    disabled={form.metadata.billingAvailability === 'monthly'}
+                                    value={form.metadata.yearlyPrice} 
+                                    onChange={e => setForm({...form, metadata: { ...form.metadata, yearlyPrice: e.target.value }})} 
+                                    className="h-11 rounded-xl bg-background" 
+                                  />
                                </div>
                                <div className="space-y-2">
                                   <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Monthly Discount (%)</Label>

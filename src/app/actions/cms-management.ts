@@ -52,6 +52,17 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
       metadata.basePrice = price;
     }
 
+    // Specialized validation for PACKAGES category
+    if (data.category === 'PACKAGES') {
+      const numFields = ['monthlyPrice', 'yearlyPrice', 'monthlyDiscount', 'yearlyDiscount'];
+      numFields.forEach(field => {
+        if (metadata[field] !== undefined && metadata[field] !== '') {
+          const val = parseFloat(metadata[field].toString());
+          if (!isNaN(val)) metadata[field] = val;
+        }
+      });
+    }
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const collectionName = 'managed_content';
     const docId = data.id || adminDb.collection(collectionName).doc().id;

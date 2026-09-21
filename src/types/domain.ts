@@ -468,6 +468,7 @@ export type ManagedCategory = 'SERVICE' | 'SERVICE_CATEGORY' | 'SOLUTION' | 'IND
 export type ManagedStatus = 'draft' | 'pending_review' | 'approved' | 'published' | 'archived';
 export type ToolCategory = 'Frontend' | 'Backend' | 'Database' | 'Cloud' | 'DevOps' | 'Payments' | 'Design' | 'Analytics' | 'Communication' | 'AI';
 export type PricingMode = 'AUTO_CONVERSION' | 'MANUAL_COUNTRY';
+export type BillingAvailability = 'monthly' | 'yearly' | 'both' | 'one_time' | 'lifetime';
 
 export interface SEOMetadata {
   title: string;
@@ -482,6 +483,22 @@ export interface ContentPayload {
   html: string;
   css: string;
   jsConfig?: string; // Sanitized JSON config for component behavior
+}
+
+export interface PackageMetadata {
+  serviceCategoryId?: string;
+  packageCategoryIds?: string[];
+  basePrice?: number | string;
+  baseCurrency?: string;
+  billingAvailability?: BillingAvailability;
+  monthlyPrice?: number | string;
+  yearlyPrice?: number | string;
+  monthlyDiscount?: number | string;
+  yearlyDiscount?: number | string;
+  features?: string[];
+  isPopular?: boolean;
+  ctaText?: string;
+  additionalMedia?: string[];
 }
 
 export interface ManagedContentNode extends BaseEntity {
@@ -503,6 +520,7 @@ export interface ManagedContentNode extends BaseEntity {
   approvedBy?: string;
   approvedByEmail?: string;
   approvedAt?: any;
+  metadata: PackageMetadata & Record<string, any>;
 }
 
 export interface ContentVersion extends BaseEntity {
@@ -956,4 +974,3 @@ export interface PurchaseEntitlement extends BaseEntity {
   lastSyncAt?: any;
   lastSyncError?: string | null;
 }
-
