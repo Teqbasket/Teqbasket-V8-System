@@ -60,6 +60,7 @@ import { cn } from '@/lib/utils';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { 
   Table, 
   TableBody, 
@@ -418,7 +419,7 @@ export default function PricingPage() {
                           <div className="absolute inset-0 bg-primary/20" />
                           <div className="absolute inset-0 flex items-center justify-center p-4">
                              <p className="text-xl font-black text-white italic text-center leading-none">Built for <br />What's Next</p>
-                          </div>
+                       </div>
                        </div>
                        <div className="space-y-1 text-center md:text-left">
                           <h3 className="text-3xl font-black uppercase tracking-tight">Compare Plans</h3>
