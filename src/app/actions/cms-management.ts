@@ -132,7 +132,7 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
     const historyRef = adminDb.collection('managed_content').doc(nodeId).collection('history');
     
     const serial = Math.floor(Math.random() * 1000000);
-    const displayId = generateAPNId('DOC', serial);
+    const displayId = generateAPNId('DOC', serial).replace('DOC', 'EML');
 
     const versionDoc: Partial<ContentVersion> = {
       id: historyRef.doc().id,
