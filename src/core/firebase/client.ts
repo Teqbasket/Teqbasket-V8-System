@@ -26,12 +26,17 @@ const isConfigValid = !!firebaseConfig.apiKey && firebaseConfig.apiKey !== '' &&
 // 1. Initialize Firebase App (Strict Singleton)
 function getFirebaseApp(): FirebaseApp | null {
   if (!isConfigValid) return null;
+  
+  // Use global variable to survive HMR in development
   if (g._apn_app) return g._apn_app;
   
   try {
-    g._apn_app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-    return g._apn_app;
+    const existingApps = getApps();
+    const app = existingApps.length > 0 ? existingApps[0] : initializeApp(firebaseConfig);
+    g._apn_app = app;
+    return app;
   } catch (e) {
+    console.error('[FIREBASE CLIENT] App initialization failure:', e);
     return null;
   }
 }
@@ -44,6 +49,8 @@ export const app: FirebaseApp | null = getFirebaseApp();
  */
 function resolveDb(): Firestore | null {
   if (!app) return null;
+  
+  // Return existing singleton if available
   if (g._apn_db) return g._apn_db;
   
   let instance: Firestore;
@@ -72,6 +79,7 @@ function resolveDb(): Firestore | null {
       g._apn_db = instance;
       return instance;
     } catch (innerErr) {
+      console.error('[FIREBASE CLIENT] Database resolution failure:', innerErr);
       return null;
     }
   }
@@ -84,8 +92,9 @@ function resolveAuth(): Auth | null {
   if (!app) return null;
   if (g._apn_auth) return g._apn_auth;
   try {
-    g._apn_auth = getAuth(app);
-    return g._apn_auth;
+    const auth = getAuth(app);
+    g._apn_auth = auth;
+    return auth;
   } catch (e) {
     return null;
   }
@@ -98,8 +107,9 @@ function resolveStorage(): FirebaseStorage | null {
   if (!app) return null;
   if (g._apn_storage) return g._apn_storage;
   try {
-    g._apn_storage = getStorage(app);
-    return g._apn_storage;
+    const storage = getStorage(app);
+    g._apn_storage = storage;
+    return storage;
   } catch (e) {
     return null;
   }

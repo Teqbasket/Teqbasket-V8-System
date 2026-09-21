@@ -954,8 +954,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                         </TabsTrigger>
                         <TabsTrigger value="comparison" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                            <ListTodo className="w-4 h-4" /> Comparison Mesh
-                        </TabsTrigger>
-                     </>
+                        </>
                    )}
                    <TabsTrigger value="content" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                       <Terminal className="w-4 h-4" /> Content Architect
@@ -1321,7 +1320,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                          <Editor
                            value={form.body.html}
                            onValueChange={code => setForm(prev => ({ ...prev, body: { ...prev.body, html: code } }))}
-                           highlight={code => (window as any).Prism.highlight(code, (window as any).Prism.languages.markup, 'markup')}
+                           highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
                            padding={0}
                            className="font-mono text-sm leading-relaxed text-gray-300"
                            textareaClassName="focus:outline-none"

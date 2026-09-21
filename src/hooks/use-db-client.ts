@@ -37,10 +37,10 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  // Use a ref to track the previous constraints string to avoid unnecessary re-subscriptions
+  // High-fidelity serialization for stable re-subscription detection
   const stabilizedConstraintsKey = useMemo(() => {
-    return `${collectionName}-${constraints.length}-${enabled}`;
-  }, [collectionName, constraints.length, enabled]);
+    return `${collectionName}-${JSON.stringify(constraints.map(c => c.type))}-${enabled}`;
+  }, [collectionName, constraints, enabled]);
 
   useEffect(() => {
     // 1. Logic Node: Database Availability Handshake
@@ -122,7 +122,7 @@ export function useQueryMesh<T>(
       try {
         unsubscribe();
       } catch (e) {
-        // ignore assertion failures on cleanup
+        // ignore assertion failures on cleanup during component unmount
       }
     };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
@@ -141,8 +141,8 @@ export function useFetchMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   const stabilizedConstraintsKey = useMemo(() => {
-    return `${collectionName}-${constraints.length}-${enabled}`;
-  }, [collectionName, constraints.length, enabled]);
+    return `${collectionName}-${JSON.stringify(constraints.map(c => c.type))}-${enabled}`;
+  }, [collectionName, constraints, enabled]);
 
   useEffect(() => {
     if (!db || !enabled) {
