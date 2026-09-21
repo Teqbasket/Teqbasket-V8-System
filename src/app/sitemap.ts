@@ -1,3 +1,4 @@
+
 import { MetadataRoute } from 'next';
 import { adminDb } from '@/core/firebase/admin';
 import { getSEOConfiguration } from '@/app/actions/seo-management';
@@ -5,6 +6,7 @@ import { getSEOConfiguration } from '@/app/actions/seo-management';
 /**
  * APN Dynamic Sitemap Architecture
  * Forensicially resolves all public discovery nodes from the registry.
+ * Strictly filters for published and non-deleted assets.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const res = await getSEOConfiguration();
@@ -32,10 +34,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const [blogs, services, industries, projects] = await Promise.all([
-      adminDb.collection('managed_content').where('category', '==', 'BLOG').where('status', '==', 'published').get(),
-      adminDb.collection('managed_content').where('category', '==', 'SERVICE').where('status', '==', 'published').get(),
-      adminDb.collection('managed_content').where('category', '==', 'INDUSTRY').where('status', '==', 'published').get(),
-      adminDb.collection('projects').where('status', '==', 'PUBLISHED').get(),
+      adminDb.collection('managed_content').where('category', '==', 'BLOG').where('status', '==', 'published').where('isDeleted', '==', false).get(),
+      adminDb.collection('managed_content').where('category', '==', 'SERVICE').where('status', '==', 'published').where('isDeleted', '==', false).get(),
+      adminDb.collection('managed_content').where('category', '==', 'INDUSTRY').where('status', '==', 'published').where('isDeleted', '==', false).get(),
+      adminDb.collection('projects').where('status', '==', 'PUBLISHED').where('isDeleted', '==', false).get(),
     ]);
 
     const dynamicNodes: MetadataRoute.Sitemap = [];

@@ -180,6 +180,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const [activeEditorMode, setActiveEditorMode] = useState<'visual' | 'code'>('visual');
   const logoInputRef = useRef<HTMLInputElement>(null);
   const featuredImageRef = useRef<HTMLInputElement>(null);
+  const ogImageInputRef = useRef<HTMLInputElement>(null);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
@@ -300,6 +301,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                  additionalMedia: [...(prev.metadata.additionalMedia || []), url] 
                } 
              }));
+          } else if (path.startsWith('seo.')) {
+             const field = path.replace('seo.', '');
+             setForm(prev => ({ ...prev, seo: { ...prev.seo, [field]: url } }));
           } else {
              setForm(prev => ({ ...prev, [path as any]: url }));
           }
@@ -1076,6 +1080,19 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                               onChange={e => setForm({...form, seo: { ...form.seo, description: e.target.value }})} 
                               className="min-h-[100px] rounded-2xl text-xs font-medium"
                             />
+                         </div>
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">OpenGraph Image Node</Label>
+                            <div className="flex items-center gap-4 p-6 bg-secondary/5 rounded-2xl border border-border/50">
+                               <div className="relative w-16 h-16 bg-background rounded-xl overflow-hidden border border-border/50 flex items-center justify-center shrink-0">
+                                  {form.seo.ogImage ? <Image src={form.seo.ogImage} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-6 h-6 opacity-20" />}
+                               </div>
+                               <div className="flex-1 space-y-2">
+                                  <Input placeholder="URL or leave empty for default" value={form.seo.ogImage} onChange={e => setForm({...form, seo: { ...form.seo, ogImage: e.target.value }})} className="h-10 text-[10px]" />
+                                  <Button size="sm" variant="outline" onClick={() => ogImageInputRef.current?.click()} className="h-8 rounded-lg text-[9px] uppercase font-black"><Upload className="w-3 h-3 mr-2" /> Upload OG</Button>
+                                  <input type="file" ref={ogImageInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'seo.ogImage')} />
+                               </div>
+                            </div>
                          </div>
                       </div>
 
