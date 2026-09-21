@@ -27,40 +27,50 @@ import { format } from 'date-fns';
  * APN Industry Detail Node - SERVER RENDERED v15.5
  * 
  * Orchestrates clinical discovery and dynamic SEO for sector-specific solutions.
- * Strictly enforces 'published' status for public propagation.
+ * Implements Record -> Module -> Global hierarchical SEO resolution.
  */
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-async function getIndustry(slug: string): Promise<ManagedContentNode | null> {
-  if (!adminDb) return null;
+async function getIndustryData(slug: string) {
+  if (!adminDb) return { industry: null, config: null };
   
-  const snap = await adminDb.collection('managed_content')
-    .where('category', '==', 'INDUSTRY')
-    .where('slug', '==', slug)
-    .where('status', '==', 'published')
-    .limit(1)
-    .get();
+  const [industrySnap, configDoc] = await Promise.all([
+    adminDb.collection('managed_content')
+      .where('category', '==', 'INDUSTRY')
+      .where('slug', '==', slug)
+      .where('status', '==', 'published')
+      .limit(1)
+      .get(),
+    adminDb.collection('managed_content').doc('industries-configuration').get()
+  ]);
 
-  if (snap.empty) return null;
-  return { id: snap.docs[0].id, ...snap.docs[0].data() } as ManagedContentNode;
+  const industry = industrySnap.empty ? null : { id: industrySnap.docs[0].id, ...industrySnap.docs[0].data() } as ManagedContentNode;
+  const config = configDoc.exists ? configDoc.data() : null;
+
+  return { industry, config };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const industry = await getIndustry(slug);
+  const { industry, config } = await getIndustryData(slug);
 
   if (!industry) return { title: 'Industry Not Found' };
 
+  // Hierarchical Resolution: Record SEO -> Module Config -> Fallback
+  const seoTitle = industry.seo?.title || industry.title;
+  const seoDesc = industry.seo?.description || industry.description || config?.seo?.description;
+  const seoImage = industry.seo?.ogImage || industry.image || config?.seo?.ogImage;
+
   return {
-    title: industry.seo?.title || industry.title,
-    description: industry.seo?.description || industry.description,
+    title: seoTitle,
+    description: seoDesc,
     openGraph: {
-      title: industry.seo?.title || industry.title,
-      description: industry.seo?.description || industry.description,
-      images: industry.seo?.ogImage ? [industry.seo.ogImage] : (industry.image ? [industry.image] : []),
+      title: seoTitle,
+      description: seoDesc,
+      images: seoImage ? [seoImage] : [],
     },
     alternates: {
       canonical: industry.seo?.canonicalUrl || `/industries/${slug}`,
@@ -73,7 +83,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function IndustryDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const industry = await getIndustry(slug);
+  const { industry } = await getIndustryData(slug);
 
   if (!industry) {
     notFound();
@@ -120,8 +130,6 @@ export default async function IndustryDetailPage({ params }: PageProps) {
   return (
     <PublicLayoutShell>
       <div className="min-h-screen flex flex-col pt-12">
-        
-        {/* PHASE 1: NARRATIVE HEADER */}
         <section className="pt-24 pb-12 px-6 max-w-7xl mx-auto w-full space-y-8 text-center md:text-left">
            <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-4">
               <Link 
@@ -166,7 +174,6 @@ export default async function IndustryDetailPage({ params }: PageProps) {
            </div>
         </section>
 
-        {/* PHASE 2: TECHNICAL PAYLOAD PROJECTION */}
         <main className="flex-1 w-full max-w-7xl mx-auto px-6 pb-32">
           <div className="bg-white/60 dark:bg-black/20 backdrop-blur-3xl rounded-[3.5rem] border border-border/40 shadow-2xl overflow-hidden min-h-[800px] relative">
             <iframe 
@@ -176,14 +183,12 @@ export default async function IndustryDetailPage({ params }: PageProps) {
               sandbox="allow-same-origin"
             />
             
-            {/* Security Overlay Node */}
             <div className="absolute bottom-10 right-10 flex items-center gap-3 px-6 py-3 bg-background/90 dark:bg-black/80 backdrop-blur-2xl rounded-2xl border border-border/50 shadow-2xl opacity-60 hover:opacity-100 transition-opacity">
                <Lock className="w-4 h-4 text-primary" />
                <span className="text-[9px] font-black uppercase tracking-[0.3em] text-foreground">Secure Vertical Propagation</span>
             </div>
           </div>
 
-          {/* PHASE 3: TERMINUS FOOTER */}
           <div className="mt-20 text-center space-y-8">
             <div className="flex items-center justify-center gap-8 opacity-20">
                <div className="h-px w-24 bg-foreground" />

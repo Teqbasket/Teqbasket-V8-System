@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { 
@@ -25,40 +26,50 @@ import type { ManagedContentNode } from '@/types/domain';
  * APN Service Detail Node - SERVER RENDERED v15.5
  * 
  * Orchestrates clinical discovery and dynamic SEO for technical services.
- * Strictly enforces 'published' status for public propagation.
+ * Implements Record -> Module -> Global hierarchical SEO resolution.
  */
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-async function getService(slug: string): Promise<ManagedContentNode | null> {
-  if (!adminDb) return null;
+async function getServiceData(slug: string) {
+  if (!adminDb) return { service: null, config: null };
   
-  const snap = await adminDb.collection('managed_content')
-    .where('category', '==', 'SERVICE')
-    .where('slug', '==', slug)
-    .where('status', '==', 'published')
-    .limit(1)
-    .get();
+  const [serviceSnap, configDoc] = await Promise.all([
+    adminDb.collection('managed_content')
+      .where('category', '==', 'SERVICE')
+      .where('slug', '==', slug)
+      .where('status', '==', 'published')
+      .limit(1)
+      .get(),
+    adminDb.collection('managed_content').doc('services-configuration').get()
+  ]);
 
-  if (snap.empty) return null;
-  return { id: snap.docs[0].id, ...snap.docs[0].data() } as ManagedContentNode;
+  const service = serviceSnap.empty ? null : { id: serviceSnap.docs[0].id, ...serviceSnap.docs[0].data() } as ManagedContentNode;
+  const config = configDoc.exists ? configDoc.data() : null;
+
+  return { service, config };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const service = await getService(slug);
+  const { service, config } = await getServiceData(slug);
 
   if (!service) return { title: 'Service Not Found' };
 
+  // Hierarchical Resolution: Record SEO -> Module Config -> Fallback
+  const seoTitle = service.seo?.title || service.title;
+  const seoDesc = service.seo?.description || service.description || config?.seo?.description;
+  const seoImage = service.seo?.ogImage || service.image || config?.seo?.ogImage;
+
   return {
-    title: service.seo?.title || service.title,
-    description: service.seo?.description || service.description,
+    title: seoTitle,
+    description: seoDesc,
     openGraph: {
-      title: service.seo?.title || service.title,
-      description: service.seo?.description || service.description,
-      images: service.seo?.ogImage ? [service.seo.ogImage] : (service.image ? [service.image] : []),
+      title: seoTitle,
+      description: seoDesc,
+      images: seoImage ? [seoImage] : [],
     },
     alternates: {
       canonical: service.seo?.canonicalUrl || `/services/${slug}`,
@@ -71,7 +82,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ServiceDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const service = await getService(slug);
+  const { service } = await getServiceData(slug);
 
   if (!service) {
     notFound();
@@ -118,8 +129,6 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   return (
     <PublicLayoutShell>
       <div className="min-h-screen flex flex-col pt-12">
-        
-        {/* PHASE 1: NARRATIVE HEADER */}
         <section className="pt-24 pb-12 px-6 max-w-7xl mx-auto w-full space-y-8 text-center md:text-left">
            <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-4">
               <Link 
@@ -164,7 +173,6 @@ export default async function ServiceDetailPage({ params }: PageProps) {
            </div>
         </section>
 
-        {/* PHASE 2: TECHNICAL PAYLOAD PROJECTION */}
         <main className="flex-1 w-full max-w-7xl mx-auto px-6 pb-32">
           <div className="bg-white/60 dark:bg-black/20 backdrop-blur-3xl rounded-[3.5rem] border border-border/40 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.1)] overflow-hidden min-h-[800px] relative transition-all duration-700 hover:shadow-primary/5">
             <iframe 
@@ -174,14 +182,12 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               sandbox="allow-same-origin"
             />
             
-            {/* Security Overlay Node */}
             <div className="absolute bottom-10 right-10 flex items-center gap-3 px-6 py-3 bg-background/90 dark:bg-black/80 backdrop-blur-2xl rounded-2xl border border-border/50 shadow-2xl opacity-60 hover:opacity-100 transition-opacity">
                <Lock className="w-4 h-4 text-primary" />
                <span className="text-[9px] font-black uppercase tracking-[0.3em] text-foreground">Authoritative Registry Projection</span>
             </div>
           </div>
 
-          {/* PHASE 3: TERMINUS FOOTER */}
           <div className="mt-20 text-center space-y-8">
             <div className="flex items-center justify-center gap-8 opacity-20">
                <div className="h-px w-24 bg-foreground" />

@@ -25,7 +25,7 @@ import Link from 'next/link';
  * APN Blog Detail Node - SERVER RENDERED v15.5
  * 
  * Orchestrates clinical discovery and dynamic SEO for blog articles.
- * Strictly enforces 'published' status for public propagation.
+ * Implements Record -> Global hierarchical SEO resolution.
  */
 
 interface PageProps {
