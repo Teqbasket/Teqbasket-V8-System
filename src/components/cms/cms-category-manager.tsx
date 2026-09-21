@@ -207,15 +207,45 @@ const LICENSE_TYPES: { id: LicenseType; label: string }[] = [
 ];
 
 const SERVICE_ICONS = [
-  'Globe', 'Smartphone', 'BarChart3', 'Monitor', 'LayoutGrid', 'Cloud', 'ShoppingCart', 
-  'Palette', 'Search', 'RefreshCcw', 'ShieldCheck', 'Megaphone', 'Cpu', 'Layers', 
-  'MessageSquare', 'FileText', 'Zap', 'Target', 'Lightbulb'
+  { id: 'Globe', icon: Globe },
+  { id: 'Smartphone', icon: Smartphone },
+  { id: 'BarChart3', icon: BarChart3 },
+  { id: 'Monitor', icon: Monitor },
+  { id: 'LayoutGrid', icon: LayoutGrid },
+  { id: 'Cloud', icon: Cloud },
+  { id: 'ShoppingCart', icon: ShoppingCart },
+  { id: 'Palette', icon: Palette },
+  { id: 'Search', icon: Search },
+  { id: 'RefreshCcw', icon: RefreshCcw },
+  { id: 'ShieldCheck', icon: ShieldCheck },
+  { id: 'Megaphone', icon: Megaphone },
+  { id: 'Cpu', icon: Cpu },
+  { id: 'Layers', icon: Layers },
+  { id: 'MessageSquare', icon: MessageSquare },
+  { id: 'FileText', icon: FileText },
+  { id: 'Zap', icon: Zap },
+  { id: 'Target', icon: Target },
+  { id: 'Lightbulb', icon: Lightbulb }
 ];
 
 const INDUSTRY_ICONS = [
-  'Briefcase', 'Building2', 'Stethoscope', 'Home', 'ShoppingCart', 'Factory', 
-  'GraduationCap', 'Bed', 'Utensils', 'Truck', 'Cpu', 'Zap', 'ShieldCheck', 
-  'HeartPulse', 'Scale', 'Landmark', 'Flower2'
+  { id: 'Briefcase', icon: Briefcase },
+  { id: 'Building2', icon: Building2 },
+  { id: 'Stethoscope', icon: Stethoscope },
+  { id: 'Home', icon: Home },
+  { id: 'ShoppingCart', icon: ShoppingCart },
+  { id: 'Factory', icon: Factory },
+  { id: 'GraduationCap', icon: GraduationCap },
+  { id: 'Bed', icon: Bed },
+  { id: 'Utensils', icon: Utensils },
+  { id: 'Truck', icon: Truck },
+  { id: 'Cpu', icon: Cpu },
+  { id: 'Zap', icon: Zap },
+  { id: 'ShieldCheck', icon: ShieldCheck },
+  { id: 'HeartPulse', icon: HeartPulse },
+  { id: 'Scale', icon: Scale },
+  { id: 'Landmark', icon: Landmark },
+  { id: 'Flower2', icon: Flower2 }
 ];
 
 const CURRENCIES = [
@@ -988,6 +1018,37 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                               </div>
                            </>
                          )}
+                         {(activeTab === 'SERVICE' || activeTab === 'PACKAGES') && (
+                           <div className="space-y-2 animate-fade-in-up">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Service Category</Label>
+                              <Select value={form.metadata.serviceCategoryId} onValueChange={v => updateMetadataField('serviceCategoryId', v)}>
+                                 <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Category" /></SelectTrigger>
+                                 <SelectContent className="rounded-xl">
+                                    {serviceCategories.map((sc: any) => (
+                                       <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>
+                                    ))}
+                                 </SelectContent>
+                              </Select>
+                              <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1">Required to group solutions in the Discovery Hub.</p>
+                           </div>
+                         )}
+                         {activeTab === 'PACKAGES' && (
+                            <div className="space-y-2 animate-fade-in-up">
+                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Package Categories (Multi)</Label>
+                               <div className="flex flex-wrap gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                                  {packageCategories.map((pc: any) => (
+                                    <Badge 
+                                      key={pc.id} 
+                                      onClick={() => togglePackageCategory(pc.id)}
+                                      variant={form.metadata.packageCategoryIds?.includes(pc.id) ? 'default' : 'outline'}
+                                      className="cursor-pointer px-3 py-1.5 rounded-xl uppercase font-black text-[8px] border-primary/20"
+                                    >
+                                       {pc.title}
+                                    </Badge>
+                                  ))}
+                               </div>
+                            </div>
+                         )}
                       </div>
                       <div className="space-y-6">
                          <div className="space-y-2">
@@ -1010,6 +1071,26 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                               className="h-12 rounded-xl font-bold"
                             />
                          </div>
+                         {(activeTab === 'SERVICE' || activeTab === 'INDUSTRY') && (
+                           <div className="space-y-2 animate-fade-in-up">
+                              <Label className="text-[10px] font-black uppercase text-primary ml-1">Visual Symbol (Icon)</Label>
+                              <div className="grid grid-cols-6 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 overflow-y-auto max-h-40 custom-scrollbar">
+                                 {(activeTab === 'SERVICE' ? SERVICE_ICONS : INDUSTRY_ICONS).map(i => (
+                                   <button 
+                                     key={i.id} 
+                                     onClick={() => setForm({...form, icon: i.id})}
+                                     className={cn(
+                                       "w-10 h-10 rounded-lg flex items-center justify-center border transition-all",
+                                       form.icon === i.id ? "bg-primary text-white border-primary shadow-lg" : "bg-background text-muted-foreground border-border/50 hover:border-primary/20"
+                                     )}
+                                     title={i.id}
+                                   >
+                                      <i.icon className="w-5 h-5" />
+                                   </button>
+                                 ))}
+                              </div>
+                           </div>
+                         )}
                       </div>
                    </div>
                 </TabsContent>
@@ -1306,4 +1387,3 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     </div>
   );
 }
-
