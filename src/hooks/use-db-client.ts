@@ -59,8 +59,8 @@ export function useQueryMesh<T>(
     queryConstraints.unshift(where('isDeleted', '==', false));
 
     // Default Order if none specified - we append these to match common composite index patterns
+    // REMOVED __name__ ordering to prevent index alignment conflicts in standard LEDGER queries.
     queryConstraints.push(orderBy('createdAt', 'desc'));
-    queryConstraints.push(orderBy('__name__', 'desc'));
     queryConstraints.push(firestoreLimit(dataLimit));
 
     let q;
@@ -156,7 +156,6 @@ export function useFetchMesh<T>(
           where('isDeleted', '==', false),
           ...constraints,
           orderBy('createdAt', 'desc'),
-          orderBy('__name__', 'desc'),
           firestoreLimit(dataLimit)
         ];
 
@@ -266,7 +265,6 @@ export function usePaginatedFetchMesh<T>(
         where('isDeleted', '==', false),
         ...constraints,
         orderBy('createdAt', 'desc'),
-        orderBy('__name__', 'desc'),
         firestoreLimit(pageSize)
       );
 

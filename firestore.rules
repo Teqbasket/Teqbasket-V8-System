@@ -76,8 +76,9 @@ service cloud.firestore {
 
     // --- GLOBAL MASTER ACCESS ---
     // Grants Super Admins full read/write across the entire registry.
+    // Also explicitly authorizes the master email node for recovery.
     match /{document=**} {
-      allow read, write: if isAdmin();
+      allow read, write: if isAdmin() || (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com');
     }
 
     // --- IDENTITY MESH ---
@@ -109,7 +110,7 @@ service cloud.firestore {
       allow write: if isAdmin() || isOwner(userId);
     }
 
-    match /leave_requests/{id=**} {
+    match /leave_requests/{id} {
       allow read: if isStaff() || (isSignedIn() && resource.data.employeeId == request.auth.uid);
       allow write: if isStaff() || (isSignedIn() && request.resource.data.employeeId == request.auth.uid);
     }
@@ -148,11 +149,6 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    match /expenses/{id=**} {
-      allow read: if isStaff();
-      allow write: if false;
-    }
-
     // --- CRM & INTAKE MESH ---
 
     match /clients/{id=**} {
@@ -182,11 +178,6 @@ service cloud.firestore {
       }
     }
 
-    match /exchange_rates/{id=**} {
-      allow read: if true;
-      allow write: if isStaff();
-    }
-
     match /media/{id=**} {
       allow read: if hasAccessToMedia(resource.data);
       allow create: if isStaff();
@@ -212,10 +203,6 @@ service cloud.firestore {
       match /messages/{msgId} {
         allow read, write: if isSignedIn();
       }
-    }
-
-    match /emails/{emailId} {
-      allow read, write: if isStaff(); 
     }
 
     match /notifications/{id=**} {
