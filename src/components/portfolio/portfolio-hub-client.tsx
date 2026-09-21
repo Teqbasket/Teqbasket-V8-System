@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -17,7 +16,6 @@ import {
   List,
   ShieldCheck,
   Cpu,
-  Quote,
   Box
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
