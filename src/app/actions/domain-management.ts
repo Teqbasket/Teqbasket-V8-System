@@ -28,17 +28,29 @@ export async function stabilizeDomainNode(data: any) {
 
     const isNew = !data.id;
     
-    // Clinical processing of dates
+    // Clinical processing of dates with validation for empty strings
+    const purchaseDate = (data.purchaseDate && data.purchaseDate !== '') ? admin.firestore.Timestamp.fromDate(new Date(data.purchaseDate)) : null;
+    const expiryDate = (data.expiryDate && data.expiryDate !== '') ? admin.firestore.Timestamp.fromDate(new Date(data.expiryDate)) : null;
+    const hostingExpiry = (data.hostingExpiry && data.hostingExpiry !== '') ? admin.firestore.Timestamp.fromDate(new Date(data.hostingExpiry)) : null;
+    const sslExpiry = (data.sslMetadata?.expiry && data.sslMetadata.expiry !== '') ? admin.firestore.Timestamp.fromDate(new Date(data.sslMetadata.expiry)) : null;
+
+    // Properly nested payload for stabilization
     const payload = {
       ...data,
-      purchaseDate: data.purchaseDate ? admin.firestore.Timestamp.fromDate(new Date(data.purchaseDate)) : null,
-      expiryDate: data.expiryDate ? admin.firestore.Timestamp.fromDate(new Date(data.expiryDate)) : null,
-      hostingExpiry: data.hostingExpiry ? admin.firestore.Timestamp.fromDate(new Date(data.hostingExpiry)) : null,
-      'sslMetadata.expiry': data.sslMetadata?.expiry ? admin.firestore.Timestamp.fromDate(new Date(data.sslMetadata.expiry)) : null,
+      purchaseDate,
+      expiryDate,
+      hostingExpiry,
+      sslMetadata: {
+        ...(data.sslMetadata || {}),
+        expiry: sslExpiry
+      },
       renewalPrice: parseFloat(data.renewalPrice) || 0,
       updatedAt: timestamp,
       isDeleted: false
     };
+
+    // Remove ID if present in the main payload body
+    if (payload.id) delete payload.id;
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
@@ -61,6 +73,7 @@ export async function stabilizeDomainNode(data: any) {
 
     return { success: true, id: docId };
   } catch (error: any) {
+    console.error('[DOMAIN KERNEL] Stabilization Failure:', error);
     return { success: false, error: error.message };
   }
 }

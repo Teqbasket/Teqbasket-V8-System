@@ -73,7 +73,7 @@ export default function WebsiteMonitorHub() {
   const { user } = useUser();
   const { toast } = useToast();
 
-  const { data: domains, loading: loadingDomains } = useQueryMesh<any>('domains');
+  const { data: domains, loading: loadingDomains, error: queryError } = useQueryMesh<any>('domains');
   const { data: projects } = useQueryMesh<any>('projects');
   const { data: clients } = useQueryMesh<any>('clients');
 
@@ -126,19 +126,19 @@ export default function WebsiteMonitorHub() {
       setForm({
         domain: domain.domain || '',
         registrar: domain.registrar || '',
-        purchaseDate: domain.purchaseDate ? format(domain.purchaseDate.toDate(), 'yyyy-MM-dd') : '',
-        expiryDate: domain.expiryDate ? format(domain.expiryDate.toDate(), 'yyyy-MM-dd') : '',
+        purchaseDate: domain.purchaseDate ? (typeof domain.purchaseDate === 'string' ? domain.purchaseDate : format(domain.purchaseDate.toDate(), 'yyyy-MM-dd')) : '',
+        expiryDate: domain.expiryDate ? (typeof domain.expiryDate === 'string' ? domain.expiryDate : format(domain.expiryDate.toDate(), 'yyyy-MM-dd')) : '',
         renewalPrice: domain.renewalPrice?.toString() || '',
         autoRenew: domain.autoRenew ?? true,
         hostingProvider: domain.hostingProvider || '',
-        hostingExpiry: domain.hostingExpiry ? format(domain.hostingExpiry.toDate(), 'yyyy-MM-dd') : '',
+        hostingExpiry: domain.hostingExpiry ? (typeof domain.hostingExpiry === 'string' ? domain.hostingExpiry : format(domain.hostingExpiry.toDate(), 'yyyy-MM-dd')) : '',
         projectId: domain.projectId || '',
         clientId: domain.clientId || '',
         productionUrl: domain.productionUrl || '',
         monitoringStatus: domain.monitoringStatus || 'ACTIVE',
         sslMetadata: {
           provider: domain.sslMetadata?.provider || '',
-          expiry: domain.sslMetadata?.expiry ? format(domain.sslMetadata.expiry.toDate(), 'yyyy-MM-dd') : '',
+          expiry: domain.sslMetadata?.expiry ? (typeof domain.sslMetadata.expiry === 'string' ? domain.sslMetadata.expiry : format(domain.sslMetadata.expiry.toDate(), 'yyyy-MM-dd')) : '',
           type: domain.sslMetadata?.type || 'DV'
         }
       });
@@ -197,6 +197,8 @@ export default function WebsiteMonitorHub() {
       if (result.success) {
         toast({ title: "Registry Stabilized", description: `Domain node ${form.domain} synchronized.` });
         setIsDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Stabilization Failed", description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -238,7 +240,7 @@ export default function WebsiteMonitorHub() {
   };
 
   const filteredDomains = domains.filter((d: any) => 
-    d.domain.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    d.domain?.toLowerCase().includes(searchQuery.toLowerCase()) || 
     d.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -308,16 +310,27 @@ export default function WebsiteMonitorHub() {
       <div className="grid grid-cols-1 gap-6">
         {loadingDomains ? (
           <div className="flex justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+        ) : queryError ? (
+           <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl space-y-4">
+              <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+              <div>
+                <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Handshake Error</p>
+                <p className="text-xs font-medium text-muted-foreground mt-2">The system is currently initializing the database index. This usually takes 1-2 minutes.</p>
+              </div>
+              <Button variant="outline" className="rounded-xl gap-2" onClick={() => window.location.reload()}>
+                <RefreshCcw className="w-4 h-4" /> Refresh Hub
+              </Button>
+           </div>
         ) : filteredDomains.length === 0 ? (
-          <EmptyState icon={Globe} title="Registry Empty" description="No domain nodes have been clinically stabilized." />
+          <EmptyState icon={Globe} title="Registry Quiescent" description="No domain nodes have been clinically stabilized in the registry yet." />
         ) : (
           filteredDomains.map((item: any) => {
             const m = item.monitoringTelemetry || {};
             const clientNode = clients.find((c: any) => c.id === item.clientId);
             const projectNode = projects.find((p: any) => p.id === item.projectId);
             
-            const daysLeft = item.expiryDate ? differenceInDays(item.expiryDate.toDate(), new Date()) : 0;
-            const sslDays = item.sslMetadata?.expiry ? differenceInDays(item.sslMetadata.expiry.toDate(), new Date()) : 0;
+            const daysLeft = item.expiryDate?.toDate ? differenceInDays(item.expiryDate.toDate(), new Date()) : 0;
+            const sslDays = item.sslMetadata?.expiry?.toDate ? differenceInDays(item.sslMetadata.expiry.toDate(), new Date()) : 0;
             
             const isDown = m.status === 'DOWN';
             const isCritical = m.status === 'DEGRADED' || m.sslValid === false;
@@ -345,8 +358,8 @@ export default function WebsiteMonitorHub() {
                       </div>
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <div className="flex items-center gap-3">
-                          <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors truncate uppercase">{item.domain}</h3>
-                          <Badge variant="outline" className="font-mono text-[8px] opacity-60">{item.displayId}</Badge>
+                          <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors truncate uppercase leading-none">{item.domain}</h3>
+                          <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{item.displayId}</Badge>
                         </div>
                         <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
                            <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || 'Internal'}</span>
@@ -375,13 +388,13 @@ export default function WebsiteMonitorHub() {
                        <div className="space-y-1">
                           <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">SSL Expiry</p>
                           <p className={cn("text-xs font-bold", sslDays < 15 ? "text-destructive" : "")}>
-                             {item.sslMetadata?.expiry ? format(item.sslMetadata.expiry.toDate(), 'MMM dd, yyyy') : 'UNSET'}
+                             {item.sslMetadata?.expiry?.toDate ? format(item.sslMetadata.expiry.toDate(), 'MMM dd, yyyy') : 'UNSET'}
                           </p>
                        </div>
                        <div className="space-y-1">
                           <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Domain Terminus</p>
                           <p className={cn("text-xs font-bold", daysLeft < 30 ? "text-orange-500" : "")}>
-                             {item.expiryDate ? format(item.expiryDate.toDate(), 'MMM dd, yyyy') : 'UNSET'}
+                             {item.expiryDate?.toDate ? format(item.expiryDate.toDate(), 'MMM dd, yyyy') : 'UNSET'}
                           </p>
                        </div>
                     </div>
@@ -390,7 +403,7 @@ export default function WebsiteMonitorHub() {
                        <div className="space-y-1 text-right">
                           <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Last Forensic Check</p>
                           <p className="text-[10px] font-bold">
-                             {m.lastChecked ? format(m.lastChecked.toDate(), 'HH:mm:ss O') : 'NEVER'}
+                             {m.lastChecked?.toDate ? format(m.lastChecked.toDate(), 'HH:mm:ss O') : 'NEVER'}
                           </p>
                           <div className="flex justify-end mt-1">
                              <StatusIndicator status={isDown ? 'error' : isCritical ? 'error' : isWarning ? 'warning' : 'success'} label={m.status || 'OFFLINE'} />
@@ -441,7 +454,7 @@ export default function WebsiteMonitorHub() {
       {/* Renewal Dialog */}
       <Dialog open={isRenewalDialogOpen} onOpenChange={setIsRenewalDialogOpen}>
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
-          <DialogHeader className="space-y-4">
+          <DialogHeader className="space-y-4 text-center">
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <CreditCard className="w-10 h-10 text-primary" />
              </div>
@@ -482,7 +495,7 @@ export default function WebsiteMonitorHub() {
 
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsRenewalDialogOpen(false)} disabled={isProcessing === 'renewal'}>Abort</Button>
-             <Button onClick={handleCreateRenewalInvoice} disabled={isProcessing === 'renewal' || !renewalForm.amount} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+             <Button onClick={handleCreateRenewalInvoice} disabled={isProcessing === 'renewal' || !renewalForm.amount} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary">
                 {isProcessing === 'renewal' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
                 Dispatch Payment Request
              </Button>
@@ -498,7 +511,7 @@ export default function WebsiteMonitorHub() {
                <Globe className="w-10 h-10 text-primary" />
             </div>
             <DialogTitle className="text-3xl font-black tracking-tight">{selectedDomain ? 'Synchronize Asset' : 'Initialize Domain Asset'}</DialogTitle>
-            <DialogDescription className="text-lg font-medium">Orchestrate infrastructure and ownership parameters for the DevOps mesh.</DialogDescription>
+            <DialogDescription className="text-lg font-medium text-muted-foreground">Orchestrate infrastructure and ownership parameters for the DevOps mesh.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
@@ -538,7 +551,7 @@ export default function WebsiteMonitorHub() {
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Entity (Client)</Label>
                       <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}>
-                         <SelectTrigger className="rounded-2xl"><SelectValue placeholder="Select Client" /></SelectTrigger>
+                         <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
                          <SelectContent>
                             {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                          </SelectContent>
@@ -547,7 +560,7 @@ export default function WebsiteMonitorHub() {
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Production Link</Label>
                       <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
-                         <SelectTrigger className="rounded-2xl"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                         <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
                          <SelectContent>
                             {projects.filter((p: any) => p.clientId === form.clientId).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                          </SelectContent>
@@ -590,7 +603,7 @@ export default function WebsiteMonitorHub() {
              <div className="p-6 bg-secondary/10 rounded-[2rem] border border-border/50 space-y-4">
                 <div className="flex items-center gap-3">
                    <ShieldCheck className="w-5 h-5 text-primary" />
-                   <p className="text-[10px] font-black uppercase tracking-widest">Security Protocol Notice</p>
+                   <p className="text-[10px] font-black uppercase tracking-widest text-primary">Security Protocol Notice</p>
                 </div>
                 <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
                   Sensitive registrar credentials and private keys are clinically prohibited from this registry. Please utilize the designated corporate vault for secret management.
@@ -600,7 +613,7 @@ export default function WebsiteMonitorHub() {
 
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
-             <Button onClick={handleSave} disabled={isProcessing !== null || !form.domain} className="px-12 shadow-2xl">
+             <Button onClick={handleSave} disabled={isProcessing !== null || !form.domain} className="px-12 shadow-2xl bg-primary text-white">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
                 {selectedDomain ? 'Synchronize Asset' : 'Stabilize Node'}
              </Button>
