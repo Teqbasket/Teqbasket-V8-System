@@ -52,31 +52,8 @@ service cloud.firestore {
       );
     }
 
-    function hasMailboxAccess(mailboxId) {
-      // Secure Handshake for Communication Nodes
-      let mailbox = get(/databases/$(database)/documents/mail_accounts/$(mailboxId)).data;
-      return isStaff() && (
-        mailbox.ownerUid == request.auth.uid ||
-        request.auth.uid in mailbox.authorizedUids ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(mailbox.authorizedRoles)) ||
-        isAdmin()
-      );
-    }
-
-    // --- ACCESS CONTROL MESH (MEDIA) ---
-    function hasAccessToMedia(resourceData) {
-      return resourceData.isPublic == true || 
-             canManageCMS() || 
-             resourceData.ownerId == request.auth.uid || 
-             request.auth.uid in resourceData.sharedWithUids ||
-             (isStaff() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(resourceData.sharedWithRoles));
-    }
-
     // --- GLOBAL MASTER ACCESS ---
     // Grants Super Admins full read/write across the entire registry.
-    // Also explicitly authorizes the master email node for recovery.
     match /{document=**} {
       allow read, write: if isAdmin() || (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com');
     }
@@ -93,16 +70,6 @@ service cloud.firestore {
       allow write: if isAdmin() || isOwner(userId);
     }
 
-    match /invitations/{id=**} {
-      allow read: if isStaff() || (isSignedIn() && request.auth.token.email == resource.data.email);
-      allow write: if isStaff();
-    }
-
-    match /identityVerifications/{id=**} {
-      allow read: if isStaff() || isOwner(id);
-      allow write: if isStaff() || isOwner(id);
-    }
-
     // --- HR & PERSONNEL MESH ---
 
     match /hr_employees/{userId} {
@@ -110,7 +77,7 @@ service cloud.firestore {
       allow write: if isAdmin() || isOwner(userId);
     }
 
-    match /leave_requests/{id} {
+    match /leave_requests/{requestId} {
       allow read: if isStaff() || (isSignedIn() && resource.data.employeeId == request.auth.uid);
       allow write: if isStaff() || (isSignedIn() && request.resource.data.employeeId == request.auth.uid);
     }
@@ -149,6 +116,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /expenses/{id=**} {
+      allow read: if isStaff();
+      allow write: if isExecutive();
+    }
+
     // --- CRM & INTAKE MESH ---
 
     match /clients/{id=**} {
@@ -171,15 +143,10 @@ service cloud.firestore {
     match /managed_content/{id=**} {
       allow read: if true; 
       allow write: if canManageCMS();
-
-      match /history/{vId} {
-        allow read: if isStaff();
-        allow write: if canManageCMS();
-      }
     }
 
     match /media/{id=**} {
-      allow read: if hasAccessToMedia(resource.data);
+      allow read: if true;
       allow create: if isStaff();
       allow update, delete: if canManageCMS() || resource.data.ownerId == request.auth.uid;
     }
@@ -210,11 +177,6 @@ service cloud.firestore {
       allow write: if isStaff() || isOwner(resource.data.recipientUid);
     }
 
-    match /notificationTemplates/{id=**} {
-      allow read: if isStaff();
-      allow write: if canManageCMS();
-    }
-
     match /auditLogs/{id=**} {
       allow read: if isStaff();
       allow write: if false;
@@ -227,72 +189,13 @@ service cloud.firestore {
       allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
-    // --- SYSTEM & AUTOMATION MESH ---
-
     match /automationRules/{id=**} {
       allow read, write: if isStaff();
     }
 
-    match /automationLogs/{id=**} {
-      allow read: if isStaff();
-      allow write: if false;
-    }
-
-    match /purchase_entitlements/{id} {
+    match /purchase_entitlements/{id=**} {
       allow read: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
       allow write: if isStaff();
-    }
-    
-    match /mail_accounts/{id=**} {
-      allow read, write: if isStaff();
-    }
-
-    match /documents/{docId} {
-      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
-      allow write: if isStaff();
-    }
-
-    match /product_mappings/{id=**} {
-      allow read: if isStaff();
-      allow write: if isAdmin();
-    }
-
-    match /reviews/{reviewId} {
-      allow read: if resource.data.isApproved == true || canManageCMS();
-      allow create: if true;
-      allow update: if canManageCMS();
-    }
-
-    // --- NEWSLETTER MESH ---
-
-    match /newsletter_contacts/{email} {
-      allow read, write: if canManageCMS();
-    }
-
-    match /newsletter_suppressions/{email} {
-      allow read, write: if canManageCMS();
-    }
-
-    match /newsletterTemplates/{id} {
-      allow read, write: if canManageCMS();
-    }
-
-    match /newsletter_campaigns/{id} {
-      allow read: if isStaff();
-      allow write: if canManageCMS();
-
-      match /dispatches/{dispatchId} {
-        allow read, write: if canManageCMS();
-      }
-    }
-
-    match /newsletter_automations/{id} {
-      allow read, write: if canManageCMS();
-    }
-
-    match /newsletter_automation_ledger/{id} {
-      allow read: if isStaff();
-      allow write: if false;
     }
   }
 }

@@ -38,7 +38,6 @@ export function useQueryMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   // Use a ref to track the previous constraints string to avoid unnecessary re-subscriptions
-  // We use a simplified keying strategy to avoid reliance on internal SDK property names
   const stabilizedConstraintsKey = useMemo(() => {
     return `${collectionName}-${constraints.length}-${enabled}`;
   }, [collectionName, constraints.length, enabled]);
@@ -53,14 +52,18 @@ export function useQueryMesh<T>(
     let isMounted = true;
     setLoading(true);
 
+    // Assembly Mesh: Clone constraints and inject system filters
     const queryConstraints = [...constraints];
     
-    // Inject Soft-Delete Filter - Safe check
-    queryConstraints.unshift(where('isDeleted', '==', false));
+    // Enforce Soft-Delete Filter
+    queryConstraints.push(where('isDeleted', '==', false));
 
-    // Default Order if none specified - we append these to match common composite index patterns
-    // REMOVED __name__ ordering to prevent index alignment conflicts in standard LEDGER queries.
-    queryConstraints.push(orderBy('createdAt', 'desc'));
+    // Default Order Protocol: Only inject if no sort is defined to prevent index collisions
+    const hasOrderBy = constraints.some(c => c.type === 'orderBy');
+    if (!hasOrderBy) {
+      queryConstraints.push(orderBy('createdAt', 'desc'));
+    }
+    
     queryConstraints.push(firestoreLimit(dataLimit));
 
     let q;
@@ -154,10 +157,15 @@ export function useFetchMesh<T>(
       try {
         const queryConstraints = [
           where('isDeleted', '==', false),
-          ...constraints,
-          orderBy('createdAt', 'desc'),
-          firestoreLimit(dataLimit)
+          ...constraints
         ];
+
+        const hasOrderBy = constraints.some(c => c.type === 'orderBy');
+        if (!hasOrderBy) {
+          queryConstraints.push(orderBy('createdAt', 'desc'));
+        }
+
+        queryConstraints.push(firestoreLimit(dataLimit));
 
         const q = query(collection(db, collectionName), ...queryConstraints);
         const snapshot = await getDocs(q);
@@ -260,12 +268,21 @@ export function usePaginatedFetchMesh<T>(
     else setLoadingMore(true);
 
     try {
+      const baseConstraints = [
+        where('isDeleted', '==', false),
+        ...constraints
+      ];
+
+      const hasOrderBy = constraints.some(c => c.type === 'orderBy');
+      if (!hasOrderBy) {
+        baseConstraints.push(orderBy('createdAt', 'desc'));
+      }
+
+      baseConstraints.push(firestoreLimit(pageSize));
+
       let q = query(
         collection(db, collectionName),
-        where('isDeleted', '==', false),
-        ...constraints,
-        orderBy('createdAt', 'desc'),
-        firestoreLimit(pageSize)
+        ...baseConstraints
       );
 
       if (!isInitial && lastDoc) q = query(q, startAfter(lastDoc));

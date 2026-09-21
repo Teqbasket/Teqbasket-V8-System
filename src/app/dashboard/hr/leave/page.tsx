@@ -65,7 +65,10 @@ export default function LeaveManagementHub() {
 
   // 1. Registry Handshake: Defer queries until identity is stabilized
   const identityReady = !!user?.uid;
-  const leaveConstraints = useMemo(() => [where('employeeId', '==', user?.uid || '')], [user?.uid]);
+  const leaveConstraints = useMemo(() => {
+    if (!user?.uid) return [];
+    return [where('employeeId', '==', user.uid)];
+  }, [user?.uid]);
 
   const { data: hrProfile, loading: loadingProfile } = useDocMesh<HREmployeeProfile>('hr_employees', user?.uid || '');
   const { data: requests, loading: loadingRequests, error: readError } = useQueryMesh<any>('leave_requests', leaveConstraints, 100, identityReady);
