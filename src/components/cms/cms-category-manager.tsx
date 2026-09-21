@@ -86,6 +86,7 @@ if (typeof window !== 'undefined') {
 
 import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-css';
+import 'prismjs/components/prism-javascript';
 import 'prismjs/themes/prism-tomorrow.css';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -119,6 +120,7 @@ import { doc, setDoc, serverTimestamp, where, orderBy } from 'firebase/firestore
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
+import { HeroAnimation } from '@/components/sections/hero-animations';
 import type { ManagedContentNode, ManagedCategory, ManagedStatus, HeroAnimationPreset, ToolCategory } from '@/types/domain';
 
 const TOOL_CATEGORIES: ToolCategory[] = [
@@ -129,6 +131,12 @@ const SERVICE_ICONS = [
   'Globe', 'Smartphone', 'BarChart3', 'Monitor', 'LayoutGrid', 'Cloud', 'ShoppingCart', 
   'Palette', 'Search', 'RefreshCcw', 'ShieldCheck', 'Megaphone', 'Cpu', 'Layers', 
   'MessageSquare', 'FileText', 'Zap', 'Target', 'Lightbulb'
+];
+
+const INDUSTRY_ICONS = [
+  'Briefcase', 'Building2', 'Stethoscope', 'Home', 'ShoppingCart', 'Factory', 
+  'GraduationCap', 'Bed', 'Utensils', 'Truck', 'Cpu', 'Zap', 'ShieldCheck', 
+  'HeartPulse', 'Scale', 'Landmark', 'Flower2'
 ];
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -158,7 +166,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     title: '', slug: '', description: '', category: (activeTab === 'HERO' ? 'SYSTEM' : activeTab) as ManagedCategory,
     toolCategory: 'Frontend' as ToolCategory,
     status: 'draft' as ManagedStatus, displayOrder: 0, icon: 'Cpu', image: '', websiteUrl: '', isPublic: true,
-    seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true }, 
+    seo: { title: '', description: '', keywords: [] as string[], canonicalUrl: '', ogImage: '', robotsIndex: true }, 
     body: { html: '', css: '' }, 
     metadata: {
       templateId: '',
@@ -279,6 +287,21 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     }
   };
 
+  const handleSaveConfig = async (docId: string, data: any) => {
+    if (!user || !db) return;
+    setIsProcessing(docId);
+    try {
+      await setDoc(doc(db, 'managed_content', docId), {
+        ...data,
+        updatedAt: serverTimestamp(),
+        updatedBy: user.uid
+      }, { merge: true });
+      toast({ title: "Configuration Stabilized" });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
   const handlePurge = async (id: string) => {
     if (!confirm('Execute clinical removal of this node from the registry?')) return;
     const res = await purgeManagedNode(id);
@@ -330,7 +353,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         toolCategory: 'Frontend',
         status: 'draft', 
         displayOrder: 0,
-        icon: activeTab === 'SERVICE' ? 'Zap' : 'Cpu',
+        icon: activeTab === 'SERVICE' ? 'Zap' : activeTab === 'INDUSTRY' ? 'Briefcase' : 'Cpu',
         image: '',
         websiteUrl: '',
         isPublic: true,
@@ -381,6 +404,17 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Secondary CTA</Label>
                        <Input value={heroForm.secondaryCtaText} onChange={e => setHeroForm({...heroForm, secondaryCtaText: e.target.value})} className="h-11 rounded-xl" />
                     </div>
+                 </div>
+                 <div className="space-y-4 pt-4 border-t border-border/10">
+                    <Label className="text-[10px] font-black uppercase text-primary ml-1">Animation Protocol</Label>
+                    <Select value={heroForm.animationPreset} onValueChange={(v: any) => setHeroForm({...heroForm, animationPreset: v})}>
+                       <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                       <SelectContent className="rounded-xl">
+                          {HERO_ANIMATIONS.map(anim => (
+                             <SelectItem key={anim.id} value={anim.id} className="text-xs font-bold">{anim.name}</SelectItem>
+                          ))}
+                       </SelectContent>
+                    </Select>
                  </div>
               </div>
               <div className="space-y-6">
@@ -444,21 +478,21 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         </Card>
       )}
 
-      {/* DEDICATED SERVICE ARCHITECT DIALOG */}
+      {/* NODE ARCHITECT DIALOG */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
           <header className="p-8 md:p-10 border-b border-border/30 bg-secondary/5 flex justify-between items-start shrink-0">
              <div className="space-y-2">
                 <div className="flex items-center gap-3">
                    <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20">
-                      <Zap className="w-6 h-6 text-primary" />
+                      {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
                    </div>
-                   <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">SERVICE ARCHITECT</Badge>
+                   <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">{activeTab} ARCHITECT</Badge>
                 </div>
                 <DialogTitle className="text-4xl font-black tracking-tight uppercase leading-none">
-                  {form.title || 'Initialize Service Node'}
+                  {form.title || `Initialize ${activeTab} Node`}
                 </DialogTitle>
-                <DialogDescription className="font-medium text-lg">Orchestrate a clinical technical delivery mesh.</DialogDescription>
+                <DialogDescription className="font-medium text-lg">Orchestrate a clinical technical {activeTab.toLowerCase()} mesh.</DialogDescription>
              </div>
              <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)} className="rounded-xl h-12 w-12"><X className="w-8 h-8" /></Button>
           </header>
@@ -473,7 +507,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                       <Terminal className="w-4 h-4" /> Technical Content
                    </TabsTrigger>
                    <TabsTrigger value="media" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
-                      <ImageIcon className="w-4 h-4" /> Media Propagation
+                      <ImageIcon className="w-4 h-4" /> Visual Propagation
                    </TabsTrigger>
                    <TabsTrigger value="seo" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                       <SearchCode className="w-4 h-4" /> Discovery Node (SEO)
@@ -486,9 +520,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                       <div className="space-y-6">
                          <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Service Title</Label>
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">{activeTab} Title</Label>
                             <Input 
-                              placeholder="e.g. Enterprise CRM Engineering" 
+                              placeholder={`e.g. ${activeTab === 'INDUSTRY' ? 'Healthcare Vertical' : 'Digital Commerce'}`}
                               value={form.title} 
                               onChange={e => handleTitleChange(e.target.value)} 
                               className="h-14 text-xl font-black rounded-2xl" 
@@ -499,32 +533,34 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             <div className="relative">
                                <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
                                <Input 
-                                placeholder="service-identifier" 
+                                placeholder="url-safe-identifier" 
                                 value={form.slug} 
                                 onChange={e => setForm({...form, slug: e.target.value})} 
                                 className="pl-12 font-mono text-xs h-12 rounded-xl bg-secondary/5" 
                                />
                             </div>
                          </div>
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Category</Label>
-                            <Select 
-                              value={form.metadata.serviceCategoryId} 
-                              onValueChange={v => setForm({...form, metadata: { ...form.metadata, serviceCategoryId: v }})}
-                            >
-                               <SelectTrigger className="h-12 rounded-2xl bg-background border-border/50">
-                                  <SelectValue placeholder="Link to Discovery Group" />
-                               </SelectTrigger>
-                               <SelectContent className="rounded-2xl">
-                                  <SelectGroup>
-                                     <SelectLabel>Operational Categories</SelectLabel>
-                                     {serviceCategories.map((sc: any) => (
-                                       <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>
-                                     ))}
-                                  </SelectGroup>
-                               </SelectContent>
-                            </Select>
-                         </div>
+                         {activeTab === 'SERVICE' && (
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Category</Label>
+                              <Select 
+                                value={form.metadata.serviceCategoryId} 
+                                onValueChange={v => setForm({...form, metadata: { ...form.metadata, serviceCategoryId: v }})}
+                              >
+                                 <SelectTrigger className="h-12 rounded-2xl bg-background border-border/50">
+                                    <SelectValue placeholder="Link to Discovery Group" />
+                                 </SelectTrigger>
+                                 <SelectContent className="rounded-2xl">
+                                    <SelectGroup>
+                                       <SelectLabel>Operational Categories</SelectLabel>
+                                       {serviceCategories.map((sc: any) => (
+                                         <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>
+                                       ))}
+                                    </SelectGroup>
+                                 </SelectContent>
+                              </Select>
+                           </div>
+                         )}
                       </div>
 
                       <div className="space-y-6">
@@ -554,7 +590,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
                                <SelectContent className="rounded-xl">
                                   <div className="grid grid-cols-4 gap-2 p-2">
-                                     {SERVICE_ICONS.map(ic => (
+                                     {(activeTab === 'INDUSTRY' ? INDUSTRY_ICONS : SERVICE_ICONS).map(ic => (
                                        <SelectItem key={ic} value={ic} className="flex items-center justify-center p-2 rounded-lg">{ic}</SelectItem>
                                      ))}
                                   </div>
@@ -596,18 +632,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                          />
                       </div>
                    </div>
-                   <div className="mt-6 p-6 bg-primary/5 rounded-2xl border border-primary/10 flex gap-4">
-                      <Info className="w-5 h-5 text-primary shrink-0" />
-                      <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                         Full-fidelity content mesh. Utilize standard HTML architecture. Scoped CSS can be injected in the specialized CSS node if required.
-                      </p>
-                   </div>
                 </TabsContent>
 
                 <TabsContent value="media" className="mt-0 space-y-12 animate-fade-in-up">
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                       <div className="space-y-4">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary Hero Visual</Label>
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary Discovery Image</Label>
                          <div className="flex flex-col gap-6 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 items-center text-center">
                             <div className="relative w-48 aspect-video bg-background rounded-2xl overflow-hidden border-2 border-border/50 shadow-inner flex items-center justify-center">
                                {form.image ? (
@@ -628,35 +658,15 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
                          </div>
                       </div>
-
-                      <div className="space-y-4">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Additional Media Ledger</Label>
-                         <div className="flex flex-col gap-4 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 min-h-[250px]">
-                            <div className="flex flex-wrap gap-3">
-                               {form.metadata.additionalMedia?.map((url: string, i: number) => (
-                                 <div key={i} className="relative group w-20 h-20 bg-background rounded-xl border border-border/50 overflow-hidden shadow-sm">
-                                    <Image src={url} alt="" fill className="object-cover" unoptimized />
-                                    <button 
-                                      onClick={() => setForm(prev => ({ ...prev, metadata: { ...prev.metadata, additionalMedia: prev.metadata.additionalMedia.filter((_: any, idx: number) => idx !== i) } }))}
-                                      className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md opacity-0 group-hover:opacity-100 transition-opacity"
-                                    >
-                                       <X className="w-3 h-3" />
-                                    </button>
-                                 </div>
-                               ))}
-                               <button 
-                                onClick={() => document.getElementById('extra-media-upload')?.click()}
-                                className="w-20 h-20 rounded-xl border-2 border-dashed border-border/50 flex flex-col items-center justify-center gap-2 hover:bg-primary/5 hover:border-primary/40 transition-all group"
-                               >
-                                  <Plus className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
-                                  <span className="text-[8px] font-black uppercase text-muted-foreground opacity-60">Add Node</span>
-                               </button>
-                               <input id="extra-media-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'additionalMedia')} />
-                            </div>
-                            <p className="mt-auto text-[9px] font-bold text-muted-foreground uppercase text-center opacity-60 tracking-widest">
-                               Propagate supporting visual artifacts for the technical discovery viewport.
-                            </p>
+                      <div className="p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50 flex flex-col justify-center gap-4">
+                         <div className="flex items-center gap-3">
+                            <Info className="w-6 h-6 text-primary" />
+                            <p className="text-sm font-black uppercase tracking-tight">Technical Assets</p>
                          </div>
+                         <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+                            Upload a high-fidelity visual representing the {activeTab.toLowerCase()}. 
+                            Preferred resolution: 1200x800px. Asset will be optimized to WebP mesh automatically.
+                         </p>
                       </div>
                    </div>
                 </TabsContent>
@@ -690,37 +700,22 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             <div className="relative">
                                <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
                                <Input 
-                                placeholder="https://www.apnwebworks.ca/services/..." 
+                                placeholder="https://www.apnwebworks.ca/..." 
                                 value={form.seo.canonicalUrl} 
                                 onChange={e => setForm({...form, seo: { ...form.seo, canonicalUrl: e.target.value }})} 
                                 className="pl-12 h-12 rounded-xl text-xs"
                                />
                             </div>
                          </div>
-                         <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50 mt-4">
+                         <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
                             <div className="space-y-1">
                                <p className="text-sm font-black uppercase tracking-widest">Robots Registry</p>
                                <p className="text-[9px] font-medium text-muted-foreground uppercase">Allow search crawlers to index this node.</p>
                             </div>
-                            <Switch 
-                              checked={form.seo.robotsIndex} 
-                              onCheckedChange={c => setForm({...form, seo: { ...form.seo, robotsIndex: c }})} 
-                            />
+                            <Switch checked={form.seo.robotsIndex} onCheckedChange={c => setForm({...form, seo: { ...form.seo, robotsIndex: c }})} />
                          </div>
                       </div>
                    </div>
-
-                   <Card className="border-none bg-primary text-primary-foreground p-8 shadow-2xl rounded-[2.5rem]">
-                      <div className="flex items-center gap-4 mb-6">
-                         <Eye className="w-6 h-6 opacity-60" />
-                         <p className="text-[10px] font-black uppercase tracking-widest opacity-80">Search Result Projection</p>
-                      </div>
-                      <div className="bg-white p-8 rounded-[1.5rem] space-y-2 shadow-inner text-left">
-                         <p className="text-[10px] text-blue-800/60 truncate">https://www.apnwebworks.ca › services › {form.slug || 'node'}</p>
-                         <h4 className="text-xl font-bold text-blue-600 hover:underline cursor-pointer leading-tight">{form.seo.title || form.title || 'Discovery Title'}</h4>
-                         <p className="text-gray-600 text-xs line-clamp-2 leading-relaxed">{form.seo.description || form.description || 'Enter technical discovery parameters to preview search projection...'}</p>
-                      </div>
-                   </Card>
                 </TabsContent>
              </div>
           </Tabs>
@@ -729,13 +724,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
              <div className="flex justify-between items-center w-full">
                 <div className="flex items-center gap-3 text-muted-foreground opacity-60">
                    <ShieldCheck className="w-4 h-4" />
-                   <span className="text-[8px] font-black uppercase tracking-[0.4em]">Zero-Trust Registry Handshake Active</span>
+                   <span className="text-[8px] font-black uppercase tracking-[0.4em]">Registry Handshake Active</span>
                 </div>
                 <div className="flex gap-4">
-                   <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border border-border/50">Abort Architect</Button>
+                   <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border border-border/50">Abort</Button>
                    <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title || !form.slug} className="px-16 shadow-3xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary text-white">
                       {isProcessing === 'save_node' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} 
-                      Stabilize Service Node
+                      Stabilize {activeTab}
                    </Button>
                 </div>
              </div>
@@ -745,4 +740,3 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     </div>
   );
 }
-
