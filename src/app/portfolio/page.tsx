@@ -5,10 +5,10 @@ import type { Metadata } from 'next';
 import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENTS v16.2
+ * APN Portfolio Registry - SERVER COMPONENTS v16.3
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
- * Optimized query to match the composite index mesh perfectly.
+ * Optimized with explicit serialization mesh to prevent hydration responses errors.
  */
 
 async function getPortfolioData() {
@@ -25,10 +25,14 @@ async function getPortfolioData() {
     adminDb.collection('projects').where('isDeleted', '==', false).get()
   ]);
 
+  // CLINICAL SERIALIZATION MESH:
+  // We must ensure only plain objects are passed to the client.
+  const serialize = (doc: any) => JSON.parse(JSON.stringify({ id: doc.id, ...doc.data() }));
+
   return {
-    config: configDoc.exists ? configDoc.data() : null,
-    nodes: nodesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })),
-    projects: projectsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+    config: configDoc.exists ? JSON.parse(JSON.stringify(configDoc.data())) : null,
+    nodes: nodesSnap.docs.map(serialize),
+    projects: projectsSnap.docs.map(serialize)
   };
 }
 
