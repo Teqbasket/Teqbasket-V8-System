@@ -46,7 +46,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
-import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/use-permissions';
 import { stabilizeDomainNode, purgeDomainNode } from '@/app/actions/domain-management';
 import { initializeRenewalInvoice } from '@/app/actions/finance';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -61,10 +61,12 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
+import { where } from 'firebase/firestore';
 
 /**
- * APN Website Monitor Hub - STABILIZED v1.2
+ * APN Website Monitor Hub - STABILIZED v1.5
  * Orchestrates clinical monitoring and asset stabilization.
+ * Hardened with role-aware discovery to satisfy database security rules.
  */
 export default function WebsiteMonitorHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -74,11 +76,22 @@ export default function WebsiteMonitorHub() {
   const [selectedDomain, setSelectedDomain] = useState<any>(null);
 
   const { user } = useUser();
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
 
-  const { data: domains, loading: loadingDomains, error: queryError } = useQueryMesh<any>('domains');
-  const { data: projects } = useFetchMesh<any>('projects');
-  const { data: clients } = useFetchMesh<any>('clients');
+  const isClient = profile?.roles?.includes('CLIENT');
+
+  // --- IDENTITY ISOLATION MESH ---
+  // Ensure the query matches the database security mesh requirements.
+  const domainConstraints = useMemo(() => {
+    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
+    if (isClient) return [where('clientId', '==', user.uid)];
+    return [];
+  }, [user?.uid, isClient, permissionsLoaded]);
+
+  const { data: domains, loading: loadingDomains, error: queryError } = useQueryMesh<any>('domains', domainConstraints);
+  const { data: projects } = useFetchMesh<any>('projects', domainConstraints);
+  const { data: clients } = useFetchMesh<any>('clients', [], 100, !isClient);
 
   const [form, setForm] = useState({
     domain: '',
@@ -258,9 +271,11 @@ export default function WebsiteMonitorHub() {
             Real-time infrastructure pulse and digital asset lifecycle management.
           </p>
         </div>
-        <Button onClick={() => handleOpenDialog()} className="gap-2 h-14 rounded-2xl shadow-2xl">
-          <Plus className="w-5 h-5" /> Initialize Domain Node
-        </Button>
+        {!isClient && (
+          <Button onClick={() => handleOpenDialog()} className="gap-2 h-14 rounded-2xl shadow-2xl">
+            <Plus className="w-5 h-5" /> Initialize Domain Node
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -423,27 +438,29 @@ export default function WebsiteMonitorHub() {
                           >
                              {isProcessing === item.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCcw className="w-5 h-5 text-primary" />}
                           </Button>
-                          <DropdownMenu>
-                             <DropdownMenuTrigger asChild>
-                               <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50"><MoreVertical className="w-5 h-5" /></Button>
-                             </DropdownMenuTrigger>
-                             <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
-                                <DropdownMenuLabel className="text-xs font-black uppercase tracking-widest px-4 py-3">Node Ops</DropdownMenuLabel>
-                                <DropdownMenuItem onClick={() => window.open(item.productionUrl, '_blank')} className="rounded-xl gap-3 font-bold px-4 py-2">
-                                   <ExternalLink className="w-4 h-4" /> Open Endpoint
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleOpenRenewal(item)} className="rounded-xl gap-3 font-bold px-4 py-2 text-primary">
-                                   <FilePlus2 className="w-4 h-4" /> Initialize Renewal
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleOpenDialog(item)} className="rounded-xl gap-3 font-bold px-4 py-2">
-                                   <Edit3 className="w-4 h-4" /> Modify Registry
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator className="bg-border/50" />
-                                <DropdownMenuItem onClick={() => handlePurge(item.id)} className="rounded-xl gap-3 font-bold px-4 py-2 text-destructive focus:text-destructive">
-                                   <Trash2 className="w-4 h-4" /> Purge Asset
-                                </DropdownMenuItem>
-                             </DropdownMenuContent>
-                          </DropdownMenu>
+                          {!isClient && (
+                            <DropdownMenu>
+                               <DropdownMenuTrigger asChild>
+                                 <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50"><MoreVertical className="w-5 h-5" /></Button>
+                               </DropdownMenuTrigger>
+                               <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
+                                  <DropdownMenuLabel className="text-xs font-black uppercase tracking-widest px-4 py-3">Node Ops</DropdownMenuLabel>
+                                  <DropdownMenuItem onClick={() => window.open(item.productionUrl, '_blank')} className="rounded-xl gap-3 font-bold px-4 py-2">
+                                     <ExternalLink className="w-4 h-4" /> Open Endpoint
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleOpenRenewal(item)} className="rounded-xl gap-3 font-bold px-4 py-2 text-primary">
+                                     <FilePlus2 className="w-4 h-4" /> Initialize Renewal
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleOpenDialog(item)} className="rounded-xl gap-3 font-bold px-4 py-2">
+                                     <Edit3 className="w-4 h-4" /> Modify Registry
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator className="bg-border/50" />
+                                  <DropdownMenuItem onClick={() => handlePurge(item.id)} className="rounded-xl gap-3 font-bold px-4 py-2 text-destructive focus:text-destructive">
+                                     <Trash2 className="w-4 h-4" /> Purge Asset
+                                  </DropdownMenuItem>
+                               </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                        </div>
                     </div>
                   </div>

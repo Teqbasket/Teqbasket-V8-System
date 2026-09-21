@@ -52,13 +52,14 @@ export function useQueryMesh<T>(
     const queryConstraints = [...constraints];
     
     // Automatically inject soft-delete filter if not present
-    const hasSoftDelete = constraints.some(c => (c as any)._field?.segments?.[0] === 'isDeleted');
+    // We check for the presence of 'isDeleted' in the stringified constraints for reliability
+    const hasSoftDelete = constraints.some(c => JSON.stringify(c).includes('isDeleted'));
     if (!hasSoftDelete) {
       queryConstraints.push(where('isDeleted', '==', false));
     }
 
     // Automatically inject default sort if not present
-    const hasOrderBy = constraints.some(c => c.type === 'orderBy');
+    const hasOrderBy = constraints.some(c => JSON.stringify(c).includes('orderBy'));
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
@@ -70,6 +71,7 @@ export function useQueryMesh<T>(
       q = query(collection(db, collectionName), ...queryConstraints);
     } catch (err) {
       if (isMounted) {
+        console.error(`[QUERY MESH] Construction failed for ${collectionName}:`, err);
         setError(err as Error);
         setLoading(false);
       }
@@ -97,6 +99,7 @@ export function useQueryMesh<T>(
           },
           (err) => {
             if (!isMounted) return;
+            console.warn(`[QUERY MESH] Handshake rejected for ${collectionName}:`, err.message);
             setLoading(false);
             setError(err as Error);
 
@@ -129,7 +132,7 @@ export function useQueryMesh<T>(
           unsubscribe();
         }
       } catch (e) {
-        // Guarded cleanup to block b815 assertion failures
+        // Guarded cleanup
       }
     };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
@@ -164,12 +167,12 @@ export function useFetchMesh<T>(
       try {
         const queryConstraints = [...constraints];
         
-        const hasSoftDelete = constraints.some(c => (c as any)._field?.segments?.[0] === 'isDeleted');
+        const hasSoftDelete = constraints.some(c => JSON.stringify(c).includes('isDeleted'));
         if (!hasSoftDelete) {
           queryConstraints.push(where('isDeleted', '==', false));
         }
 
-        const hasOrderBy = constraints.some(c => c.type === 'orderBy');
+        const hasOrderBy = constraints.some(c => JSON.stringify(c).includes('orderBy'));
         if (!hasOrderBy) {
           queryConstraints.push(orderBy('createdAt', 'desc'));
         }
@@ -184,6 +187,7 @@ export function useFetchMesh<T>(
         setError(null);
       } catch (err: any) {
         if (!isMounted) return;
+        console.warn(`[FETCH MESH] Handshake rejected for ${collectionName}:`, err.message);
         setLoading(false);
         setError(err as Error);
         if (err.code === 'permission-denied') {
