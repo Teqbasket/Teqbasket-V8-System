@@ -100,7 +100,18 @@ import {
   ClipboardList,
   Mail,
   ShoppingCart,
-  TriangleAlert
+  TriangleAlert,
+  // Added missing imports
+  LayoutGrid,
+  Stethoscope,
+  Home,
+  Factory,
+  Bed,
+  Utensils,
+  Truck,
+  Landmark,
+  Flower2,
+  HeartPulse
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -1309,7 +1320,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                          <Editor
                            value={form.body.html}
                            onValueChange={code => setForm(prev => ({ ...prev, body: { ...prev.body, html: code } }))}
-                           highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
+                           highlight={code => (window as any).Prism.highlight(code, (window as any).Prism.languages.markup, 'markup')}
                            padding={0}
                            className="font-mono text-sm leading-relaxed text-gray-300"
                            textareaClassName="focus:outline-none"
