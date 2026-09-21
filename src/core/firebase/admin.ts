@@ -4,7 +4,7 @@ import { env } from '@/core/config/env';
 /**
  * APN Business OS - Firebase Admin Kernel
  * Hardened for secure credential stabilization and workstation safety.
- * Recalibrated for dynamic resolution to prevent null exports during delayed secret ingestion.
+ * Recalibrated with dynamic getters and defensive proxying to prevent null reference crashes.
  */
 
 function formatPrivateKey(key: string | undefined): string | undefined {
@@ -60,56 +60,112 @@ function ensureAdminInitialized() {
 }
 
 /**
- * DYNAMIC EXPORTS MESH
- * Recalibrated as getters to ensure runtime resolution of identity nodes.
+ * DEFENSIVE PROXY MESH
+ * Recalibrated to throw helpful errors instead of returning undefined.
+ * This prevents the "Cannot read properties of undefined (reading 'doc')" crash.
  */
 
 export const adminDb = {
   get firestore() {
-    if (!ensureAdminInitialized()) return null as any;
+    if (!ensureAdminInitialized()) return null;
     try {
-      const db = admin.firestore();
-      db.settings({ ignoreUndefinedProperties: true });
-      return db;
+      const dbInstance = admin.firestore();
+      dbInstance.settings({ ignoreUndefinedProperties: true });
+      return dbInstance;
     } catch (e) {
-      return null as any;
+      return null;
     }
   },
-  // Proxy common methods to maintain API compatibility
-  collection: (name: string) => adminDb.firestore?.collection(name),
-  doc: (path: string) => adminDb.firestore?.doc(path),
-  batch: () => adminDb.firestore?.batch(),
-  runTransaction: (cb: any) => adminDb.firestore?.runTransaction(cb)
+  collection: (name: string) => {
+    const fs = adminDb.firestore;
+    if (!fs) throw new Error('Registry Gateway Offline: Database connection not resolved.');
+    return fs.collection(name);
+  },
+  doc: (path: string) => {
+    const fs = adminDb.firestore;
+    if (!fs) throw new Error('Registry Gateway Offline: Document node resolution failed.');
+    return fs.doc(path);
+  },
+  batch: () => {
+    const fs = adminDb.firestore;
+    if (!fs) throw new Error('Registry Gateway Offline: Batch operation rejected.');
+    return fs.batch();
+  },
+  runTransaction: (cb: any) => {
+    const fs = adminDb.firestore;
+    if (!fs) throw new Error('Registry Gateway Offline: Transaction mesh unreachable.');
+    return fs.runTransaction(cb);
+  }
 } as unknown as admin.firestore.Firestore;
 
 export const adminAuth = {
   get auth() {
-    if (!ensureAdminInitialized()) return null as any;
+    if (!ensureAdminInitialized()) return null;
     try {
       return admin.auth();
     } catch (e) {
-      return null as any;
+      return null;
     }
   },
-  verifyIdToken: (token: string) => adminAuth.auth?.verifyIdToken(token),
-  createSessionCookie: (token: string, options: any) => adminAuth.auth?.createSessionCookie(token, options),
-  verifySessionCookie: (cookie: string, checkRevoked: boolean) => adminAuth.auth?.verifySessionCookie(cookie, checkRevoked),
-  getUser: (uid: string) => adminAuth.auth?.getUser(uid),
-  getUserByEmail: (email: string) => adminAuth.auth?.getUserByEmail(email),
-  createUser: (data: any) => adminAuth.auth?.createUser(data),
-  updateUser: (uid: string, data: any) => adminAuth.auth?.updateUser(uid, data),
-  setCustomUserClaims: (uid: string, claims: any) => adminAuth.auth?.setCustomUserClaims(uid, claims),
-  revokeRefreshTokens: (uid: string) => adminAuth.auth?.revokeRefreshTokens(uid),
-  generatePasswordResetLink: (email: string) => adminAuth.auth?.generatePasswordResetLink(email)
+  verifyIdToken: (token: string) => {
+    const a = adminAuth.auth;
+    if (!a) throw new Error('Auth Gateway Offline');
+    return a.verifyIdToken(token);
+  },
+  createSessionCookie: (token: string, options: any) => {
+    const a = adminAuth.auth;
+    if (!a) throw new Error('Auth Gateway Offline');
+    return a.createSessionCookie(token, options);
+  },
+  verifySessionCookie: (cookie: string, checkRevoked: boolean) => {
+    const a = adminAuth.auth;
+    if (!a) throw new Error('Auth Gateway Offline');
+    return a.verifySessionCookie(cookie, checkRevoked);
+  },
+  getUser: (uid: string) => {
+    const a = adminAuth.auth;
+    if (!a) throw new Error('Auth Gateway Offline');
+    return a.getUser(uid);
+  },
+  getUserByEmail: (email: string) => {
+    const a = adminAuth.auth;
+    if (!a) throw new Error('Auth Gateway Offline');
+    return a.getUserByEmail(email);
+  },
+  createUser: (data: any) => {
+    const a = adminAuth.auth;
+    if (!a) throw new Error('Auth Gateway Offline');
+    return a.createUser(data);
+  },
+  updateUser: (uid: string, data: any) => {
+    const a = adminAuth.auth;
+    if (!a) throw new Error('Auth Gateway Offline');
+    return a.updateUser(uid, data);
+  },
+  setCustomUserClaims: (uid: string, claims: any) => {
+    const a = adminAuth.auth;
+    if (!a) throw new Error('Auth Gateway Offline');
+    return a.setCustomUserClaims(uid, claims);
+  },
+  revokeRefreshTokens: (uid: string) => {
+    const a = adminAuth.auth;
+    if (!a) throw new Error('Auth Gateway Offline');
+    return a.revokeRefreshTokens(uid);
+  },
+  generatePasswordResetLink: (email: string) => {
+    const a = adminAuth.auth;
+    if (!a) throw new Error('Auth Gateway Offline');
+    return a.generatePasswordResetLink(email);
+  }
 } as unknown as admin.auth.Auth;
 
 export const adminStorage = {
   get storage() {
-    if (!ensureAdminInitialized()) return null as any;
+    if (!ensureAdminInitialized()) return null;
     try {
       return admin.storage();
     } catch (e) {
-      return null as any;
+      return null;
     }
   }
 } as unknown as admin.storage.Storage;

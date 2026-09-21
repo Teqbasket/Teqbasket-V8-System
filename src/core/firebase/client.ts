@@ -3,8 +3,7 @@
  * APN Business OS - Firebase Client Node
  * Synchronizes browser-side SDK with the Google Identity Mesh.
  * 
- * Hardened for Google Cloud Workstations to prevent ca9 assertion failures (ve:-1) 
- * and TypeError: Illegal constructor on the server.
+ * Hardened for Google Cloud Workstations to prevent ca9 assertion failures (ve:-1).
  */
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
@@ -50,9 +49,11 @@ function resolveDb(): Firestore | null {
   let instance: Firestore;
   try {
     if (isClient) {
-      // Force memoryLocalCache and long-polling for Studio/Proxy stability
-      // This is the primary guard against the ca9 assertion error (ve:-1).
-      // Disabling persistent persistence entirely to avoid multi-tab state collisions.
+      /**
+       * WORKSTATION STABILIZATION:
+       * Force memoryLocalCache and long-polling for Studio/Proxy stability.
+       * Disabling persistent persistence entirely to avoid multi-tab state collisions (ca9).
+       */
       instance = initializeFirestore(app, {
         ignoreUndefinedProperties: true,
         localCache: memoryLocalCache(),
