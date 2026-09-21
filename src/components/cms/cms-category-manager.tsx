@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -73,7 +74,8 @@ import {
   Quote,
   ListTodo,
   ExternalLink,
-  Info
+  Info,
+  CreditCard
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -138,6 +140,13 @@ const INDUSTRY_ICONS = [
   'HeartPulse', 'Scale', 'Landmark', 'Flower2'
 ];
 
+const CURRENCIES = [
+  { code: 'USD', symbol: '$' },
+  { code: 'CAD', symbol: '$' },
+  { code: 'EUR', symbol: '€' },
+  { code: 'GBP', symbol: '£' },
+];
+
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 interface CMSCategoryManagerProps {
@@ -172,6 +181,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       templateFields: {} as Record<string, string>,
       basePrice: '',
       baseCurrency: 'USD',
+      billingAvailability: 'both',
+      monthlyPrice: '',
+      yearlyPrice: '',
+      monthlyDiscount: '',
+      yearlyDiscount: '',
       features: [] as string[],
       isPopular: false,
       ctaText: 'Initialize Discovery',
@@ -315,6 +329,23 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setForm({ ...form, metadata: { ...form.metadata, packageCategoryIds: updated } });
   };
 
+  const addFeature = () => {
+    const current = form.metadata.features || [];
+    setForm({ ...form, metadata: { ...form.metadata, features: [...current, ''] } });
+  };
+
+  const updateFeature = (idx: number, val: string) => {
+    const current = [...(form.metadata.features || [])];
+    current[idx] = val;
+    setForm({ ...form, metadata: { ...form.metadata, features: current } });
+  };
+
+  const removeFeature = (idx: number) => {
+    const current = [...(form.metadata.features || [])];
+    current.splice(idx, 1);
+    setForm({ ...form, metadata: { ...form.metadata, features: current } });
+  };
+
   const openNodeDialog = (node: any = null) => {
     setActiveFormTab('general');
     if (node) {
@@ -348,7 +379,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           packageCategoryIds: [],
           basePrice: '', 
           features: [], 
-          additionalMedia: [] 
+          additionalMedia: [],
+          billingAvailability: 'both',
+          monthlyPrice: '',
+          yearlyPrice: '',
+          monthlyDiscount: '',
+          yearlyDiscount: '',
+          baseCurrency: 'USD'
         }
       });
     } else {
@@ -367,7 +404,19 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         isPublic: true,
         seo: { title: '', description: '', keywords: [], canonicalUrl: '', ogImage: '', robotsIndex: true },
         body: { html: '', css: '' },
-        metadata: { serviceCategoryId: '', packageCategoryIds: [], basePrice: '', features: [], additionalMedia: [] } 
+        metadata: { 
+          serviceCategoryId: '', 
+          packageCategoryIds: [], 
+          basePrice: '', 
+          features: [], 
+          additionalMedia: [],
+          billingAvailability: 'both',
+          monthlyPrice: '',
+          yearlyPrice: '',
+          monthlyDiscount: '',
+          yearlyDiscount: '',
+          baseCurrency: 'USD'
+        } 
       });
     }
     setIsDialogOpen(true);
@@ -496,7 +545,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
              <div className="space-y-2">
                 <div className="flex items-center gap-3">
                    <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20">
-                      {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
+                      {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : activeTab === 'PACKAGES' ? <Box className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
                    </div>
                    <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">{activeTab} ARCHITECT</Badge>
                 </div>
@@ -514,9 +563,15 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    <TabsTrigger value="general" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                       <Briefcase className="w-4 h-4" /> General Mesh
                    </TabsTrigger>
-                   <TabsTrigger value="content" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
-                      <Terminal className="w-4 h-4" /> Technical Content
-                   </TabsTrigger>
+                   {activeTab === 'PACKAGES' ? (
+                     <TabsTrigger value="capital" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                        <Banknote className="w-4 h-4" /> Capital Protocol
+                     </TabsTrigger>
+                   ) : (
+                     <TabsTrigger value="content" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                        <Terminal className="w-4 h-4" /> Technical Content
+                     </TabsTrigger>
+                   )}
                    <TabsTrigger value="media" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                       <ImageIcon className="w-4 h-4" /> Visual Propagation
                    </TabsTrigger>
@@ -531,9 +586,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                       <div className="space-y-6">
                          <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">{activeTab} Title</Label>
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">{activeTab} Name</Label>
                             <Input 
-                              placeholder={`e.g. ${activeTab === 'INDUSTRY' ? 'Healthcare Vertical' : 'Digital Commerce'}`}
+                              placeholder={`e.g. ${activeTab === 'PACKAGES' ? 'Professional V8' : 'Healthcare Vertical'}`}
                               value={form.title} 
                               onChange={e => handleTitleChange(e.target.value)} 
                               className="h-14 text-xl font-black rounded-2xl" 
@@ -577,7 +632,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                          {activeTab === 'PACKAGES' && (
                            <div className="space-y-4 pt-4">
                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
-                                <PlusCircle className="w-3 h-3" /> Strategic Segments
+                                <PlusCircle className="w-3 h-3" /> Strategic Segments (Multi-Category)
                               </Label>
                               <div className="flex flex-wrap gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/40">
                                 {packageCategories.map(cat => (
@@ -590,6 +645,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                     {cat.title}
                                   </Badge>
                                 ))}
+                                {packageCategories.length === 0 && <p className="text-[9px] opacity-40 uppercase font-black px-2">No categories resolved.</p>}
                               </div>
                            </div>
                          )}
@@ -632,14 +688,126 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                       </div>
                    </div>
 
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Narrative (Summary)</Label>
-                      <Textarea 
-                        placeholder="Character-optimized summary for listing grids..." 
-                        value={form.description} 
-                        onChange={e => setForm({...form, description: e.target.value})} 
-                        className="min-h-[120px] rounded-[2rem] text-sm font-medium leading-relaxed p-6"
-                      />
+                   <div className="space-y-10 pt-10 border-t border-border/10">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description (Grid View)</Label>
+                        <Textarea 
+                          placeholder="Character-optimized summary for listing grids..." 
+                          value={form.description} 
+                          onChange={e => setForm({...form, description: e.target.value})} 
+                          className="min-h-[100px] rounded-[2rem] text-sm font-medium leading-relaxed p-6"
+                        />
+                      </div>
+
+                      {activeTab === 'PACKAGES' && (
+                        <div className="space-y-6 animate-fade-in-up">
+                           <div className="flex justify-between items-center">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
+                                 <ListTodo className="w-4 h-4" /> Included Features (Repeatable Ledger)
+                              </Label>
+                              <Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase tracking-widest gap-2">
+                                 <PlusCircle className="w-3.5 h-3.5" /> Add Node
+                              </Button>
+                           </div>
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {form.metadata.features?.map((feat: string, idx: number) => (
+                                <div key={idx} className="relative group">
+                                   <Input 
+                                    placeholder={`Feature Node ${idx + 1}`} 
+                                    value={feat} 
+                                    onChange={e => updateFeature(idx, e.target.value)} 
+                                    className="h-12 rounded-xl pr-12 text-xs font-bold"
+                                   />
+                                   <button 
+                                    onClick={() => removeFeature(idx)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100"
+                                   >
+                                      <X className="w-3.5 h-3.5" />
+                                   </button>
+                                </div>
+                              ))}
+                              {form.metadata.features?.length === 0 && (
+                                <div className="col-span-full p-8 text-center border-2 border-dashed border-border/30 rounded-3xl opacity-40">
+                                   <p className="text-[10px] font-black uppercase tracking-widest">No features stabilized.</p>
+                                </div>
+                              )}
+                           </div>
+                        </div>
+                      )}
+                   </div>
+                </TabsContent>
+
+                <TabsContent value="capital" className="mt-0 space-y-12 animate-fade-in-up">
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                      <div className="space-y-10">
+                         <div className="space-y-4">
+                            <Label className="text-[11px] font-black uppercase text-primary">Billing Availability</Label>
+                            <Select 
+                              value={form.metadata.billingAvailability} 
+                              onValueChange={v => setForm({...form, metadata: { ...form.metadata, billingAvailability: v }})}
+                            >
+                               <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/40"><SelectValue /></SelectTrigger>
+                               <SelectContent className="rounded-xl">
+                                  <SelectItem value="monthly">MONTHLY PROTOCOL ONLY</SelectItem>
+                                  <SelectItem value="yearly">YEARLY PROTOCOL ONLY</SelectItem>
+                                  <SelectItem value="both">DUAL (MONTHLY & YEARLY)</SelectItem>
+                                  <SelectItem value="one_time">ONE-TIME SETTLEMENT</SelectItem>
+                                  <SelectItem value="lifetime">LIFETIME ACCESS NODE</SelectItem>
+                               </SelectContent>
+                            </Select>
+                         </div>
+
+                         <div className="space-y-6 p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20">
+                            <div className="flex items-center gap-3 mb-2">
+                               <DollarSign className="w-5 h-5 text-primary" />
+                               <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Price Stabilization</h4>
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-8">
+                               <div className="space-y-2">
+                                  <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Monthly Price</Label>
+                                  <Input type="number" placeholder="0.00" value={form.metadata.monthlyPrice} onChange={e => setForm({...form, metadata: { ...form.metadata, monthlyPrice: e.target.value }})} className="h-11 rounded-xl bg-background" />
+                               </div>
+                               <div className="space-y-2">
+                                  <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Yearly Price</Label>
+                                  <Input type="number" placeholder="0.00" value={form.metadata.yearlyPrice} onChange={e => setForm({...form, metadata: { ...form.metadata, yearlyPrice: e.target.value }})} className="h-11 rounded-xl bg-background" />
+                               </div>
+                               <div className="space-y-2">
+                                  <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Monthly Discount (%)</Label>
+                                  <Input type="number" placeholder="0" value={form.metadata.monthlyDiscount} onChange={e => setForm({...form, metadata: { ...form.metadata, monthlyDiscount: e.target.value }})} className="h-11 rounded-xl bg-background" />
+                               </div>
+                               <div className="space-y-2">
+                                  <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Yearly Discount (%)</Label>
+                                  <Input type="number" placeholder="0" value={form.metadata.yearlyDiscount} onChange={e => setForm({...form, metadata: { ...form.metadata, yearlyDiscount: e.target.value }})} className="h-11 rounded-xl bg-background" />
+                               </div>
+                            </div>
+                         </div>
+                      </div>
+
+                      <div className="space-y-8">
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary Currency</Label>
+                            <Select value={form.metadata.baseCurrency} onValueChange={v => setForm({...form, metadata: { ...form.metadata, baseCurrency: v }})}>
+                               <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                               <SelectContent className="rounded-xl">
+                                  {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code} ({c.symbol})</SelectItem>)}
+                               </SelectContent>
+                            </Select>
+                         </div>
+
+                         <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
+                            <div className="space-y-1">
+                               <p className="text-sm font-black uppercase tracking-widest">Most Popular</p>
+                               <p className="text-[9px] font-medium text-muted-foreground uppercase">Project this as the high-fidelity recommendation.</p>
+                            </div>
+                            <Switch checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: { ...form.metadata, isPopular: c }})} />
+                         </div>
+
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Call-To-Action Narrative</Label>
+                            <Input value={form.metadata.ctaText} onChange={e => setForm({...form, metadata: { ...form.metadata, ctaText: e.target.value }})} className="h-12 rounded-xl" />
+                         </div>
+                      </div>
                    </div>
                 </TabsContent>
 
@@ -696,8 +864,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             <p className="text-sm font-black uppercase tracking-tight">Technical Assets</p>
                          </div>
                          <p className="text-xs font-medium text-muted-foreground leading-relaxed">
-                            Upload a high-fidelity visual representing the {activeTab.toLowerCase()}. 
-                            Preferred resolution: 1200x800px. Asset will be optimized to WebP mesh automatically.
+                            Upload a high-fidelity visual representing the {activeTab.toLowerCase()}. Asset will be optimized to WebP mesh automatically.
                          </p>
                       </div>
                    </div>
@@ -772,4 +939,3 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     </div>
   );
 }
-
