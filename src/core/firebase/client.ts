@@ -73,8 +73,11 @@ export const db: Firestore | null = resolveDb();
 
 function resolveAuth(): Auth | null {
   if (!app) return null;
+  if (g._apn_auth) return g._apn_auth;
   try {
-    return getAuth(app);
+    const instance = getAuth(app);
+    g._apn_auth = instance;
+    return instance;
   } catch (e) {
     return null;
   }
@@ -84,8 +87,11 @@ export const auth: Auth | null = resolveAuth();
 
 function resolveStorage(): FirebaseStorage | null {
   if (!app) return null;
+  if (g._apn_storage) return g._apn_storage;
   try {
-    return getStorage(app);
+    const instance = getStorage(app);
+    g._apn_storage = instance;
+    return instance;
   } catch (e) {
     return null;
   }

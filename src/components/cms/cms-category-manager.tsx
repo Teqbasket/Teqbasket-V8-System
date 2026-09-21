@@ -225,6 +225,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setIsDialogOpen(true);
   };
 
+  const isLoading = !permissionsLoaded || loadingNodes;
+
   if (!permissionsLoaded) return <div className="flex justify-center py-24"><Loader2 className="animate-spin text-primary" /></div>;
 
   return (
@@ -252,19 +254,21 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             </TableRow>
           </TableHeader>
           <TableBody>
-            {loadingNodes ? <TableRow><TableCell colSpan={3} className="text-center p-12"><Loader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow> : 
-             catNodes.map(n => (
-              <TableRow key={n.id}>
-                <TableCell><p className="font-bold">{n.title}</p><p className="text-[10px] font-mono opacity-60 uppercase">{n.slug}</p></TableCell>
-                <TableCell><StatusIndicator status={n.status} label={n.status} /></TableCell>
-                <TableCell className="text-right">
-                   <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button>
-                   <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl"><Trash2 className="w-4 h-4" /></Button>
-                </TableCell>
-              </TableRow>
-            ))}
-            {!loadingNodes && catNodes.length === 0 && (
+            {loadingNodes ? (
+              <TableRow><TableCell colSpan={3} className="text-center p-12"><Loader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow>
+            ) : catNodes.length === 0 ? (
               <TableRow><TableCell colSpan={3} className="text-center p-24 text-muted-foreground opacity-40 uppercase font-black text-xs">Registry Quiescent</TableCell></TableRow>
+            ) : (
+              catNodes.map(n => (
+                <TableRow key={n.id}>
+                  <TableCell><p className="font-bold">{n.title}</p><p className="text-[10px] font-mono opacity-60 uppercase">{n.slug}</p></TableCell>
+                  <TableCell><StatusIndicator status={n.status} label={n.status} /></TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl"><Trash2 className="w-4 h-4" /></Button>
+                  </TableCell>
+                </TableRow>
+              ))
             )}
           </TableBody>
         </Table>
@@ -272,148 +276,162 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh]">
-           <header className="p-8 border-b bg-secondary/5 flex justify-between items-center">
-              <div className="space-y-1">
-                 <Badge variant="outline" className="uppercase font-black text-primary border-primary/20">{activeTab}</Badge>
-                 <DialogTitle className="text-3xl font-black uppercase">{form.title || 'New Node'}</DialogTitle>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)}><X className="w-6 h-6" /></Button>
-           </header>
-           
-           <Tabs value={activeFormTab} onValueChange={setActiveFormTab} className="flex-1 flex flex-col overflow-hidden">
-              <TabsList className="bg-background/50 border-b rounded-none h-14 px-8 gap-8 shrink-0">
-                 <TabsTrigger value="general" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">General</TabsTrigger>
-                 <TabsTrigger value="content" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Content</TabsTrigger>
-                 <TabsTrigger value="seo" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">SEO</TabsTrigger>
-              </TabsList>
+          <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
+            <div className="space-y-1">
+              <Badge variant="outline" className="uppercase font-black text-primary border-primary/20">{activeTab}</Badge>
+              <DialogTitle className="text-3xl font-black uppercase">{form.title || 'New Node'}</DialogTitle>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)}><X className="w-6 h-6" /></Button>
+          </header>
+          
+          <Tabs value={activeFormTab} onValueChange={setActiveFormTab} className="flex-1 flex flex-col overflow-hidden">
+            <TabsList className="bg-background/50 border-b rounded-none h-14 px-8 gap-8 shrink-0">
+              <TabsTrigger value="general" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">General</TabsTrigger>
+              <TabsTrigger value="content" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Content</TabsTrigger>
+              <TabsTrigger value="seo" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">SEO</TabsTrigger>
+            </TabsList>
 
-              <div className="flex-1 overflow-y-auto p-10 custom-scrollbar">
-                 <TabsContent value="general" className="space-y-8 mt-0 animate-fade-in-up">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label><Input value={form.title} onChange={e => handleTitleChange(e.target.value)} /></div>
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label><Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" /></div>
-                    </div>
+            <div className="flex-1 overflow-y-auto p-10 custom-scrollbar">
+              <TabsContent value="general" className="space-y-8 mt-0 animate-fade-in-up">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label>
+                    <Input value={form.title} onChange={e => handleTitleChange(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label>
+                    <Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" />
+                  </div>
+                </div>
 
-                    {(activeTab === 'SERVICE' || activeTab === 'PACKAGES') && (
-                      <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8 animate-fade-in-up">
-                        <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Layers className="w-6 h-6 text-primary" /> Relationship Mesh</h3>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                            {activeTab === 'SERVICE' && (
-                              <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Service Category</Label>
-                                <Select value={form.metadata.serviceCategoryId} onValueChange={v => setForm({...form, metadata: {...form.metadata, serviceCategoryId: v}})}>
-                                  <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue placeholder="Select Category" /></SelectTrigger>
-                                  <SelectContent className="rounded-xl">
-                                      {serviceCategories.map((sc: any) => <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>)}
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                            )}
-
-                            {activeTab === 'PACKAGES' && (
-                              <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Package Category</Label>
-                                <div className="flex flex-wrap gap-2 p-4 bg-background rounded-2xl border border-border/50">
-                                    {packageCategories.map((pc: any) => (
-                                      <Badge 
-                                        key={pc.id}
-                                        onClick={() => {
-                                          const current = form.metadata.packageCategoryIds || [];
-                                          const updated = current.includes(pc.id) ? current.filter((id: string) => id !== pc.id) : [...current, pc.id];
-                                          setForm({...form, metadata: {...form.metadata, packageCategoryIds: updated}});
-                                        }}
-                                        variant={form.metadata.packageCategoryIds?.includes(pc.id) ? 'default' : 'outline'}
-                                        className="cursor-pointer font-black text-[8px] px-3 py-1"
-                                      >
-                                        {pc.title.toUpperCase()}
-                                      </Badge>
-                                    ))}
-                                </div>
-                              </div>
-                            )}
-                        </div>
-                      </div>
-                    )}
+                {(activeTab === 'SERVICE' || activeTab === 'PACKAGES') && (
+                  <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Layers className="w-6 h-6 text-primary" /> Relationship Mesh</h3>
                     
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px]" /></div>
-
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Lifecycle Status</Label>
-                          <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
-                             <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                             <SelectContent className="rounded-xl">
-                                <SelectItem value="draft">DRAFT</SelectItem>
-                                <SelectItem value="published">PUBLISHED</SelectItem>
-                                <SelectItem value="archived">ARCHIVED</SelectItem>
-                             </SelectContent>
+                      {activeTab === 'SERVICE' && (
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Service Category</Label>
+                          <Select value={form.metadata.serviceCategoryId} onValueChange={v => setForm({...form, metadata: {...form.metadata, serviceCategoryId: v}})}>
+                            <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue placeholder="Select Category" /></SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                              {serviceCategories.map((sc: any) => <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>)}
+                            </SelectContent>
                           </Select>
-                       </div>
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Rank</Label>
-                          <Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} />
-                       </div>
-                    </div>
+                        </div>
+                      )}
 
-                    <div className="space-y-4">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Visual (Icon)</Label>
-                       <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-10 gap-3 p-6 bg-secondary/5 rounded-3xl border border-border/50">
-                          {(activeTab === 'INDUSTRY' ? INDUSTRY_ICONS : SERVICE_ICONS).map(icon => (
-                            <button
-                              key={icon.id}
-                              onClick={() => setForm({...form, icon: icon.id})}
-                              className={cn(
-                                "aspect-square rounded-xl border flex items-center justify-center transition-all",
-                                form.icon === icon.id ? "bg-primary border-primary text-white shadow-lg" : "bg-background border-border/50 text-muted-foreground hover:border-primary/20"
-                              )}
-                            >
-                               <icon.icon className="w-5 h-5" />
-                            </button>
-                          ))}
-                       </div>
-                    </div>
-                 </TabsContent>
-
-                 <TabsContent value="content" className="h-full mt-0 animate-fade-in-up">
-                    <div className="flex flex-col h-full border-2 rounded-[2rem] overflow-hidden bg-gray-950">
-                       <header className="p-4 bg-white/5 border-b border-white/10 flex justify-between items-center">
-                          <span className="text-[10px] font-black uppercase text-white/40">HTML Payload Mesh</span>
-                          <div className="flex gap-2">
-                             <Button variant="ghost" size="sm" onClick={() => setForm({...form, body: {...form.body, html: DEFAULT_HTML_BLUEPRINT}})} className="text-[8px] font-black uppercase text-primary hover:bg-primary/10">Insert Boilerplate</Button>
+                      {activeTab === 'PACKAGES' && (
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Package Category</Label>
+                          <div className="flex flex-wrap gap-2 p-4 bg-background rounded-2xl border border-border/50">
+                            {packageCategories.map((pc: any) => (
+                              <Badge 
+                                key={pc.id}
+                                onClick={() => {
+                                  const current = form.metadata.packageCategoryIds || [];
+                                  const updated = current.includes(pc.id) ? current.filter((id: string) => id !== pc.id) : [...current, pc.id];
+                                  setForm({...form, metadata: {...form.metadata, packageCategoryIds: updated}});
+                                }}
+                                variant={form.metadata.packageCategoryIds?.includes(pc.id) ? 'default' : 'outline'}
+                                className="cursor-pointer font-black text-[8px] px-3 py-1"
+                              >
+                                {pc.title.toUpperCase()}
+                              </Badge>
+                            ))}
                           </div>
-                       </header>
-                       <div className="flex-1 overflow-y-auto p-8">
-                          <Editor
-                             value={form.body.html}
-                             onValueChange={code => setForm({...form, body: {...form.body, html: code}})}
-                             highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
-                             padding={0}
-                             className="font-mono text-sm text-gray-300 h-full"
-                             textareaClassName="focus:outline-none"
-                             style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }}
-                          />
-                       </div>
+                        </div>
+                      )}
                     </div>
-                 </TabsContent>
+                  </div>
+                )}
+                
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
+                  <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px]" />
+                </div>
 
-                 <TabsContent value="seo" className="space-y-8 mt-0 animate-fade-in-up">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                       <div className="space-y-6">
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label><Input value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} /></div>
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label><Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} /></div>
-                       </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Lifecycle Status</Label>
+                    <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
+                      <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        <SelectItem value="draft">DRAFT</SelectItem>
+                        <SelectItem value="published">PUBLISHED</SelectItem>
+                        <SelectItem value="archived">ARCHIVED</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Rank</Label>
+                    <Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Visual (Icon)</Label>
+                  <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-10 gap-3 p-6 bg-secondary/5 rounded-3xl border border-border/50">
+                    {(activeTab === 'INDUSTRY' ? INDUSTRY_ICONS : SERVICE_ICONS).map(icon => (
+                      <button
+                        key={icon.id}
+                        type="button"
+                        onClick={() => setForm({...form, icon: icon.id})}
+                        className={cn(
+                          "aspect-square rounded-xl border flex items-center justify-center transition-all",
+                          form.icon === icon.id ? "bg-primary border-primary text-white shadow-lg" : "bg-background border-border/50 text-muted-foreground hover:border-primary/20"
+                        )}
+                      >
+                        <icon.icon className="w-5 h-5" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="content" className="h-full mt-0 animate-fade-in-up">
+                <div className="flex flex-col h-full border-2 rounded-[2rem] overflow-hidden bg-gray-950">
+                  <header className="p-4 bg-white/5 border-b border-white/10 flex justify-between items-center shrink-0">
+                    <span className="text-[10px] font-black uppercase text-white/40">HTML Payload Mesh</span>
+                    <Button variant="ghost" size="sm" onClick={() => setForm({...form, body: {...form.body, html: DEFAULT_HTML_BLUEPRINT}})} className="text-[8px] font-black uppercase text-primary hover:bg-primary/10">Insert Boilerplate</Button>
+                  </header>
+                  <div className="flex-1 overflow-y-auto p-8">
+                    <Editor
+                      value={form.body.html}
+                      onValueChange={code => setForm({...form, body: {...form.body, html: code}})}
+                      highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
+                      padding={0}
+                      className="font-mono text-sm text-gray-300 h-full"
+                      textareaClassName="focus:outline-none"
+                      style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }}
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="seo" className="space-y-8 mt-0 animate-fade-in-up">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                  <div className="space-y-6">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label>
+                      <Input value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} />
                     </div>
-                 </TabsContent>
-              </div>
-           </Tabs>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label>
+                      <Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} />
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+            </div>
+          </Tabs>
 
-           <DialogFooter className="p-8 border-t bg-secondary/5 shrink-0">
-              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="rounded-xl px-8 h-12">Cancel</Button>
-              <Button onClick={handleSaveNode} disabled={isProcessing === 'save_node'} className="px-16 rounded-[2rem] h-14 font-black uppercase text-xs tracking-widest shadow-2xl bg-primary text-white">
-                 {isProcessing === 'save_node' ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : <Save className="w-4 h-4 mr-2" />} Stabilize Node
-              </Button>
-           </DialogFooter>
+          <DialogFooter className="p-8 border-t bg-secondary/5 shrink-0">
+            <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="rounded-xl px-8 h-12">Cancel</Button>
+            <Button onClick={handleSaveNode} disabled={isProcessing === 'save_node'} className="px-16 rounded-[2rem] h-14 font-black uppercase text-xs tracking-widest shadow-2xl bg-primary text-white">
+              {isProcessing === 'save_node' ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : <Save className="w-4 h-4 mr-2" />} Stabilize Node
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -37,8 +37,8 @@ export function useQueryMesh<T>(
 
   // High-fidelity serialization for stable re-subscription detection
   const stabilizedConstraintsKey = useMemo(() => {
-    return `${collectionName}-${constraints.length}-${enabled}`;
-  }, [collectionName, constraints.length, enabled]);
+    return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}`;
+  }, [collectionName, constraints.length, enabled, dataLimit]);
 
   useEffect(() => {
     if (!db || !enabled) {
@@ -121,7 +121,7 @@ export function useQueryMesh<T>(
           unsubscribe();
         }
       } catch (e) {
-        // Guarded cleanup to block b815 assertion failures if the stream already failed
+        // Guarded cleanup to block b815 assertion failures
       }
     };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
@@ -140,8 +140,8 @@ export function useFetchMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   const stabilizedConstraintsKey = useMemo(() => {
-    return `${collectionName}-${constraints.length}-${enabled}`;
-  }, [collectionName, constraints.length, enabled]);
+    return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}`;
+  }, [collectionName, constraints.length, enabled, dataLimit]);
 
   useEffect(() => {
     if (!db || !enabled) {
