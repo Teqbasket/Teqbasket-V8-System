@@ -36,6 +36,7 @@ export function useQueryMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   const stabilizedConstraintsKey = useMemo(() => {
+    // Generate a stable key to prevent redundant subscription cycles
     return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}`;
   }, [collectionName, constraints.length, enabled, dataLimit]);
 
@@ -73,6 +74,12 @@ export function useQueryMesh<T>(
     }
 
     let unsubscribe: (() => void) | null = null;
+    
+    /**
+     * WORKSTATION STABILIZATION:
+     * Small temporal delay before initialization to prevent race conditions 
+     * during Next.js HMR cycles and component remounts.
+     */
     const timer = setTimeout(() => {
       if (!isMounted) return;
 
@@ -110,6 +117,11 @@ export function useQueryMesh<T>(
       isMounted = false;
       clearTimeout(timer);
       try {
+        /**
+         * SAFE CLEANUP PROTOCOL:
+         * We guard the unsubscribe call to prevent "b815" assertion failures 
+         * which occur when trying to unmount a listener in a corrupted SDK state.
+         */
         if (unsubscribe && typeof unsubscribe === 'function') {
           unsubscribe();
         }
