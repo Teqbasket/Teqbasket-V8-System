@@ -45,22 +45,10 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     // 2. Metadata Node Normalization
     const metadata = data.metadata || {};
     
-    // Clinical processing for numeric capital nodes
     if (metadata.basePrice !== undefined && metadata.basePrice !== '') {
       const price = parseFloat(metadata.basePrice.toString());
       if (isNaN(price)) throw new Error('Capital Anomaly: Base price must be a valid numeric node.');
       metadata.basePrice = price;
-    }
-
-    // Specialized validation for PACKAGES category
-    if (data.category === 'PACKAGES') {
-      const numFields = ['monthlyPrice', 'yearlyPrice', 'monthlyDiscount', 'yearlyDiscount'];
-      numFields.forEach(field => {
-        if (metadata[field] !== undefined && metadata[field] !== '') {
-          const val = parseFloat(metadata[field].toString());
-          if (!isNaN(val)) metadata[field] = val;
-        }
-      });
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -79,7 +67,6 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
       version: admin.firestore.FieldValue.increment(1)
     };
 
-    // --- STRATEGIC APPROVAL HANDSHAKE ---
     if (data.status === 'published' || data.status === 'approved') {
       const adminUser = await adminDb.collection('users').doc(adminUid).get();
       payload.approvedBy = adminUid;

@@ -34,7 +34,6 @@ export async function stabilizeDomainNode(data: any) {
     const hostingExpiry = (data.hostingExpiry && data.hostingExpiry !== '') ? admin.firestore.Timestamp.fromDate(new Date(data.hostingExpiry)) : null;
     const sslExpiry = (data.sslMetadata?.expiry && data.sslMetadata.expiry !== '') ? admin.firestore.Timestamp.fromDate(new Date(data.sslMetadata.expiry)) : null;
 
-    // Correct nesting for payload to ensure registry visibility
     const payload = {
       ...data,
       purchaseDate,
