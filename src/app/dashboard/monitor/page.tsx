@@ -27,7 +27,8 @@ import {
   CreditCard,
   FilePlus2,
   MoreVertical,
-  Users
+  Users,
+  SendHorizontal
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -424,7 +425,7 @@ export default function WebsiteMonitorHub() {
                                <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50"><MoreVertical className="w-5 h-5" /></Button>
                              </DropdownMenuTrigger>
                              <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
-                                <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-3">Node Ops</DropdownMenuLabel>
+                                <DropdownMenuLabel className="text-xs font-black uppercase tracking-widest px-4 py-3">Node Ops</DropdownMenuLabel>
                                 <DropdownMenuItem onClick={() => window.open(item.productionUrl, '_blank')} className="rounded-xl gap-3 font-bold px-4 py-2">
                                    <ExternalLink className="w-4 h-4" /> Open Endpoint
                                 </DropdownMenuItem>
@@ -457,7 +458,7 @@ export default function WebsiteMonitorHub() {
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <CreditCard className="w-10 h-10 text-primary" />
              </div>
-             <DialogTitle className="text-3xl font-black tracking-tight text-center">Renewal Handshake</DialogTitle>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Renewal Handshake</DialogTitle>
              <DialogDescription className="text-lg font-medium text-center">Generate a secure payment request for infrastructure maintenance.</DialogDescription>
           </DialogHeader>
 
@@ -509,7 +510,7 @@ export default function WebsiteMonitorHub() {
             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
                <Globe className="w-10 h-10 text-primary" />
             </div>
-            <DialogTitle className="text-3xl font-black tracking-tight">{selectedDomain ? 'Synchronize Asset' : 'Initialize Domain Asset'}</DialogTitle>
+            <DialogTitle className="text-3xl font-black tracking-tight uppercase">{selectedDomain ? 'Synchronize Asset' : 'Initialize Domain Asset'}</DialogTitle>
             <DialogDescription className="text-lg font-medium text-muted-foreground">Orchestrate infrastructure and ownership parameters for the DevOps mesh.</DialogDescription>
           </DialogHeader>
 
@@ -569,7 +570,7 @@ export default function WebsiteMonitorHub() {
              </div>
 
              <div className="space-y-6 pt-6 border-t border-border/20">
-                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Hosting & SSL Intelligence</h4>
+                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">Hosting & SSL Intelligence</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                    <div className="space-y-4">
                       <div className="space-y-2">
@@ -602,7 +603,7 @@ export default function WebsiteMonitorHub() {
              <div className="p-6 bg-secondary/10 rounded-[2rem] border border-border/50 space-y-4">
                 <div className="flex items-center gap-3">
                    <ShieldCheck className="w-5 h-5 text-primary" />
-                   <p className="text-[10px] font-black uppercase tracking-widest text-primary">Security Protocol Notice</p>
+                   <p className="text-[10px] font-black uppercase tracking-widest text-primary uppercase">Security Protocol Notice</p>
                 </div>
                 <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
                   Sensitive registrar credentials and private keys are clinically prohibited from this registry. Please utilize the designated corporate vault for secret management.
@@ -612,7 +613,7 @@ export default function WebsiteMonitorHub() {
 
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
-             <Button onClick={handleSave} disabled={isProcessing !== null || !form.domain} className="px-12 shadow-2xl bg-primary text-white">
+             <Button onClick={handleSave} disabled={isProcessing !== null || !form.domain} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
                 {selectedDomain ? 'Synchronize Asset' : 'Stabilize Node'}
              </Button>
