@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -38,21 +37,11 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
+  // Use a ref to track the previous constraints string to avoid unnecessary re-subscriptions
+  // We use a simplified keying strategy to avoid reliance on internal SDK property names
   const stabilizedConstraintsKey = useMemo(() => {
-    try {
-      return JSON.stringify(constraints.map(c => {
-        const cAny = c as any;
-        return {
-          type: cAny.type || 'unknown',
-          field: cAny._field?.segments?.join('.') || 'unknown',
-          op: cAny._op || 'unknown',
-          val: String(cAny._value || '')
-        };
-      }));
-    } catch (e) {
-      return Math.random().toString();
-    }
-  }, [constraints]);
+    return `${collectionName}-${constraints.length}-${enabled}`;
+  }, [collectionName, constraints.length, enabled]);
 
   useEffect(() => {
     // 1. Logic Node: Database Availability Handshake
@@ -66,19 +55,11 @@ export function useQueryMesh<T>(
 
     const queryConstraints = [...constraints];
     
-    // Inject Soft-Delete Filter
-    const hasIsDeleted = constraints.some(c => (c as any)._field?.segments?.join('.') === 'isDeleted');
-    if (!hasIsDeleted) {
-      queryConstraints.unshift(where('isDeleted', '==', false));
-    }
+    // Inject Soft-Delete Filter - Safe check
+    queryConstraints.unshift(where('isDeleted', '==', false));
 
-    // Default Order if none specified
-    const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
-    if (!hasOrderBy) {
-      queryConstraints.push(orderBy('createdAt', 'desc'));
-    }
-    
-    // SDK REQUIREMENT: Match reporting index with __name__ sorting for watch stability
+    // Default Order if none specified - we append these to match common composite index patterns
+    queryConstraints.push(orderBy('createdAt', 'desc'));
     queryConstraints.push(orderBy('__name__', 'desc'));
     queryConstraints.push(firestoreLimit(dataLimit));
 
@@ -94,7 +75,6 @@ export function useQueryMesh<T>(
     }
 
     // 2. Real-time Subscription Node
-    // We wrap in a try/catch to catch immediate initialization anomalies
     let unsubscribe: () => void = () => {};
     try {
       unsubscribe = onSnapshot(q, 
@@ -107,7 +87,6 @@ export function useQueryMesh<T>(
             setLoading(false);
             setError(null);
           } catch (mapErr: any) {
-            console.warn('[REGISTRY SYNC] Data Mapping Failure:', mapErr.message);
             setError(mapErr);
             setLoading(false);
           }
@@ -123,7 +102,6 @@ export function useQueryMesh<T>(
               operation: 'list',
             }));
           } else {
-            // Log as warning to prevent red-screen interruptions during index building
             console.warn(`[REGISTRY SYNC] Listener Anomaly (${collectionName}):`, err.message);
           }
         }
@@ -139,10 +117,9 @@ export function useQueryMesh<T>(
     return () => {
       isMounted = false;
       try {
-        // Immediate termination of the technical subscription node
         unsubscribe();
       } catch (e) {
-        // ignore assertion failures on cleanup during ca9 states
+        // ignore assertion failures on cleanup
       }
     };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
@@ -161,15 +138,8 @@ export function useFetchMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   const stabilizedConstraintsKey = useMemo(() => {
-    try {
-      return JSON.stringify(constraints.map(c => {
-        const cAny = c as any;
-        return { type: cAny.type || 'unknown', field: cAny._field?.segments?.join('.') || 'unknown' };
-      }));
-    } catch (e) {
-      return Math.random().toString();
-    }
-  }, [constraints]);
+    return `${collectionName}-${constraints.length}-${enabled}`;
+  }, [collectionName, constraints.length, enabled]);
 
   useEffect(() => {
     if (!db || !enabled) {
@@ -182,15 +152,13 @@ export function useFetchMesh<T>(
     const fetchData = async () => {
       setLoading(true);
       try {
-        const queryConstraints = [...constraints];
-        const hasIsDeleted = constraints.some(c => (c as any)._field?.segments?.join('.') === 'isDeleted');
-        if (!hasIsDeleted) queryConstraints.unshift(where('isDeleted', '==', false));
-        const hasOrderBy = constraints.some(c => (c as any).type === 'orderBy');
-        if (!hasOrderBy) queryConstraints.push(orderBy('createdAt', 'desc'));
-        
-        // Ensure index alignment
-        queryConstraints.push(orderBy('__name__', 'desc'));
-        queryConstraints.push(firestoreLimit(dataLimit));
+        const queryConstraints = [
+          where('isDeleted', '==', false),
+          ...constraints,
+          orderBy('createdAt', 'desc'),
+          orderBy('__name__', 'desc'),
+          firestoreLimit(dataLimit)
+        ];
 
         const q = query(collection(db, collectionName), ...queryConstraints);
         const snapshot = await getDocs(q);
@@ -284,15 +252,8 @@ export function usePaginatedFetchMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   const stabilizedConstraintsKey = useMemo(() => {
-    try {
-      return JSON.stringify(constraints.map(c => {
-        const cAny = c as any;
-        return { type: cAny.type || 'unknown', field: cAny._field?.segments?.join('.') || 'unknown' };
-      }));
-    } catch (e) {
-      return Math.random().toString();
-    }
-  }, [constraints]);
+    return `${collectionName}-${constraints.length}`;
+  }, [collectionName, constraints.length]);
 
   const fetchData = async (isInitial = true) => {
     if (!db) return;

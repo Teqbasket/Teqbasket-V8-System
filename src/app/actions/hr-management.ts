@@ -22,7 +22,7 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
   try {
     if (!uid) return { success: false, error: 'User ID required.' };
     
-    if (!adminDb.firestore) {
+    if (!adminDb) {
       throw new Error('Registry Gateway Offline: Database service unavailable.');
     }
 
@@ -103,7 +103,7 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
 
-    if (!adminDb.firestore) {
+    if (!adminDb) {
       throw new Error('Registry Gateway Offline: Database service unavailable.');
     }
 
