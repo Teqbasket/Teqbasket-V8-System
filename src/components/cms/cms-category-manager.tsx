@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -129,6 +128,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode, purgeManagedNode, saveContentVersion, rollbackNode } from '@/app/actions/cms-management';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
+import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { db, storage } from '@/core/firebase/client';
 import { doc, setDoc, serverTimestamp, where, orderBy } from 'firebase/firestore';
