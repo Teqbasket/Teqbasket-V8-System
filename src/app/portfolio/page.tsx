@@ -19,8 +19,8 @@ async function getPortfolioData() {
     adminDb.collection('managed_content').doc('portfolio-configuration').get(),
     adminDb.collection('managed_content')
       .where('category', '==', 'PORTFOLIO')
-      .where('status', '==', 'published')
       .where('isDeleted', '==', false)
+      .where('status', '==', 'published')
       .orderBy('displayOrder', 'asc')
       .get(),
     adminDb.collection('projects').where('isDeleted', '==', false).get()
