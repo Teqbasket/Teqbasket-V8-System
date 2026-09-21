@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
@@ -32,7 +32,8 @@ import {
   Box,
   MonitorCheck,
   ArrowUpRight,
-  Send
+  Send,
+  HelpCircle
 } from 'lucide-react';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
@@ -44,21 +45,30 @@ import { cn } from '@/lib/utils';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Services Hub - COMPACT RECALIBRATION v2.7
+ * APN Services Hub - DYNAMIC REGISTRY SYNC v3.0
  * 
- * High-fidelity clinical viewport synchronized with the CMS services-configuration.
- * Recalibrated for "small length" hero content to optimize vertical density.
+ * High-fidelity clinical viewport synchronized with the CMS services-configuration
+ * and published service nodes. Implements real-time category filtering.
  */
 
 const ICON_MAP: Record<string, any> = {
   Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
   Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
-  MessageSquare, FileText, Zap, Target, Headset, Box
+  MessageSquare, FileText, Zap, Target, Headset, Box, Lightbulb: Zap
 };
 
 export default function ServicesPage() {
+  const [activeCategoryId, setActiveCategoryId] = useState('all');
+
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'services-configuration');
   
+  // 1. Registry Handshake: Categories
+  const { data: categories, loading: loadingCategories } = useQueryMesh<any>(
+    'managed_content',
+    [where('category', '==', 'SERVICE_CATEGORY'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
+  );
+
+  // 2. Registry Handshake: Services (PUBLISHED ONLY)
   const { data: services, loading: loadingServices } = useQueryMesh<any>(
     'managed_content',
     [where('category', '==', 'SERVICE'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
@@ -80,11 +90,17 @@ export default function ServicesPage() {
 
   const SIDEBAR_ITEMS = useMemo(() => {
      const base = [{ label: 'All Services', icon: LayoutGrid, id: 'all' }];
-     const categories = Array.from(new Set(services.map((s: any) => s.metadata?.serviceType).filter(Boolean)));
-     return [...base, ...categories.map(c => ({ label: String(c), icon: Target, id: String(c).toLowerCase() }))];
-  }, [services]);
+     return [...base, ...categories.map(c => ({ label: c.title, icon: ICON_MAP[c.icon] || Target, id: c.id }))];
+  }, [categories]);
 
-  if (loadingConfig || loadingServices) {
+  const filteredServices = useMemo(() => {
+    if (activeCategoryId === 'all') return services;
+    return services.filter(s => s.metadata?.serviceCategoryId === activeCategoryId);
+  }, [services, activeCategoryId]);
+
+  const loading = loadingConfig || loadingServices || loadingCategories;
+
+  if (loading && services.length === 0) {
     return (
       <PublicLayoutShell>
         <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
@@ -184,17 +200,18 @@ export default function ServicesPage() {
               <div className="flex flex-col lg:flex-row gap-10">
                  
                  <aside className="w-full lg:w-72 space-y-8 shrink-0">
-                    <Card className="p-3 border-border/40 bg-secondary/5 rounded-[2rem] shadow-xl overflow-hidden">
+                    <Card className="p-3 border-border/40 bg-secondary/5 rounded-[2rem] shadow-xl overflow-hidden sticky top-24">
                        <div className="space-y-1">
                           {SIDEBAR_ITEMS.map((item) => (
                             <button 
-                              key={item.label} 
+                              key={item.id} 
+                              onClick={() => setActiveCategoryId(item.id)}
                               className={cn(
                                 "w-full flex items-center gap-4 px-4 py-3 rounded-xl text-left transition-all duration-300 group",
-                                item.id === 'all' ? "bg-primary text-primary-foreground shadow-lg" : "hover:bg-primary/10 text-muted-foreground"
+                                activeCategoryId === item.id ? "bg-primary text-primary-foreground shadow-lg" : "hover:bg-primary/10 text-muted-foreground"
                               )}
                             >
-                               <item.icon className={cn("w-4 h-4", item.id === 'all' ? "text-white" : "text-primary group-hover:scale-110 transition-transform")} />
+                               <item.icon className={cn("w-4 h-4", activeCategoryId === item.id ? "text-white" : "text-primary group-hover:scale-110 transition-transform")} />
                                <span className="text-[10px] font-black uppercase tracking-widest">{item.label}</span>
                             </button>
                           ))}
@@ -210,7 +227,7 @@ export default function ServicesPage() {
                           <h4 className="text-sm font-black uppercase tracking-tight">Need Help?</h4>
                           <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">Talk to our experts to find the right solution.</p>
                        </div>
-                       <Link href="/dashboard/chat" className="block relative z-10">
+                       <Link href="/bookings/new" className="block relative z-10">
                           <button className="w-full h-11 bg-primary text-white rounded-xl font-black uppercase text-[9px] tracking-widest gap-2 flex items-center justify-center shadow-lg hover:bg-apn-cyan transition-all group">
                              Start Consultation <ArrowRight className="w-3 h-3 group-hover:translate-x-1" />
                           </button>
@@ -219,47 +236,52 @@ export default function ServicesPage() {
                  </aside>
 
                  <div className="flex-1 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 md:gap-8">
-                    {services.length === 0 ? (
+                    {filteredServices.length === 0 ? (
                       <div className="col-span-full py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
-                         <Zap className="w-12 h-12 mx-auto mb-4" />
-                         <p className="text-xs font-black uppercase tracking-widest">No services in registry</p>
+                         <HelpCircle className="w-12 h-12 mx-auto mb-4" />
+                         <p className="text-xs font-black uppercase tracking-widest">No services resolved for this segment</p>
                       </div>
-                    ) : services.map((node: any, idx: number) => (
-                      <motion.div
-                        key={node.id}
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        transition={{ delay: idx * 0.05, duration: 0.6 }}
-                        viewport={{ once: true }}
-                      >
-                         <Card className="group p-0 overflow-hidden flex flex-col h-full bg-card/60 border-border/40 shadow-xl hover:shadow-primary/5 hover:-translate-y-2 transition-all duration-700 rounded-[2.5rem]">
-                            <div className="relative aspect-[16/10] w-full overflow-hidden bg-secondary/50">
-                               {node.image ? (
-                                 <Image src={node.image} alt={node.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized />
-                               ) : (
-                                 <div className="w-full h-full flex items-center justify-center opacity-10"><Zap className="w-12 h-12" /></div>
-                               )}
-                               <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-                            </div>
-                            <div className="p-8 space-y-6 flex-1 flex flex-col">
-                               <div className="space-y-2">
-                                  <p className="text-primary text-[8px] font-black uppercase tracking-[0.2em]">{node.metadata?.serviceType || 'TECHNICAL'}</p>
-                                  <h3 className="text-xl font-black tracking-tight leading-tight uppercase font-headline">{node.title}</h3>
-                                  <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2">{node.description}</p>
-                               </div>
-                               <div className="pt-6 mt-auto border-t border-border/10 flex items-center justify-between">
-                                  <div>
-                                     <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest mb-1 opacity-60">STARTING AT</p>
-                                     <p className="text-lg font-black leading-none">${node.metadata?.basePrice || 'Custom'}</p>
+                    ) : filteredServices.map((node: any, idx: number) => {
+                      const IconComp = ICON_MAP[node.icon || 'Zap'] || Zap;
+                      return (
+                        <motion.div
+                          key={node.id}
+                          initial={{ opacity: 0, y: 20 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          transition={{ delay: idx * 0.05, duration: 0.6 }}
+                          viewport={{ once: true }}
+                        >
+                          <Link href={`/services/${node.slug}`}>
+                            <Card className="group p-0 overflow-hidden flex flex-col h-full bg-card/60 border-border/40 shadow-xl hover:shadow-primary/5 hover:-translate-y-2 transition-all duration-700 rounded-[2.5rem] cursor-pointer">
+                                <div className="relative aspect-[16/10] w-full overflow-hidden bg-secondary/50">
+                                  {node.image ? (
+                                    <Image src={node.image} alt={node.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5"><IconComp className="w-12 h-12" /></div>
+                                  )}
+                                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+                                </div>
+                                <div className="p-8 space-y-6 flex-1 flex flex-col">
+                                  <div className="space-y-2">
+                                      <p className="text-primary text-[8px] font-black uppercase tracking-[0.2em]">{categories.find((c: any) => c.id === node.metadata?.serviceCategoryId)?.title || 'TECHNICAL'}</p>
+                                      <h3 className="text-xl font-black tracking-tight leading-tight uppercase font-headline">{node.title}</h3>
+                                      <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2">{node.description}</p>
                                   </div>
-                                  <Link href={`/services/${node.slug}`} className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2 hover:gap-3 transition-all">
-                                     Learn More <ChevronRight className="w-3.5 h-3.5" />
-                                  </Link>
-                               </div>
-                            </div>
-                         </Card>
-                      </motion.div>
-                    ))}
+                                  <div className="pt-6 mt-auto border-t border-border/10 flex items-center justify-between">
+                                      <div>
+                                        <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest mb-1 opacity-60">STARTING AT</p>
+                                        <p className="text-lg font-black leading-none">${node.metadata?.basePrice || 'Custom'}</p>
+                                      </div>
+                                      <div className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2 hover:gap-3 transition-all">
+                                        Learn More <ChevronRight className="w-3.5 h-3.5" />
+                                      </div>
+                                  </div>
+                                </div>
+                            </Card>
+                          </Link>
+                        </motion.div>
+                      );
+                    })}
                  </div>
               </div>
            </div>
@@ -268,7 +290,7 @@ export default function ServicesPage() {
         {/* TERMINUS NODE */}
         <div className="py-12 text-center opacity-30 select-none border-t border-border/20">
            <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
-           <p className="text-[9px] font-black uppercase tracking-[0.6em]">
+           <p className="text-[10px] font-black uppercase tracking-[0.6em]">
              APN-SERVICES-STABILIZED • GLOBAL DELIVERY MESH
            </p>
         </div>
@@ -276,3 +298,4 @@ export default function ServicesPage() {
     </PublicLayoutShell>
   );
 }
+

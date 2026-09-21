@@ -1,129 +1,119 @@
-'use client';
-
-import React, { useMemo, useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React from 'react';
+import { notFound } from 'next/navigation';
 import { 
   ArrowLeft, 
   Loader2, 
   ShieldCheck, 
   ChevronRight,
   Zap,
-  Briefcase,
-  Lock,
   Globe,
-  Share2,
-  Clock
+  Clock,
+  Lock,
+  Cpu,
+  Share2
 } from 'lucide-react';
-import { useQueryMesh } from '@/hooks/use-db-client';
-import { where, limit } from 'firebase/firestore';
+import { adminDb } from '@/core/firebase/admin';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassButton } from '@/components/shared/glass';
-import type { ManagedContentNode } from '@/types/domain';
-import { format } from 'date-fns';
 import Link from 'next/link';
+import type { Metadata } from 'next';
+import type { ManagedContentNode } from '@/types/domain';
 
 /**
- * APN Service Detail Node - SLUG RESOLUTION STABILIZED
+ * APN Service Detail Node - SERVER RENDERED v15.5
  * 
- * Orchestrates the clinical discovery of a specific technical service.
- * Projects the high-fidelity HTML/CSS payload defined in the CMS Architect.
+ * Orchestrates clinical discovery and dynamic SEO for technical services.
+ * Strictly enforces 'published' status for public propagation.
  */
-export default function ServiceDetailPage() {
-  const params = useParams();
-  const slug = params?.slug as string;
-  const router = useRouter();
 
-  // --- REGISTRY HANDSHAKE MESH ---
-  const { data: nodes, loading, error } = useQueryMesh<ManagedContentNode>(
-    'managed_content',
-    [
-      where('slug', '==', slug),
-      where('status', '==', 'published'),
-      where('category', '==', 'SERVICE'),
-      limit(1)
-    ]
-  );
+interface PageProps {
+  params: Promise<{ slug: string }>;
+}
 
-  const service = nodes[0];
+async function getService(slug: string): Promise<ManagedContentNode | null> {
+  if (!adminDb) return null;
+  
+  const snap = await adminDb.collection('managed_content')
+    .where('category', '==', 'SERVICE')
+    .where('slug', '==', slug)
+    .where('status', '==', 'published')
+    .limit(1)
+    .get();
 
-  const previewContent = useMemo(() => {
-    if (!service?.body) return '';
-    return `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1">
-          <style>
-            body { 
-              margin: 0; 
-              padding: 60px 40px; 
-              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
-              color: #1a1a1a; 
-              background: transparent; 
-              line-height: 1.8;
-              font-size: 18px;
-            }
-            h1, h2, h3 { color: #082A52; margin-top: 2em; letter-spacing: -0.02em; }
-            p { margin-bottom: 1.5em; color: #444; }
-            ul, ol { margin-bottom: 1.5em; }
-            li { margin-bottom: 0.5em; }
-            img { max-width: 100%; border-radius: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.1); margin: 2em 0; }
-            .accent { color: #0C92A1; font-weight: 800; }
-            ${service.body.css || ''}
-          </style>
-        </head>
-        <body>
+  if (snap.empty) return null;
+  return { id: snap.docs[0].id, ...snap.docs[0].data() } as ManagedContentNode;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const service = await getService(slug);
+
+  if (!service) return { title: 'Service Not Found' };
+
+  return {
+    title: service.seo?.title || service.title,
+    description: service.seo?.description || service.description,
+    openGraph: {
+      title: service.seo?.title || service.title,
+      description: service.seo?.description || service.description,
+      images: service.seo?.ogImage ? [service.seo.ogImage] : (service.image ? [service.image] : []),
+    },
+    alternates: {
+      canonical: service.seo?.canonicalUrl || `/services/${slug}`,
+    },
+    robots: {
+      index: service.seo?.robotsIndex ?? true,
+    }
+  };
+}
+
+export default async function ServiceDetailPage({ params }: PageProps) {
+  const { slug } = await params;
+  const service = await getService(slug);
+
+  if (!service) {
+    notFound();
+  }
+
+  const previewContent = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>
+          body { 
+            margin: 0; 
+            padding: 60px 40px; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            color: #1a1a1a; 
+            background: transparent; 
+            line-height: 1.8;
+            font-size: 18px;
+          }
+          h1, h2, h3 { color: #082A52; margin-top: 2em; letter-spacing: -0.02em; }
+          p { margin-bottom: 1.5em; color: #444; }
+          ul, ol { margin-bottom: 1.5em; }
+          li { margin-bottom: 0.5em; }
+          img { max-width: 100%; border-radius: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.1); margin: 2em 0; }
+          .accent { color: #0C92A1; font-weight: 800; }
+          @media (prefers-color-scheme: dark) {
+            body { color: #e2e8f0; }
+            h1, h2, h3 { color: #38bdf8; }
+            p { color: #94a3b8; }
+          }
+          ${service.body.css || ''}
+        </style>
+      </head>
+      <body>
+        <div id="service-payload">
           ${service.body.html || ''}
-        </body>
-      </html>
-    `;
-  }, [service]);
-
-  if (loading) {
-    return (
-      <PublicLayoutShell>
-        <div className="min-h-screen flex flex-col items-center justify-center bg-background space-y-6">
-          <div className="relative">
-            <Loader2 className="w-16 h-16 text-primary animate-spin" />
-            <Zap className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary" />
-          </div>
-          <div className="text-center space-y-1">
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Discovery Synchronizing</p>
-            <p className="text-xs font-bold text-muted-foreground opacity-60 uppercase tracking-widest">Resolving Technical Payload...</p>
-          </div>
         </div>
-      </PublicLayoutShell>
-    );
-  }
-
-  if (!service || error) {
-    return (
-      <PublicLayoutShell>
-        <div className="min-h-screen flex flex-col items-center justify-center bg-background p-12 text-center space-y-10 animate-fade-in-up">
-          <div className="w-24 h-24 bg-destructive/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-destructive/20">
-            <Zap className="w-12 h-12 text-destructive" />
-          </div>
-          <div className="space-y-4">
-            <h1 className="text-4xl md:text-5xl font-black tracking-tight uppercase">Service Not Resolved</h1>
-            <p className="text-muted-foreground font-medium text-lg max-w-md mx-auto leading-relaxed">
-              The requested service node has not been clinically stabilized or is currently undergoing technical maintenance.
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button onClick={() => router.push('/services')} variant="outline" className="rounded-2xl px-10 h-14 font-black uppercase text-[10px] tracking-widest">
-              Browse Service Directory
-            </Button>
-            <Button onClick={() => router.push('/')} className="rounded-2xl px-10 h-14 font-black uppercase text-[10px] tracking-widest bg-primary">
-              Return to Origin
-            </Button>
-          </div>
-        </div>
-      </PublicLayoutShell>
-    );
-  }
+      </body>
+    </html>
+  `;
 
   return (
     <PublicLayoutShell>
@@ -132,21 +122,18 @@ export default function ServiceDetailPage() {
         {/* PHASE 1: NARRATIVE HEADER */}
         <section className="pt-24 pb-12 px-6 max-w-7xl mx-auto w-full space-y-8 text-center md:text-left">
            <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-4">
-              <button 
-                onClick={() => router.back()}
+              <Link 
+                href="/services"
                 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-muted-foreground hover:text-primary transition-all group w-fit"
               >
                 <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> 
                 Registry Return
-              </button>
+              </Link>
               
               <div className="flex flex-wrap items-center gap-4 justify-center md:justify-end">
                 <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-mono text-[9px] px-4 h-9 flex items-center uppercase tracking-widest">
                   SERVICE-ID: {service.displayId}
                 </Badge>
-                <div className="hidden sm:flex gap-2">
-                   <Button variant="ghost" size="icon" className="rounded-xl border border-border/50 h-9 w-9"><Share2 className="w-4 h-4" /></Button>
-                </div>
                 <Link href="/bookings/new">
                   <GlassButton className="px-10 h-12 bg-primary text-primary-foreground border-primary text-[10px] font-black uppercase tracking-[0.15em] shadow-2xl">
                     Request Deployment
@@ -156,7 +143,7 @@ export default function ServiceDetailPage() {
               </div>
            </div>
 
-           <div className="space-y-6 animate-fade-in-up">
+           <div className="space-y-6">
               <div className="inline-flex items-center gap-3 px-5 py-2 bg-primary/5 rounded-full border border-primary/10 text-[10px] font-black text-primary uppercase tracking-[0.4em]">
                  <Zap className="w-4 h-4 fill-current" /> Technical Delivery Mesh
               </div>
@@ -184,7 +171,7 @@ export default function ServiceDetailPage() {
               className="w-full h-full min-h-[1000px] border-none"
               title={`${service.title} Technical Specification`}
               srcDoc={previewContent}
-              sandbox="allow-scripts"
+              sandbox="allow-same-origin"
             />
             
             {/* Security Overlay Node */}
@@ -210,4 +197,3 @@ export default function ServiceDetailPage() {
     </PublicLayoutShell>
   );
 }
-
