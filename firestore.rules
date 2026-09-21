@@ -14,51 +14,40 @@ service cloud.firestore {
     }
 
     function isStaff() {
-      // MASTER ADMIN OVERRIDE & CUSTOM CLAIMS & FALLBACK (Consolidated Boolean Mesh)
+      // High-performance token check followed by document fallback
       return isSignedIn() && (
+        request.auth.token.role != null && request.auth.token.role != 'CLIENT' ||
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
-        (request.auth.token.role != null && request.auth.token.role != 'CLIENT') ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([
-           'OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 
-           'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE'
-         ]))
+        exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
       );
     }
 
     function isAdmin() {
-      // MASTER ADMIN OVERRIDE & CUSTOM CLAIMS & FALLBACK (Consolidated Boolean Mesh)
+      // Administrative Authority Mesh
       return isSignedIn() && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
-        (request.auth.token.role != null && request.auth.token.role in ['OWNER', 'SUPER_ADMIN', 'ADMIN']) ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny([
-           'OWNER', 'SUPER_ADMIN', 'ADMIN'
-         ]))
+        (request.auth.token.role != null && request.auth.token.role in ['OWNER', 'SUPER_ADMIN', 'ADMIN'])
       );
     }
 
     function isExecutive() {
       return isStaff() && (
         isAdmin() || 
-        (request.auth.token.role != null && request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO']) ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO']))
+        (request.auth.token.role != null && request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO'])
       );
     }
 
     function canManageCMS() {
       return isStaff() && (
         isAdmin() ||
-        (request.auth.token.role != null && request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO', 'MARKETING']) ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'MARKETING']))
+        (request.auth.token.role != null && request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO', 'MARKETING'])
       );
     }
 
     // --- ACCESS CONTROL MESH (MEDIA) ---
     function hasAccessToMedia(resourceData) {
-      return isExecutive() || 
+      return resourceData.isPublic == true || 
+             isExecutive() || 
              resourceData.ownerId == request.auth.uid || 
              request.auth.uid in resourceData.sharedWithUids ||
              (isStaff() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
