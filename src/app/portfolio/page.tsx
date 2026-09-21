@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
@@ -14,7 +14,6 @@ import {
   Globe, 
   ExternalLink,
   ChevronRight,
-  ChevronLeft,
   ArrowUpRight,
   Loader2,
   ShieldCheck,
@@ -34,7 +33,8 @@ import {
   TrendingUp,
   MessageSquare,
   Quote,
-  Box
+  Box,
+  RotateCcw
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -50,7 +50,7 @@ import type { Project, ManagedContentNode } from '@/types/domain';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Portfolio Registry - DYNAMIC REGISTRY SYNC v15.0
+ * APN Portfolio Registry - DYNAMIC REGISTRY SYNC v16.0
  * 
  * Clinical viewport synchronized with 'portfolio-configuration' and 'PORTFOLIO' nodes.
  * Orchestrates public showcase of curated production missions.
@@ -61,14 +61,24 @@ const ICON_MAP: Record<string, any> = {
 };
 
 const CATEGORIES = [
-  'All Projects', 'Websites', 'E-Commerce', 'ERP Systems', 'CRM', 'Mobile Apps', 'AI & Automation', 'Custom Systems'
+  { id: 'all', label: 'All Projects' },
+  { id: 'WEBSITE', label: 'Websites' },
+  { id: 'ECOMMERCE', label: 'E-Commerce' },
+  { id: 'ERP', label: 'ERP Systems' },
+  { id: 'CRM', label: 'CRM' },
+  { id: 'MOBILE', label: 'Mobile Apps' },
+  { id: 'AI', label: 'AI & Automation' },
+  { id: 'CUSTOM', label: 'Custom Systems' }
 ];
 
 export default function PortfolioPage() {
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'portfolio-configuration');
 
   // REGISTRY HANDSHAKE: Curation layer
-  const { data: portfolioNodes, loading: loadingPortfolio } = useQueryMesh<ManagedContentNode>(
+  const { data: portfolioNodes, loading: loadingPortfolio } = useQueryMesh<any>(
     'managed_content',
     [
       where('category', '==', 'PORTFOLIO'),
@@ -79,8 +89,6 @@ export default function PortfolioPage() {
 
   // MISSION REGISTRY: Base details
   const { data: dbProjects } = useQueryMesh<Project>('projects', [where('isDeleted', '==', false)]);
-
-  const [searchQuery, setSearchQuery] = React.useState('');
 
   const hero = config?.portfolioHero || {
     badge: "OUR PORTFOLIO",
@@ -117,12 +125,16 @@ export default function PortfolioPage() {
   const filteredPortfolio = useMemo(() => {
     return portfolioNodes.filter(node => {
       const project = dbProjects.find(p => p.id === node.metadata?.showcaseProjectId);
-      const searchTarget = `${node.title} ${node.description} ${project?.title || ''}`.toLowerCase();
-      return searchTarget.includes(searchQuery.toLowerCase());
+      const matchesSearch = `${node.title} ${node.description} ${project?.title || ''}`.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesCategory = activeCategory === 'all' || node.metadata?.portfolioCategory === activeCategory;
+      
+      return matchesSearch && matchesCategory;
     });
-  }, [portfolioNodes, dbProjects, searchQuery]);
+  }, [portfolioNodes, dbProjects, searchQuery, activeCategory]);
 
-  if (loadingConfig || loadingPortfolio) {
+  const isLoading = loadingConfig || loadingPortfolio;
+
+  if (isLoading && portfolioNodes.length === 0) {
     return (
       <PublicLayoutShell>
         <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
@@ -181,6 +193,7 @@ export default function PortfolioPage() {
                      <p className="text-xl font-headline italic text-white/90">Your Success</p>
                      <p className="text-2xl font-black text-white uppercase tracking-tighter border-t border-white/20 pt-2">Our Priority</p>
                   </div>
+                  <div className="absolute bottom-4 right-4"><Cpu className="w-6 h-6 text-apn-cyan" /></div>
                </div>
             </div>
           </div>
@@ -212,13 +225,14 @@ export default function PortfolioPage() {
               <div className="flex flex-wrap gap-2 justify-center lg:justify-start">
                  {CATEGORIES.map(cat => (
                     <button 
-                      key={cat}
+                      key={cat.id}
+                      onClick={() => setActiveCategory(cat.id)}
                       className={cn(
                         "px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
-                        cat === 'All Projects' ? "bg-primary text-white shadow-xl" : "bg-white/50 dark:bg-white/5 border border-border/40 text-muted-foreground hover:bg-secondary/50"
+                        activeCategory === cat.id ? "bg-primary text-white shadow-xl" : "bg-white/50 dark:bg-white/5 border border-border/40 text-muted-foreground hover:bg-secondary/50"
                       )}
                     >
-                      {cat}
+                      {cat.label}
                     </button>
                  ))}
               </div>
@@ -253,42 +267,42 @@ export default function PortfolioPage() {
                     viewport={{ once: true }}
                     transition={{ delay: idx * 0.05, duration: 0.6 }}
                   >
-                    <GlassCard className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/40 hover:-translate-y-1 transition-all duration-700 rounded-[2rem] bg-card/60 shadow-xl group min-h-[170px]">
-                       <div className="relative w-full sm:w-[35%] h-40 sm:h-auto bg-secondary/50 overflow-hidden shrink-0 border-r border-border/10">
+                    <GlassCard className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/40 hover:-translate-y-1 transition-all duration-700 rounded-[2rem] bg-card/60 shadow-xl group min-h-[220px]">
+                       <div className="relative w-full sm:w-[35%] h-48 sm:h-auto bg-secondary/50 overflow-hidden shrink-0 border-r border-border/10">
                           {displayImage ? <Image src={displayImage} alt={displayTitle} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized /> : <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5"><Briefcase className="w-12 h-12" /></div>}
                           <div className="absolute inset-0 bg-gradient-to-r from-black/20 to-transparent" />
                        </div>
 
-                       <div className="p-5 flex-1 flex flex-col justify-between">
-                          <div className="space-y-1.5">
+                       <div className="p-8 flex-1 flex flex-col justify-between">
+                          <div className="space-y-4">
                              <div className="flex justify-between items-start">
-                                <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] font-black uppercase px-2.5 h-5">{node.metadata?.tagline || baseProject?.showcaseMetadata?.tagline || 'Technical Protocol'}</Badge>
-                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-green-500/10 rounded-full border border-green-500/20">
-                                   <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
-                                   <span className="text-[7px] font-black text-green-600 uppercase tracking-tighter">Live</span>
+                                <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[8px] font-black uppercase px-2.5 h-6">{node.metadata?.tagline || 'Technical Protocol'}</Badge>
+                                <div className="flex items-center gap-1.5 px-3 py-1 bg-green-500/10 rounded-full border border-green-500/20">
+                                   <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                                   <span className="text-[8px] font-black text-green-600 uppercase tracking-tighter">Live Deployment</span>
                                 </div>
                              </div>
-                             <h3 className="text-lg md:text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-tight font-headline">{displayTitle}</h3>
-                             <p className="text-[10px] font-medium text-muted-foreground leading-snug line-clamp-2">{displayDesc}</p>
+                             <h3 className="text-2xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-tight font-headline">{displayTitle}</h3>
+                             <p className="text-xs font-medium text-muted-foreground leading-relaxed line-clamp-3">{displayDesc}</p>
                           </div>
 
-                          <div className="pt-3 mt-3 border-t border-border/10 flex items-center justify-between">
-                             <div className="flex items-center gap-1.5">
+                          <div className="pt-6 mt-6 border-t border-border/10 flex items-center justify-between">
+                             <div className="flex items-center gap-2">
                                 {(node.metadata?.technologies || baseProject?.showcaseMetadata?.technologies || []).slice(0, 4).map((tech: string, i: number) => (
-                                  <Badge key={i} variant="outline" className="text-[6px] font-bold h-4 px-1.5 uppercase opacity-60">{tech}</Badge>
+                                  <Badge key={i} variant="outline" className="text-[7px] font-bold h-5 px-2 uppercase opacity-60">{tech}</Badge>
                                 ))}
                              </div>
-                             <div className="flex gap-1.5">
+                             <div className="flex gap-3">
                                 {(node.metadata?.liveUrl || baseProject?.productionUrl) && (
                                   <a href={node.metadata?.liveUrl || baseProject?.productionUrl} target="_blank" rel="noopener noreferrer">
-                                    <Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest hover:bg-primary hover:text-white transition-all">
-                                       Live <ArrowUpRight className="w-3 h-3" />
+                                    <Button variant="ghost" size="sm" className="h-10 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white transition-all shadow-sm">
+                                       Live <ArrowUpRight className="w-3.5 h-3.5" />
                                     </Button>
                                   </a>
                                 )}
-                                <Link href={node.metadata?.caseStudyUrl || `/dashboard/projects/${baseProject?.id || '#'}`}>
-                                  <Button variant="outline" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest border-border/50 group-hover:border-primary/30">
-                                     Details <ChevronRight className="w-3 h-3" />
+                                <Link href={node.metadata?.caseStudyUrl || `/services`}>
+                                  <Button variant="outline" size="sm" className="h-10 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest border-border/50 group-hover:border-primary/30 shadow-sm">
+                                     Details <ChevronRight className="w-3.5 h-3.5" />
                                   </Button>
                                 </Link>
                              </div>
@@ -308,53 +322,53 @@ export default function PortfolioPage() {
                  <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-apn-cyan/20 to-transparent pointer-events-none" />
                  
                  <div className="grid grid-cols-1 lg:grid-cols-2 items-center relative z-10">
-                    <div className="p-8 md:p-10 space-y-6">
-                       <div className="space-y-3">
-                          <p className="text-[9px] font-black uppercase tracking-[0.4em] text-apn-lime">FEATURED CASE STUDY</p>
-                          <h2 className="text-3xl md:text-4xl font-black text-white tracking-tighter uppercase leading-none">
+                    <div className="p-8 md:p-16 space-y-8">
+                       <div className="space-y-4">
+                          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-apn-lime">FEATURED CASE STUDY</p>
+                          <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter uppercase leading-none font-headline">
                             {caseStudy.title}
                           </h2>
-                          <p className="text-white/60 font-medium text-base leading-relaxed max-w-lg">
+                          <p className="text-white/60 font-medium text-lg leading-relaxed max-w-lg">
                             {caseStudy.subtitle}
                           </p>
                        </div>
 
-                       <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10">
+                       <div className="grid grid-cols-3 gap-8 pt-8 border-t border-white/10">
                           {caseStudy.stats.map((s: any, i: number) => (
                             <div key={i}>
-                               <p className="text-2xl font-black text-apn-lime tracking-tighter">{s.value}</p>
-                               <p className="text-[8px] font-black uppercase text-white/40 tracking-widest mt-0.5 leading-tight">{s.label}</p>
+                               <p className="text-3xl font-black text-apn-lime tracking-tighter">{s.value}</p>
+                               <p className="text-[10px] font-black uppercase text-white/40 tracking-widest mt-1 leading-tight">{s.label}</p>
                             </div>
                           ))}
                        </div>
 
-                       <div className="flex flex-col sm:flex-row items-center gap-4">
+                       <div className="flex flex-col sm:flex-row items-center gap-6 pt-4">
                           <Link href="/bookings/new">
-                             <button className="w-full sm:w-auto px-8 h-12 bg-white text-black text-[9px] font-black uppercase tracking-widest rounded-full flex items-center justify-center gap-3 hover:bg-apn-lime transition-all duration-500 shadow-2xl">
-                                View Full Narrative <ArrowRight className="w-3.5 h-3.5" />
+                             <button className="w-full sm:w-auto px-10 h-14 bg-white text-black text-[10px] font-black uppercase tracking-widest rounded-full flex items-center justify-center gap-4 hover:bg-apn-lime transition-all duration-500 shadow-2xl">
+                                View Full Narrative <ArrowRight className="w-4 h-4" />
                              </button>
                           </Link>
                           
-                          <div className="flex items-center gap-3 group">
-                             <Avatar className="h-10 w-10 border-2 border-white/20">
+                          <div className="flex items-center gap-4 group">
+                             <Avatar className="h-12 w-12 border-2 border-white/20">
                                 <AvatarImage src={caseStudy.testimonial.photo} className="object-cover" />
-                                <AvatarFallback className="bg-white/10 text-white font-black text-xs">CS</AvatarFallback>
+                                <AvatarFallback className="bg-white/10 text-white font-black text-sm">CS</AvatarFallback>
                              </Avatar>
                              <div className="text-left">
-                                <p className="text-[9px] font-black text-white uppercase tracking-widest">{caseStudy.testimonial.name}</p>
-                                <p className="text-[7px] font-bold text-white/40 uppercase">{caseStudy.testimonial.role}</p>
+                                <p className="text-[10px] font-black text-white uppercase tracking-widest">{caseStudy.testimonial.name}</p>
+                                <p className="text-[8px] font-bold text-white/40 uppercase">{caseStudy.testimonial.role}</p>
                              </div>
                           </div>
                        </div>
                     </div>
 
-                    <div className="relative h-full min-h-[320px] overflow-hidden hidden lg:block">
+                    <div className="relative h-full min-h-[400px] overflow-hidden hidden lg:block">
                        {caseStudy.image && <Image src={caseStudy.image} alt="" fill className="object-cover opacity-80" unoptimized />}
                        <div className="absolute inset-0 bg-gradient-to-r from-[#051426] via-transparent to-transparent" />
                        
-                       <div className="absolute bottom-8 right-8 p-6 glass-card border-white/20 rounded-[2rem] max-w-xs backdrop-blur-3xl">
-                          <Quote className="w-8 h-8 text-apn-lime mb-3 opacity-50" />
-                          <p className="text-white font-bold italic leading-relaxed text-xs">
+                       <div className="absolute bottom-12 right-12 p-8 glass-card border-white/20 rounded-[2.5rem] max-w-sm backdrop-blur-3xl shadow-3xl">
+                          <Quote className="w-10 h-10 text-apn-lime mb-4 opacity-50" />
+                          <p className="text-white font-bold italic leading-relaxed text-sm">
                             "{caseStudy.testimonial.quote}"
                           </p>
                        </div>
@@ -365,13 +379,30 @@ export default function PortfolioPage() {
         </section>
 
         {/* TERMINUS NODE */}
-        <div className="py-12 text-center opacity-30 select-none border-t border-border/20">
-           <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
+        <div className="py-20 text-center opacity-30 select-none border-t border-border/20">
+           <ShieldCheck className="w-8 h-8 text-primary mx-auto mb-6" />
            <p className="text-[10px] font-black uppercase tracking-[0.6em]">
              APN-PORTFOLIO-STABILIZED • GLOBAL DELIVERY MESH
            </p>
         </div>
       </main>
     </PublicLayoutShell>
+  );
+}
+
+function Quote({ className }: { className?: string }) {
+  return (
+    <svg 
+      viewBox="0 0 24 24" 
+      fill="none" 
+      stroke="currentColor" 
+      strokeWidth="2" 
+      strokeLinecap="round" 
+      strokeLinejoin="round" 
+      className={className}
+    >
+      <path d="M3 21c3 0 7-1 7-8V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h4c0 5-2 8-5 8" />
+      <path d="M15 21c3 0 7-1 7-8V5c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h4c0 5-2 8-5 8" />
+    </svg>
   );
 }
