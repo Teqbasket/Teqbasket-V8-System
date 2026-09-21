@@ -93,7 +93,11 @@ import {
   ListPlus,
   HelpCircle,
   Check,
-  BarChart3
+  BarChart3,
+  Building2,
+  Lock,
+  BadgeAlert,
+  ClipboardList
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -147,6 +151,20 @@ const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
 ];
 
+const REQUIREMENT_ICONS = [
+  { id: 'Building2', icon: Building2, label: 'Business' },
+  { id: 'FileText', icon: FileText, label: 'Content' },
+  { id: 'ImageIcon', icon: ImageIcon, label: 'Images' },
+  { id: 'ListTodo', icon: ListTodo, label: 'Features' },
+  { id: 'Palette', icon: Palette, label: 'Design' },
+  { id: 'Mail', icon: Mail, label: 'Contact' },
+  { id: 'Globe', icon: Globe, label: 'Domain' },
+  { id: 'ShoppingCart', icon: ShoppingCart, label: 'Commerce' },
+  { id: 'Copy', icon: Layers, label: 'References' },
+  { id: 'Lock', icon: Lock, label: 'Access' },
+  { id: 'BadgeCheck', icon: BadgeCheck, label: 'Verify' },
+];
+
 const BLOCK_TYPES = [
   { id: 'HERO', label: 'Hero Section', icon: Rocket, desc: 'Primary landing node with title and CTA.' },
   { id: 'TEXT', label: 'Rich Text Node', icon: FileText, desc: 'Editorial content and narratives.' },
@@ -157,6 +175,17 @@ const BLOCK_TYPES = [
   { id: 'LOGOS', label: 'Logo Marquee', icon: Globe, desc: 'Partner and technology strip.' },
   { id: 'TESTIMONIALS', label: 'Reputation Mesh', icon: Star, desc: 'Client success narratives.' },
   { id: 'CUSTOM', label: 'Custom Payload', icon: Code, desc: 'Bespoke HTML/CSS orchestration.' },
+];
+
+const ONBOARDING_KEYS = [
+  { id: 'business_info', label: 'Business Profile' },
+  { id: 'branding_assets', label: 'Brand Assets' },
+  { id: 'infrastructure', label: 'Site Status (Domain/Host)' },
+  { id: 'required_access', label: 'Login Access' },
+  { id: 'content', label: 'Site Content' },
+  { id: 'requirements', label: 'Project Check' },
+  { id: 'technical_specs', label: 'Technical Specs' },
+  { id: 'legal_docs', label: 'Legal Handshake' },
 ];
 
 const SERVICE_ICONS = [
@@ -242,7 +271,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       // --- PORTFOLIO METADATA ---
       showcaseProjectId: '',
       liveUrl: '',
-      caseStudyUrl: ''
+      caseStudyUrl: '',
+      // --- REQUIREMENT METADATA ---
+      onboardingKey: '',
+      instructionalNarrative: '',
+      isMandatory: true,
+      dataType: 'TEXT'
     } as any
   });
 
@@ -479,7 +513,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           blockData: {},
           showcaseProjectId: '',
           liveUrl: '',
-          caseStudyUrl: ''
+          caseStudyUrl: '',
+          onboardingKey: '',
+          instructionalNarrative: '',
+          isMandatory: true,
+          dataType: 'TEXT'
         }
       });
     } else {
@@ -489,7 +527,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         category: (activeTab === 'HERO' ? 'SYSTEM' : activeTab) as ManagedCategory,
         toolCategory: 'Frontend',
         status: 'draft', displayOrder: 0,
-        icon: activeTab === 'SERVICE' ? 'Zap' : activeTab === 'INDUSTRY' ? 'Briefcase' : activeTab === 'PORTFOLIO' ? 'Star' : 'Cpu',
+        icon: activeTab === 'SERVICE' ? 'Zap' : activeTab === 'INDUSTRY' ? 'Briefcase' : activeTab === 'PORTFOLIO' ? 'Star' : activeTab === 'REQUIREMENT' ? 'ClipboardList' : 'Cpu',
         image: '',
         websiteUrl: '',
         isPublic: true,
@@ -519,7 +557,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           blockData: {},
           showcaseProjectId: '',
           liveUrl: '',
-          caseStudyUrl: ''
+          caseStudyUrl: '',
+          onboardingKey: '',
+          instructionalNarrative: '',
+          isMandatory: true,
+          dataType: 'TEXT'
         } 
       });
     }
@@ -666,7 +708,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                "w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center border group-hover:scale-110 transition-all",
                                n.status === 'published' ? "bg-primary/10 border-primary/20 text-primary" : "bg-secondary/10 border-border/50"
                             )}>
-                               {activeTab === 'BLOG' ? <FileText className="w-6 h-6" /> : activeTab === 'BLOCK' ? <Layers className="w-6 h-6" /> : activeTab === 'PORTFOLIO' ? <Star className="w-6 h-6" /> : <Layers className="w-6 h-6" />}
+                               {activeTab === 'BLOG' ? <FileText className="w-6 h-6" /> : activeTab === 'BLOCK' ? <Layers className="w-6 h-6" /> : activeTab === 'PORTFOLIO' ? <Star className="w-6 h-6" /> : activeTab === 'REQUIREMENT' ? <ClipboardList className="w-6 h-6" /> : <Layers className="w-6 h-6" />}
                             </div>
                             <div>
                                <p className="font-black text-sm uppercase tracking-tight">{n.title}</p>
@@ -696,7 +738,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
              <div className="space-y-2">
                 <div className="flex items-center gap-3">
                    <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20">
-                      {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : activeTab === 'PACKAGES' ? <Box className="w-6 h-6 text-primary" /> : activeTab === 'BLOCK' ? <Layers className="w-6 h-6 text-primary" /> : activeTab === 'PORTFOLIO' ? <Star className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
+                      {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : activeTab === 'PACKAGES' ? <Box className="w-6 h-6 text-primary" /> : activeTab === 'BLOCK' ? <Layers className="w-6 h-6 text-primary" /> : activeTab === 'PORTFOLIO' ? <Star className="w-6 h-6 text-primary" /> : activeTab === 'REQUIREMENT' ? <ClipboardList className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
                    </div>
                    <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">{activeTab} ARCHITECT</Badge>
                    {lastAutoSave && (
@@ -728,6 +770,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    {activeTab === 'PORTFOLIO' && (
                      <TabsTrigger value="portfolio" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                         <Star className="w-4 h-4" /> Portfolio Mesh
+                     </TabsTrigger>
+                   )}
+                   {activeTab === 'REQUIREMENT' && (
+                     <TabsTrigger value="requirement" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                        <ClipboardList className="w-4 h-4" /> Readiness Protocol
                      </TabsTrigger>
                    )}
                    {activeTab === 'PACKAGES' && (
@@ -834,6 +881,74 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                               onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} 
                               className="h-12 rounded-xl font-bold"
                             />
+                         </div>
+                      </div>
+                   </div>
+                </TabsContent>
+
+                <TabsContent value="requirement" className="mt-0 space-y-12 animate-fade-in-up">
+                   <div className="p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 space-y-10">
+                      <div className="flex items-center gap-4">
+                         <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
+                            <ClipboardList className="w-8 h-8 text-primary" />
+                         </div>
+                         <div>
+                            <h3 className="text-2xl font-black uppercase tracking-tight">Readiness Protocol Architect</h3>
+                            <p className="text-xs font-medium text-muted-foreground">Define discovery parameters for project activation.</p>
+                         </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                         <div className="space-y-8">
+                            <div className="space-y-2">
+                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Onboarding Data Key</Label>
+                               <Select value={form.metadata.onboardingKey} onValueChange={v => updateMetadataField('onboardingKey', v)}>
+                                  <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Functional Key" /></SelectTrigger>
+                                  <SelectContent className="rounded-xl">
+                                     {ONBOARDING_KEYS.map(k => <SelectItem key={k.id} value={k.id}>{k.label}</SelectItem>)}
+                                  </SelectContent>
+                               </Select>
+                               <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1">Connects this step to the project readiness ledger.</p>
+                            </div>
+
+                            <div className="space-y-2">
+                               <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Readiness Visual (Icon)</Label>
+                               <div className="grid grid-cols-6 gap-2 p-4 bg-background/50 rounded-2xl border border-border/40">
+                                  {REQUIREMENT_ICONS.map(i => (
+                                    <button 
+                                      key={i.id} 
+                                      onClick={() => setForm({...form, icon: i.id})}
+                                      className={cn(
+                                        "w-10 h-10 rounded-lg flex items-center justify-center border transition-all",
+                                        form.icon === i.id ? "bg-primary text-white border-primary" : "bg-secondary/10 border-transparent hover:border-primary/20"
+                                      )}
+                                      title={i.label}
+                                    >
+                                       <i.icon className="w-5 h-5" />
+                                    </button>
+                                  ))}
+                               </div>
+                            </div>
+                         </div>
+
+                         <div className="space-y-8">
+                            <div className="space-y-2">
+                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Instructional Narrative</Label>
+                               <Textarea 
+                                placeholder="Explain exactly what the client needs to provide..." 
+                                value={form.metadata.instructionalNarrative} 
+                                onChange={e => updateMetadataField('instructionalNarrative', e.target.value)} 
+                                className="min-h-[150px] rounded-3xl"
+                               />
+                            </div>
+
+                            <div className="flex items-center justify-between p-6 bg-primary/5 rounded-[2rem] border border-primary/20">
+                               <div className="space-y-0.5">
+                                  <Label className="text-[10px] font-black uppercase tracking-widest">Mandatory Node</Label>
+                                  <p className="text-[8px] font-bold text-muted-foreground uppercase">Required for mission activation.</p>
+                               </div>
+                               <Switch checked={form.metadata.isMandatory} onCheckedChange={c => updateMetadataField('isMandatory', c)} />
+                            </div>
                          </div>
                       </div>
                    </div>

@@ -102,7 +102,9 @@ export interface ClientContact {
   isPrimary: boolean;
 }
 
-export interface Client extends BaseEntity {
+export interface Client {
+  id: string;
+  displayId: string;
   name: string; // Liaison name
   company: string;
   publicName?: string; // Public display name for showcase
@@ -115,6 +117,9 @@ export interface Client extends BaseEntity {
   internalNotes?: string;
   tags?: string[];
   contacts: ClientContact[];
+  createdAt: any;
+  updatedAt: any;
+  isDeleted?: boolean;
   activatedAt?: any;
   activatedBy?: string;
   invitationToken?: string;
@@ -503,6 +508,13 @@ export interface PackageMetadata {
   additionalMedia?: string[];
 }
 
+export interface RequirementMetadata {
+  onboardingKey: string; // business_info, branding_assets, etc.
+  instructionalNarrative: string;
+  isMandatory: boolean;
+  dataType: 'TEXT' | 'FILE' | 'LINK' | 'CREDENTIAL' | 'CHECKBOX';
+}
+
 export interface ManagedContentNode extends BaseEntity {
   title: string;
   slug: string;
@@ -522,7 +534,7 @@ export interface ManagedContentNode extends BaseEntity {
   approvedBy?: string;
   approvedByEmail?: string;
   approvedAt?: any;
-  metadata: PackageMetadata & Record<string, any>;
+  metadata: PackageMetadata & RequirementMetadata & Record<string, any>;
 }
 
 export interface ContentVersion extends BaseEntity {
