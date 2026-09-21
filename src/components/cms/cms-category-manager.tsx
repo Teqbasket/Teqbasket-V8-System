@@ -144,9 +144,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     }
   });
 
+  // --- QUERY NORMALIZATION MESH ---
+  // We removed orderBy('isDeleted') because useQueryMesh adds where('isDeleted', '==', false).
+  // Firestore forbids ordering by a field that has an equality filter.
   const constraints = useMemo(() => [
     where('category', '==', activeTab === 'HERO' ? 'SYSTEM' : activeTab),
-    orderBy('isDeleted', 'asc'),
     orderBy('displayOrder', 'asc')
   ], [activeTab]);
 

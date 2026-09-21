@@ -34,7 +34,7 @@ export async function stabilizeDomainNode(data: any) {
     const hostingExpiry = (data.hostingExpiry && data.hostingExpiry !== '') ? admin.firestore.Timestamp.fromDate(new Date(data.hostingExpiry)) : null;
     const sslExpiry = (data.sslMetadata?.expiry && data.sslMetadata.expiry !== '') ? admin.firestore.Timestamp.fromDate(new Date(data.sslMetadata.expiry)) : null;
 
-    // Properly nested payload for stabilization
+    // Correct nesting for payload to ensure registry visibility
     const payload = {
       ...data,
       purchaseDate,
@@ -49,7 +49,7 @@ export async function stabilizeDomainNode(data: any) {
       isDeleted: false
     };
 
-    // Remove ID if present in the main payload body
+    // Remove ID if present in the main payload body to prevent duplication
     if (payload.id) delete payload.id;
 
     if (isNew) {
