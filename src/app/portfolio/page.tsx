@@ -33,7 +33,8 @@ import {
   MousePointer2,
   TrendingUp,
   MessageSquare,
-  Quote
+  Quote,
+  Box
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -45,14 +46,14 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
-import type { Project } from '@/types/domain';
+import type { Project, ManagedContentNode } from '@/types/domain';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Portfolio Registry - DYNAMIC REGISTRY SYNC v14.0
+ * APN Portfolio Registry - DYNAMIC REGISTRY SYNC v15.0
  * 
- * Clinical viewport optimized for "small length" vertical footprint.
- * Synchronized with 'portfolio-configuration' and 'PUBLISHED' project nodes.
+ * Clinical viewport synchronized with 'portfolio-configuration' and 'PORTFOLIO' nodes.
+ * Orchestrates public showcase of curated production missions.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -66,10 +67,18 @@ const CATEGORIES = [
 export default function PortfolioPage() {
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'portfolio-configuration');
 
-  const { data: dbProjects, loading: loadingProjects } = useQueryMesh<Project>(
-    'projects',
-    [where('status', '==', 'PUBLISHED'), orderBy('updatedAt', 'desc')]
+  // REGISTRY HANDSHAKE: Curation layer
+  const { data: portfolioNodes, loading: loadingPortfolio } = useQueryMesh<ManagedContentNode>(
+    'managed_content',
+    [
+      where('category', '==', 'PORTFOLIO'),
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
+    ]
   );
+
+  // MISSION REGISTRY: Base details
+  const { data: dbProjects } = useQueryMesh<Project>('projects', [where('isDeleted', '==', false)]);
 
   const [searchQuery, setSearchQuery] = React.useState('');
 
@@ -105,14 +114,15 @@ export default function PortfolioPage() {
     }
   };
 
-  const filteredProjects = useMemo(() => {
-    return dbProjects.filter(p => 
-      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.description.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [dbProjects, searchQuery]);
+  const filteredPortfolio = useMemo(() => {
+    return portfolioNodes.filter(node => {
+      const project = dbProjects.find(p => p.id === node.metadata?.showcaseProjectId);
+      const searchTarget = `${node.title} ${node.description} ${project?.title || ''}`.toLowerCase();
+      return searchTarget.includes(searchQuery.toLowerCase());
+    });
+  }, [portfolioNodes, dbProjects, searchQuery]);
 
-  if (loadingConfig || loadingProjects) {
+  if (loadingConfig || loadingPortfolio) {
     return (
       <PublicLayoutShell>
         <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
@@ -146,7 +156,7 @@ export default function PortfolioPage() {
               </div>
               <div className="flex flex-wrap gap-4">
                  <Link href="/bookings/new">
-                   <button className="px-8 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-3 shadow-2xl hover:-translate-y-1 transition-all">
+                   <button className="px-8 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-4 shadow-2xl hover:-translate-y-1 transition-all">
                       Start Your Project <ArrowRight className="w-4 h-4" />
                    </button>
                  </Link>
@@ -215,72 +225,79 @@ export default function PortfolioPage() {
               <div className="flex items-center gap-4 w-full lg:w-auto">
                  <div className="relative flex-1 lg:w-64">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/60" />
-                    <Input placeholder="Search projects..." className="pl-10 h-11 rounded-xl bg-background border-border/50 text-[11px] font-bold" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+                    <Input placeholder="Search showcase..." className="pl-10 h-11 rounded-xl bg-background border-border/50 text-[11px] font-bold" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
                  </div>
               </div>
            </div>
         </section>
 
-        {/* PHASE 4: DYNAMIC PROJECT GRID */}
+        {/* PHASE 4: DYNAMIC PORTFOLIO GRID */}
         <section className="py-12 px-6">
            <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
-              {filteredProjects.length === 0 ? (
+              {filteredPortfolio.length === 0 ? (
                 <div className="col-span-full py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
-                   <Briefcase className="w-12 h-12 mx-auto mb-4" />
-                   <p className="text-sm font-black uppercase tracking-widest">No published projects found</p>
+                   <Box className="w-12 h-12 mx-auto mb-4" />
+                   <p className="text-sm font-black uppercase tracking-widest">No showcase nodes resolved</p>
                 </div>
-              ) : filteredProjects.map((node, idx) => (
-                <motion.div
-                  key={node.id}
-                  initial={{ opacity: 0, y: 15 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.05, duration: 0.6 }}
-                >
-                  <GlassCard className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/40 hover:-translate-y-1 transition-all duration-700 rounded-[2rem] bg-card/60 shadow-xl group min-h-[170px]">
-                     <div className="relative w-full sm:w-[35%] h-36 sm:h-auto bg-secondary/50 overflow-hidden shrink-0 border-r border-border/10">
-                        {node.image ? <Image src={node.image} alt={node.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized /> : <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5"><Briefcase className="w-12 h-12" /></div>}
-                        <div className="absolute inset-0 bg-gradient-to-r from-black/20 to-transparent" />
-                     </div>
+              ) : filteredPortfolio.map((node: any, idx) => {
+                const baseProject = dbProjects.find(p => p.id === node.metadata?.showcaseProjectId);
+                const displayImage = node.image || baseProject?.image;
+                const displayTitle = node.title || baseProject?.title || 'Mission Node';
+                const displayDesc = node.description || baseProject?.description;
 
-                     <div className="p-5 flex-1 flex flex-col justify-between">
-                        <div className="space-y-1.5">
-                           <div className="flex justify-between items-start">
-                              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] font-black uppercase px-2.5 h-5">{node.showcaseMetadata?.tagline || 'Technical Protocol'}</Badge>
-                              <div className="flex items-center gap-1.5 px-2 py-0.5 bg-green-500/10 rounded-full border border-green-500/20">
-                                 <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
-                                 <span className="text-[7px] font-black text-green-600 uppercase tracking-tighter">Live</span>
-                              </div>
-                           </div>
-                           <h3 className="text-lg md:text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-tight font-headline">{node.title}</h3>
-                           <p className="text-[10px] font-medium text-muted-foreground leading-snug line-clamp-2">{node.description}</p>
-                        </div>
+                return (
+                  <motion.div
+                    key={node.id}
+                    initial={{ opacity: 0, y: 15 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: idx * 0.05, duration: 0.6 }}
+                  >
+                    <GlassCard className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/40 hover:-translate-y-1 transition-all duration-700 rounded-[2rem] bg-card/60 shadow-xl group min-h-[170px]">
+                       <div className="relative w-full sm:w-[35%] h-40 sm:h-auto bg-secondary/50 overflow-hidden shrink-0 border-r border-border/10">
+                          {displayImage ? <Image src={displayImage} alt={displayTitle} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized /> : <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5"><Briefcase className="w-12 h-12" /></div>}
+                          <div className="absolute inset-0 bg-gradient-to-r from-black/20 to-transparent" />
+                       </div>
 
-                        <div className="pt-3 mt-3 border-t border-border/10 flex items-center justify-between">
-                           <div className="flex items-center gap-1.5">
-                              {(node.showcaseMetadata?.technologies || []).slice(0, 4).map((tech, i) => (
-                                <Badge key={i} variant="outline" className="text-[6px] font-bold h-4 px-1.5 uppercase opacity-60">{tech}</Badge>
-                              ))}
-                           </div>
-                           <div className="flex gap-1.5">
-                              {node.productionUrl && (
-                                <a href={node.productionUrl} target="_blank" rel="noopener noreferrer">
-                                  <Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest hover:bg-primary hover:text-white transition-all">
-                                     Live <ArrowUpRight className="w-3 h-3" />
+                       <div className="p-5 flex-1 flex flex-col justify-between">
+                          <div className="space-y-1.5">
+                             <div className="flex justify-between items-start">
+                                <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] font-black uppercase px-2.5 h-5">{node.metadata?.tagline || baseProject?.showcaseMetadata?.tagline || 'Technical Protocol'}</Badge>
+                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-green-500/10 rounded-full border border-green-500/20">
+                                   <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" />
+                                   <span className="text-[7px] font-black text-green-600 uppercase tracking-tighter">Live</span>
+                                </div>
+                             </div>
+                             <h3 className="text-lg md:text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-tight font-headline">{displayTitle}</h3>
+                             <p className="text-[10px] font-medium text-muted-foreground leading-snug line-clamp-2">{displayDesc}</p>
+                          </div>
+
+                          <div className="pt-3 mt-3 border-t border-border/10 flex items-center justify-between">
+                             <div className="flex items-center gap-1.5">
+                                {(node.metadata?.technologies || baseProject?.showcaseMetadata?.technologies || []).slice(0, 4).map((tech: string, i: number) => (
+                                  <Badge key={i} variant="outline" className="text-[6px] font-bold h-4 px-1.5 uppercase opacity-60">{tech}</Badge>
+                                ))}
+                             </div>
+                             <div className="flex gap-1.5">
+                                {(node.metadata?.liveUrl || baseProject?.productionUrl) && (
+                                  <a href={node.metadata?.liveUrl || baseProject?.productionUrl} target="_blank" rel="noopener noreferrer">
+                                    <Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest hover:bg-primary hover:text-white transition-all">
+                                       Live <ArrowUpRight className="w-3 h-3" />
+                                    </Button>
+                                  </a>
+                                )}
+                                <Link href={node.metadata?.caseStudyUrl || `/dashboard/projects/${baseProject?.id || '#'}`}>
+                                  <Button variant="outline" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest border-border/50 group-hover:border-primary/30">
+                                     Details <ChevronRight className="w-3 h-3" />
                                   </Button>
-                                </a>
-                              )}
-                              <Link href={`/dashboard/projects/${node.id}`}>
-                                <Button variant="outline" size="sm" className="h-8 px-3 rounded-lg gap-2 font-black uppercase text-[8px] tracking-widest border-border/50 group-hover:border-primary/30">
-                                   Details <ChevronRight className="w-3 h-3" />
-                                </Button>
-                              </Link>
-                           </div>
-                        </div>
-                     </div>
-                  </GlassCard>
-                </motion.div>
-              ))}
+                                </Link>
+                             </div>
+                          </div>
+                       </div>
+                    </GlassCard>
+                  </motion.div>
+                );
+              })}
            </div>
         </section>
 

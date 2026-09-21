@@ -2,7 +2,7 @@ import {
   Cpu, Binary, Zap, Lightbulb, Briefcase, GraduationCap, 
   Layers, Layout, Package, Tags, BadgeCheck, ClipboardList, 
   FileText, Shield, CreditCard, ListTree, Box, Rocket,
-  Paintbrush, Info, Users, Banknote, ListTodo
+  Paintbrush, Info, Users, Banknote, ListTodo, Star
 } from 'lucide-react';
 import { ManagedCategory } from '@/types/domain';
 
@@ -41,7 +41,7 @@ export const CMS_REGISTRY: CMSCategoryConfig[] = [
   
   { id: 'PACKAGES', label: 'Packages', icon: Box, desc: 'Strategic investment tiers and service bundles.', group: 'BUSINESS' },
   { id: 'PACKAGE_CATEGORY', label: 'Package Categories', icon: ListTodo, desc: 'Manual categorization mesh for investment tiers.', group: 'BUSINESS' },
-  { id: 'PORTFOLIO', label: 'Partner Merge', icon: BadgeCheck, desc: 'Strategic partners and reputation assets.', group: 'BUSINESS' },
+  { id: 'PORTFOLIO', label: 'Portfolio Registry', icon: Star, desc: 'Strategic showcase of published projects and reputation assets.', group: 'BUSINESS' },
   { id: 'REQUIREMENT', label: 'Onboarding', icon: ClipboardList, desc: 'Client readiness and technical discovery parameters.', group: 'BUSINESS' },
   
   { id: 'BLOG', label: 'Blog', icon: FileText, desc: 'Technical articles and corporate intelligence.', group: 'PUBLISHING' },
@@ -52,4 +52,3 @@ export const CMS_REGISTRY: CMSCategoryConfig[] = [
   { id: 'FINANCE_CATEGORY', label: 'Budget Labels', icon: ListTree, desc: 'Categories for budget tracking and expense classification.', group: 'FINANCE' },
   { id: 'EXPENSE_ITEM', label: 'Standard Cost', icon: Tags, desc: 'Pre-defined project expenditure templates.', group: 'FINANCE' },
 ];
-

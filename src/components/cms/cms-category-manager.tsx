@@ -237,7 +237,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       pageAssignment: 'NONE',
       // --- BLOCK METADATA ---
       blockType: 'HERO',
-      blockData: {} as any
+      blockData: {} as any,
+      // --- PORTFOLIO METADATA ---
+      showcaseProjectId: '',
+      liveUrl: '',
+      caseStudyUrl: ''
     } as any
   });
 
@@ -254,6 +258,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   const { data: serviceCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE_CATEGORY'), where('status', '==', 'published')], 100);
   const { data: packageCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'PACKAGE_CATEGORY'), where('status', '==', 'published')], 100);
+  const { data: projects } = useQueryMesh<any>('projects', [where('isDeleted', '==', false)], 500);
   
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
 
@@ -291,7 +296,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
   // --- AUTOSAVE PROTOCOL ---
   useEffect(() => {
-    if (!['BLOG', 'SERVICE', 'INDUSTRY', 'BLOCK', 'CUSTOM'].includes(activeTab) || !isDialogOpen || !selectedNode?.id) return;
+    if (!['BLOG', 'SERVICE', 'INDUSTRY', 'BLOCK', 'CUSTOM', 'PORTFOLIO'].includes(activeTab) || !isDialogOpen || !selectedNode?.id) return;
     
     const timer = setTimeout(async () => {
       if (form.body.html !== selectedNode.body?.html && form.body.html.length > 0) {
@@ -470,7 +475,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           comparisonMetrics: {},
           pageAssignment: 'NONE',
           blockType: 'HERO',
-          blockData: {}
+          blockData: {},
+          showcaseProjectId: '',
+          liveUrl: '',
+          caseStudyUrl: ''
         }
       });
     } else {
@@ -480,7 +488,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         category: (activeTab === 'HERO' ? 'SYSTEM' : activeTab) as ManagedCategory,
         toolCategory: 'Frontend',
         status: 'draft', displayOrder: 0,
-        icon: activeTab === 'SERVICE' ? 'Zap' : activeTab === 'INDUSTRY' ? 'Briefcase' : 'Cpu',
+        icon: activeTab === 'SERVICE' ? 'Zap' : activeTab === 'INDUSTRY' ? 'Briefcase' : activeTab === 'PORTFOLIO' ? 'Star' : 'Cpu',
         image: '',
         websiteUrl: '',
         isPublic: true,
@@ -507,7 +515,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           comparisonMetrics: {},
           pageAssignment: 'NONE',
           blockType: 'HERO',
-          blockData: {}
+          blockData: {},
+          showcaseProjectId: '',
+          liveUrl: '',
+          caseStudyUrl: ''
         } 
       });
     }
@@ -654,7 +665,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                "w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center border group-hover:scale-110 transition-all",
                                n.status === 'published' ? "bg-primary/10 border-primary/20 text-primary" : "bg-secondary/10 border-border/50"
                             )}>
-                               {activeTab === 'BLOG' ? <FileText className="w-6 h-6" /> : activeTab === 'BLOCK' ? <Layers className="w-6 h-6" /> : <Layers className="w-6 h-6" />}
+                               {activeTab === 'BLOG' ? <FileText className="w-6 h-6" /> : activeTab === 'BLOCK' ? <Layers className="w-6 h-6" /> : activeTab === 'PORTFOLIO' ? <Star className="w-6 h-6" /> : <Layers className="w-6 h-6" />}
                             </div>
                             <div>
                                <p className="font-black text-sm uppercase tracking-tight">{n.title}</p>
@@ -684,7 +695,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
              <div className="space-y-2">
                 <div className="flex items-center gap-3">
                    <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20">
-                      {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : activeTab === 'PACKAGES' ? <Box className="w-6 h-6 text-primary" /> : activeTab === 'BLOCK' ? <Layers className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
+                      {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : activeTab === 'PACKAGES' ? <Box className="w-6 h-6 text-primary" /> : activeTab === 'BLOCK' ? <Layers className="w-6 h-6 text-primary" /> : activeTab === 'PORTFOLIO' ? <Star className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
                    </div>
                    <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">{activeTab} ARCHITECT</Badge>
                    {lastAutoSave && (
@@ -711,6 +722,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    {activeTab === 'BLOCK' && (
                      <TabsTrigger value="block" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                         <Target className="w-4 h-4" /> Block Mesh
+                     </TabsTrigger>
+                   )}
+                   {activeTab === 'PORTFOLIO' && (
+                     <TabsTrigger value="portfolio" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                        <Star className="w-4 h-4" /> Portfolio Mesh
                      </TabsTrigger>
                    )}
                    {activeTab === 'PACKAGES' && (
@@ -817,6 +833,44 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                               onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} 
                               className="h-12 rounded-xl font-bold"
                             />
+                         </div>
+                      </div>
+                   </div>
+                </TabsContent>
+
+                <TabsContent value="portfolio" className="mt-0 space-y-12 animate-fade-in-up">
+                   <div className="p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 space-y-10">
+                      <div className="flex items-center gap-4">
+                         <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
+                            <Star className="w-8 h-8 text-primary" />
+                         </div>
+                         <div>
+                            <h3 className="text-2xl font-black uppercase tracking-tight">Portfolio Mesh Architect</h3>
+                            <p className="text-xs font-medium text-muted-foreground">Select a project node and define showcase attributes.</p>
+                         </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                         <div className="space-y-6">
+                            <div className="space-y-2">
+                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Reference Project Node</Label>
+                               <Select value={form.metadata.showcaseProjectId} onValueChange={v => updateMetadataField('showcaseProjectId', v)}>
+                                  <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                                  <SelectContent className="rounded-xl">
+                                     {projects.map(p => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                                  </SelectContent>
+                               </Select>
+                            </div>
+                            <div className="space-y-2">
+                               <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Live Endpoint (URL)</Label>
+                               <Input value={form.metadata.liveUrl} onChange={e => updateMetadataField('liveUrl', e.target.value)} placeholder="https://..." />
+                            </div>
+                         </div>
+                         <div className="space-y-6">
+                            <div className="space-y-2">
+                               <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Case Study Hub (Link)</Label>
+                               <Input value={form.metadata.caseStudyUrl} onChange={e => updateMetadataField('caseStudyUrl', e.target.value)} placeholder="/blog/..." />
+                            </div>
                          </div>
                       </div>
                    </div>
@@ -995,7 +1049,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border border-border/50">Abort</Button>
                    <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title || !form.slug} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary text-white">
                       {isProcessing === 'save_node' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} 
-                      Stabilize Block
+                      Stabilize Node
                    </Button>
                 </div>
              </div>
