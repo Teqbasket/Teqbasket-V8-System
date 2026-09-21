@@ -7,7 +7,7 @@ import * as admin from 'firebase-admin';
 /**
  * APN Session Synchronization Highlights
  * 
- * Hardened for restricted workstation environments.
+ * Performance Optimized: Resolves project metadata in a single batch query (O(1) instead of O(N)).
  */
 
 const MEANINGFUL_ACTIONS = [
@@ -51,16 +51,32 @@ export async function getSyncHighlights(uid: string): Promise<{ success: boolean
       .get()
       .catch(() => ({ docs: [] }));
 
+    const rawLogs = logsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    
+    // --- PERFORMANCE OPTIMIZATION: BATCH RESOLUTION ---
+    // Identify all projects that need to be forensicially verified for ownership
+    const projectIds = Array.from(new Set(
+      rawLogs
+        .filter((l: any) => l.resource === 'projects')
+        .map((l: any) => l.resourceId)
+    ));
+
+    const projectsMap = new Map();
+    if (projectIds.length > 0) {
+      const projectsSnap = await adminDb.collection('projects')
+        .where(admin.firestore.FieldPath.documentId(), 'in', projectIds)
+        .get();
+      projectsSnap.docs.forEach(d => projectsMap.set(d.id, d.data()));
+    }
+
     const highlights: SyncHighlight[] = [];
     const isClient = userData.roles?.includes('CLIENT');
 
-    for (const doc of logsSnap.docs) {
-      const data = doc.data();
-      
+    for (const data of rawLogs) {
       if (isClient) {
         if (data.resource === 'projects') {
-          const prjDoc = await adminDb.collection('projects').doc(data.resourceId).get();
-          if (!prjDoc.exists || prjDoc.data()?.clientId !== verifiedUid || prjDoc.data()?.status === 'PLANNING') {
+          const prjData = projectsMap.get(data.resourceId);
+          if (!prjData || prjData.clientId !== verifiedUid || prjData.status === 'PLANNING') {
             continue;
           }
         } else if (data.metadata?.clientId !== verifiedUid && data.resourceId !== verifiedUid) {
@@ -69,7 +85,7 @@ export async function getSyncHighlights(uid: string): Promise<{ success: boolean
       }
 
       highlights.push({
-        id: doc.id,
+        id: data.id,
         action: data.action,
         resource: data.resource,
         resourceId: data.resourceId,

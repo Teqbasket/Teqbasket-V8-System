@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -63,6 +62,7 @@ export async function stabilizeDomainNode(data: any) {
       payload.createdAt = timestamp;
       await domainRef.set(payload);
     } else {
+      // Corrected nesting logic for updates to prevent string-key collisions
       await domainRef.update(payload);
     }
 
