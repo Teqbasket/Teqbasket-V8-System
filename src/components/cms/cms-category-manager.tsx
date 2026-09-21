@@ -111,7 +111,8 @@ import {
   Truck,
   Landmark,
   Flower2,
-  HeartPulse
+  HeartPulse,
+  MessageSquare
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
