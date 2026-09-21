@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -9,7 +10,6 @@ import {
   LayoutGrid, 
   List, 
   Building2, 
-  Stethoscope, 
   Home, 
   ShoppingCart, 
   Factory, 
@@ -25,9 +25,9 @@ import {
   Target, 
   Loader2,
   HeartPulse,
-  HardHat,
   Filter,
-  RotateCcw
+  RotateCcw,
+  Briefcase
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -57,30 +57,8 @@ const ICON_MAP: Record<string, any> = {
   'Food & Beverage': Utensils,
   'Logistics & Transportation': Truck,
   'Technology & SaaS': Cpu,
-  Zap, Target, ShieldCheck
+  Zap, Target, ShieldCheck, Briefcase
 };
-
-const POPULAR_INDUSTRIES = [
-  { label: 'Healthcare', count: 6 },
-  { label: 'Real Estate', count: 5 },
-  { label: 'E-Commerce', count: 5 },
-  { label: 'Education', count: 4 },
-  { label: 'Manufacturing', count: 4 },
-  { label: 'Hospitality', count: 4 },
-  { label: 'Food & Beverage', count: 4 },
-  { label: 'Logistics', count: 4 },
-  { label: 'Professional Services', count: 4 },
-  { label: 'Technology', count: 4 },
-];
-
-const SOLUTION_TYPES = [
-  { label: 'Web Development', count: 8 },
-  { label: 'Mobile Apps', count: 6 },
-  { label: 'ERP Systems', count: 5 },
-  { label: 'CRM Solutions', count: 5 },
-  { label: 'E-Commerce', count: 5 },
-  { label: 'Custom Solutions', count: 6 },
-];
 
 export default function IndustriesPage() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -110,6 +88,13 @@ export default function IndustriesPage() {
     { label: 'Industry Expertise', icon: 'Target' },
     { label: 'Real Business Impact', icon: 'ShieldCheck' }
   ];
+
+  const filteredIndustries = useMemo(() => {
+    return industries.filter(n => 
+      n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      n.description.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [industries, searchQuery]);
 
   if (loadingConfig || loadingIndustries) {
     return (
@@ -143,7 +128,7 @@ export default function IndustriesPage() {
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 flex flex-col md:flex-row justify-between items-center gap-12">
             <div className="space-y-6 max-w-2xl animate-fade-in-up text-center lg:text-left">
               <p className="text-apn-cyan text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
-              <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase leading-[0.95] whitespace-pre-wrap">
+              <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase leading-[0.95] whitespace-pre-wrap font-headline">
                 {hero.title?.split('\n').map((line: string, i: number) => (
                   <React.Fragment key={i}>
                     {i === 0 ? line : <span className="text-apn-cyan">{line}</span>}
@@ -192,11 +177,11 @@ export default function IndustriesPage() {
                  <span className="text-primary">Industries</span>
               </div>
               <div className="hidden sm:flex items-center gap-8 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">
-                 <span>10+ Industries</span>
+                 <span>Dynamic Verticals</span>
                  <div className="w-1 h-1 rounded-full bg-border" />
-                 <span>500+ Happy Clients</span>
+                 <span>High-Fidelity Engineering</span>
                  <div className="w-1 h-1 rounded-full bg-border" />
-                 <span>Global Reach</span>
+                 <span>Registry Synchronized</span>
               </div>
            </div>
         </div>
@@ -205,7 +190,7 @@ export default function IndustriesPage() {
            <aside className="lg:col-span-3 space-y-8">
               <GlassCard className="p-8 space-y-8 rounded-[2rem] border-border/50 sticky top-40">
                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-black uppercase tracking-widest">Filter Industries</h3>
+                    <h3 className="text-sm font-black uppercase tracking-widest">Filter Verticals</h3>
                     <button onClick={() => setSearchQuery('')} className="text-[9px] font-black text-primary hover:underline uppercase tracking-tighter flex items-center gap-1">
                        <RotateCcw className="w-3 h-3" /> Reset
                     </button>
@@ -214,7 +199,7 @@ export default function IndustriesPage() {
                  <div className="relative">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
                     <Input 
-                      placeholder="Search..." 
+                      placeholder="Search registry..." 
                       className="pl-12 h-11 rounded-xl bg-secondary/5 border-border/40 text-xs font-bold"
                       value={searchQuery}
                       onChange={e => setSearchQuery(e.target.value)}
@@ -222,33 +207,27 @@ export default function IndustriesPage() {
                  </div>
 
                  <div className="space-y-6">
-                    <div className="space-y-4">
-                       <h4 className="text-[10px] font-black uppercase tracking-widest text-primary/60">Popular Industries</h4>
-                       <div className="space-y-2">
-                          {POPULAR_INDUSTRIES.map((ind) => (
-                             <div key={ind.label} className="flex items-center justify-between px-2.5 py-1.5 group cursor-pointer hover:bg-secondary/5 rounded-lg transition-all">
-                                <div className="flex items-center gap-3">
-                                   <Checkbox id={ind.label} className="opacity-40 group-hover:opacity-100" />
-                                   <Label htmlFor={ind.label} className="text-[11px] font-medium text-muted-foreground group-hover:text-foreground cursor-pointer">{ind.label}</Label>
-                                </div>
-                                <span className="text-[9px] font-bold opacity-30">{ind.count}</span>
-                             </div>
-                          ))}
-                       </div>
+                    <div className="p-6 bg-primary/5 rounded-2xl border border-primary/10">
+                       <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-2">Registry Pulse</p>
+                       <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+                         Discover tailored technical solutions clinically optimized for your sector.
+                       </p>
                     </div>
                  </div>
 
-                 <button className="w-full h-12 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] font-black uppercase tracking-widest rounded-xl flex items-center justify-center gap-3 shadow-xl hover:-translate-y-0.5 transition-all group">
-                    Apply Filters <ArrowRight className="w-4 h-4 group-hover:translate-x-1" />
-                 </button>
+                 <Link href="/bookings/new">
+                   <button className="w-full h-12 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] font-black uppercase tracking-widest rounded-xl flex items-center justify-center gap-3 shadow-xl hover:-translate-y-0.5 transition-all group">
+                      Consult an Expert <ArrowRight className="w-4 h-4 group-hover:translate-x-1" />
+                   </button>
+                 </Link>
               </GlassCard>
            </aside>
 
            <div className="lg:col-span-9 space-y-10">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                  <div className="space-y-1">
-                    <h2 className="text-3xl font-black tracking-tight uppercase">Explore Our Industries</h2>
-                    <p className="text-sm font-medium text-muted-foreground">Select an industry to see tailored technical solutions.</p>
+                    <h2 className="text-3xl font-black tracking-tight uppercase font-headline">Explore Our Industries</h2>
+                    <p className="text-sm font-medium text-muted-foreground">Select a vertical to see specialized technical protocols.</p>
                  </div>
                  <div className="flex bg-secondary/20 p-1 rounded-xl border border-border/50 h-fit self-start">
                     <button onClick={() => setViewMode('grid')} className={cn("px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest flex items-center gap-2 transition-all", viewMode === 'grid' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/50")}><LayoutGrid className="w-3.5 h-3.5" /> Grid</button>
@@ -257,8 +236,13 @@ export default function IndustriesPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-                 {industries.filter(n => n.title.toLowerCase().includes(searchQuery.toLowerCase())).map((node: any, idx: number) => {
-                   const IconComp = ICON_MAP[node.title] || Briefcase;
+                 {filteredIndustries.length === 0 ? (
+                    <div className="col-span-full py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
+                       <Briefcase className="w-12 h-12 mx-auto mb-4" />
+                       <p className="text-sm font-black uppercase tracking-widest">No verticals resolved</p>
+                    </div>
+                 ) : filteredIndustries.map((node: any, idx: number) => {
+                   const IconComp = ICON_MAP[node.title] || ICON_MAP[node.icon] || Briefcase;
                    return (
                      <motion.div key={node.id} initial={{ opacity: 0, y: 15 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05, duration: 0.6 }} viewport={{ once: true }}>
                         <Link href={`/industries/${node.slug}`}>
@@ -271,10 +255,10 @@ export default function IndustriesPage() {
                                 <div className="w-12 h-12 rounded-full bg-background border-4 border-background shadow-2xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-500"><IconComp className="w-5 h-5" /></div>
                              </div>
                              <div className="p-8 pt-10 flex-1 flex flex-col gap-4">
-                                <h3 className="text-xl font-black tracking-tight uppercase group-hover:text-primary transition-colors leading-none">{node.title}</h3>
+                                <h3 className="text-xl font-black tracking-tight uppercase group-hover:text-primary transition-colors leading-none font-headline">{node.title}</h3>
                                 <p className="text-xs font-medium text-muted-foreground leading-relaxed line-clamp-2">{node.description}</p>
                                 <div className="pt-6 mt-auto border-t border-border/10 flex items-center justify-between">
-                                   <div className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary opacity-40" /><span className="text-[10px] font-black uppercase text-muted-foreground">100+ Clients</span></div>
+                                   <Badge variant="outline" className="text-[7px] font-black uppercase border-primary/20 bg-primary/5 text-primary">ID: {node.displayId}</Badge>
                                    <span className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2 hover:gap-3 transition-all">Explore <ArrowRight className="w-3.5 h-3.5" /></span>
                                 </div>
                              </div>
