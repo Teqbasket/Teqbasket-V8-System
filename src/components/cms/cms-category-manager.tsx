@@ -9,7 +9,7 @@ import {
   ListOrdered, CheckCircle2, PlusCircle, Star, DollarSign, Share2, Banknote, Box, LayoutTemplate, Monitor, 
   LayoutDashboard, AtSign, AlertCircle, RotateCcw, Tags as TagsIcon, GraduationCap, Paintbrush, ArrowLeft, Heart, 
   Target, Trophy, ShieldCheck, Play, Users, Scale, TrendingUp, Headset, Megaphone, Palette, History, 
-  Phone, Quote, ListTodo, ExternalLink, Info, CreditCard, Type, Bold, Italic, Underline, List as ListIcon, AlignLeft, 
+  Phone, ListTodo, ExternalLink, Info, CreditCard, Type, Bold, Italic, Underline, List as ListIcon, AlignLeft, 
   AlignCenter, AlignRight, Heading1, Heading2, Heading3, Undo2, Redo2, Table as TableIcon, MousePointer2, ListPlus, 
   HelpCircle, Check, BarChart3, Building2, Lock, BadgeAlert, ClipboardList, Mail, ShoppingCart, TriangleAlert, Cloud, 
   LayoutGrid, Stethoscope, Home, Factory, Bed, Utensils, Truck, Landmark, Flower2, HeartPulse, MessageSquare
@@ -363,19 +363,22 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 <div className="space-y-4">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Visual (Icon)</Label>
                   <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-10 gap-3 p-6 bg-secondary/5 rounded-3xl border border-border/50">
-                    {(form.category === 'INDUSTRY' ? INDUSTRY_ICONS : SERVICE_ICONS).map(icon => (
-                      <button
-                        key={icon.id}
-                        type="button"
-                        onClick={() => setForm({...form, icon: icon.id})}
-                        className={cn(
-                          "aspect-square rounded-xl border flex items-center justify-center transition-all",
-                          form.icon === icon.id ? "bg-primary border-primary text-white shadow-lg" : "bg-background border-border/50 text-muted-foreground hover:border-primary/20"
-                        )}
-                      >
-                        <icon.icon className="w-5 h-5" />
-                      </button>
-                    ))}
+                    {(form.category === 'INDUSTRY' ? INDUSTRY_ICONS : SERVICE_ICONS).map(item => {
+                      const IconComp = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setForm({...form, icon: item.id})}
+                          className={cn(
+                            "aspect-square rounded-xl border flex items-center justify-center transition-all",
+                            form.icon === item.id ? "bg-primary border-primary text-white shadow-lg" : "bg-background border-border/50 text-muted-foreground hover:border-primary/20"
+                          )}
+                        >
+                          <IconComp className="w-5 h-5" />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </TabsContent>

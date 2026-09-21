@@ -1,6 +1,5 @@
 import React from 'react';
 import { adminDb } from '@/core/firebase/admin';
-import { where, orderBy } from 'firebase/firestore';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import type { Metadata } from 'next';
 import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client';
@@ -9,7 +8,7 @@ import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client'
  * APN Portfolio Registry - SERVER COMPONENTS v16.2
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
- * Optimized query to match the composite index mesh.
+ * Optimized query to match the composite index mesh perfectly.
  */
 
 async function getPortfolioData() {
@@ -47,6 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: seoTitle,
       description: seoDesc,
       images: seoImage ? [seoImage] : [],
+      type: 'website',
     },
     alternates: {
       canonical: config?.seo?.canonicalUrl || '/portfolio',
