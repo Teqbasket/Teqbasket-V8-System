@@ -1,8 +1,10 @@
+
 import React from 'react';
 import { adminDb } from '@/core/firebase/admin';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import type { Metadata } from 'next';
 import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client';
+import * as admin from 'firebase-admin';
 
 /**
  * APN Portfolio Registry - SERVER COMPONENTS v16.3
@@ -27,7 +29,26 @@ async function getPortfolioData() {
 
   // CLINICAL SERIALIZATION MESH:
   // We must ensure only plain objects are passed to the client.
-  const serialize = (doc: any) => JSON.parse(JSON.stringify({ id: doc.id, ...doc.data() }));
+  // Firestore Timestamps must be converted to strings.
+  const serialize = (doc: any) => {
+    const data = doc.data();
+    const clean: any = { id: doc.id, ...data };
+    
+    // Deeply traverse and convert Timestamps
+    Object.keys(clean).forEach(key => {
+      if (clean[key] instanceof admin.firestore.Timestamp) {
+        clean[key] = clean[key].toDate().toISOString();
+      } else if (clean[key] && typeof clean[key] === 'object') {
+        Object.keys(clean[key]).forEach(subKey => {
+          if (clean[key][subKey] instanceof admin.firestore.Timestamp) {
+            clean[key][subKey] = clean[key][subKey].toDate().toISOString();
+          }
+        });
+      }
+    });
+    
+    return JSON.parse(JSON.stringify(clean));
+  };
 
   return {
     config: configDoc.exists ? JSON.parse(JSON.stringify(configDoc.data())) : null,

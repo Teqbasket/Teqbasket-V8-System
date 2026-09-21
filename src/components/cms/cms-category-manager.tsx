@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -15,13 +16,7 @@ import {
   LayoutGrid, Stethoscope, Home, Factory, Bed, Utensils, Truck, Landmark, Flower2, HeartPulse, MessageSquare
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
-import Prism from 'prismjs';
-
-// --- PRISM GLOBAL STABILIZATION ---
-if (typeof window !== 'undefined') {
-  (window as any).Prism = Prism;
-}
-
+import { highlight, languages } from 'prismjs';
 import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-css';
 import 'prismjs/components/prism-javascript';
@@ -144,9 +139,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     }
   });
 
-  // --- QUERY NORMALIZATION MESH ---
-  // We removed orderBy('isDeleted') because useQueryMesh adds where('isDeleted', '==', false).
-  // Firestore forbids ordering by a field that has an equality filter.
   const constraints = useMemo(() => [
     where('category', '==', activeTab === 'HERO' ? 'SYSTEM' : activeTab),
     orderBy('displayOrder', 'asc')
@@ -222,6 +214,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setIsDialogOpen(true);
   };
 
+  const filteredNodes = useMemo(() => {
+    return catNodes.filter(n => n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase()));
+  }, [catNodes, searchQuery]);
+
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -237,6 +233,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         )}
       </div>
 
+      <div className="relative w-full max-w-lg mb-8">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input placeholder="Query registry..." className="pl-12 h-12 rounded-2xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+      </div>
+
       <Card className="border-none glass-card overflow-hidden shadow-2xl">
         <Table>
           <TableHeader>
@@ -249,16 +250,29 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           <TableBody>
             {loadingNodes ? (
               <TableRow><TableCell colSpan={3} className="text-center p-12"><Loader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow>
-            ) : catNodes.length === 0 ? (
+            ) : filteredNodes.length === 0 ? (
               <TableRow><TableCell colSpan={3} className="text-center p-24 text-muted-foreground opacity-40 uppercase font-black text-xs">Registry Quiescent</TableCell></TableRow>
             ) : (
-              catNodes.map(n => (
+              filteredNodes.map(n => (
                 <TableRow key={n.id}>
-                  <TableCell><p className="font-bold">{n.title}</p><p className="text-[10px] font-mono opacity-60 uppercase">{n.slug}</p></TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
+                        {(() => {
+                          const IconComp = ICON_MAP[n.icon || 'Zap'] || Zap;
+                          return <IconComp className="w-5 h-5 text-primary" />;
+                        })()}
+                      </div>
+                      <div>
+                        <p className="font-bold">{n.title}</p>
+                        <p className="text-[10px] font-mono opacity-60 uppercase">{n.slug}</p>
+                      </div>
+                    </div>
+                  </TableCell>
                   <TableCell><StatusIndicator status={n.status} label={n.status} /></TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button>
-                    <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl"><Trash2 className="w-4 h-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl" disabled={isProcessing === n.id}>{isProcessing === n.id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}</Button>
                   </TableCell>
                 </TableRow>
               ))
@@ -395,7 +409,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     <Editor
                       value={form.body.html}
                       onValueChange={code => setForm({...form, body: {...form.body, html: code}})}
-                      highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
+                      highlight={code => highlight(code, languages.markup, 'markup')}
                       padding={0}
                       className="font-mono text-sm text-gray-300 h-full"
                       textareaClassName="focus:outline-none"

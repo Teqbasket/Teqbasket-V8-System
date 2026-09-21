@@ -36,22 +36,26 @@ export async function stabilizeDomainNode(data: any) {
     const sslExpiry = (data.sslMetadata?.expiry && data.sslMetadata.expiry !== '') ? admin.firestore.Timestamp.fromDate(new Date(data.sslMetadata.expiry)) : null;
 
     const payload: any = {
-      ...data,
+      domain: data.domain,
+      registrar: data.registrar || '',
       purchaseDate,
       expiryDate,
+      hostingProvider: data.hostingProvider || '',
       hostingExpiry,
+      renewalPrice: parseFloat(data.renewalPrice) || 0,
+      autoRenew: data.autoRenew ?? true,
+      projectId: data.projectId || '',
+      clientId: data.clientId || '',
+      productionUrl: data.productionUrl || '',
+      monitoringStatus: data.monitoringStatus || 'ACTIVE',
       sslMetadata: {
         provider: data.sslMetadata?.provider || '',
         type: data.sslMetadata?.type || 'DV',
         expiry: sslExpiry
       },
-      renewalPrice: parseFloat(data.renewalPrice) || 0,
       updatedAt: timestamp,
       isDeleted: false
     };
-
-    // Remove ID if present in the main payload body to prevent duplication
-    if (payload.id) delete payload.id;
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
@@ -65,7 +69,7 @@ export async function stabilizeDomainNode(data: any) {
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'devops-kernel',
-      action: 'DOMAIN_STABILIZE',
+      action: isNew ? 'DOMAIN_CREATE' : 'DOMAIN_STABILIZE',
       resource: 'domains',
       resourceId: docId,
       status: 'success',

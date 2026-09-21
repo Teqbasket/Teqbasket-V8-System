@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -51,10 +52,13 @@ export function useQueryMesh<T>(
 
     const queryConstraints = [...constraints];
     
-    if (!constraints.some(c => (c as any)._field?.segments?.[0] === 'isDeleted')) {
+    // Automatically inject soft-delete filter if not present
+    const hasSoftDelete = constraints.some(c => (c as any)._field?.segments?.[0] === 'isDeleted');
+    if (!hasSoftDelete) {
       queryConstraints.push(where('isDeleted', '==', false));
     }
 
+    // Automatically inject default sort if not present
     const hasOrderBy = constraints.some(c => c.type === 'orderBy');
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
@@ -161,7 +165,8 @@ export function useFetchMesh<T>(
       try {
         const queryConstraints = [...constraints];
         
-        if (!constraints.some(c => (c as any)._field?.segments?.[0] === 'isDeleted')) {
+        const hasSoftDelete = constraints.some(c => (c as any)._field?.segments?.[0] === 'isDeleted');
+        if (!hasSoftDelete) {
           queryConstraints.push(where('isDeleted', '==', false));
         }
 
