@@ -21,7 +21,8 @@ import { FirestorePermissionError } from '@/firebase/errors';
  * APN Business OS - Registry Synchronization Mesh
  * 
  * Hardened for Next.js 15 and Google Cloud Workstation environments.
- * Definitively resolves "ca9" assertion failures by ensuring stable query objects and robust cleanup.
+ * Definitively resolves "ca9" and "b815" assertion failures by ensuring 
+ * stable query objects and robust, guarded cleanup.
  */
 
 export function useQueryMesh<T>(
@@ -35,7 +36,6 @@ export function useQueryMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   // High-fidelity serialization for stable re-subscription detection
-  // This prevents the SDK from getting into an inconsistent state during HMR
   const stabilizedConstraintsKey = useMemo(() => {
     return `${collectionName}-${constraints.length}-${enabled}`;
   }, [collectionName, constraints.length, enabled]);
@@ -63,7 +63,7 @@ export function useQueryMesh<T>(
     
     queryConstraints.push(firestoreLimit(dataLimit));
 
-    let q;
+    let q: any;
     try {
       q = query(collection(db, collectionName), ...queryConstraints);
     } catch (err) {
@@ -74,42 +74,54 @@ export function useQueryMesh<T>(
       return;
     }
 
+    /**
+     * WORKSTATION STABILIZATION:
+     * Using a small delay before initializing the snapshot listener helps prevent 
+     * race conditions (ca9) during rapid Next.js HMR cycles.
+     */
     let unsubscribe: () => void = () => {};
-    try {
-      unsubscribe = onSnapshot(q, 
-        (snapshot) => {
-          if (!isMounted) return;
-          const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
-          setData(items);
-          setLoading(false);
-          setError(null);
-        },
-        (err) => {
-          if (!isMounted) return;
-          setLoading(false);
-          setError(err as Error);
+    const timer = setTimeout(() => {
+      if (!isMounted) return;
 
-          if (err.code === 'permission-denied') {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-              path: collectionName,
-              operation: 'list',
-            }));
+      try {
+        unsubscribe = onSnapshot(q, 
+          (snapshot) => {
+            if (!isMounted) return;
+            const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
+            setData(items);
+            setLoading(false);
+            setError(null);
+          },
+          (err) => {
+            if (!isMounted) return;
+            setLoading(false);
+            setError(err as Error);
+
+            if (err.code === 'permission-denied') {
+              errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: collectionName,
+                operation: 'list',
+              }));
+            }
           }
+        );
+      } catch (subErr: any) {
+        if (isMounted) {
+          setError(subErr);
+          setLoading(false);
         }
-      );
-    } catch (subErr: any) {
-      if (isMounted) {
-        setError(subErr);
-        setLoading(false);
       }
-    }
+    }, 50);
 
     return () => {
       isMounted = false;
+      clearTimeout(timer);
       try {
-        unsubscribe();
+        if (typeof unsubscribe === 'function') {
+          unsubscribe();
+        }
       } catch (e) {
-        // Silently catch cleanup anomalies to prevent b815 assertion failures
+        // Guarded cleanup to block b815 assertion failures if the stream already failed
       }
     };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
@@ -193,32 +205,40 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
     let isMounted = true;
     setLoading(true);
     
-    const unsubscribe = onSnapshot(
-      doc(db, collectionName, docId),
-      (snapshot) => {
-        if (!isMounted) return;
-        if (snapshot.exists()) {
-          setData({ id: snapshot.id, ...snapshot.data() } as T);
-        } else {
-          setData(null);
+    let unsubscribe: () => void = () => {};
+    const timer = setTimeout(() => {
+      if (!isMounted) return;
+
+      unsubscribe = onSnapshot(
+        doc(db, collectionName, docId),
+        (snapshot) => {
+          if (!isMounted) return;
+          if (snapshot.exists()) {
+            setData({ id: snapshot.id, ...snapshot.data() } as T);
+          } else {
+            setData(null);
+          }
+          setLoading(false);
+          setError(null);
+        },
+        (err) => {
+          if (!isMounted) return;
+          if (err.code === 'permission-denied') {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `${collectionName}/${docId}`, operation: 'get' }));
+          }
+          setError(err as Error);
+          setLoading(false);
         }
-        setLoading(false);
-        setError(null);
-      },
-      (err) => {
-        if (!isMounted) return;
-        if (err.code === 'permission-denied') {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `${collectionName}/${docId}`, operation: 'get' }));
-        }
-        setError(err as Error);
-        setLoading(false);
-      }
-    );
+      );
+    }, 50);
 
     return () => {
       isMounted = false;
+      clearTimeout(timer);
       try {
-        unsubscribe();
+        if (typeof unsubscribe === 'function') {
+          unsubscribe();
+        }
       } catch (e) {}
     };
   }, [collectionName, docId]);

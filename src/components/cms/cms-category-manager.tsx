@@ -411,8 +411,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
            <Tabs value={activeFormTab} onValueChange={setActiveFormTab} className="flex-1 flex flex-col overflow-hidden">
               <TabsList className="bg-background/50 border-b rounded-none h-14 px-8 gap-8 shrink-0">
                  <TabsTrigger value="general" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">General</TabsTrigger>
-                 {(activeTab === 'SERVICE' || activeTab === 'PACKAGES') && <TabsTrigger value="relations" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Relations</TabsTrigger>}
-                 {activeTab === 'BLOCK' && <TabsTrigger value="block" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Block Mesh</TabsTrigger>}
                  <TabsTrigger value="content" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Content</TabsTrigger>
                  <TabsTrigger value="seo" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">SEO</TabsTrigger>
               </TabsList>
@@ -423,6 +421,49 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label><Input value={form.title} onChange={e => handleTitleChange(e.target.value)} /></div>
                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label><Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" /></div>
                     </div>
+
+                    {/* RELATIONSHIPS MESH MOVED TO GENERAL TAB */}
+                    {(activeTab === 'SERVICE' || activeTab === 'PACKAGES') && (
+                      <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8 animate-fade-in-up">
+                        <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Layers className="w-6 h-6 text-primary" /> Relationship Mesh</h3>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            {activeTab === 'SERVICE' && (
+                              <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Service Category</Label>
+                                <Select value={form.metadata.serviceCategoryId} onValueChange={v => setForm({...form, metadata: {...form.metadata, serviceCategoryId: v}})}>
+                                  <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue placeholder="Select Category" /></SelectTrigger>
+                                  <SelectContent className="rounded-xl">
+                                      {serviceCategories.map((sc: any) => <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>)}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            )}
+
+                            {activeTab === 'PACKAGES' && (
+                              <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Package Category</Label>
+                                <div className="flex flex-wrap gap-2 p-4 bg-background rounded-2xl border border-border/50">
+                                    {packageCategories.map((pc: any) => (
+                                      <Badge 
+                                        key={pc.id}
+                                        onClick={() => {
+                                          const current = form.metadata.packageCategoryIds || [];
+                                          const updated = current.includes(pc.id) ? current.filter((id: string) => id !== pc.id) : [...current, pc.id];
+                                          setForm({...form, metadata: {...form.metadata, packageCategoryIds: updated}});
+                                        }}
+                                        variant={form.metadata.packageCategoryIds?.includes(pc.id) ? 'default' : 'outline'}
+                                        className="cursor-pointer font-black text-[8px] px-3 py-1"
+                                      >
+                                        {pc.title.toUpperCase()}
+                                      </Badge>
+                                    ))}
+                                </div>
+                              </div>
+                            )}
+                        </div>
+                      </div>
+                    )}
                     
                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px]" /></div>
 
@@ -459,74 +500,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                <icon.icon className="w-5 h-5" />
                             </button>
                           ))}
-                       </div>
-                    </div>
-                 </TabsContent>
-
-                 <TabsContent value="relations" className="space-y-8 mt-0 animate-fade-in-up">
-                    <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8">
-                       <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Layers className="w-6 h-6 text-primary" /> Relationship Mesh</h3>
-                       
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                          {activeTab === 'SERVICE' && (
-                            <div className="space-y-2">
-                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Service Category</Label>
-                              <Select value={form.metadata.serviceCategoryId} onValueChange={v => setForm({...form, metadata: {...form.metadata, serviceCategoryId: v}})}>
-                                <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue placeholder="Select Category" /></SelectTrigger>
-                                <SelectContent className="rounded-xl">
-                                    {serviceCategories.map((sc: any) => <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>)}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                          )}
-
-                          {activeTab === 'PACKAGES' && (
-                             <div className="space-y-2">
-                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Package Category</Label>
-                               <div className="flex flex-wrap gap-2 p-4 bg-background rounded-2xl border border-border/50">
-                                  {packageCategories.map((pc: any) => (
-                                    <Badge 
-                                      key={pc.id}
-                                      onClick={() => {
-                                        const current = form.metadata.packageCategoryIds || [];
-                                        const updated = current.includes(pc.id) ? current.filter((id: string) => id !== pc.id) : [...current, pc.id];
-                                        setForm({...form, metadata: {...form.metadata, packageCategoryIds: updated}});
-                                      }}
-                                      variant={form.metadata.packageCategoryIds?.includes(pc.id) ? 'default' : 'outline'}
-                                      className="cursor-pointer font-black text-[8px] px-3 py-1"
-                                    >
-                                      {pc.title.toUpperCase()}
-                                    </Badge>
-                                  ))}
-                               </div>
-                             </div>
-                          )}
-                       </div>
-                    </div>
-                 </TabsContent>
-
-                 <TabsContent value="block" className="space-y-8 mt-0 animate-fade-in-up">
-                    <div className="p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 space-y-8">
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Block Type Blueprint</Label>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                             {BLOCK_TYPES.map(type => (
-                               <button 
-                                key={type.id}
-                                onClick={() => setForm({...form, metadata: {...form.metadata, blockType: type.id}})}
-                                className={cn(
-                                  "flex items-start gap-4 p-5 rounded-2xl border-2 transition-all text-left",
-                                  form.metadata.blockType === type.id ? "bg-primary/5 border-primary" : "bg-background border-transparent hover:border-primary/20"
-                                )}
-                               >
-                                  <div className={cn("p-2 rounded-xl", form.metadata.blockType === type.id ? "bg-primary text-white" : "bg-secondary text-primary")}><type.icon className="w-5 h-5" /></div>
-                                  <div className="min-w-0">
-                                     <p className="text-[10px] font-black uppercase leading-tight">{type.label}</p>
-                                     <p className="text-[8px] font-medium text-muted-foreground uppercase mt-1 leading-snug">{type.desc}</p>
-                                  </div>
-                               </button>
-                             ))}
-                          </div>
                        </div>
                     </div>
                  </TabsContent>

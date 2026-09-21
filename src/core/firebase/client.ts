@@ -21,6 +21,7 @@ import { firebaseConfig } from './config';
 /**
  * TECHNICAL HANDSHAKE MESH
  * Using a global symbol to preserve instances across Next.js HMR cycles.
+ * This is critical to prevent the "ca9" assertion failure.
  */
 const g = globalThis as any;
 
@@ -28,12 +29,11 @@ const isConfigValid = !!firebaseConfig.apiKey && firebaseConfig.apiKey !== '' &&
 
 function getFirebaseApp(): FirebaseApp | null {
   if (!isConfigValid) return null;
-  if (g._apn_app) return g._apn_app;
+  
+  if (getApps().length > 0) return getApp();
   
   try {
-    const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-    g._apn_app = app;
-    return app;
+    return initializeApp(firebaseConfig);
   } catch (e) {
     console.error('[FIREBASE CLIENT] App initialization failure:', e);
     return null;
@@ -44,12 +44,14 @@ export const app: FirebaseApp | null = getFirebaseApp();
 
 function resolveDb(): Firestore | null {
   if (!app) return null;
+  
+  // Return the existing global instance if it exists
   if (g._apn_db) return g._apn_db;
   
   try {
     /**
      * WORKSTATION STABILIZATION:
-     * We force memory cache and long polling to prevent IndexedDB state collisions
+     * We force memory cache and long polling to prevent IndexedDB state collisions (ca9)
      * and gRPC hangs in proxy-based workstation environments.
      */
     const instance = initializeFirestore(app, {
@@ -60,7 +62,7 @@ function resolveDb(): Firestore | null {
     g._apn_db = instance;
     return instance;
   } catch (e: any) {
-    // If initialization fails because it's already initialized, fallback to getFirestore
+    // If initialization fails because it's already initialized (e.g. during HMR), fallback to getFirestore
     const instance = getFirestore(app);
     g._apn_db = instance;
     return instance;
@@ -71,11 +73,8 @@ export const db: Firestore | null = resolveDb();
 
 function resolveAuth(): Auth | null {
   if (!app) return null;
-  if (g._apn_auth) return g._apn_auth;
   try {
-    const auth = getAuth(app);
-    g._apn_auth = auth;
-    return auth;
+    return getAuth(app);
   } catch (e) {
     return null;
   }
@@ -85,11 +84,8 @@ export const auth: Auth | null = resolveAuth();
 
 function resolveStorage(): FirebaseStorage | null {
   if (!app) return null;
-  if (g._apn_storage) return g._apn_storage;
   try {
-    const storage = getStorage(app);
-    g._apn_storage = storage;
-    return storage;
+    return getStorage(app);
   } catch (e) {
     return null;
   }
