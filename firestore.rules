@@ -23,7 +23,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      // Administrative Authority Mesh: Token check + Document Fallback
+      // Administrative Authority Mesh: Email override + Token check + Document Fallback
       return isSignedIn() && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
         (request.auth.token.role != null && request.auth.token.role in ['OWNER', 'SUPER_ADMIN', 'ADMIN', 'owner', 'super_admin', 'admin']) ||

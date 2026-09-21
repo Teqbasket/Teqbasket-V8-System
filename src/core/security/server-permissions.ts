@@ -21,21 +21,20 @@ export const verifyPermission = cache(async (uid: string | undefined, permission
     // Zero-Trust Exception: The master administrative node always possesses total rights.
     if (profile.email === 'teqbasketcanada@gmail.com') return true;
 
-    // 1. Check direct overrides
-    const overrides = (profile.permissions || []) as string[];
-    if (overrides.includes(permission)) return true;
-
-    // 2. Check role-based permissions with normalization
-    // We normalize to UPPERCASE and replace spaces with UNDERSCORES to ensure reliable matching 
-    // against ROLE_PERMISSIONS keys (e.g. "Super Admin" -> "SUPER_ADMIN")
-    const roles = ((profile.roles || []) as string[]).map(r => 
-      r.toUpperCase().trim().replace(/\s+/g, '_')
-    );
+    // 1. Role-based normalization and Master Authority Check
+    // We normalize to UPPERCASE and replace spaces with UNDERSCORES for reliable matching.
+    const rawRoles = Array.isArray(profile.roles) ? profile.roles : [profile.roles].filter(Boolean);
+    const roles = rawRoles.map(r => String(r).toUpperCase().trim().replace(/\s+/g, '_'));
     
-    // Master Authority Check - Hardened to include ADMIN, SUPER_ADMIN and OWNER variants
+    // Hardened Administrative Bypass
     const adminRoles = ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO'];
     if (roles.some(r => adminRoles.includes(r))) return true;
 
+    // 2. Check direct permission overrides
+    const overrides = (profile.permissions || []) as string[];
+    if (overrides.includes(permission)) return true;
+
+    // 3. Granular Role-based Mapping
     const hasRolePermission = roles.some(role => {
       const perms = ROLE_PERMISSIONS[role] || [];
       return (perms as string[]).includes(permission);
@@ -65,12 +64,9 @@ export const verifyRole = cache(async (uid: string | undefined, requiredRoles: s
     // Master Authority Check
     if (profile.email === 'teqbasketcanada@gmail.com') return true;
 
-    const userRoles = ((profile.roles || []) as string[]).map(r => 
-      r.toUpperCase().trim().replace(/\s+/g, '_')
-    );
-    const normalizedRequired = requiredRoles.map(r => 
-      r.toUpperCase().trim().replace(/\s+/g, '_')
-    );
+    const rawRoles = Array.isArray(profile.roles) ? profile.roles : [profile.roles].filter(Boolean);
+    const userRoles = rawRoles.map(r => String(r).toUpperCase().trim().replace(/\s+/g, '_'));
+    const normalizedRequired = requiredRoles.map(r => r.toUpperCase().trim().replace(/\s+/g, '_'));
 
     const adminRoles = ['SUPER_ADMIN', 'OWNER', 'ADMIN'];
     if (userRoles.some(r => adminRoles.includes(r))) return true;
