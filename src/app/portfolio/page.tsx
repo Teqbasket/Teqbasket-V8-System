@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { adminDb } from '@/core/firebase/admin';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
@@ -7,7 +6,7 @@ import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client'
 import * as admin from 'firebase-admin';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENTS v16.4
+ * APN Portfolio Registry - SERVER COMPONENTS v16.5
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
  * Optimized with explicit serialization mesh to prevent RSC payload errors.
@@ -44,9 +43,13 @@ async function getPortfolioData() {
         const val = obj[key];
         if (val instanceof admin.firestore.Timestamp) {
           obj[key] = val.toDate().toISOString();
-        } else if (val && typeof val === 'object' && val.constructor.name === 'Timestamp') {
-          // Fallback for hidden Timestamp instances
-          obj[key] = val.toDate().toISOString();
+        } else if (val && typeof val === 'object' && (val.constructor?.name === 'Timestamp' || val._seconds !== undefined)) {
+          // Fallback for hidden or POJO-converted Timestamp instances
+          try {
+             obj[key] = new Date((val._seconds * 1000) + (val._nanoseconds / 1000000)).toISOString();
+          } catch (e) {
+             obj[key] = new Date().toISOString();
+          }
         } else if (typeof val === 'object' && val !== null) {
           walk(val);
         }
@@ -54,7 +57,7 @@ async function getPortfolioData() {
     };
 
     walk(clean);
-    // Final force serialization check
+    // Final force serialization check to remove any remaining function references
     return JSON.parse(JSON.stringify(clean));
   };
 

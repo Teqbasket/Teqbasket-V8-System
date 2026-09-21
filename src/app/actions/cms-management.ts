@@ -11,7 +11,7 @@ import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel - STABILIZED v15.5
+ * APN CMS Orchestration Kernel - STABILIZED v15.6
  * Handles privileged publication and lifecycle management for public assets.
  */
 
@@ -63,23 +63,25 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
       metadata,
       id: docId,
       updatedAt: timestamp,
-      isDeleted: false,
+      isDeleted: false, // ENFORCED Consistency
       version: admin.firestore.FieldValue.increment(1)
     };
 
-    if (data.status === 'published' || data.status === 'approved') {
+    // Ensure status is valid and lowercase
+    payload.status = (data.status || 'draft').toLowerCase();
+
+    if (payload.status === 'published' || payload.status === 'approved') {
       const adminUser = await adminDb.collection('users').doc(adminUid).get();
       payload.approvedBy = adminUid;
       payload.approvedByEmail = adminUser.data()?.email || 'system-admin';
       payload.approvedAt = timestamp;
-      if (data.status === 'published') payload.lastPublishedAt = timestamp;
+      if (payload.status === 'published') payload.lastPublishedAt = timestamp;
     }
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
       payload.displayId = generateAPNId('DOC', serial);
       payload.createdAt = timestamp;
-      payload.status = data.status || 'draft';
       await ref.set(payload);
     } else {
       await ref.update(payload);
@@ -92,7 +94,7 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
       resource: collectionName,
       resourceId: docId,
       status: 'success',
-      metadata: { category: data.category, slug: data.slug, nodeStatus: data.status }
+      metadata: { category: data.category, slug: data.slug, nodeStatus: payload.status }
     });
 
     return { success: true, id: docId };

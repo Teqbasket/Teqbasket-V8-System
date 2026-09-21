@@ -62,7 +62,7 @@ export async function stabilizeDomainNode(data: any) {
       payload.createdAt = timestamp;
       await domainRef.set(payload);
     } else {
-      // Corrected nesting logic for updates to prevent string-key collisions
+      // Corrected pattern: Always provide full objects to update to ensure nesting integrity
       await domainRef.update(payload);
     }
 

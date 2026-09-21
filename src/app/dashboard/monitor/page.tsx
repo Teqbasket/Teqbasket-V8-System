@@ -69,7 +69,7 @@ import {
 export default function WebsiteMonitorHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isRenewalDialogOpen, setIsRenewalDialogOpen] = useState(false);
-  const [isProcessing, setIsProcessing] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDomain, setSelectedDomain] = useState<any>(null);
 
@@ -186,7 +186,7 @@ export default function WebsiteMonitorHub() {
         toast({ variant: "destructive", title: "Propagation Failed", description: result.error });
       }
     } finally {
-      setIsProcessing(null);
+      setIsProcessing(false);
     }
   };
 
@@ -204,7 +204,7 @@ export default function WebsiteMonitorHub() {
         toast({ variant: "destructive", title: "Stabilization Failed", description: result.error });
       }
     } finally {
-      setIsProcessing(null);
+      setIsProcessing(false);
     }
   };
 
@@ -225,7 +225,7 @@ export default function WebsiteMonitorHub() {
     } catch (e) {
       toast({ variant: "destructive", title: "Engine Timeout" });
     } finally {
-      setIsProcessing(null);
+      setIsProcessing(false);
     }
   };
 
@@ -238,7 +238,7 @@ export default function WebsiteMonitorHub() {
         toast({ title: "Asset Purged", description: "The domain node has been removed from the registry." });
       }
     } finally {
-      setIsProcessing(null);
+      setIsProcessing(false);
     }
   };
 
