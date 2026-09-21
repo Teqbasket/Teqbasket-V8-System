@@ -4,7 +4,7 @@ import { env } from '@/core/config/env';
 /**
  * APN Business OS - Firebase Admin Kernel
  * Hardened for secure credential stabilization and workstation safety.
- * Recalibrated with defensive proxying and single-pass initialization to prevent settings collisions.
+ * Recalibrated for Next.js 15 Server Components and Actions.
  */
 
 function formatPrivateKey(key: string | undefined): string | undefined {
@@ -30,11 +30,11 @@ const projectId = env.FIREBASE_ADMIN_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJ
 const hasAdminCredentials = !!(projectId && clientEmail && privateKey);
 
 /**
- * Technical Handshake Orchestrator
- * Ensures Admin SDK is stabilized before resolution.
+ * TECHNICAL HANDSHAKE ORCHESTRATOR
+ * Ensures Admin SDK is stabilized exactly once.
  */
-function ensureAdminInitialized() {
-  if (admin.apps.length) return true;
+function initializeAdminMesh() {
+  if (admin.apps.length > 0) return admin.app();
 
   try {
     const config: admin.AppOptions = {
@@ -50,112 +50,36 @@ function ensureAdminInitialized() {
       config.databaseURL = `https://${projectId}.firebaseio.com`;
     }
 
-    admin.initializeApp(config);
+    const app = admin.initializeApp(config);
     
-    // CRITICAL: Apply settings exactly once after initialization
-    const db = admin.firestore();
-    db.settings({ ignoreUndefinedProperties: true });
+    // Apply settings exactly once after initialization
+    try {
+      admin.firestore().settings({ 
+        ignoreUndefinedProperties: true 
+      });
+    } catch (e) {
+      // Settings might already be applied in some HMR scenarios
+    }
     
-    console.log(`✅ APN Admin Kernel: Credentials Stabilized for project [${projectId || 'default'}]`);
-    return true;
+    console.log(`✅ APN Admin Kernel: Credentials Stabilized [${projectId || 'default'}]`);
+    return app;
   } catch (error: any) {
-    if (error.code === 'app/duplicate-app') return true;
-    console.warn('⚠️ APN Admin Kernel: Initialization failure.', error.message);
-    return false;
+    if (error.code === 'app/duplicate-app') {
+      return admin.app();
+    }
+    console.error('❌ APN Admin Kernel: Critical Initialization failure.', error.message);
+    throw error;
   }
 }
 
+// Immediate stabilization on module load
+initializeAdminMesh();
+
 /**
- * DEFENSIVE PROXY MESH
- * Recalibrated to throw helpful errors instead of returning undefined.
- * Prevents reference crashes while ensuring single-pass settings application.
+ * AUTHORITATIVE REGISTRY EXPORTS
  */
-
-export const adminDb = {
-  get firestore() {
-    if (!ensureAdminInitialized()) return null;
-    return admin.firestore();
-  },
-  collection: (name: string) => {
-    if (!ensureAdminInitialized()) throw new Error('Registry Gateway Offline: Database connection not resolved.');
-    return admin.firestore().collection(name);
-  },
-  doc: (path: string) => {
-    if (!ensureAdminInitialized()) throw new Error('Registry Gateway Offline: Document node resolution failed.');
-    return admin.firestore().doc(path);
-  },
-  batch: () => {
-    if (!ensureAdminInitialized()) throw new Error('Registry Gateway Offline: Batch operation rejected.');
-    return admin.firestore().batch();
-  },
-  runTransaction: (cb: any) => {
-    if (!ensureAdminInitialized()) throw new Error('Registry Gateway Offline: Transaction mesh unreachable.');
-    return admin.firestore().runTransaction(cb);
-  }
-} as unknown as admin.firestore.Firestore;
-
-export const adminAuth = {
-  get auth() {
-    if (!ensureAdminInitialized()) return null;
-    return admin.auth();
-  },
-  verifyIdToken: (token: string) => {
-    const a = adminAuth.auth;
-    if (!a) throw new Error('Auth Gateway Offline');
-    return a.verifyIdToken(token);
-  },
-  createSessionCookie: (token: string, options: any) => {
-    const a = adminAuth.auth;
-    if (!a) throw new Error('Auth Gateway Offline');
-    return a.createSessionCookie(token, options);
-  },
-  verifySessionCookie: (cookie: string, checkRevoked: boolean) => {
-    const a = adminAuth.auth;
-    if (!a) throw new Error('Auth Gateway Offline');
-    return a.verifySessionCookie(cookie, checkRevoked);
-  },
-  getUser: (uid: string) => {
-    const a = adminAuth.auth;
-    if (!a) throw new Error('Auth Gateway Offline');
-    return a.getUser(uid);
-  },
-  getUserByEmail: (email: string) => {
-    const a = adminAuth.auth;
-    if (!a) throw new Error('Auth Gateway Offline');
-    return a.getUserByEmail(email);
-  },
-  createUser: (data: any) => {
-    const a = adminAuth.auth;
-    if (!a) throw new Error('Auth Gateway Offline');
-    return a.createUser(data);
-  },
-  updateUser: (uid: string, data: any) => {
-    const a = adminAuth.auth;
-    if (!a) throw new Error('Auth Gateway Offline');
-    return a.updateUser(uid, data);
-  },
-  setCustomUserClaims: (uid: string, claims: any) => {
-    const a = adminAuth.auth;
-    if (!a) throw new Error('Auth Gateway Offline');
-    return a.setCustomUserClaims(uid, claims);
-  },
-  revokeRefreshTokens: (uid: string) => {
-    const a = adminAuth.auth;
-    if (!a) throw new Error('Auth Gateway Offline');
-    return a.revokeRefreshTokens(uid);
-  },
-  generatePasswordResetLink: (email: string) => {
-    const a = adminAuth.auth;
-    if (!a) throw new Error('Auth Gateway Offline');
-    return a.generatePasswordResetLink(email);
-  }
-} as unknown as admin.auth.Auth;
-
-export const adminStorage = {
-  get storage() {
-    if (!ensureAdminInitialized()) return null;
-    return admin.storage();
-  }
-} as unknown as admin.storage.Storage;
+export const adminDb = admin.firestore();
+export const adminAuth = admin.auth();
+export const adminStorage = admin.storage();
 
 export default admin;

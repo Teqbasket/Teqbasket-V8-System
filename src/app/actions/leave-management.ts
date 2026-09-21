@@ -26,10 +26,6 @@ export async function submitLeaveRequest(data: {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
 
-    if (!adminDb.firestore) {
-      throw new Error('Proper gating failed. Registry gateway offline. Database services unavailable. Please verify technical credentials.');
-    }
-
     const hrRef = adminDb.collection('hr_employees').doc(uid);
     const hrDoc = await hrRef.get();
     if (!hrDoc.exists) throw new Error('HR Profile not found for identity node.');
@@ -83,7 +79,7 @@ export async function submitLeaveRequest(data: {
     return { success: true, id: docRef.id };
   } catch (error: any) {
     console.error('[LEAVE KERNEL] Submission Error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: error.message || 'Ecosystem synchronization failure.' };
   }
 }
 
@@ -95,10 +91,6 @@ export async function adjudicateLeaveRequest(
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
-
-    if (!adminDb.firestore) {
-      throw new Error('Proper gating failed. Registry gateway offline. Database services unavailable.');
-    }
 
     // Only allow USERS_UPDATE (HR Admin) or specific managers to adjudicate
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
@@ -171,7 +163,7 @@ export async function adjudicateLeaveRequest(
     return { success: true };
   } catch (error: any) {
     console.error('[LEAVE KERNEL] Adjudication Error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: error.message || 'Internal registry error.' };
   }
 }
 
@@ -179,10 +171,6 @@ export async function cancelLeaveRequest(requestId: string) {
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
-
-    if (!adminDb.firestore) {
-      throw new Error('Proper gating failed. Registry gateway offline. Database services unavailable.');
-    }
 
     const requestRef = adminDb.collection('leave_requests').doc(requestId);
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -212,6 +200,7 @@ export async function cancelLeaveRequest(requestId: string) {
 
     return { success: true };
   } catch (error: any) {
-    return { success: false, error: error.message };
+    console.error('[LEAVE KERNEL] Cancellation Error:', error);
+    return { success: false, error: error.message || 'Registry update failed.' };
   }
 }
