@@ -63,16 +63,18 @@ function resolveDb(): Firestore | null {
       // Server-side safe fallback
       instance = getFirestore(app);
     }
+    g._apn_db = instance;
+    return instance;
   } catch (e: any) {
+    // If initialization fails because it's already initialized, fallback to getFirestore
     try {
       instance = getFirestore(app);
+      g._apn_db = instance;
+      return instance;
     } catch (innerErr) {
       return null;
     }
   }
-  
-  g._apn_db = instance;
-  return instance;
 }
 
 export const db: Firestore | null = resolveDb();
