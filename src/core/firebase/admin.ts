@@ -31,7 +31,7 @@ const hasAdminCredentials = !!(projectId && clientEmail && privateKey);
 
 /**
  * TECHNICAL HANDSHAKE ORCHESTRATOR
- * Ensures Admin SDK is stabilized exactly once.
+ * Ensures Admin SDK is stabilized exactly once per process.
  */
 function initializeAdminMesh() {
   if (admin.apps.length > 0) return admin.app();
@@ -47,7 +47,6 @@ function initializeAdminMesh() {
         clientEmail: clientEmail!,
         privateKey: privateKey!,
       });
-      config.databaseURL = `https://${projectId}.firebaseio.com`;
     }
 
     const app = admin.initializeApp(config);
@@ -70,7 +69,7 @@ function initializeAdminMesh() {
 }
 
 // Immediate stabilization on module load
-const app = initializeAdminMesh();
+initializeAdminMesh();
 
 /**
  * AUTHORITATIVE REGISTRY EXPORTS

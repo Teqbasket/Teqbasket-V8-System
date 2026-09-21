@@ -797,9 +797,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           <p className="text-muted-foreground text-lg font-medium">Orchestrate the registry nodes for {activeTab}.</p>
         </div>
         {activeTab !== 'HERO' && !activeTab.includes('_PAGE') && !['ABOUT', 'TEAM', 'PRICING_PAGE'].includes(activeTab) && (
-          <Button onClick={() => openNodeDialog()} className="h-14 px-10 rounded-[2rem] shadow-2xl">
+          <button onClick={() => openNodeDialog()} className="h-14 px-10 rounded-[2rem] shadow-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-2 flex items-center">
             <Plus className="w-5 h-5 mr-2" /> Initialize Node
-          </Button>
+          </button>
         )}
       </div>
 
@@ -954,7 +954,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                         </TabsTrigger>
                         <TabsTrigger value="comparison" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                            <ListTodo className="w-4 h-4" /> Comparison Mesh
-                        </>
+                        </TabsTrigger>
+                     </>
                    )}
                    <TabsTrigger value="content" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                       <Terminal className="w-4 h-4" /> Content Architect
@@ -1016,14 +1017,17 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                  <Select value={form.metadata.blockType} onValueChange={v => updateMetadataField('blockType', v)}>
                                     <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                                     <SelectContent className="rounded-xl">
-                                       {BLOCK_TYPES.map(bt => (
-                                          <SelectItem key={bt.id} value={bt.id}>
-                                             <div className="flex items-center gap-3">
-                                                <bt.icon className="w-4 h-4" />
-                                                <span>{bt.label}</span>
-                                             </div>
-                                          </SelectItem>
-                                       ))}
+                                       {BLOCK_TYPES.map(bt => {
+                                          const Icon = bt.icon;
+                                          return (
+                                            <SelectItem key={bt.id} value={bt.id}>
+                                               <div className="flex items-center gap-3">
+                                                  <Icon className="w-4 h-4" />
+                                                  <span>{bt.label}</span>
+                                               </div>
+                                            </SelectItem>
+                                          );
+                                       })}
                                     </SelectContent>
                                  </Select>
                               </div>
@@ -1086,19 +1090,22 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                            <div className="space-y-2 animate-fade-in-up">
                               <Label className="text-[10px] font-black uppercase text-primary ml-1">Visual Symbol (Icon)</Label>
                               <div className="grid grid-cols-6 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 overflow-y-auto max-h-40 custom-scrollbar">
-                                 {(activeTab === 'SERVICE' ? SERVICE_ICONS : INDUSTRY_ICONS).map(i => (
-                                   <button 
-                                     key={i.id} 
-                                     onClick={() => setForm({...form, icon: i.id})}
-                                     className={cn(
-                                       "w-10 h-10 rounded-lg flex items-center justify-center border transition-all",
-                                       form.icon === i.id ? "bg-primary text-white border-primary shadow-lg" : "bg-background text-muted-foreground border-border/50 hover:border-primary/20"
-                                     )}
-                                     title={i.id}
-                                   >
-                                      <i.icon className="w-5 h-5" />
-                                   </button>
-                                 ))}
+                                 {(activeTab === 'SERVICE' ? SERVICE_ICONS : INDUSTRY_ICONS).map(i => {
+                                   const Icon = i.icon;
+                                   return (
+                                     <button 
+                                       key={i.id} 
+                                       onClick={() => setForm({...form, icon: i.id})}
+                                       className={cn(
+                                         "w-10 h-10 rounded-lg flex items-center justify-center border transition-all",
+                                         form.icon === i.id ? "bg-primary text-white border-primary shadow-lg" : "bg-background text-muted-foreground border-border/50 hover:border-primary/20"
+                                       )}
+                                       title={i.id}
+                                     >
+                                        <Icon className="w-5 h-5" />
+                                     </button>
+                                   );
+                                 })}
                               </div>
                            </div>
                          )}
@@ -1134,19 +1141,22 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             <div className="space-y-2">
                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Readiness Visual (Icon)</Label>
                                <div className="grid grid-cols-6 gap-2 p-4 bg-background/50 rounded-2xl border border-border/40">
-                                  {REQUIREMENT_ICONS.map(i => (
-                                    <button 
-                                      key={i.id} 
-                                      onClick={() => setForm({...form, icon: i.id})}
-                                      className={cn(
-                                        "w-10 h-10 rounded-lg flex items-center justify-center border transition-all",
-                                        form.icon === i.id ? "bg-primary text-white border-primary" : "bg-secondary/10 border-transparent hover:border-primary/20"
-                                      )}
-                                      title={i.label}
-                                    >
-                                       <i.icon className="w-5 h-5" />
-                                    </button>
-                                  ))}
+                                  {REQUIREMENT_ICONS.map(i => {
+                                    const Icon = i.icon;
+                                    return (
+                                      <button 
+                                        key={i.id} 
+                                        onClick={() => setForm({...form, icon: i.id})}
+                                        className={cn(
+                                          "w-10 h-10 rounded-lg flex items-center justify-center border transition-all",
+                                          form.icon === i.id ? "bg-primary text-white border-primary" : "bg-secondary/10 border-transparent hover:border-primary/20"
+                                        )}
+                                        title={i.label}
+                                      >
+                                         <Icon className="w-5 h-5" />
+                                      </button>
+                                    );
+                                  })}
                                </div>
                             </div>
                          </div>
@@ -1310,9 +1320,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
                       {activeEditorMode === 'visual' && activeTab === 'BLOG' && (
                         <div className="bg-gray-900 border-b border-white/5 p-2 flex flex-wrap gap-1 px-8">
-                           {BLOG_TOOLBAR.map(tool => (
-                             <button key={tool.label} onClick={() => insertBlogSnippet(tool.html)} className="p-2 hover:bg-white/10 rounded-lg text-white/60 transition-all flex items-center gap-2"><tool.icon className="w-4 h-4" /></button>
-                           ))}
+                           {BLOG_TOOLBAR.map(tool => {
+                             const Icon = tool.icon;
+                             return (
+                               <button key={tool.label} onClick={() => insertBlogSnippet(tool.html)} className="p-2 hover:bg-white/10 rounded-lg text-white/60 transition-all flex items-center gap-2"><Icon className="w-4 h-4" /></button>
+                             );
+                           })}
                         </div>
                       )}
 

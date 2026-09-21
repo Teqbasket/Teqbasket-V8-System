@@ -3,9 +3,9 @@
  * APN Business OS - Firebase Client Node
  * Synchronizes browser-side SDK with the Google Identity Mesh.
  * 
- * Hardened for Google Cloud Workstations to prevent ca9 assertion failures (ve:-1).
+ * Hardened for Next.js App Router and proxy environments to prevent ca9 failures.
  */
-import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
+import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import { 
   initializeFirestore, 
@@ -27,7 +27,6 @@ const isConfigValid = !!firebaseConfig.apiKey && firebaseConfig.apiKey !== '' &&
 function getFirebaseApp(): FirebaseApp | null {
   if (!isConfigValid) return null;
   
-  // Use global variable to survive HMR in development
   if (g._apn_app) return g._apn_app;
   
   try {
@@ -45,43 +44,24 @@ export const app: FirebaseApp | null = getFirebaseApp();
 
 /**
  * Resolves the canonical Firestore instance.
- * Hardened to prevent internal assertion failure (ca9) in proxy environments.
+ * Hardened to prevent internal assertion failure (ca9) by checking global singleton.
  */
 function resolveDb(): Firestore | null {
   if (!app) return null;
-  
-  // Return existing singleton if available
   if (g._apn_db) return g._apn_db;
   
-  let instance: Firestore;
   try {
-    if (isClient) {
-      /**
-       * WORKSTATION STABILIZATION:
-       * Force memoryLocalCache and long-polling for Studio/Proxy stability.
-       * Disabling persistent persistence entirely to avoid multi-tab state collisions (ca9).
-       */
-      instance = initializeFirestore(app, {
-        ignoreUndefinedProperties: true,
-        localCache: memoryLocalCache(),
-        forceLongPolling: true,
-      });
-    } else {
-      // Server-side safe fallback
-      instance = getFirestore(app);
-    }
+    const instance = initializeFirestore(app, {
+      ignoreUndefinedProperties: true,
+      localCache: memoryLocalCache(),
+    });
     g._apn_db = instance;
     return instance;
   } catch (e: any) {
-    // If initialization fails because it's already initialized, fallback to getFirestore
-    try {
-      instance = getFirestore(app);
-      g._apn_db = instance;
-      return instance;
-    } catch (innerErr) {
-      console.error('[FIREBASE CLIENT] Database resolution failure:', innerErr);
-      return null;
-    }
+    // If initialization fails because it's already initialized (common in HMR), fallback to getFirestore
+    const instance = getFirestore(app);
+    g._apn_db = instance;
+    return instance;
   }
 }
 

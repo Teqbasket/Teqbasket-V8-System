@@ -10,8 +10,7 @@ import * as admin from 'firebase-admin';
  * APN Test Mesh Bootstrap Action
  * 
  * Orchestrates exactly 3 test records for 8 categories.
- * Prefixed with "TEST — " and stabilized in "draft" status.
- * NOTE: Categories are marked as "published" to ensure they show up in CMS selectors.
+ * Categories are marked as "published" to ensure they show up in CMS selectors.
  */
 
 const TEST_CONFIG = {
