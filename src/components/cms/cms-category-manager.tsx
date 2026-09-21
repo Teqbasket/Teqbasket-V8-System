@@ -89,7 +89,10 @@ import {
   Undo2,
   Redo2,
   Table as TableIcon,
-  MousePointer2
+  MousePointer2,
+  ListPlus,
+  HelpCircle,
+  Check
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -143,6 +146,18 @@ const TOOL_CATEGORIES: ToolCategory[] = [
   'Frontend', 'Backend', 'Database', 'Cloud', 'DevOps', 'Payments', 'Design', 'Analytics', 'Communication', 'AI'
 ];
 
+const BLOCK_TYPES = [
+  { id: 'HERO', label: 'Hero Section', icon: Rocket, desc: 'Primary landing node with title and CTA.' },
+  { id: 'TEXT', label: 'Rich Text Node', icon: FileText, desc: 'Editorial content and narratives.' },
+  { id: 'CTA', label: 'Action Bar (CTA)', icon: MousePointer2, desc: 'Secondary conversion points.' },
+  { id: 'FEATURES', label: 'Feature Grid', icon: Layers, desc: 'Capability and technical specs mesh.' },
+  { id: 'STATS', label: 'Telemetry (Stats)', icon: BarChart3, desc: 'Operational metrics and data points.' },
+  { id: 'FAQ', label: 'FAQ Registry', icon: HelpCircle, desc: 'Question and answer stabilization.' },
+  { id: 'LOGOS', label: 'Logo Marquee', icon: Globe, desc: 'Partner and technology strip.' },
+  { id: 'TESTIMONIALS', label: 'Reputation Mesh', icon: Star, desc: 'Client success narratives.' },
+  { id: 'CUSTOM', label: 'Custom Payload', icon: Code, desc: 'Bespoke HTML/CSS orchestration.' },
+];
+
 const SERVICE_ICONS = [
   'Globe', 'Smartphone', 'BarChart3', 'Monitor', 'LayoutGrid', 'Cloud', 'ShoppingCart', 
   'Palette', 'Search', 'RefreshCcw', 'ShieldCheck', 'Megaphone', 'Cpu', 'Layers', 
@@ -183,6 +198,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const logoInputRef = useRef<HTMLInputElement>(null);
   const featuredImageRef = useRef<HTMLInputElement>(null);
   const ogImageInputRef = useRef<HTMLInputElement>(null);
+  const blockImageRef = useRef<HTMLInputElement>(null);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
@@ -217,7 +233,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       ctaText: 'Initialize Discovery',
       serviceCategoryId: '',
       packageCategoryIds: [] as string[],
-      additionalMedia: [] as string[]
+      additionalMedia: [] as string[],
+      // --- BLOCK METADATA ---
+      blockType: 'HERO',
+      blockData: {} as any
     } as any
   });
 
@@ -269,11 +288,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     }
   }, [heroDoc]);
 
-  // --- AUTOSAVE PROTOCOL (BLOG & CONTENT) ---
+  // --- AUTOSAVE PROTOCOL ---
   useEffect(() => {
-    if ((activeTab !== 'BLOG' && activeTab !== 'SERVICE' && activeTab !== 'INDUSTRY') || !isDialogOpen || !selectedNode?.id) return;
+    if (!['BLOG', 'SERVICE', 'INDUSTRY', 'BLOCK', 'CUSTOM'].includes(activeTab) || !isDialogOpen || !selectedNode?.id) return;
     
-    // Only autosave if content has changed significantly relative to the established node
     const timer = setTimeout(async () => {
       if (form.body.html !== selectedNode.body?.html && form.body.html.length > 0) {
         try {
@@ -285,7 +303,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           console.warn('[AUTOSAVE] Registry handshake deferred.');
         }
       }
-    }, 30000); // 30-second clinical cycle
+    }, 30000);
     
     return () => clearTimeout(timer);
   }, [form.body.html, isDialogOpen, activeTab, selectedNode?.id, selectedNode?.body?.html]);
@@ -379,34 +397,25 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setForm({ ...form, metadata: { ...form.metadata, packageCategoryIds: updated } });
   };
 
-  const addFeature = () => {
-    const current = form.metadata.features || [];
-    setForm({ ...form, metadata: { ...form.metadata, features: [...current, ''] } });
+  const addRepeatableItem = (path: string, defaultValue: any = '') => {
+     const current = form.metadata[path] || [];
+     setForm({ ...form, metadata: { ...form.metadata, [path]: [...current, defaultValue] } });
   };
 
-  const updateFeature = (idx: number, val: string) => {
-    const current = [...(form.metadata.features || [])];
-    current[idx] = val;
-    setForm({ ...form, metadata: { ...form.metadata, features: current } });
+  const updateRepeatableItem = (path: string, idx: number, val: any) => {
+     const current = [...(form.metadata[path] || [])];
+     current[idx] = val;
+     setForm({ ...form, metadata: { ...form.metadata, [path]: current } });
   };
 
-  const removeFeature = (idx: number) => {
-    const current = [...(form.metadata.features || [])];
-    current.splice(idx, 1);
-    setForm({ ...form, metadata: { ...form.metadata, features: current } });
+  const removeRepeatableItem = (path: string, idx: number) => {
+     const current = [...(form.metadata[path] || [])];
+     current.splice(idx, 1);
+     setForm({ ...form, metadata: { ...form.metadata, [path]: current } });
   };
 
-  const updateComparisonMetric = (key: string, val: any) => {
-    setForm(prev => ({
-      ...prev,
-      metadata: {
-        ...prev.metadata,
-        comparisonMetrics: {
-          ...(prev.metadata.comparisonMetrics || {}),
-          [key]: val
-        }
-      }
-    }));
+  const updateMetadataField = (field: string, val: any) => {
+     setForm(prev => ({ ...prev, metadata: { ...prev.metadata, [field]: val } }));
   };
 
   const openNodeDialog = (node: any = null) => {
@@ -457,19 +466,18 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           yearlyDiscount: '',
           baseCurrency: 'USD',
           showInComparison: false,
-          comparisonMetrics: {}
+          comparisonMetrics: {},
+          blockType: 'HERO',
+          blockData: {}
         }
       });
     } else {
       setSelectedNode(null);
       setForm({ 
-        title: '', 
-        slug: '', 
-        description: '',
+        title: '', slug: '', description: '',
         category: (activeTab === 'HERO' ? 'SYSTEM' : activeTab) as ManagedCategory,
         toolCategory: 'Frontend',
-        status: 'draft', 
-        displayOrder: 0,
+        status: 'draft', displayOrder: 0,
         icon: activeTab === 'SERVICE' ? 'Zap' : activeTab === 'INDUSTRY' ? 'Briefcase' : 'Cpu',
         image: '',
         websiteUrl: '',
@@ -494,7 +502,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           yearlyDiscount: '',
           baseCurrency: 'USD',
           showInComparison: false,
-          comparisonMetrics: {}
+          comparisonMetrics: {},
+          blockType: 'HERO',
+          blockData: {}
         } 
       });
     }
@@ -524,6 +534,29 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     { label: 'Image', icon: ImageIcon, html: '<figure>\n  <img src="https://picsum.photos/seed/apn/800/400" alt="Technical Discovery">\n  <figcaption>Technical Visualization Node 01</figcaption>\n</figure>' },
     { label: 'Table', icon: TableIcon, html: '<table>\n  <thead>\n    <tr><th>Parameter</th><th>Value</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Latency</td><td>24ms</td></tr>\n  </tbody>\n</table>' }
   ];
+
+  const previewContent = useMemo(() => {
+    const bodyContent = form.body.html || '<p class="opacity-40 uppercase font-black text-xs text-center py-20">Registry Quiescent: Awaiting Content Payload</p>';
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { padding: 40px; font-family: sans-serif; line-height: 1.8; font-size: 16px; background: #fff; color: #1a1a1a; }
+            h1, h2, h3 { color: #082A52; }
+            .accent { color: #0C92A1; font-weight: 800; }
+            .btn-container { margin: 2rem 0; }
+            .btn { background: #082A52; color: #fff; padding: 12px 24px; border-radius: 12px; text-decoration: none; font-weight: 800; text-transform: uppercase; font-size: 11px; }
+            ${form.body.css || ''}
+          </style>
+        </head>
+        <body>
+          ${bodyContent}
+        </body>
+      </html>
+    `;
+  }, [form.body]);
 
   if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
@@ -618,7 +651,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                "w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center border group-hover:scale-110 transition-all",
                                n.status === 'published' ? "bg-primary/10 border-primary/20 text-primary" : "bg-secondary/10 border-border/50"
                             )}>
-                               {activeTab === 'BLOG' ? <FileText className="w-6 h-6" /> : <Layers className="w-6 h-6" />}
+                               {activeTab === 'BLOG' ? <FileText className="w-6 h-6" /> : activeTab === 'BLOCK' ? <Layers className="w-6 h-6" /> : <Layers className="w-6 h-6" />}
                             </div>
                             <div>
                                <p className="font-black text-sm uppercase tracking-tight">{n.title}</p>
@@ -648,7 +681,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
              <div className="space-y-2">
                 <div className="flex items-center gap-3">
                    <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20">
-                      {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : activeTab === 'PACKAGES' ? <Box className="w-6 h-6 text-primary" /> : activeTab === 'BLOG' ? <FileText className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
+                      {activeTab === 'SERVICE' ? <Zap className="w-6 h-6 text-primary" /> : activeTab === 'PACKAGES' ? <Box className="w-6 h-6 text-primary" /> : activeTab === 'BLOCK' ? <Layers className="w-6 h-6 text-primary" /> : <Briefcase className="w-6 h-6 text-primary" />}
                    </div>
                    <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">{activeTab} ARCHITECT</Badge>
                    {lastAutoSave && (
@@ -672,7 +705,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    <TabsTrigger value="general" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                       <Briefcase className="w-4 h-4" /> General Mesh
                    </TabsTrigger>
-                   {activeTab === 'PACKAGES' ? (
+                   {activeTab === 'BLOCK' && (
+                     <TabsTrigger value="block" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                        <Target className="w-4 h-4" /> Block Mesh
+                     </TabsTrigger>
+                   )}
+                   {activeTab === 'PACKAGES' && (
                      <>
                         <TabsTrigger value="capital" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
                            <Banknote className="w-4 h-4" /> Capital Protocol
@@ -681,16 +719,15 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                            <ListTodo className="w-4 h-4" /> Comparison Mesh
                         </TabsTrigger>
                      </>
-                   ) : (
-                     <TabsTrigger value="content" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
-                        {activeTab === 'BLOG' ? <Edit3 className="w-4 h-4" /> : <Terminal className="w-4 h-4" />} {activeTab === 'BLOG' ? 'Rich Editor' : 'Technical Content'}
-                     </TabsTrigger>
                    )}
+                   <TabsTrigger value="content" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                      <Terminal className="w-4 h-4" /> Content Architect
+                   </TabsTrigger>
                    <TabsTrigger value="media" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
-                      <ImageIcon className="w-4 h-4" /> Visual Propagation
+                      <ImageIcon className="w-4 h-4" /> Visual Assets
                    </TabsTrigger>
                    <TabsTrigger value="seo" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
-                      <SearchCode className="w-4 h-4" /> Discovery Node (SEO)
+                      <SearchCode className="w-4 h-4" /> Discovery Node
                    </TabsTrigger>
                 </TabsList>
              </div>
@@ -698,11 +735,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
              <div className="flex-1 overflow-y-auto custom-scrollbar p-10">
                 <TabsContent value="general" className="mt-0 space-y-12 animate-fade-in-up">
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                      <div className="space-y-6">
+                      <div className="space-y-8">
                          <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">{activeTab} Name</Label>
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Title</Label>
                             <Input 
-                              placeholder={`e.g. ${activeTab === 'PACKAGES' ? 'Professional V8' : 'Healthcare Vertical'}`}
+                              placeholder="e.g. Hero Section V8"
                               value={form.title} 
                               onChange={e => handleTitleChange(e.target.value)} 
                               className="h-14 text-xl font-black rounded-2xl" 
@@ -713,71 +750,32 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             <div className="relative">
                                <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
                                <Input 
-                                placeholder="url-safe-identifier" 
+                                placeholder="node-identifier" 
                                 value={form.slug} 
                                 onChange={e => setForm({...form, slug: e.target.value})} 
                                 className="pl-12 font-mono text-xs h-12 rounded-xl bg-secondary/5" 
                                />
                             </div>
                          </div>
-
-                         {activeTab === 'BLOG' && (
-                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in-up">
-                              <div className="space-y-2">
-                                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Publish Terminus (Date)</Label>
-                                 <Input type="date" value={form.metadata.publishDate} onChange={e => setForm({...form, metadata: { ...form.metadata, publishDate: e.target.value }})} className="h-11 rounded-xl" />
-                              </div>
-                              <div className="space-y-2">
-                                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Author Identity</Label>
-                                 <Input value={form.metadata.authorName} onChange={e => setForm({...form, metadata: { ...form.metadata, authorName: e.target.value }})} className="h-11 rounded-xl bg-secondary/5" placeholder="System Author" />
-                              </div>
-                           </div>
-                         )}
-
-                         {activeTab === 'SERVICE' && (
-                           <div className="space-y-2">
-                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Category</Label>
-                              <Select 
-                                value={form.metadata.serviceCategoryId} 
-                                onValueChange={v => setForm({...form, metadata: { ...form.metadata, serviceCategoryId: v }})}
-                              >
-                                 <SelectTrigger className="h-12 rounded-2xl bg-background border-border/50">
-                                    <SelectValue placeholder="Link to Discovery Group" />
-                                 </SelectTrigger>
+                         {activeTab === 'BLOCK' && (
+                           <div className="space-y-2 animate-fade-in-up">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Block Archetype</Label>
+                              <Select value={form.metadata.blockType} onValueChange={v => updateMetadataField('blockType', v)}>
+                                 <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                                  <SelectContent className="rounded-xl">
-                                    <SelectGroup>
-                                       <SelectLabel>Operational Categories</SelectLabel>
-                                       {serviceCategories.map((sc: any) => (
-                                         <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>
-                                       ))}
-                                    </SelectGroup>
+                                    {BLOCK_TYPES.map(bt => (
+                                      <SelectItem key={bt.id} value={bt.id}>
+                                         <div className="flex items-center gap-3">
+                                            <bt.icon className="w-4 h-4" />
+                                            <span>{bt.label}</span>
+                                         </div>
+                                      </SelectItem>
+                                    ))}
                                  </SelectContent>
                               </Select>
                            </div>
                          )}
-
-                         {activeTab === 'PACKAGES' && (
-                           <div className="space-y-4 pt-4">
-                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
-                                <PlusCircle className="w-3 h-3" /> Strategic Segments (Multi-Category)
-                              </Label>
-                              <div className="flex flex-wrap gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/40">
-                                {packageCategories.map(cat => (
-                                  <Badge 
-                                    key={cat.id}
-                                    onClick={() => togglePackageCategory(cat.id)}
-                                    variant={form.metadata.packageCategoryIds?.includes(cat.id) ? 'default' : 'outline'}
-                                    className="cursor-pointer font-black text-[8px] uppercase px-3 py-1.5 rounded-xl transition-all"
-                                  >
-                                    {cat.title}
-                                  </Badge>
-                                ))}
-                                {packageCategories.length === 0 && <p className="text-[9px] opacity-40 uppercase font-black px-2">No categories resolved.</p>}
-                              </div>
-                           </div>
-                         )}
                       </div>
-
                       <div className="space-y-6">
                          <div className="space-y-2">
                             <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status Protocol</Label>
@@ -799,211 +797,73 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                               className="h-12 rounded-xl font-bold"
                             />
                          </div>
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visual Icon</Label>
-                            <Select value={form.icon} onValueChange={v => setForm({...form, icon: v})}>
-                               <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
-                               <SelectContent className="rounded-xl">
-                                  <div className="grid grid-cols-4 gap-2 p-2">
-                                     {(activeTab === 'INDUSTRY' ? INDUSTRY_ICONS : SERVICE_ICONS).map(ic => (
-                                       <SelectItem key={ic} value={ic} className="flex items-center justify-center p-2 rounded-lg">{ic}</SelectItem>
-                                     ))}
-                                  </div>
-                               </SelectContent>
-                            </Select>
-                         </div>
-                         {activeTab === 'PACKAGES' && (
-                           <div className="flex items-center justify-between p-6 bg-primary/5 rounded-2xl border border-primary/10">
-                              <div className="space-y-1">
-                                 <Label className="text-sm font-black uppercase tracking-widest">Most Popular</Label>
-                                 <p className="text-[9px] text-muted-foreground">Highlight as recommended tier.</p>
-                              </div>
-                              <Switch checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: { ...form.metadata, isPopular: c }})} />
-                           </div>
-                         )}
                       </div>
                    </div>
+                </TabsContent>
 
-                   <div className="space-y-10 pt-10 border-t border-border/10">
-                      <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description (Grid View)</Label>
-                        <Textarea 
-                          placeholder="Character-optimized summary for listing grids..." 
-                          value={form.description} 
-                          onChange={e => setForm({...form, description: e.target.value})} 
-                          className="min-h-[100px] rounded-[2rem] text-sm font-medium leading-relaxed p-6"
-                        />
+                <TabsContent value="block" className="mt-0 space-y-12 animate-fade-in-up">
+                   <div className="p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 space-y-10">
+                      <div className="flex items-center gap-4">
+                         <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
+                            {React.createElement(BLOCK_TYPES.find(b => b.id === form.metadata.blockType)?.icon || Target, { className: "w-8 h-8 text-primary" })}
+                         </div>
+                         <div>
+                            <h3 className="text-2xl font-black uppercase tracking-tight">{form.metadata.blockType} MESH ARCHITECT</h3>
+                            <p className="text-xs font-medium text-muted-foreground">{BLOCK_TYPES.find(b => b.id === form.metadata.blockType)?.desc}</p>
+                         </div>
                       </div>
 
-                      {activeTab === 'PACKAGES' && (
-                        <div className="space-y-6 animate-fade-in-up">
-                           <div className="flex justify-between items-center">
-                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
-                                 <ListTodo className="w-4 h-4" /> Included Features (Repeatable Ledger)
-                              </Label>
-                              <Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase tracking-widest gap-2">
-                                 <PlusCircle className="w-3 h-3" /> Add Node
-                              </Button>
+                      {form.metadata.blockType === 'HERO' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 animate-fade-in-up">
+                           <div className="space-y-6">
+                              <div className="space-y-2">
+                                 <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Hero Title</Label>
+                                 <Input value={form.metadata.blockData?.title || ''} onChange={e => updateMetadataField('blockData', { ...form.metadata.blockData, title: e.target.value })} />
+                              </div>
+                              <div className="space-y-2">
+                                 <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Hero Subtitle</Label>
+                                 <Textarea value={form.metadata.blockData?.subtitle || ''} onChange={e => updateMetadataField('blockData', { ...form.metadata.blockData, subtitle: e.target.value })} />
+                              </div>
                            </div>
-                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              {form.metadata.features?.map((feat: string, idx: number) => (
-                                <div key={idx} className="relative group">
-                                   <Input 
-                                    placeholder={`Feature Node ${idx + 1}`} 
-                                    value={feat} 
-                                    onChange={e => updateFeature(idx, e.target.value)} 
-                                    className="h-12 rounded-xl pr-12 text-xs font-bold"
-                                   />
-                                   <button 
-                                    onClick={() => removeFeature(idx)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100"
-                                   >
-                                      <X className="w-3.5 h-3.5" />
-                                   </button>
-                                </div>
-                              ))}
-                              {form.metadata.features?.length === 0 && (
-                                <div className="col-span-full p-8 text-center border-2 border-dashed border-border/30 rounded-3xl opacity-40">
-                                   <p className="text-[10px] font-black uppercase tracking-widest">No features stabilized.</p>
-                                </div>
-                              )}
+                           <div className="space-y-6">
+                              <div className="space-y-2">
+                                 <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Primary Button Text</Label>
+                                 <Input value={form.metadata.blockData?.ctaText || ''} onChange={e => updateMetadataField('blockData', { ...form.metadata.blockData, ctaText: e.target.value })} />
+                              </div>
+                              <div className="space-y-2">
+                                 <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Primary Button Link</Label>
+                                 <Input value={form.metadata.blockData?.ctaLink || ''} onChange={e => updateMetadataField('blockData', { ...form.metadata.blockData, ctaLink: e.target.value })} />
+                              </div>
                            </div>
                         </div>
                       )}
-                   </div>
-                </TabsContent>
 
-                <TabsContent value="capital" className="mt-0 space-y-12 animate-fade-in-up">
-                   <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                      <div className="space-y-10">
-                         <div className="space-y-4">
-                            <Label className="text-[11px] font-black uppercase text-primary">Billing Availability</Label>
-                            <Select 
-                              value={form.metadata.billingAvailability} 
-                              onValueChange={v => setForm({...form, metadata: { ...form.metadata, billingAvailability: v }})}
-                            >
-                               <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/40"><SelectValue /></SelectTrigger>
-                               <SelectContent className="rounded-xl">
-                                  <SelectItem value="monthly">MONTHLY PROTOCOL ONLY</SelectItem>
-                                  <SelectItem value="yearly">YEARLY PROTOCOL ONLY</SelectItem>
-                                  <SelectItem value="both">DUAL (MONTHLY & YEARLY)</SelectItem>
-                                  <SelectItem value="one_time">ONE-TIME SETTLEMENT</SelectItem>
-                                  <SelectItem value="lifetime">LIFETIME ACCESS NODE</SelectItem>
-                               </SelectContent>
-                            </Select>
-                         </div>
+                      {form.metadata.blockType === 'FEATURES' && (
+                        <div className="space-y-6 animate-fade-in-up">
+                           <div className="flex justify-between items-center">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Feature Ledger</Label>
+                              <Button variant="ghost" size="sm" onClick={() => addRepeatableItem('blockData.items', { title: '', desc: '', icon: 'Zap' })} className="text-[9px] font-black uppercase gap-2"><PlusCircle className="w-3.5 h-3.5" /> Add Node</Button>
+                           </div>
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {(form.metadata.blockData?.items || []).map((item: any, idx: number) => (
+                                <Card key={idx} className="p-6 bg-background relative group">
+                                   <div className="grid grid-cols-1 gap-4">
+                                      <Input placeholder="Feature Title" value={item.title} onChange={e => { const items = [...form.metadata.blockData.items]; items[idx].title = e.target.value; updateMetadataField('blockData', { ...form.metadata.blockData, items }); }} className="font-bold h-10" />
+                                      <Textarea placeholder="Description" value={item.desc} onChange={e => { const items = [...form.metadata.blockData.items]; items[idx].desc = e.target.value; updateMetadataField('blockData', { ...form.metadata.blockData, items }); }} className="min-h-[60px] text-xs" />
+                                   </div>
+                                   <button onClick={() => { const items = [...form.metadata.blockData.items]; items.splice(idx, 1); updateMetadataField('blockData', { ...form.metadata.blockData, items }); }} className="absolute -top-2 -right-2 p-1.5 bg-background border border-border shadow-xl rounded-full text-destructive opacity-0 group-hover:opacity-100 transition-all"><X className="w-3.5 h-3.5" /></button>
+                                </Card>
+                              ))}
+                           </div>
+                        </div>
+                      )}
 
-                         <div className="space-y-6 p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20">
-                            <div className="flex items-center gap-3 mb-2">
-                               <DollarSign className="w-5 h-5 text-primary" />
-                               <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Price Stabilization</h4>
-                            </div>
-                            
-                            <div className="grid grid-cols-2 gap-8">
-                               <div className="space-y-2">
-                                  <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Monthly Price</Label>
-                                  <Input 
-                                    type="number" 
-                                    placeholder="0.00" 
-                                    disabled={form.metadata.billingAvailability === 'yearly'}
-                                    value={form.metadata.monthlyPrice} 
-                                    onChange={e => setForm({...form, metadata: { ...form.metadata, monthlyPrice: e.target.value }})} 
-                                    className="h-11 rounded-xl bg-background" 
-                                  />
-                               </div>
-                               <div className="space-y-2">
-                                  <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Yearly Price</Label>
-                                  <Input 
-                                    type="number" 
-                                    placeholder="0.00" 
-                                    disabled={form.metadata.billingAvailability === 'monthly'}
-                                    value={form.metadata.yearlyPrice} 
-                                    onChange={e => setForm({...form, metadata: { ...form.metadata, yearlyPrice: e.target.value }})} 
-                                    className="h-11 rounded-xl bg-background" 
-                                  />
-                               </div>
-                               <div className="space-y-2">
-                                  <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Monthly Discount (%)</Label>
-                                  <Input type="number" placeholder="0" value={form.metadata.monthlyDiscount} onChange={e => setForm({...form, metadata: { ...form.metadata, monthlyDiscount: e.target.value }})} className="h-11 rounded-xl bg-background" />
-                               </div>
-                               <div className="space-y-2">
-                                  <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Yearly Discount (%)</Label>
-                                  <Input type="number" placeholder="0" value={form.metadata.yearlyDiscount} onChange={e => setForm({...form, metadata: { ...form.metadata, yearlyDiscount: e.target.value }})} className="h-11 rounded-xl bg-background" />
-                               </div>
-                            </div>
-                         </div>
-                      </div>
-
-                      <div className="space-y-8">
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary Currency</Label>
-                            <Select value={form.metadata.baseCurrency} onValueChange={v => setForm({...form, metadata: { ...form.metadata, baseCurrency: v }})}>
-                               <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                               <SelectContent className="rounded-xl">
-                                  {CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code} ({c.symbol})</SelectItem>)}
-                               </SelectContent>
-                            </Select>
-                         </div>
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Call-To-Action Narrative</Label>
-                            <Input value={form.metadata.ctaText} onChange={e => setForm({...form, metadata: { ...form.metadata, ctaText: e.target.value }})} className="h-12 rounded-xl" />
-                         </div>
-                      </div>
-                   </div>
-                </TabsContent>
-
-                <TabsContent value="comparison" className="mt-0 space-y-12 animate-fade-in-up">
-                   <div className="flex justify-between items-center bg-primary/5 p-8 rounded-[2.5rem] border border-primary/20">
-                      <div className="space-y-1">
-                         <h3 className="text-xl font-black uppercase tracking-tight">Show in Comparison Table</h3>
-                         <p className="text-sm font-medium text-muted-foreground">Select to project this package into the public comparison mesh.</p>
-                      </div>
-                      <Switch checked={form.metadata.showInComparison} onCheckedChange={c => setForm({...form, metadata: { ...form.metadata, showInComparison: c }})} />
-                   </div>
-
-                   <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                      <div className="space-y-6">
-                         <h4 className="text-[11px] font-black uppercase tracking-widest text-primary">Technical Specs</h4>
-                         <div className="space-y-4">
-                            <div className="space-y-2">
-                               <Label className="text-[9px] font-black uppercase opacity-60">Technical Page Count</Label>
-                               <Input placeholder="e.g. Up to 15" value={form.metadata.comparisonMetrics?.pageCount || ''} onChange={e => updateComparisonMetric('pageCount', e.target.value)} />
-                            </div>
-                            <div className="space-y-2">
-                               <Label className="text-[9px] font-black uppercase opacity-60">Technical SEO Mesh</Label>
-                               <Input placeholder="e.g. Advanced" value={form.metadata.comparisonMetrics?.seoMesh || ''} onChange={e => updateComparisonMetric('seoMesh', e.target.value)} />
-                            </div>
-                            <div className="space-y-2">
-                               <Label className="text-[9px] font-black uppercase opacity-60">CRM / ERP Integration</Label>
-                               <Input placeholder="e.g. Standard" value={form.metadata.comparisonMetrics?.crmIntegration || ''} onChange={e => updateComparisonMetric('crmIntegration', e.target.value)} />
-                            </div>
-                            <div className="space-y-2">
-                               <Label className="text-[9px] font-black uppercase opacity-60">Security Certification</Label>
-                               <Input placeholder="e.g. Premium EV" value={form.metadata.comparisonMetrics?.securityCert || ''} onChange={e => updateComparisonMetric('securityCert', e.target.value)} />
-                            </div>
-                         </div>
-                      </div>
-                      <div className="space-y-6">
-                         <h4 className="text-[11px] font-black uppercase tracking-widest text-primary">Operational Specs</h4>
-                         <div className="space-y-4">
-                            <div className="space-y-2">
-                               <Label className="text-[9px] font-black uppercase opacity-60">Support Handshake</Label>
-                               <Input placeholder="e.g. 24/7 Direct" value={form.metadata.comparisonMetrics?.supportHandshake || ''} onChange={e => updateComparisonMetric('supportHandshake', e.target.value)} />
-                            </div>
-                            <div className="space-y-2">
-                               <Label className="text-[9px] font-black uppercase opacity-60">E-Commerce Protocol</Label>
-                               <Input placeholder="e.g. Enterprise" value={form.metadata.comparisonMetrics?.ecommerceProtocol || ''} onChange={e => updateComparisonMetric('ecommerceProtocol', e.target.value)} />
-                            </div>
-                            <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-xl border border-border/50">
-                               <Label className="text-[10px] font-black uppercase">Responsive Engineering</Label>
-                               <Switch checked={form.metadata.comparisonMetrics?.isResponsive} onCheckedChange={c => updateComparisonMetric('isResponsive', c)} />
-                            </div>
-                            <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-xl border border-border/50">
-                               <Label className="text-[10px] font-black uppercase">Registry Access</Label>
-                               <Switch checked={form.metadata.comparisonMetrics?.hasRegistryAccess} onCheckedChange={c => updateComparisonMetric('hasRegistryAccess', c)} />
-                            </div>
-                         </div>
-                      </div>
+                      {form.metadata.blockType === 'CUSTOM' && (
+                        <div className="p-6 bg-orange-500/5 rounded-2xl border border-orange-500/20 flex gap-4 animate-fade-in-up">
+                           <ShieldAlert className="w-6 h-6 text-orange-500 shrink-0" />
+                           <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">Custom blocks bypass standard blueprints. Orchestrate the HTML/CSS payload directly in the Content Architect tab.</p>
+                        </div>
+                      )}
                    </div>
                 </TabsContent>
 
@@ -1012,31 +872,22 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                       <header className="p-4 px-8 border-b border-white/5 bg-white/5 flex items-center justify-between">
                          <div className="flex items-center gap-3">
                             <Terminal className="w-4 h-4 text-primary" />
-                            <span className="text-[9px] font-black uppercase tracking-widest text-white/60">
-                              {activeTab === 'BLOG' ? 'Narrative Architect' : 'Technical Payload Architect (HTML)'}
-                            </span>
+                            <span className="text-[9px] font-black uppercase tracking-widest text-white/60">Technical Payload Architect (HTML)</span>
                          </div>
                          <div className="flex items-center gap-4">
-                            {activeTab === 'BLOG' && (
-                              <div className="flex bg-gray-900 rounded-lg p-1 border border-white/10 mr-4">
-                                <button onClick={() => setActiveEditorMode('visual')} className={cn("px-3 py-1 rounded text-[8px] font-black uppercase", activeEditorMode === 'visual' ? "bg-primary text-white" : "text-gray-500 hover:text-white")}>Visual</button>
-                                <button onClick={() => setActiveEditorMode('code')} className={cn("px-3 py-1 rounded text-[8px] font-black uppercase", activeEditorMode === 'code' ? "bg-primary text-white" : "text-gray-500 hover:text-white")}>HTML</button>
-                              </div>
-                            )}
+                            <div className="flex bg-gray-900 rounded-lg p-1 border border-white/10">
+                               <button onClick={() => setActiveEditorMode('visual')} className={cn("px-3 py-1 rounded text-[8px] font-black uppercase", activeEditorMode === 'visual' ? "bg-primary text-white" : "text-gray-500 hover:text-white")}>Visual</button>
+                               <button onClick={() => setActiveEditorMode('code')} className={cn("px-3 py-1 rounded text-[8px] font-black uppercase", activeEditorMode === 'code' ? "bg-primary text-white" : "text-gray-500 hover:text-white")}>HTML</button>
+                            </div>
                             <Badge variant="outline" className="text-[7px] font-mono text-white/40 border-white/10 uppercase">MIME: text/html</Badge>
                          </div>
                       </header>
 
-                      {activeTab === 'BLOG' && activeEditorMode === 'visual' && (
+                      {activeEditorMode === 'visual' && activeTab === 'BLOG' && (
                         <div className="bg-gray-900 border-b border-white/5 p-2 flex flex-wrap gap-1 px-8">
                            {BLOG_TOOLBAR.map(tool => (
-                             <button key={tool.label} onClick={() => insertBlogSnippet(tool.html)} className="p-2 hover:bg-white/10 rounded-lg text-white/60 transition-all flex items-center gap-2">
-                                <tool.icon className="w-4 h-4" />
-                             </button>
+                             <button key={tool.label} onClick={() => insertBlogSnippet(tool.html)} className="p-2 hover:bg-white/10 rounded-lg text-white/60 transition-all flex items-center gap-2"><tool.icon className="w-4 h-4" /></button>
                            ))}
-                           <div className="w-[1px] h-6 bg-white/10 mx-2 self-center" />
-                           <button className="p-2 hover:bg-white/10 rounded-lg text-white/60"><Undo2 className="w-4 h-4" /></button>
-                           <button className="p-2 hover:bg-white/10 rounded-lg text-white/60"><Redo2 className="w-4 h-4" /></button>
                         </div>
                       )}
 
@@ -1057,7 +908,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 <TabsContent value="media" className="mt-0 space-y-12 animate-fade-in-up">
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                       <div className="space-y-4">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">{activeTab === 'BLOG' ? 'Featured Image' : 'Primary Discovery Image'}</Label>
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main Visual Node</Label>
                          <div className="flex flex-col gap-6 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 items-center text-center">
                             <div className="relative w-48 aspect-video bg-background rounded-2xl overflow-hidden border-2 border-border/50 shadow-inner flex items-center justify-center">
                                {form.image ? (
@@ -1072,20 +923,18 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                  </div>
                                )}
                             </div>
-                            <Button onClick={() => featuredImageRef.current?.click()} variant="outline" className="rounded-xl h-11 px-8 font-black uppercase text-[10px] tracking-widest">
+                            <Button onClick={() => blockImageRef.current?.click()} variant="outline" className="rounded-xl h-11 px-8 font-black uppercase text-[10px] tracking-widest">
                                <Upload className="w-4 h-4 mr-2" /> Upload Asset
                             </Button>
-                            <input type="file" ref={featuredImageRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
+                            <input type="file" ref={blockImageRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
                          </div>
                       </div>
                       <div className="p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50 flex flex-col justify-center gap-4">
                          <div className="flex items-center gap-3">
                             <Info className="w-6 h-6 text-primary" />
-                            <p className="text-sm font-black uppercase tracking-tight">Technical Assets</p>
+                            <p className="text-sm font-black uppercase tracking-tight">Binary Assets</p>
                          </div>
-                         <p className="text-xs font-medium text-muted-foreground leading-relaxed">
-                            Upload a high-fidelity visual representing the {activeTab.toLowerCase()}. Asset will be optimized to WebP mesh automatically.
-                         </p>
+                         <p className="text-xs font-medium text-muted-foreground leading-relaxed">Technical visuals supporting this block node. Optimized to WebP mesh automatically.</p>
                       </div>
                    </div>
                 </TabsContent>
@@ -1094,57 +943,20 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                       <div className="space-y-8">
                          <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Discovery Title (SEO)</Label>
-                            <Input 
-                              placeholder="Title as seen in Search Mesh..." 
-                              value={form.seo.title} 
-                              onChange={e => setForm({...form, seo: { ...form.seo, title: e.target.value }})} 
-                              className="h-12 rounded-xl"
-                            />
-                         </div>
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Discovery Narrative (Description)</Label>
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Internal Description</Label>
                             <Textarea 
-                              placeholder="Search result snippet..." 
-                              value={form.seo.description} 
-                              onChange={e => setForm({...form, seo: { ...form.seo, description: e.target.value }})} 
+                              placeholder="Notes for site architects..." 
+                              value={form.description} 
+                              onChange={e => setForm({...form, description: e.target.value})} 
                               className="min-h-[100px] rounded-2xl text-xs font-medium"
                             />
                          </div>
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">OpenGraph Image Node</Label>
-                            <div className="flex items-center gap-4 p-6 bg-secondary/5 rounded-2xl border border-border/50">
-                               <div className="relative w-16 h-16 bg-background rounded-xl overflow-hidden border border-border/50 flex items-center justify-center shrink-0">
-                                  {form.seo.ogImage ? <Image src={form.seo.ogImage} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-6 h-6 opacity-20" />}
-                               </div>
-                               <div className="flex-1 space-y-2">
-                                  <Input placeholder="URL or leave empty for default" value={form.seo.ogImage} onChange={e => setForm({...form, seo: { ...form.seo, ogImage: e.target.value }})} className="h-10 text-[10px]" />
-                                  <Button size="sm" variant="outline" onClick={() => ogImageInputRef.current?.click()} className="h-8 rounded-lg text-[9px] uppercase font-black"><Upload className="w-3 h-3 mr-2" /> Upload OG</Button>
-                                  <input type="file" ref={ogImageInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'seo.ogImage')} />
-                               </div>
-                            </div>
-                         </div>
-                      </div>
-
-                      <div className="space-y-8">
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Canonical Mesh Node (URL)</Label>
-                            <div className="relative">
-                               <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
-                               <Input 
-                                placeholder="https://www.apnwebworks.ca/..." 
-                                value={form.seo.canonicalUrl} 
-                                onChange={e => setForm({...form, seo: { ...form.seo, canonicalUrl: e.target.value }})} 
-                                className="pl-12 h-12 rounded-xl text-xs"
-                               />
-                            </div>
-                         </div>
                          <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
                             <div className="space-y-1">
-                               <p className="text-sm font-black uppercase tracking-widest">Robots Registry</p>
-                               <p className="text-[9px] font-medium text-muted-foreground uppercase">Allow search crawlers to index this node.</p>
+                               <p className="text-sm font-black uppercase tracking-widest">Visibility Registry</p>
+                               <p className="text-[9px] font-medium text-muted-foreground uppercase">Enable node in global discovery mesh.</p>
                             </div>
-                            <Switch checked={form.seo.robotsIndex} onCheckedChange={c => setForm({...form, seo: { ...form.seo, robotsIndex: c }})} />
+                            <Switch checked={form.isPublic} onCheckedChange={c => setForm({...form, isPublic: c})} />
                          </div>
                       </div>
                    </div>
@@ -1162,7 +974,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border border-border/50">Abort</Button>
                    <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title || !form.slug} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary text-white">
                       {isProcessing === 'save_node' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} 
-                      Stabilize {activeTab}
+                      Stabilize Block
                    </Button>
                 </div>
              </div>
