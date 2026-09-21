@@ -1,4 +1,3 @@
-
 'use client';
 /**
  * APN Business OS - Firebase Client Node
@@ -54,7 +53,7 @@ function resolveDb(): Firestore | null {
   let instance: Firestore;
   try {
     // Attempt absolute clean initialization with mandatory proxy fixes
-    // This is the primary guard against the ca9 assertion error.
+    // This is the primary guard against the ca9 assertion error (ve:-1).
     instance = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
       // Force memory-only cache to prevent IndexedDB locking in containers

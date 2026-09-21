@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { adminDb } from '@/core/firebase/admin';
+import { adminDb, adminAuth } from '@/core/firebase/admin';
 import { ROLE_PERMISSIONS, type ApnPermission } from './permissions';
 
 /**
@@ -11,31 +11,48 @@ export const verifyPermission = cache(async (uid: string | undefined, permission
   if (!uid || !adminDb) return false;
 
   try {
-    const userDoc = await adminDb.collection('users').doc(uid).get();
-    if (!userDoc.exists) return false;
-
-    const profile = userDoc.data();
-    if (!profile) return false;
-
-    // --- MASTER AUTHORITY OVERRIDE ---
+    // --- MASTER AUTHORITY MESH ---
     // Zero-Trust Exception: The master administrative node always possesses total rights.
-    if (profile.email === 'teqbasketcanada@gmail.com') return true;
+    // We check both Firestore and Firebase Auth metadata for the override.
 
-    // 1. Role-based normalization and Master Authority Check
-    // We normalize to UPPERCASE and replace spaces with UNDERSCORES for reliable matching.
-    const rawRoles = Array.isArray(profile.roles) ? profile.roles : [profile.roles].filter(Boolean);
-    const roles = rawRoles.map(r => String(r).toUpperCase().trim().replace(/\s+/g, '_'));
+    const userDoc = await adminDb.collection('users').doc(uid).get();
     
-    // Hardened Administrative Bypass
+    // Resolve email and roles from either Firestore or the Auth record
+    let userEmail = '';
+    let rawRoles: string[] = [];
+    let directPermissions: string[] = [];
+
+    if (userDoc.exists) {
+      const data = userDoc.data()!;
+      userEmail = data.email || '';
+      rawRoles = Array.isArray(data.roles) ? data.roles : [data.roles].filter(Boolean);
+      directPermissions = (data.permissions || []) as string[];
+    } else if (adminAuth) {
+      // Fallback: If registry doc is missing (new signup), resolve from Auth metadata
+      try {
+        const authUser = await adminAuth.getUser(uid);
+        userEmail = authUser.email || '';
+        const claimRole = authUser.customClaims?.role;
+        if (claimRole) rawRoles = [String(claimRole)];
+      } catch (e) {
+        console.warn('[SECURITY KERNEL] Auth metadata resolution failed.');
+      }
+    }
+
+    // 1. MASTER EMAIL OVERRIDE
+    if (userEmail === 'teqbasketcanada@gmail.com') return true;
+
+    // 2. ADMIN ROLE OVERRIDE (Normalized)
+    const normalizedRoles = rawRoles.map(r => String(r).toUpperCase().trim().replace(/\s+/g, '_'));
     const adminRoles = ['SUPER_ADMIN', 'OWNER', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO'];
-    if (roles.some(r => adminRoles.includes(r))) return true;
+    
+    if (normalizedRoles.some(r => adminRoles.includes(r))) return true;
 
-    // 2. Check direct permission overrides
-    const overrides = (profile.permissions || []) as string[];
-    if (overrides.includes(permission)) return true;
+    // 3. Direct Permission Overrides
+    if (directPermissions.includes(permission)) return true;
 
-    // 3. Granular Role-based Mapping
-    const hasRolePermission = roles.some(role => {
+    // 4. Granular Role-based Mapping
+    const hasRolePermission = normalizedRoles.some(role => {
       const perms = ROLE_PERMISSIONS[role] || [];
       return (perms as string[]).includes(permission);
     });
@@ -56,15 +73,23 @@ export const verifyRole = cache(async (uid: string | undefined, requiredRoles: s
   
   try {
     const userDoc = await adminDb.collection('users').doc(uid).get();
-    if (!userDoc.exists) return false;
+    let userEmail = '';
+    let rawRoles: string[] = [];
 
-    const profile = userDoc.data();
-    if (!profile) return false;
+    if (userDoc.exists) {
+      const data = userDoc.data()!;
+      userEmail = data.email || '';
+      rawRoles = Array.isArray(data.roles) ? data.roles : [data.roles].filter(Boolean);
+    } else if (adminAuth) {
+      const authUser = await adminAuth.getUser(uid);
+      userEmail = authUser.email || '';
+      const claimRole = authUser.customClaims?.role;
+      if (claimRole) rawRoles = [String(claimRole)];
+    }
 
     // Master Authority Check
-    if (profile.email === 'teqbasketcanada@gmail.com') return true;
+    if (userEmail === 'teqbasketcanada@gmail.com') return true;
 
-    const rawRoles = Array.isArray(profile.roles) ? profile.roles : [profile.roles].filter(Boolean);
     const userRoles = rawRoles.map(r => String(r).toUpperCase().trim().replace(/\s+/g, '_'));
     const normalizedRequired = requiredRoles.map(r => r.toUpperCase().trim().replace(/\s+/g, '_'));
 
