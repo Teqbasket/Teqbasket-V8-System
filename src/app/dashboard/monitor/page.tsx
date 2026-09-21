@@ -64,7 +64,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 /**
- * APN Website Monitor Hub - RECALIBRATED v15.5
+ * APN Website Monitor Hub - RECALIBRATED v15.6
+ * Orchestrates clinical monitoring and asset stabilization.
  */
 export default function WebsiteMonitorHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -118,7 +119,7 @@ export default function WebsiteMonitorHub() {
       const sslDays = d.sslMetadata?.expiry ? differenceInDays(d.sslMetadata.expiry.toDate ? d.sslMetadata.expiry.toDate() : new Date(d.sslMetadata.expiry), new Date()) : 100;
       return (days > 0 && days < 30) || (sslDays > 0 && sslDays < 15);
     }).length;
-    const healthy = total - down - critical - warning;
+    const healthy = Math.max(0, total - down - critical - warning);
 
     return { healthy, warning, critical, down, total };
   }, [domains]);

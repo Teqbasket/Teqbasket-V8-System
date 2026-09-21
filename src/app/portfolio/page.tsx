@@ -54,7 +54,7 @@ async function getPortfolioData() {
   };
 
   return {
-    config: configDoc.exists ? JSON.parse(JSON.stringify(configDoc.data())) : null,
+    config: configDoc.exists ? serialize(configDoc) : null,
     nodes: nodesSnap.docs.map(serialize).filter(Boolean),
     projects: projectsSnap.docs.map(serialize).filter(Boolean)
   };

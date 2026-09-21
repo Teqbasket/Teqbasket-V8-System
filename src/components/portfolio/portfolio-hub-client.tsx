@@ -197,7 +197,7 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                         <div className="space-y-4">
                            <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[8px] font-black uppercase">{node.metadata?.tagline || 'Technical Protocol'}</Badge>
                            <h3 className="text-2xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-tight font-headline">{displayTitle}</h3>
-                           <p className="text-xs font-medium text-muted-foreground leading-relaxed line-clamp-3">{displayDesc}</p>
+                           <p className="text-xs font-medium text-muted-foreground leading-relaxed line-clamp-2">{displayDesc}</p>
                         </div>
                         <div className="pt-6 mt-6 border-t border-border/10 flex items-center justify-between">
                            <div className="flex gap-3">
@@ -241,7 +241,7 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                   <div className="relative h-full min-h-[400px] overflow-hidden hidden lg:block">
                      {caseStudy.image && <Image src={caseStudy.image} alt="" fill className="object-cover opacity-80" unoptimized />}
                      <div className="absolute bottom-12 right-12 p-8 glass-card border-white/20 rounded-[2.5rem] max-w-sm backdrop-blur-3xl shadow-3xl">
-                        <QuoteSymbol className="w-10 h-10 text-apn-lime mb-4 opacity-50" />
+                        <CaseStudyQuote className="w-10 h-10 text-apn-lime mb-4 opacity-50" />
                         <p className="text-white font-bold italic leading-relaxed text-sm">"{caseStudy.testimonial.quote}"</p>
                         <p className="text-[10px] font-black text-white uppercase tracking-widest mt-4">{caseStudy.testimonial.name}</p>
                      </div>
@@ -259,7 +259,7 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
   );
 }
 
-function QuoteSymbol({ className }: { className?: string }) {
+function CaseStudyQuote({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <path d="M3 21c3 0 7-1 7-8V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h4c0 5-2 8-5 8" />
