@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -71,14 +72,16 @@ import {
   History,
   Phone,
   Quote,
-  ListTodo
+  ListTodo,
+  ExternalLink,
+  Info
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
 
 // --- PRISM GLOBAL STABILIZATION ---
 if (typeof window !== 'undefined') {
-  window.Prism = window.Prism || Prism;
+  (window as any).Prism = Prism;
 }
 
 import 'prismjs/components/prism-markup';
@@ -110,10 +113,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode, purgeManagedNode } from '@/app/actions/cms-management';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { EmptyState } from '@/components/shared/empty-state';
-import { HeroAnimation } from '@/components/sections/hero-animations';
 import { db, storage } from '@/core/firebase/client';
 import { doc, setDoc, serverTimestamp, where, orderBy } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
@@ -146,7 +146,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [activeFormTab, setActiveFormTab] = useState('general');
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -168,116 +168,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       features: [] as string[],
       isPopular: false,
       ctaText: 'Initialize Discovery',
-      blockType: 'HERO',
-      assignedPages: [] as string[],
-      serviceType: '',
       serviceCategoryId: '',
-      internalBudgetItems: [],
-      financeCategory: '',
-      portfolioHero: { badge: 'OUR PORTFOLIO', title: '', subtitle: '', handwritten: 'From Concept to Reality', bgImage: '' },
-      portfolioStats: [
-        { label: 'Projects Completed', value: '100+', icon: 'Briefcase', color: 'text-blue-600' },
-        { label: 'Happy Clients', value: '50+', icon: 'Users', color: 'text-primary' },
-        { label: 'Industries Served', value: '15+', icon: 'Star', color: 'text-green-500' },
-        { label: 'Client Satisfaction', value: '98%', icon: 'Globe', color: 'text-apn-cyan' }
-      ],
-      featuredCaseStudy: {
-        title: 'From Local Store to Global Brand',
-        subtitle: 'See how we transformed MG Jewels with a modern e-commerce platform.',
-        image: '',
-        stats: [
-          { label: 'Increased Sales', value: '+280%' },
-          { label: 'More Traffic', value: '3.5x' },
-          { label: 'Retention', value: '60%' }
-        ],
-        testimonial: {
-          quote: '',
-          name: '',
-          role: '',
-          photo: ''
-        }
-      },
-      aboutHero: { badge: 'ABOUT US', title: '', subtitle: '' },
-      aboutStats: [
-        { label: 'Projects Delivered', value: '100+', icon: 'Briefcase' },
-        { label: 'Happy Clients', value: '50+', icon: 'Users' },
-        { label: 'Years Experience', value: '5+', icon: 'Trophy' },
-        { label: 'Client Satisfaction', value: '99.9%', icon: 'ShieldCheck' }
-      ],
-      whoWeAre: { 
-        badge: 'WHO WE ARE', 
-        title: 'Building Digital Solutions for a Better Tomorrow', 
-        description: '', 
-        imageMain: '', 
-        imageSecondary: '', 
-        pillars: [
-          { title: 'Our Mission', desc: '', icon: 'Target' },
-          { title: 'Our Vision', desc: '', icon: 'Eye' },
-          { title: 'Our Values', desc: '', icon: 'Heart' }
-        ]
-      },
-      journey: [
-        { year: '2020', title: '' },
-        { year: '2021', title: '' },
-        { year: '2022', title: '' },
-        { year: '2024', title: '' },
-        { year: '2026', title: '' }
-      ],
-      globalPresence: { 
-        title: 'Working with Clients Worldwide', 
-        description: '', 
-        bgImage: '',
-        locations: [
-          { country: 'Canada', count: '40+', flag: '🇨🇦' },
-          { country: 'USA', count: '25+', flag: '🇺🇸' },
-          { country: 'UK', count: '15+', flag: '🇬🇧' },
-          { country: 'Other Regions', count: '20+', flag: '🌐' }
-        ]
-      },
-      teamHero: { badge: 'OUR PEOPLE. OUR STRENGTH.', title: '', subtitle: '', handwritten: 'Great People Build Great Things', bgImage: '' },
-      teamStats: [
-        { label: 'Team Members', value: '15+', icon: 'Users', color: 'text-blue-500', bg: 'bg-blue-500/10' },
-        { label: 'Years Together', value: '5+', icon: 'ShieldCheck', color: 'text-green-500', bg: 'bg-green-500/10' },
-        { label: 'Passionate', value: '100%', icon: 'Heart', color: 'text-red-500', bg: 'bg-red-500/10' },
-        { label: 'A Smarter Tomorrow', value: '1 Goal', icon: 'TrendingUp', color: 'text-apn-cyan', bg: 'bg-apn-cyan/10' }
-      ],
-      teamCulture: { 
-        title: 'Our Culture', 
-        subtitle: 'A positive, creative and growth-driven environment.', 
-        image: '', 
-        values: [
-          { title: 'Collaborative', desc: 'We support and grow together.', icon: 'Users', color: 'text-blue-500' },
-          { title: 'Innovative', desc: 'We embrace new ideas.', icon: 'Lightbulb', color: 'text-green-500' },
-          { title: 'Balanced', desc: 'We value work and life.', icon: 'Scale', color: 'text-primary' },
-          { title: 'Impact Driven', desc: 'We create real value.', icon: 'Target', color: 'text-accent' }
-        ] 
-      },
-      servicesHero: { badge: 'OUR SERVICES', title: 'Digital Solutions \nfor a Smarter Tomorrow', subtitle: '', handwritten: 'Your Growth Partner', bgImage: '' },
-      servicesStats: [
-        { label: 'Categories', value: '10+', icon: 'Box' },
-        { label: 'Happy Clients', value: '500+', icon: 'Users' },
-        { label: 'Satisfaction', value: '98%', icon: 'ShieldCheck' }
-      ],
-      industriesHero: { badge: 'INDUSTRIES', title: 'Industry-Focused \nDigital Solutions', subtitle: 'Every industry has unique challenges. We deliver tailored web, app and ERP solutions.', handwritten: 'Different Industries Stronger Together', bgImage: '' },
-      industriesSubBar: [
-        { label: 'Tailored Solutions', icon: 'Zap' },
-        { label: 'Industry Expertise', icon: 'Target' },
-        { label: 'Real Business Impact', icon: 'ShieldCheck' }
-      ],
-      pricingHero: { badge: 'PRICING PLANS', title: 'Flexible Plans for \nEvery Business', subtitle: 'Professional digital solutions tailored to your goals, industry and budget.', handwritten: 'Ideas Solutions Growth', bgImage: '' },
-      pricingAssurance: [
-        { label: 'Transparent Pricing', icon: 'ShieldCheck' },
-        { label: 'Customizable Solutions', icon: 'Settings' },
-        { label: 'Dedicated Support', icon: 'Headset' }
-      ],
-      pricingAddOns: [
-        { label: 'Extra Pages', price: '$20 /page', icon: 'FileText' },
-        { label: 'Content Writing', price: '$50 /page', icon: 'Edit3' },
-        { label: 'SEO Optimization', price: '$199 /project', icon: 'Target' },
-        { label: 'Logo Design', price: '$299', icon: 'Palette' },
-        { label: 'Maintenance Plan', price: '$49 /month', icon: 'History' },
-        { label: 'Speed Optimization', price: '$149', icon: 'Zap' }
-      ]
+      additionalMedia: [] as string[]
     } as any
   });
 
@@ -295,10 +187,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const { data: serviceCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE_CATEGORY'), where('status', '==', 'published')], 100);
   
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
-  const { data: portfolioConfig } = useDocMesh<any>('managed_content', 'portfolio-configuration');
-  const { data: aboutConfig } = useDocMesh<any>('managed_content', 'about-configuration');
-  const { data: teamConfig } = useDocMesh<any>('managed_content', 'team-configuration');
-  const { data: pricingConfig } = useDocMesh<any>('managed_content', 'pricing-configuration');
 
   const [heroForm, setHeroForm] = useState({
     badge: "Operational Intelligence Mesh V8.0",
@@ -332,22 +220,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     }
   }, [heroDoc]);
 
-  useEffect(() => {
-    const activeConfig = activeTab === 'PORTFOLIO_PAGE' ? portfolioConfig : 
-                        activeTab === 'ABOUT' ? aboutConfig : 
-                        activeTab === 'TEAM' ? teamConfig : 
-                        activeTab === 'PRICING_PAGE' ? pricingConfig : null;
-    
-    if (activeConfig) {
-      setForm(prev => ({
-        ...prev,
-        metadata: {
-          ...prev.metadata,
-          ...activeConfig
-        }
-      }));
-    }
-  }, [activeTab, portfolioConfig, aboutConfig, teamConfig, pricingConfig]);
+  const handleTitleChange = (title: string) => {
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    setForm(prev => ({ ...prev, title, slug: prev.slug.startsWith('new-node-') || !prev.slug ? slug : prev.slug }));
+  };
 
   const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>, path: string) => {
     const file = e.target.files?.[0];
@@ -367,17 +243,17 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           const url = await getDownloadURL(uploadTask.snapshot.ref);
           setUploadProgress(0);
           
-          // Deep path update logic
-          const pathParts = path.split('.');
-          if (pathParts[0] === 'meta') {
-             const updatedMeta = { ...form.metadata };
-             let current: any = updatedMeta;
-             for (let i = 1; i < pathParts.length - 1; i++) {
-                if (!current[pathParts[i]]) current[pathParts[i]] = {};
-                current = current[pathParts[i]];
-             }
-             current[pathParts[pathParts.length - 1]] = url;
-             setForm(prev => ({ ...prev, metadata: updatedMeta }));
+          if (path.startsWith('metadata.')) {
+             const field = path.replace('metadata.', '');
+             setForm(prev => ({ ...prev, metadata: { ...prev.metadata, [field]: url } }));
+          } else if (path === 'additionalMedia') {
+             setForm(prev => ({ 
+               ...prev, 
+               metadata: { 
+                 ...prev.metadata, 
+                 additionalMedia: [...(prev.metadata.additionalMedia || []), url] 
+               } 
+             }));
           } else {
              setForm(prev => ({ ...prev, [path as any]: url }));
           }
@@ -385,22 +261,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         }
       );
     } catch (e) { setUploadProgress(0); }
-  };
-
-  const handleSaveConfig = async (docId: string, payload: any) => {
-    if (!user) return;
-    setIsProcessing(docId);
-    try {
-      await setDoc(doc(db, 'managed_content', docId), {
-        ...payload,
-        id: docId,
-        category: activeTab,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-      toast({ title: "Registry Updated" });
-    } finally {
-      setIsProcessing(null);
-    }
   };
 
   const handleSaveNode = async () => {
@@ -411,6 +271,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       if (res.success) {
         toast({ title: "Node Synchronized" });
         setIsDialogOpen(false);
+      } else {
+        toast({ variant: 'destructive', title: 'Sync Failed', description: res.error });
       }
     } finally {
       setIsProcessing(null);
@@ -418,37 +280,63 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   };
 
   const handlePurge = async (id: string) => {
-    if (!confirm('Executive purge?')) return;
+    if (!confirm('Execute clinical removal of this node from the registry?')) return;
     const res = await purgeManagedNode(id);
     if (res.success) toast({ title: "Node Purged" });
   };
 
   const openNodeDialog = (node: any = null) => {
+    setActiveFormTab('general');
     if (node) {
       setSelectedNode(node);
       setForm({
-        ...form,
-        title: node.title, slug: node.slug, description: node.description,
-        status: node.status, displayOrder: node.displayOrder, icon: node.icon || 'Cpu',
-        image: node.image || '', metadata: node.metadata || {}
+        title: node.title || '',
+        slug: node.slug || '',
+        description: node.description || '',
+        category: node.category || activeTab,
+        toolCategory: node.toolCategory || 'Frontend',
+        status: node.status || 'draft',
+        displayOrder: node.displayOrder || 0,
+        icon: node.icon || 'Zap',
+        image: node.image || '',
+        websiteUrl: node.websiteUrl || '',
+        isPublic: node.isPublic ?? true,
+        seo: {
+          title: node.seo?.title || '',
+          description: node.seo?.description || '',
+          keywords: node.seo?.keywords || [],
+          canonicalUrl: node.seo?.canonicalUrl || '',
+          ogImage: node.seo?.ogImage || '',
+          robotsIndex: node.seo?.robotsIndex ?? true
+        },
+        body: {
+          html: node.body?.html || '',
+          css: node.body?.css || ''
+        },
+        metadata: node.metadata || { 
+          serviceCategoryId: '', 
+          basePrice: '', 
+          features: [], 
+          additionalMedia: [] 
+        }
       });
     } else {
       setSelectedNode(null);
       setForm({ 
-        title: 'New Node', 
-        slug: 'new-node-' + Date.now(), 
+        title: '', 
+        slug: '', 
         description: '',
         category: (activeTab === 'HERO' ? 'SYSTEM' : activeTab) as ManagedCategory,
         toolCategory: 'Frontend',
         status: 'draft', 
         displayOrder: 0,
-        icon: activeTab === 'SERVICE' ? 'Zap' : activeTab === 'SERVICE_CATEGORY' ? 'ListTodo' : 'Cpu',
+        icon: activeTab === 'SERVICE' ? 'Zap' : 'Cpu',
         image: '',
         websiteUrl: '',
         isPublic: true,
-        seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true },
+        seo: { title: '', description: '', keywords: [], canonicalUrl: '', ogImage: '', robotsIndex: true },
         body: { html: '', css: '' },
-        metadata: {} 
+        metadata: { serviceCategoryId: '', basePrice: '', features: [], additionalMedia: [] } 
       });
     }
     setIsDialogOpen(true);
@@ -458,133 +346,70 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
   return (
     <div className="space-y-12 pb-32">
-      {/* 1. HEADER SECTION */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            {activeTab === 'HERO' ? 'Hero Architect' : activeTab.replace('_', ' ')}
+            {activeTab === 'HERO' ? 'Hero Architect' : activeTab.replace(/_/g, ' ')}
           </h1>
-          <p className="text-muted-foreground text-lg font-medium">Orchestrate the digital discovery mesh for {activeTab}.</p>
+          <p className="text-muted-foreground text-lg font-medium">Orchestrate the registry nodes for {activeTab}.</p>
         </div>
-        {activeTab !== 'HERO' && !activeTab.includes('_PAGE') && activeTab !== 'ABOUT' && activeTab !== 'TEAM' && (
+        {activeTab !== 'HERO' && !activeTab.includes('_PAGE') && !['ABOUT', 'TEAM', 'PRICING_PAGE'].includes(activeTab) && (
           <Button onClick={() => openNodeDialog()} className="h-14 px-10 rounded-[2rem] shadow-2xl">
             <Plus className="w-5 h-5 mr-2" /> Initialize Node
           </Button>
         )}
       </div>
 
-      {/* 2. DYNAMIC CONTENT BRANCHING */}
       {activeTab === 'HERO' ? (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-12 animate-fade-in-up">
-           <Card className="border-none glass-card p-10 space-y-10">
+        <Card className="border-none glass-card p-10 space-y-10">
+           <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
               <div className="space-y-8">
                  <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase text-primary ml-1">Hero Title</Label>
-                    <Textarea value={heroForm.title} onChange={e => setHeroForm({...heroForm, title: e.target.value})} className="text-3xl font-black min-h-[120px]" />
+                    <Textarea value={heroForm.title} onChange={e => setHeroForm({...heroForm, title: e.target.value})} className="text-3xl font-black min-h-[120px] rounded-3xl" />
                  </div>
                  <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase text-primary ml-1">Subtitle narrative</Label>
-                    <Textarea value={heroForm.subtitle} onChange={e => setHeroForm({...heroForm, subtitle: e.target.value})} />
+                    <Textarea value={heroForm.subtitle} onChange={e => setHeroForm({...heroForm, subtitle: e.target.value})} className="rounded-2xl" />
                  </div>
                  <div className="grid grid-cols-2 gap-6">
                     <div className="space-y-2">
                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Primary CTA</Label>
-                       <Input value={heroForm.primaryCtaText} onChange={e => setHeroForm({...heroForm, primaryCtaText: e.target.value})} />
+                       <Input value={heroForm.primaryCtaText} onChange={e => setHeroForm({...heroForm, primaryCtaText: e.target.value})} className="h-11 rounded-xl" />
                     </div>
                     <div className="space-y-2">
                        <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Secondary CTA</Label>
-                       <Input value={heroForm.secondaryCtaText} onChange={e => setHeroForm({...heroForm, secondaryCtaText: e.target.value})} />
+                       <Input value={heroForm.secondaryCtaText} onChange={e => setHeroForm({...heroForm, secondaryCtaText: e.target.value})} className="h-11 rounded-xl" />
                     </div>
                  </div>
               </div>
-
-              <div className="space-y-8 pt-8 border-t border-border/20">
-                 <h4 className="text-[11px] font-black uppercase text-primary">Animation Mesh</h4>
-                 <div className="grid grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Visual Preset</Label>
-                       <Select value={heroForm.animationPreset} onValueChange={(v: any) => setHeroForm({...heroForm, animationPreset: v})}>
-                          <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                          <SelectContent className="rounded-xl">
-                             {HERO_ANIMATIONS.map(anim => <SelectItem key={anim.id} value={anim.id}>{anim.name}</SelectItem>)}
-                          </SelectContent>
-                       </Select>
+              <div className="space-y-6">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Live Projection</Label>
+                 <div className="aspect-video w-full bg-slate-900 rounded-[3rem] border-4 border-gray-800 shadow-3xl overflow-hidden relative">
+                    <HeroAnimation preset={heroForm.animationPreset} speed={heroForm.animationSpeed} />
+                    <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent p-12 flex flex-col justify-center">
+                       <Badge variant="outline" className="text-white border-white/20 w-fit mb-4">{heroForm.badge}</Badge>
+                       <h2 className="text-4xl font-black text-white uppercase whitespace-pre-wrap">{heroForm.title}</h2>
                     </div>
-                    <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Speed Multiplier</Label>
-                       <Input type="number" step="0.1" value={heroForm.animationSpeed} onChange={e => setHeroForm({...heroForm, animationSpeed: parseFloat(e.target.value) || 1.0})} />
-                    </div>
-                 </div>
-              </div>
-
-              <div className="pt-8 border-t border-border/20 flex justify-end">
-                 <Button onClick={() => handleSaveConfig('hero-configuration', heroForm)} disabled={isProcessing === 'hero-configuration'} className="h-14 px-12 rounded-[2rem] shadow-2xl">
-                    {isProcessing === 'hero-configuration' ? <Loader2 className="animate-spin mr-2" /> : <Save className="mr-2" />} Stabilize Hero
-                 </Button>
-              </div>
-           </Card>
-
-           <div className="space-y-8">
-              <h4 className="text-[11px] font-black uppercase text-primary ml-4">Live Projection</h4>
-              <div className="aspect-video w-full bg-slate-900 rounded-[3rem] border-4 border-gray-800 shadow-3xl overflow-hidden relative group">
-                 <HeroAnimation preset={heroForm.animationPreset} speed={heroForm.animationSpeed} intensity={heroForm.animationScale} />
-                 <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent p-12 flex flex-col justify-center">
-                    <Badge variant="outline" className="text-white border-white/20 w-fit mb-4">{heroForm.badge}</Badge>
-                    <h2 className="text-4xl font-black text-white uppercase whitespace-pre-wrap">{heroForm.title}</h2>
                  </div>
               </div>
            </div>
-        </div>
-      ) : ['PORTFOLIO_PAGE', 'ABOUT', 'TEAM', 'PRICING_PAGE'].includes(activeTab) ? (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-12 animate-fade-in-up">
-           <Card className="border-none glass-card p-10 space-y-10">
-              <h3 className="text-2xl font-black uppercase font-headline">Page Global Meta</h3>
-              <div className="space-y-10 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
-                 {/* Shared Hero Fields */}
-                 <div className="space-y-6">
-                    <Label className="text-[11px] font-black uppercase text-primary">Hero Configuration</Label>
-                    <div className="space-y-4">
-                       <Input placeholder="Badge" value={form.metadata[`${activeTab.toLowerCase()}Hero`]?.badge} onChange={e => {
-                          const meta = { ...form.metadata };
-                          const key = `${activeTab.toLowerCase()}Hero`;
-                          if (!meta[key]) meta[key] = {};
-                          meta[key].badge = e.target.value;
-                          setForm({...form, metadata: meta});
-                       }} />
-                       <Input placeholder="Main H1" value={form.metadata[`${activeTab.toLowerCase()}Hero`]?.title} onChange={e => {
-                          const meta = { ...form.metadata };
-                          const key = `${activeTab.toLowerCase()}Hero`;
-                          if (!meta[key]) meta[key] = {};
-                          meta[key].title = e.target.value;
-                          setForm({...form, metadata: meta});
-                       }} />
-                       <Textarea placeholder="Supporting Copy" value={form.metadata[`${activeTab.toLowerCase()}Hero`]?.subtitle} onChange={e => {
-                          const meta = { ...form.metadata };
-                          const key = `${activeTab.toLowerCase()}Hero`;
-                          if (!meta[key]) meta[key] = {};
-                          meta[key].subtitle = e.target.value;
-                          setForm({...form, metadata: meta});
-                       }} />
-                    </div>
-                 </div>
-              </div>
-              <div className="pt-8 border-t border-border/20 flex justify-end">
-                 <Button onClick={() => handleSaveConfig(`${activeTab.toLowerCase()}-configuration`, form.metadata)} disabled={isProcessing !== null} className="h-14 px-16 rounded-[2rem] shadow-2xl">
-                    <Save className="mr-2" /> Stabilize Page Meta
-                 </Button>
-              </div>
-           </Card>
-
-           <div className="p-10 bg-primary/5 rounded-[3rem] border border-primary/20 flex flex-col justify-center text-center space-y-6 opacity-40">
-              <Eye className="w-12 h-12 mx-auto" />
-              <p className="text-xl font-black uppercase tracking-widest">Projection Active</p>
+           <div className="pt-8 border-t border-border/20 flex justify-end">
+              <Button onClick={() => handleSaveConfig('hero-configuration', heroForm)} disabled={isProcessing === 'hero-configuration'} className="h-14 px-12 rounded-[2rem] shadow-2xl">
+                 {isProcessing === 'hero-configuration' ? <Loader2 className="animate-spin mr-2" /> : <Save className="mr-2" />} Stabilize Hero
+              </Button>
            </div>
-        </div>
+        </Card>
       ) : (
-        <Card className="border-none glass-card overflow-hidden">
+        <Card className="border-none glass-card overflow-hidden shadow-2xl">
            <Table>
               <TableHeader>
-                 <TableRow><TableHead>Identity Node</TableHead><TableHead>Status</TableHead><TableHead>Order</TableHead><TableHead className="text-right">Actions</TableHead></TableRow>
+                 <TableRow>
+                   <TableHead>Identity Node</TableHead>
+                   <TableHead>Status</TableHead>
+                   <TableHead className="text-center">Order</TableHead>
+                   <TableHead className="text-right">Actions</TableHead>
+                 </TableRow>
               </TableHeader>
               <TableBody>
                  {loadingNodes ? (
@@ -592,24 +417,24 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                  ) : catNodes.length === 0 ? (
                    <TableRow><TableCell colSpan={4} className="p-24 text-center opacity-40 uppercase font-black text-xs">Registry Quiescent</TableCell></TableRow>
                  ) : catNodes.map((n) => (
-                   <TableRow key={n.id} className="group hover:bg-primary/[0.02]">
+                   <TableRow key={n.id} className="group hover:bg-primary/[0.02] transition-all">
                       <TableCell>
                          <div className="flex items-center gap-4">
-                            <div className={cn("w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center border group-hover:scale-110 transition-all", activeTab === 'SERVICE_CATEGORY' ? "text-primary" : "")}>
-                               {activeTab === 'SERVICE_CATEGORY' ? <ListTodo className="w-5 h-5" /> : <FileText className="w-5 h-5 text-primary" />}
+                            <div className="w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center border group-hover:scale-110 transition-all">
+                               <FileText className="w-6 h-6 text-primary/60" />
                             </div>
                             <div>
-                               <p className="font-bold text-sm">{n.title}</p>
-                               <p className="text-[10px] font-mono opacity-40 uppercase">{n.slug}</p>
+                               <p className="font-black text-sm uppercase tracking-tight">{n.title}</p>
+                               <p className="text-[9px] font-mono opacity-40 uppercase tracking-widest">{n.slug}</p>
                             </div>
                          </div>
                       </TableCell>
                       <TableCell><StatusIndicator status={n.status} label={n.status} /></TableCell>
-                      <TableCell><Badge variant="outline" className="font-mono">{n.displayOrder}</Badge></TableCell>
+                      <TableCell className="text-center"><Badge variant="outline" className="font-mono text-[8px] h-5">{n.displayOrder}</Badge></TableCell>
                       <TableCell className="text-right">
                          <div className="flex justify-end gap-2">
-                            <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="h-9 w-9 rounded-xl"><Edit3 className="w-4 h-4" /></Button>
-                            <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="h-9 w-9 rounded-xl text-destructive"><Trash2 className="w-4 h-4" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="h-10 w-10 rounded-xl hover:bg-primary/10 hover:text-primary"><Edit3 className="w-4.5 h-4.5" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/10"><Trash2 className="w-4.5 h-4.5" /></Button>
                          </div>
                       </TableCell>
                    </TableRow>
@@ -619,103 +444,305 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         </Card>
       )}
 
-      {/* 3. NODE EDITOR DIALOG */}
+      {/* DEDICATED SERVICE ARCHITECT DIALOG */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
-          <DialogHeader className="space-y-4">
-             <DialogTitle className="text-3xl font-black">Node Attributes</DialogTitle>
-             <DialogDescription>Modify parameters for the {activeTab} mesh.</DialogDescription>
-          </DialogHeader>
-
-          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
-             <div className="grid grid-cols-2 gap-6">
-                <div className="space-y-2"><Label>Title</Label><Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} /></div>
-                <div className="space-y-2"><Label>Slug (Registry URL)</Label><Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" /></div>
-             </div>
-             <div className="space-y-2"><Label>Narrative Description</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} /></div>
-             
-             <div className="grid grid-cols-2 gap-6">
-                <div className="space-y-2">
-                   <Label>Display Status</Label>
-                   <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
-                      <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                         <SelectItem value="draft">DRAFT</SelectItem>
-                         <SelectItem value="published">PUBLISHED</SelectItem>
-                         <SelectItem value="archived">ARCHIVED</SelectItem>
-                      </SelectContent>
-                   </Select>
+        <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
+          <header className="p-8 md:p-10 border-b border-border/30 bg-secondary/5 flex justify-between items-start shrink-0">
+             <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                   <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20">
+                      <Zap className="w-6 h-6 text-primary" />
+                   </div>
+                   <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black tracking-widest">SERVICE ARCHITECT</Badge>
                 </div>
-                <div className="space-y-2"><Label>Sort Priority</Label><Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} /></div>
+                <DialogTitle className="text-4xl font-black tracking-tight uppercase leading-none">
+                  {form.title || 'Initialize Service Node'}
+                </DialogTitle>
+                <DialogDescription className="font-medium text-lg">Orchestrate a clinical technical delivery mesh.</DialogDescription>
+             </div>
+             <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)} className="rounded-xl h-12 w-12"><X className="w-8 h-8" /></Button>
+          </header>
+
+          <Tabs value={activeFormTab} onValueChange={setActiveFormTab} className="flex-1 flex flex-col overflow-hidden">
+             <div className="px-10 border-b border-border/20 bg-background/50 backdrop-blur-md sticky top-0 z-20">
+                <TabsList className="bg-transparent h-16 p-0 gap-10">
+                   <TabsTrigger value="general" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                      <Briefcase className="w-4 h-4" /> General Mesh
+                   </TabsTrigger>
+                   <TabsTrigger value="content" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                      <Terminal className="w-4 h-4" /> Technical Content
+                   </TabsTrigger>
+                   <TabsTrigger value="media" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                      <ImageIcon className="w-4 h-4" /> Media Propagation
+                   </TabsTrigger>
+                   <TabsTrigger value="seo" className="h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black uppercase text-[10px] tracking-widest gap-2">
+                      <SearchCode className="w-4 h-4" /> Discovery Node (SEO)
+                   </TabsTrigger>
+                </TabsList>
              </div>
 
-             {/* SERVICE SPECIFIC: CATEGORY LINKING */}
-             {activeTab === 'SERVICE' && (
-               <div className="space-y-4 pt-6 border-t border-border/20 animate-fade-in-up">
-                 <Label className="text-[11px] font-black uppercase text-primary">Service Categorization</Label>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                       <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Technical Category</Label>
-                       <Select 
-                        value={form.metadata?.serviceCategoryId || ''} 
-                        onValueChange={v => setForm(prev => ({ ...prev, metadata: { ...prev.metadata, serviceCategoryId: v } }))}
-                       >
-                          <SelectTrigger className="h-11 rounded-xl bg-secondary/5">
-                             <SelectValue placeholder="Select Category" />
-                          </SelectTrigger>
-                          <SelectContent className="rounded-xl">
-                             <SelectGroup>
-                                <SelectLabel>Available Categories</SelectLabel>
-                                {serviceCategories.map((sc: any) => (
-                                  <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>
-                                ))}
-                             </SelectGroup>
-                          </SelectContent>
-                       </Select>
-                    </div>
-                    <div className="space-y-2">
-                       <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Icon Representation</Label>
-                       <Select 
-                        value={form.icon || 'Zap'} 
-                        onValueChange={v => setForm(prev => ({ ...prev, icon: v }))}
-                       >
-                          <SelectTrigger className="h-11 rounded-xl bg-secondary/5">
-                             <SelectValue placeholder="Select Icon" />
-                          </SelectTrigger>
-                          <SelectContent className="rounded-xl">
-                             <div className="grid grid-cols-4 gap-2 p-2">
-                                {SERVICE_ICONS.map(ic => (
-                                  <SelectItem key={ic} value={ic}>{ic}</SelectItem>
-                                ))}
-                             </div>
-                          </SelectContent>
-                       </Select>
-                    </div>
-                 </div>
-               </div>
-             )}
+             <div className="flex-1 overflow-y-auto custom-scrollbar p-10">
+                <TabsContent value="general" className="mt-0 space-y-12 animate-fade-in-up">
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                      <div className="space-y-6">
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Service Title</Label>
+                            <Input 
+                              placeholder="e.g. Enterprise CRM Engineering" 
+                              value={form.title} 
+                              onChange={e => handleTitleChange(e.target.value)} 
+                              className="h-14 text-xl font-black rounded-2xl" 
+                            />
+                         </div>
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Slug</Label>
+                            <div className="relative">
+                               <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                               <Input 
+                                placeholder="service-identifier" 
+                                value={form.slug} 
+                                onChange={e => setForm({...form, slug: e.target.value})} 
+                                className="pl-12 font-mono text-xs h-12 rounded-xl bg-secondary/5" 
+                               />
+                            </div>
+                         </div>
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Category</Label>
+                            <Select 
+                              value={form.metadata.serviceCategoryId} 
+                              onValueChange={v => setForm({...form, metadata: { ...form.metadata, serviceCategoryId: v }})}
+                            >
+                               <SelectTrigger className="h-12 rounded-2xl bg-background border-border/50">
+                                  <SelectValue placeholder="Link to Discovery Group" />
+                               </SelectTrigger>
+                               <SelectContent className="rounded-2xl">
+                                  <SelectGroup>
+                                     <SelectLabel>Operational Categories</SelectLabel>
+                                     {serviceCategories.map((sc: any) => (
+                                       <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>
+                                     ))}
+                                  </SelectGroup>
+                               </SelectContent>
+                            </Select>
+                         </div>
+                      </div>
 
-             <div className="space-y-6 pt-6 border-t border-border/20">
-                <Label className="text-[11px] font-black uppercase text-primary">Visual Nodes</Label>
-                <div className="flex gap-6 items-center p-6 bg-secondary/5 rounded-3xl border border-border/50">
-                   <div className="relative w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden">
-                      {form.image ? <Image src={form.image} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-8 h-8 opacity-20" />}
-                      {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="animate-spin" /></div>}
+                      <div className="space-y-6">
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status Protocol</Label>
+                            <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
+                               <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
+                               <SelectContent className="rounded-xl">
+                                  <SelectItem value="draft">DRAFT NODE</SelectItem>
+                                  <SelectItem value="published">PUBLISHED LIVE</SelectItem>
+                                  <SelectItem value="archived">ARCHIVED</SelectItem>
+                               </SelectContent>
+                            </Select>
+                         </div>
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Sort Order</Label>
+                            <Input 
+                              type="number" 
+                              value={form.displayOrder} 
+                              onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} 
+                              className="h-12 rounded-xl font-bold"
+                            />
+                         </div>
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visual Icon</Label>
+                            <Select value={form.icon} onValueChange={v => setForm({...form, icon: v})}>
+                               <SelectTrigger className="h-12 rounded-2xl"><SelectValue /></SelectTrigger>
+                               <SelectContent className="rounded-xl">
+                                  <div className="grid grid-cols-4 gap-2 p-2">
+                                     {SERVICE_ICONS.map(ic => (
+                                       <SelectItem key={ic} value={ic} className="flex items-center justify-center p-2 rounded-lg">{ic}</SelectItem>
+                                     ))}
+                                  </div>
+                               </SelectContent>
+                            </Select>
+                         </div>
+                      </div>
+                   </div>
+
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Narrative (Summary)</Label>
+                      <Textarea 
+                        placeholder="Character-optimized summary for listing grids..." 
+                        value={form.description} 
+                        onChange={e => setForm({...form, description: e.target.value})} 
+                        className="min-h-[120px] rounded-[2rem] text-sm font-medium leading-relaxed p-6"
+                      />
+                   </div>
+                </TabsContent>
+
+                <TabsContent value="content" className="mt-0 h-full animate-fade-in-up">
+                   <div className="flex flex-col h-[50vh] border-2 border-border/40 rounded-[2.5rem] overflow-hidden bg-gray-950">
+                      <header className="p-4 px-8 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                         <div className="flex items-center gap-3">
+                            <Terminal className="w-4 h-4 text-primary" />
+                            <span className="text-[9px] font-black uppercase tracking-widest text-white/60">Technical Payload Architect (HTML)</span>
+                         </div>
+                         <Badge variant="outline" className="text-[7px] font-mono text-white/40 border-white/10 uppercase">MIME: text/html</Badge>
+                      </header>
+                      <div className="flex-1 overflow-y-auto custom-scrollbar p-8">
+                         <Editor
+                           value={form.body.html}
+                           onValueChange={code => setForm(prev => ({ ...prev, body: { ...prev.body, html: code } }))}
+                           highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
+                           padding={0}
+                           className="font-mono text-sm leading-relaxed text-gray-300"
+                           textareaClassName="focus:outline-none"
+                           style={{ fontFamily: '"Source Code Pro", monospace', minHeight: '100%' }}
+                         />
+                      </div>
+                   </div>
+                   <div className="mt-6 p-6 bg-primary/5 rounded-2xl border border-primary/10 flex gap-4">
+                      <Info className="w-5 h-5 text-primary shrink-0" />
+                      <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
+                         Full-fidelity content mesh. Utilize standard HTML architecture. Scoped CSS can be injected in the specialized CSS node if required.
+                      </p>
+                   </div>
+                </TabsContent>
+
+                <TabsContent value="media" className="mt-0 space-y-12 animate-fade-in-up">
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                      <div className="space-y-4">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Primary Hero Visual</Label>
+                         <div className="flex flex-col gap-6 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 items-center text-center">
+                            <div className="relative w-48 aspect-video bg-background rounded-2xl overflow-hidden border-2 border-border/50 shadow-inner flex items-center justify-center">
+                               {form.image ? (
+                                 <Image src={form.image} alt="" fill className="object-cover" unoptimized />
+                               ) : (
+                                 <ImageIcon className="w-12 h-12 text-muted-foreground/20" />
+                               )}
+                               {uploadProgress > 0 && (
+                                 <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
+                                    <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                                    <span className="text-[8px] font-black">{Math.round(uploadProgress)}%</span>
+                                 </div>
+                               )}
+                            </div>
+                            <Button onClick={() => logoInputRef.current?.click()} variant="outline" className="rounded-xl h-11 px-8 font-black uppercase text-[10px] tracking-widest">
+                               <Upload className="w-4 h-4 mr-2" /> Upload Asset
+                            </Button>
+                            <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
+                         </div>
+                      </div>
+
+                      <div className="space-y-4">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Additional Media Ledger</Label>
+                         <div className="flex flex-col gap-4 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 min-h-[250px]">
+                            <div className="flex flex-wrap gap-3">
+                               {form.metadata.additionalMedia?.map((url: string, i: number) => (
+                                 <div key={i} className="relative group w-20 h-20 bg-background rounded-xl border border-border/50 overflow-hidden shadow-sm">
+                                    <Image src={url} alt="" fill className="object-cover" unoptimized />
+                                    <button 
+                                      onClick={() => setForm(prev => ({ ...prev, metadata: { ...prev.metadata, additionalMedia: prev.metadata.additionalMedia.filter((_: any, idx: number) => idx !== i) } }))}
+                                      className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md opacity-0 group-hover:opacity-100 transition-opacity"
+                                    >
+                                       <X className="w-3 h-3" />
+                                    </button>
+                                 </div>
+                               ))}
+                               <button 
+                                onClick={() => document.getElementById('extra-media-upload')?.click()}
+                                className="w-20 h-20 rounded-xl border-2 border-dashed border-border/50 flex flex-col items-center justify-center gap-2 hover:bg-primary/5 hover:border-primary/40 transition-all group"
+                               >
+                                  <Plus className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
+                                  <span className="text-[8px] font-black uppercase text-muted-foreground opacity-60">Add Node</span>
+                               </button>
+                               <input id="extra-media-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'additionalMedia')} />
+                            </div>
+                            <p className="mt-auto text-[9px] font-bold text-muted-foreground uppercase text-center opacity-60 tracking-widest">
+                               Propagate supporting visual artifacts for the technical discovery viewport.
+                            </p>
+                         </div>
+                      </div>
+                   </div>
+                </TabsContent>
+
+                <TabsContent value="seo" className="mt-0 space-y-12 animate-fade-in-up">
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                      <div className="space-y-8">
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Discovery Title (SEO)</Label>
+                            <Input 
+                              placeholder="Title as seen in Search Mesh..." 
+                              value={form.seo.title} 
+                              onChange={e => setForm({...form, seo: { ...form.seo, title: e.target.value }})} 
+                              className="h-12 rounded-xl"
+                            />
+                         </div>
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Discovery Narrative (Description)</Label>
+                            <Textarea 
+                              placeholder="Search result snippet..." 
+                              value={form.seo.description} 
+                              onChange={e => setForm({...form, seo: { ...form.seo, description: e.target.value }})} 
+                              className="min-h-[100px] rounded-2xl text-xs font-medium"
+                            />
+                         </div>
+                      </div>
+
+                      <div className="space-y-8">
+                         <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Canonical Mesh Node (URL)</Label>
+                            <div className="relative">
+                               <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+                               <Input 
+                                placeholder="https://www.apnwebworks.ca/services/..." 
+                                value={form.seo.canonicalUrl} 
+                                onChange={e => setForm({...form, seo: { ...form.seo, canonicalUrl: e.target.value }})} 
+                                className="pl-12 h-12 rounded-xl text-xs"
+                               />
+                            </div>
+                         </div>
+                         <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50 mt-4">
+                            <div className="space-y-1">
+                               <p className="text-sm font-black uppercase tracking-widest">Robots Registry</p>
+                               <p className="text-[9px] font-medium text-muted-foreground uppercase">Allow search crawlers to index this node.</p>
+                            </div>
+                            <Switch 
+                              checked={form.seo.robotsIndex} 
+                              onCheckedChange={c => setForm({...form, seo: { ...form.seo, robotsIndex: c }})} 
+                            />
+                         </div>
+                      </div>
+                   </div>
+
+                   <Card className="border-none bg-primary text-primary-foreground p-8 shadow-2xl rounded-[2.5rem]">
+                      <div className="flex items-center gap-4 mb-6">
+                         <Eye className="w-6 h-6 opacity-60" />
+                         <p className="text-[10px] font-black uppercase tracking-widest opacity-80">Search Result Projection</p>
+                      </div>
+                      <div className="bg-white p-8 rounded-[1.5rem] space-y-2 shadow-inner text-left">
+                         <p className="text-[10px] text-blue-800/60 truncate">https://www.apnwebworks.ca › services › {form.slug || 'node'}</p>
+                         <h4 className="text-xl font-bold text-blue-600 hover:underline cursor-pointer leading-tight">{form.seo.title || form.title || 'Discovery Title'}</h4>
+                         <p className="text-gray-600 text-xs line-clamp-2 leading-relaxed">{form.seo.description || form.description || 'Enter technical discovery parameters to preview search projection...'}</p>
+                      </div>
+                   </Card>
+                </TabsContent>
+             </div>
+          </Tabs>
+
+          <DialogFooter className="p-8 md:p-10 border-t border-border/30 bg-secondary/5 shrink-0">
+             <div className="flex justify-between items-center w-full">
+                <div className="flex items-center gap-3 text-muted-foreground opacity-60">
+                   <ShieldCheck className="w-4 h-4" />
+                   <span className="text-[8px] font-black uppercase tracking-[0.4em]">Zero-Trust Registry Handshake Active</span>
                 </div>
-                   <Button onClick={() => logoInputRef.current?.click()} variant="outline" className="h-10 rounded-xl uppercase font-black text-[9px]"><Upload className="w-3 h-3 mr-2" /> Select Managed Asset</Button>
-                   <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
+                <div className="flex gap-4">
+                   <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border border-border/50">Abort Architect</Button>
+                   <Button onClick={handleSaveNode} disabled={isProcessing !== null || !form.title || !form.slug} className="px-16 shadow-3xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary text-white">
+                      {isProcessing === 'save_node' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} 
+                      Stabilize Service Node
+                   </Button>
                 </div>
              </div>
-          </div>
-
-          <DialogFooter className="pt-8 border-t border-border/30">
-             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
-             <Button onClick={handleSaveNode} disabled={isProcessing !== null} className="px-16 shadow-2xl h-14 rounded-[2rem] font-black uppercase text-xs tracking-widest bg-primary text-white">
-                {isProcessing === 'save_node' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="mr-2" />} Stabilize Registry Node
-             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
+
