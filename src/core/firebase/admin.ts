@@ -4,6 +4,7 @@ import { env } from '@/core/config/env';
 /**
  * APN Business OS - Firebase Admin Kernel
  * Hardened for secure credential stabilization and workstation safety.
+ * Recalibrated for dynamic resolution to prevent null exports during delayed secret ingestion.
  */
 
 function formatPrivateKey(key: string | undefined): string | undefined {
@@ -28,8 +29,13 @@ const projectId = env.FIREBASE_ADMIN_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJ
 
 const hasAdminCredentials = !!(projectId && clientEmail && privateKey);
 
-// ONLY initialize if we have explicit credentials or attempt default ADC fallback
-if (!admin.apps.length) {
+/**
+ * Technical Handshake Orchestrator
+ * Ensures Admin SDK is stabilized before resolution.
+ */
+function ensureAdminInitialized() {
+  if (admin.apps.length) return true;
+
   try {
     if (hasAdminCredentials) {
       admin.initializeApp({
@@ -46,47 +52,66 @@ if (!admin.apps.length) {
       admin.initializeApp();
       console.log('✅ APN Admin Kernel: Default Credentials Stabilized');
     }
+    return true;
   } catch (error: any) {
     console.warn('⚠️ APN Admin Kernel: Initialization delayed or credentials missing.', error.message);
+    return false;
   }
 }
 
-// DEFENSIVE EXPORT: Ensure db and auth are null if no credentials exist
-const isInitialized = admin.apps.length > 0;
+/**
+ * DYNAMIC EXPORTS MESH
+ * Recalibrated as getters to ensure runtime resolution of identity nodes.
+ */
 
-export const adminDb = isInitialized ? (() => {
-  try {
-    const db = admin.firestore();
-    db.settings({ ignoreUndefinedProperties: true });
-    return db;
-  } catch (e) {
-    console.warn('[ADMIN KERNEL] Firestore Access Refused.');
-    return null;
-  }
-})() : null;
+export const adminDb = {
+  get firestore() {
+    if (!ensureAdminInitialized()) return null as any;
+    try {
+      const db = admin.firestore();
+      db.settings({ ignoreUndefinedProperties: true });
+      return db;
+    } catch (e) {
+      return null as any;
+    }
+  },
+  // Proxy common methods to maintain API compatibility
+  collection: (name: string) => adminDb.firestore?.collection(name),
+  doc: (path: string) => adminDb.firestore?.doc(path),
+  batch: () => adminDb.firestore?.batch(),
+  runTransaction: (cb: any) => adminDb.firestore?.runTransaction(cb)
+} as unknown as admin.firestore.Firestore;
 
-export const adminAuth = isInitialized ? (() => {
-  try {
-    return admin.auth();
-  } catch (e) {
-    return null;
-  }
-})() : null;
+export const adminAuth = {
+  get auth() {
+    if (!ensureAdminInitialized()) return null as any;
+    try {
+      return admin.auth();
+    } catch (e) {
+      return null as any;
+    }
+  },
+  verifyIdToken: (token: string) => adminAuth.auth?.verifyIdToken(token),
+  createSessionCookie: (token: string, options: any) => adminAuth.auth?.createSessionCookie(token, options),
+  verifySessionCookie: (cookie: string, checkRevoked: boolean) => adminAuth.auth?.verifySessionCookie(cookie, checkRevoked),
+  getUser: (uid: string) => adminAuth.auth?.getUser(uid),
+  getUserByEmail: (email: string) => adminAuth.auth?.getUserByEmail(email),
+  createUser: (data: any) => adminAuth.auth?.createUser(data),
+  updateUser: (uid: string, data: any) => adminAuth.auth?.updateUser(uid, data),
+  setCustomUserClaims: (uid: string, claims: any) => adminAuth.auth?.setCustomUserClaims(uid, claims),
+  revokeRefreshTokens: (uid: string) => adminAuth.auth?.revokeRefreshTokens(uid),
+  generatePasswordResetLink: (email: string) => adminAuth.auth?.generatePasswordResetLink(email)
+} as unknown as admin.auth.Auth;
 
-export const adminStorage = isInitialized ? (() => {
-  try {
-    return admin.storage();
-  } catch (e) {
-    return null;
+export const adminStorage = {
+  get storage() {
+    if (!ensureAdminInitialized()) return null as any;
+    try {
+      return admin.storage();
+    } catch (e) {
+      return null as any;
+    }
   }
-})() : null;
-
-export const adminMessaging = isInitialized ? (() => {
-  try {
-    return admin.messaging();
-  } catch (e) {
-    return null;
-  }
-})() : null;
+} as unknown as admin.storage.Storage;
 
 export default admin;

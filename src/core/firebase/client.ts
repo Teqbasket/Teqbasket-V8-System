@@ -41,6 +41,7 @@ export const app: FirebaseApp | null = getFirebaseApp();
 
 /**
  * Resolves the canonical Firestore instance.
+ * Hardened to prevent internal assertion failure (ca9) in proxy environments.
  */
 function resolveDb(): Firestore | null {
   if (!app) return null;
@@ -51,6 +52,7 @@ function resolveDb(): Firestore | null {
     if (isClient) {
       // Force memoryLocalCache and long-polling for Studio/Proxy stability
       // This is the primary guard against the ca9 assertion error (ve:-1).
+      // Disabling persistent persistence entirely to avoid multi-tab state collisions.
       instance = initializeFirestore(app, {
         ignoreUndefinedProperties: true,
         localCache: memoryLocalCache(),
