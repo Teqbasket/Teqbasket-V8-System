@@ -242,7 +242,7 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                   <div className="relative h-full min-h-[400px] overflow-hidden hidden lg:block">
                      {caseStudy.image && <Image src={caseStudy.image} alt="" fill className="object-cover opacity-80" unoptimized />}
                      <div className="absolute bottom-12 right-12 p-8 glass-card border-white/20 rounded-[2.5rem] max-w-sm backdrop-blur-3xl shadow-3xl">
-                        <QuoteSymbol className="w-10 h-10 text-apn-lime mb-4 opacity-50" />
+                        <QuoteIcon className="w-10 h-10 text-apn-lime mb-4 opacity-50" />
                         <p className="text-white font-bold italic leading-relaxed text-sm">"{caseStudy.testimonial.quote}"</p>
                         <p className="text-[10px] font-black text-white uppercase tracking-widest mt-4">{caseStudy.testimonial.name}</p>
                      </div>
@@ -260,7 +260,7 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
   );
 }
 
-function QuoteSymbol({ className }: { className?: string }) {
+function QuoteIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <path d="M3 21c3 0 7-1 7-8V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h4c0 5-2 8-5 8" />

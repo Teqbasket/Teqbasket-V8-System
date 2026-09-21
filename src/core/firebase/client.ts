@@ -21,7 +21,6 @@ import { firebaseConfig } from './config';
 /**
  * TECHNICAL HANDSHAKE MESH
  * Using a global symbol to preserve instances across Next.js HMR cycles.
- * This is critical to prevent the "ca9" assertion failure.
  */
 const g = globalThis as any;
 
@@ -60,7 +59,7 @@ function resolveDb(): Firestore | null {
     g._apn_db = instance;
     return instance;
   } catch (e: any) {
-    // Fallback to existing instance if already initialized (HMR race)
+    // Fallback to existing instance
     const instance = getFirestore(app);
     g._apn_db = instance;
     return instance;

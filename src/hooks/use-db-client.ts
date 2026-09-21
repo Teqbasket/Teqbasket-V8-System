@@ -35,7 +35,6 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  // High-fidelity serialization for stable re-subscription detection
   const stabilizedConstraintsKey = useMemo(() => {
     return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}`;
   }, [collectionName, constraints.length, enabled, dataLimit]);
@@ -51,7 +50,6 @@ export function useQueryMesh<T>(
 
     const queryConstraints = [...constraints];
     
-    // Auto-apply system filters if not present
     if (!constraints.some(c => (c as any)._field?.segments?.[0] === 'isDeleted')) {
       queryConstraints.push(where('isDeleted', '==', false));
     }
@@ -74,11 +72,6 @@ export function useQueryMesh<T>(
       return;
     }
 
-    /**
-     * WORKSTATION STABILIZATION:
-     * Using a small delay before initializing the snapshot listener helps prevent 
-     * race conditions (ca9) during rapid Next.js HMR cycles.
-     */
     let unsubscribe: (() => void) | null = null;
     const timer = setTimeout(() => {
       if (!isMounted) return;

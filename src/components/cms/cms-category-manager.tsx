@@ -434,7 +434,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
 const DEFAULT_HTML_BLUEPRINT = `<!-- APN Technical Blueprint -->
 <section class="apn-discovery-mesh py-12">
-  <div class="max-w-4xl mx-auto space-y-6">
+  <div class="max-w-4xl auto space-y-6">
     <h2 class="text-3xl font-black uppercase tracking-tight">Technical Specification</h2>
     <p class="text-lg font-medium leading-relaxed opacity-80">
       Establish technical objectives and delivery protocols.
