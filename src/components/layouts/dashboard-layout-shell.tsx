@@ -53,7 +53,8 @@ import {
   Paintbrush,
   BadgeCheck,
   Trophy,
-  HeartPulse
+  HeartPulse,
+  ListTodo
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -147,6 +148,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
             { label: 'Services', href: '/dashboard/cms/services', icon: Zap },
+            { label: 'Service Categories', href: '/dashboard/cms/service-categories', icon: ListTodo },
             { label: 'Industries', href: '/dashboard/cms/industries', icon: Briefcase },
             { label: 'Packages', href: '/dashboard/cms/packages', icon: Box },
             { label: 'Blog', href: '/dashboard/cms/blog', icon: FileText },
@@ -415,3 +417,4 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     </div>
   );
 }
+

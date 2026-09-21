@@ -2,7 +2,7 @@ import {
   Cpu, Binary, Zap, Lightbulb, Briefcase, GraduationCap, 
   Layers, Layout, Package, Tags, BadgeCheck, ClipboardList, 
   FileText, Shield, CreditCard, ListTree, Box, Rocket,
-  Paintbrush, Info, Users, Banknote
+  Paintbrush, Info, Users, Banknote, ListTodo
 } from 'lucide-react';
 import { ManagedCategory } from '@/types/domain';
 
@@ -25,6 +25,7 @@ export const CMS_REGISTRY: CMSCategoryConfig[] = [
   { id: 'SYSTEM', label: 'Systems', icon: Cpu, desc: 'Centralized enterprise management nodes (ERP, CRM, LMS).', group: 'CONTENT' },
   { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Corporate technology stack and core engineering frameworks.', group: 'CONTENT' },
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical delivery modules and service capabilities.', group: 'CONTENT' },
+  { id: 'SERVICE_CATEGORY', label: 'Service Categories', icon: ListTodo, desc: 'Manual categorization mesh for technical services.', group: 'CONTENT' },
   { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Strategic enterprise architecture solutions.', group: 'CONTENT' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Sector-specific operational vertical nodes.', group: 'CONTENT' },
   { id: 'COURSE_CATEGORY', label: 'Course Category', icon: GraduationCap, desc: 'Educational vertical discovery nodes.', group: 'CONTENT' },

@@ -70,7 +70,8 @@ import {
   Palette,
   History,
   Phone,
-  Quote
+  Quote,
+  ListTodo
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -170,6 +171,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       blockType: 'HERO',
       assignedPages: [] as string[],
       serviceType: '',
+      serviceCategoryId: '',
       internalBudgetItems: [],
       financeCategory: '',
       portfolioHero: { badge: 'OUR PORTFOLIO', title: '', subtitle: '', handwritten: 'From Concept to Reality', bgImage: '' },
@@ -290,6 +292,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   }, [activeTab]);
 
   const { data: catNodes, loading: loadingNodes } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
+  const { data: serviceCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE_CATEGORY'), where('status', '==', 'published')], 100);
+  
   const { data: heroDoc } = useDocMesh<any>('managed_content', 'hero-configuration');
   const { data: portfolioConfig } = useDocMesh<any>('managed_content', 'portfolio-configuration');
   const { data: aboutConfig } = useDocMesh<any>('managed_content', 'about-configuration');
@@ -430,7 +434,22 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       });
     } else {
       setSelectedNode(null);
-      setForm({ ...form, title: 'New Node', slug: 'new-node-' + Date.now(), status: 'draft', metadata: {} });
+      setForm({ 
+        title: 'New Node', 
+        slug: 'new-node-' + Date.now(), 
+        description: '',
+        category: (activeTab === 'HERO' ? 'SYSTEM' : activeTab) as ManagedCategory,
+        toolCategory: 'Frontend',
+        status: 'draft', 
+        displayOrder: 0,
+        icon: activeTab === 'SERVICE' ? 'Zap' : activeTab === 'SERVICE_CATEGORY' ? 'ListTodo' : 'Cpu',
+        image: '',
+        websiteUrl: '',
+        isPublic: true,
+        seo: { title: '', description: '', keywords: '', canonicalUrl: '', ogImage: '', robotsIndex: true },
+        body: { html: '', css: '' },
+        metadata: {} 
+      });
     }
     setIsDialogOpen(true);
   };
@@ -576,8 +595,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                    <TableRow key={n.id} className="group hover:bg-primary/[0.02]">
                       <TableCell>
                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center border group-hover:scale-110 transition-all">
-                               <FileText className="w-5 h-5 text-primary" />
+                            <div className={cn("w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center border group-hover:scale-110 transition-all", activeTab === 'SERVICE_CATEGORY' ? "text-primary" : "")}>
+                               {activeTab === 'SERVICE_CATEGORY' ? <ListTodo className="w-5 h-5" /> : <FileText className="w-5 h-5 text-primary" />}
                             </div>
                             <div>
                                <p className="font-bold text-sm">{n.title}</p>
@@ -630,13 +649,59 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 <div className="space-y-2"><Label>Sort Priority</Label><Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} /></div>
              </div>
 
+             {/* SERVICE SPECIFIC: CATEGORY LINKING */}
+             {activeTab === 'SERVICE' && (
+               <div className="space-y-4 pt-6 border-t border-border/20 animate-fade-in-up">
+                 <Label className="text-[11px] font-black uppercase text-primary">Service Categorization</Label>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                       <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Technical Category</Label>
+                       <Select 
+                        value={form.metadata?.serviceCategoryId || ''} 
+                        onValueChange={v => setForm(prev => ({ ...prev, metadata: { ...prev.metadata, serviceCategoryId: v } }))}
+                       >
+                          <SelectTrigger className="h-11 rounded-xl bg-secondary/5">
+                             <SelectValue placeholder="Select Category" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                             <SelectGroup>
+                                <SelectLabel>Available Categories</SelectLabel>
+                                {serviceCategories.map((sc: any) => (
+                                  <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>
+                                ))}
+                             </SelectGroup>
+                          </SelectContent>
+                       </Select>
+                    </div>
+                    <div className="space-y-2">
+                       <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Icon Representation</Label>
+                       <Select 
+                        value={form.icon || 'Zap'} 
+                        onValueChange={v => setForm(prev => ({ ...prev, icon: v }))}
+                       >
+                          <SelectTrigger className="h-11 rounded-xl bg-secondary/5">
+                             <SelectValue placeholder="Select Icon" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                             <div className="grid grid-cols-4 gap-2 p-2">
+                                {SERVICE_ICONS.map(ic => (
+                                  <SelectItem key={ic} value={ic}>{ic}</SelectItem>
+                                ))}
+                             </div>
+                          </SelectContent>
+                       </Select>
+                    </div>
+                 </div>
+               </div>
+             )}
+
              <div className="space-y-6 pt-6 border-t border-border/20">
                 <Label className="text-[11px] font-black uppercase text-primary">Visual Nodes</Label>
                 <div className="flex gap-6 items-center p-6 bg-secondary/5 rounded-3xl border border-border/50">
                    <div className="relative w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden">
                       {form.image ? <Image src={form.image} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-8 h-8 opacity-20" />}
                       {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="animate-spin" /></div>}
-                   </div>
+                </div>
                    <Button onClick={() => logoInputRef.current?.click()} variant="outline" className="h-10 rounded-xl uppercase font-black text-[9px]"><Upload className="w-3 h-3 mr-2" /> Select Managed Asset</Button>
                    <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
                 </div>
