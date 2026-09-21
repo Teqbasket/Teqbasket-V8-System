@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { 
   Building2, 
@@ -21,7 +21,9 @@ import {
   Globe,
   Settings2,
   Loader2,
-  Mail
+  Mail,
+  FlaskConical,
+  RefreshCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,13 +31,34 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
+import { bootstrapTestMesh } from '@/app/actions/seed-tests';
+import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/hooks/use-user';
 
 /**
  * APN Settings Hub
  * Central command for all business and system settings.
  */
 export default function SettingsHub() {
+  const { user } = useUser();
+  const { toast } = useToast();
   const { hasPermission, isLoaded } = usePermissions();
+  const [isSeeding, setIsSeeding] = useState(false);
+
+  const handleSeed = async () => {
+    if (!user) return;
+    setIsSeeding(true);
+    try {
+      const result = await bootstrapTestMesh(user.uid);
+      if (result.success) {
+        toast({ title: "Test Mesh Stabilized", description: `${result.count} records propagated to registry.` });
+      } else {
+        toast({ variant: "destructive", title: "Bootstrap Failed", description: result.error });
+      }
+    } finally {
+      setIsSeeding(false);
+    }
+  };
 
   const SETTINGS_GROUPS = [
     {
@@ -82,13 +105,26 @@ export default function SettingsHub() {
 
   return (
     <div className="space-y-12 pb-32 animate-fade-in-up">
-      <div className="space-y-2">
-        <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-          Settings
-        </h1>
-        <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Control your business identity, team access, and technical connections.
-        </p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="space-y-2">
+          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
+            Settings
+          </h1>
+          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+            Control your business identity, team access, and technical connections.
+          </p>
+        </div>
+        {hasPermission(APN_PERMISSIONS.CMS_MANAGE) && (
+          <Button 
+            variant="outline" 
+            onClick={handleSeed} 
+            disabled={isSeeding}
+            className="rounded-2xl gap-2 h-14 px-8 border-primary/20 text-primary hover:bg-primary/5 shadow-xl"
+          >
+            {isSeeding ? <Loader2 className="w-5 h-5 animate-spin" /> : <FlaskConical className="w-5 h-5" />}
+            Bootstrap Test Mesh
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">

@@ -4,7 +4,7 @@ import { env } from '@/core/config/env';
 /**
  * APN Business OS - Firebase Admin Kernel
  * Hardened for secure credential stabilization and workstation safety.
- * Recalibrated for Next.js 15 Server Components and Actions.
+ * Enforces single-pass initialization to prevent settings collisions.
  */
 
 function formatPrivateKey(key: string | undefined): string | undefined {
@@ -53,13 +53,10 @@ function initializeAdminMesh() {
     const app = admin.initializeApp(config);
     
     // Apply settings exactly once after initialization
-    try {
-      admin.firestore().settings({ 
-        ignoreUndefinedProperties: true 
-      });
-    } catch (e) {
-      // Settings might already be applied in some HMR scenarios
-    }
+    const db = admin.firestore();
+    db.settings({ 
+      ignoreUndefinedProperties: true 
+    });
     
     console.log(`✅ APN Admin Kernel: Credentials Stabilized [${projectId || 'default'}]`);
     return app;
@@ -73,7 +70,7 @@ function initializeAdminMesh() {
 }
 
 // Immediate stabilization on module load
-initializeAdminMesh();
+const app = initializeAdminMesh();
 
 /**
  * AUTHORITATIVE REGISTRY EXPORTS
