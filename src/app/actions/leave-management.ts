@@ -27,7 +27,7 @@ export async function submitLeaveRequest(data: {
     if (!uid) throw new Error('Unauthenticated');
 
     if (!adminDb.firestore) {
-      throw new Error('Registry Gateway Offline: Database service unavailable. Please verify technical credentials.');
+      throw new Error('Proper gating failed. Registry gateway offline. Database services unavailable. Please verify technical credentials.');
     }
 
     const hrRef = adminDb.collection('hr_employees').doc(uid);
@@ -96,7 +96,9 @@ export async function adjudicateLeaveRequest(
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
 
-    if (!adminDb.firestore) throw new Error('Registry Gateway Offline.');
+    if (!adminDb.firestore) {
+      throw new Error('Proper gating failed. Registry gateway offline. Database services unavailable.');
+    }
 
     // Only allow USERS_UPDATE (HR Admin) or specific managers to adjudicate
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
@@ -178,7 +180,9 @@ export async function cancelLeaveRequest(requestId: string) {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
 
-    if (!adminDb.firestore) throw new Error('Registry Gateway Offline.');
+    if (!adminDb.firestore) {
+      throw new Error('Proper gating failed. Registry gateway offline. Database services unavailable.');
+    }
 
     const requestRef = adminDb.collection('leave_requests').doc(requestId);
     const timestamp = admin.firestore.FieldValue.serverTimestamp();

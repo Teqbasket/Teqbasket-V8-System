@@ -4,7 +4,7 @@ import { env } from '@/core/config/env';
 /**
  * APN Business OS - Firebase Admin Kernel
  * Hardened for secure credential stabilization and workstation safety.
- * Recalibrated with dynamic getters and defensive proxying to prevent null reference crashes.
+ * Recalibrated with defensive proxying and single-pass initialization to prevent settings collisions.
  */
 
 function formatPrivateKey(key: string | undefined): string | undefined {
@@ -37,24 +37,30 @@ function ensureAdminInitialized() {
   if (admin.apps.length) return true;
 
   try {
+    const config: admin.AppOptions = {
+      projectId: projectId || undefined,
+    };
+
     if (hasAdminCredentials) {
-      admin.initializeApp({
-        credential: admin.credential.cert({
-          projectId: projectId!,
-          clientEmail: clientEmail!,
-          privateKey: privateKey!,
-        }),
-        databaseURL: `https://${projectId}.firebaseio.com`
+      config.credential = admin.credential.cert({
+        projectId: projectId!,
+        clientEmail: clientEmail!,
+        privateKey: privateKey!,
       });
-      console.log(`✅ APN Admin Kernel: Credentials Stabilized for project [${projectId}]`);
-    } else {
-      // Fallback: Attempt default initialization (works in App Hosting/Cloud Run)
-      admin.initializeApp();
-      console.log('✅ APN Admin Kernel: Default Credentials Stabilized');
+      config.databaseURL = `https://${projectId}.firebaseio.com`;
     }
+
+    admin.initializeApp(config);
+    
+    // CRITICAL: Apply settings exactly once after initialization
+    const db = admin.firestore();
+    db.settings({ ignoreUndefinedProperties: true });
+    
+    console.log(`✅ APN Admin Kernel: Credentials Stabilized for project [${projectId || 'default'}]`);
     return true;
   } catch (error: any) {
-    console.warn('⚠️ APN Admin Kernel: Initialization delayed or credentials missing.', error.message);
+    if (error.code === 'app/duplicate-app') return true;
+    console.warn('⚠️ APN Admin Kernel: Initialization failure.', error.message);
     return false;
   }
 }
@@ -62,50 +68,36 @@ function ensureAdminInitialized() {
 /**
  * DEFENSIVE PROXY MESH
  * Recalibrated to throw helpful errors instead of returning undefined.
- * This prevents the "Cannot read properties of undefined (reading 'doc')" crash.
+ * Prevents reference crashes while ensuring single-pass settings application.
  */
 
 export const adminDb = {
   get firestore() {
     if (!ensureAdminInitialized()) return null;
-    try {
-      const dbInstance = admin.firestore();
-      dbInstance.settings({ ignoreUndefinedProperties: true });
-      return dbInstance;
-    } catch (e) {
-      return null;
-    }
+    return admin.firestore();
   },
   collection: (name: string) => {
-    const fs = adminDb.firestore;
-    if (!fs) throw new Error('Registry Gateway Offline: Database connection not resolved.');
-    return fs.collection(name);
+    if (!ensureAdminInitialized()) throw new Error('Registry Gateway Offline: Database connection not resolved.');
+    return admin.firestore().collection(name);
   },
   doc: (path: string) => {
-    const fs = adminDb.firestore;
-    if (!fs) throw new Error('Registry Gateway Offline: Document node resolution failed.');
-    return fs.doc(path);
+    if (!ensureAdminInitialized()) throw new Error('Registry Gateway Offline: Document node resolution failed.');
+    return admin.firestore().doc(path);
   },
   batch: () => {
-    const fs = adminDb.firestore;
-    if (!fs) throw new Error('Registry Gateway Offline: Batch operation rejected.');
-    return fs.batch();
+    if (!ensureAdminInitialized()) throw new Error('Registry Gateway Offline: Batch operation rejected.');
+    return admin.firestore().batch();
   },
   runTransaction: (cb: any) => {
-    const fs = adminDb.firestore;
-    if (!fs) throw new Error('Registry Gateway Offline: Transaction mesh unreachable.');
-    return fs.runTransaction(cb);
+    if (!ensureAdminInitialized()) throw new Error('Registry Gateway Offline: Transaction mesh unreachable.');
+    return admin.firestore().runTransaction(cb);
   }
 } as unknown as admin.firestore.Firestore;
 
 export const adminAuth = {
   get auth() {
     if (!ensureAdminInitialized()) return null;
-    try {
-      return admin.auth();
-    } catch (e) {
-      return null;
-    }
+    return admin.auth();
   },
   verifyIdToken: (token: string) => {
     const a = adminAuth.auth;
@@ -162,11 +154,7 @@ export const adminAuth = {
 export const adminStorage = {
   get storage() {
     if (!ensureAdminInitialized()) return null;
-    try {
-      return admin.storage();
-    } catch (e) {
-      return null;
-    }
+    return admin.storage();
   }
 } as unknown as admin.storage.Storage;
 
