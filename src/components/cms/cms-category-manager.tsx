@@ -97,7 +97,8 @@ import {
   Building2,
   Lock,
   BadgeAlert,
-  ClipboardList
+  ClipboardList,
+  Mail
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
