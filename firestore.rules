@@ -43,8 +43,9 @@ service cloud.firestore {
     }
 
     function canManageCMS() {
-      // CMS Authorization Mesh: isExecutive + MARKETING
+      // CMS Authorization Mesh: isAdmin + isExecutive + MARKETING
       return isStaff() && (
+        isAdmin() ||
         isExecutive() ||
         (request.auth.token.role != null && request.auth.token.role in ['MARKETING', 'marketing']) ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
@@ -74,9 +75,10 @@ service cloud.firestore {
               get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(resourceData.sharedWithRoles));
     }
 
-    // --- GLOBAL DENY BY DEFAULT ---
+    // --- GLOBAL MASTER ACCESS ---
+    // Grants Super Admins full read/write across the entire registry.
     match /{document=**} {
-      allow read, write: if false;
+      allow read, write: if isAdmin();
     }
 
     // --- IDENTITY MESH ---
@@ -214,7 +216,7 @@ service cloud.firestore {
     }
 
     match /emails/{emailId} {
-      allow read, write: if hasMailboxAccess(resource.data.mailboxId);
+      allow read, write: if isStaff(); 
     }
 
     match /notifications/{id=**} {
@@ -245,6 +247,10 @@ service cloud.firestore {
       allow read, write: if isStaff();
     }
 
+    function isAutomationAuthorized() {
+       return isStaff() && (isAdmin() || request.auth.token.role == 'MARKETING');
+    }
+
     match /automationLogs/{id=**} {
       allow read: if isStaff();
       allow write: if false;
@@ -256,8 +262,7 @@ service cloud.firestore {
     }
     
     match /mail_accounts/{id=**} {
-      allow read: if hasMailboxAccess(id);
-      allow write: if hasMailboxAccess(id);
+      allow read, write: if isStaff();
     }
 
     match /documents/{docId} {
