@@ -32,6 +32,11 @@ export async function checkRateLimit(
     const identifier = customId || ip;
     const key = `rate_limit_${action}_${identifier}`;
 
+    if (!adminDb) {
+      console.warn('[SECURITY KERNEL] Rate limiter unavailable (Database Offline). Failing open.');
+      return { allowed: true };
+    }
+
     const limitRef = adminDb.collection('rate_limits').doc(key);
     const limitDoc = await limitRef.get();
     const now = Date.now();

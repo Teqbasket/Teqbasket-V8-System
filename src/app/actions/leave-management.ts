@@ -26,6 +26,10 @@ export async function submitLeaveRequest(data: {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
 
+    if (!adminDb) {
+      throw new Error('Registry Gateway Offline: Database service unavailable. Please verify technical credentials.');
+    }
+
     const hrRef = adminDb.collection('hr_employees').doc(uid);
     const hrDoc = await hrRef.get();
     if (!hrDoc.exists) throw new Error('HR Profile not found for identity node.');
@@ -91,6 +95,8 @@ export async function adjudicateLeaveRequest(
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
+
+    if (!adminDb) throw new Error('Registry Gateway Offline.');
 
     // Only allow USERS_UPDATE (HR Admin) or specific managers to adjudicate
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
@@ -171,6 +177,8 @@ export async function cancelLeaveRequest(requestId: string) {
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
+
+    if (!adminDb) throw new Error('Registry Gateway Offline.');
 
     const requestRef = adminDb.collection('leave_requests').doc(requestId);
     const timestamp = admin.firestore.FieldValue.serverTimestamp();

@@ -22,6 +22,10 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
   try {
     if (!uid) return { success: false, error: 'User ID required.' };
     
+    if (!adminDb) {
+      throw new Error('Registry Gateway Offline: Database service unavailable.');
+    }
+
     const hrRef = adminDb.collection('hr_employees').doc(uid);
     const existing = await hrRef.get();
     const existingData = existing.data();
@@ -98,6 +102,10 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
   try {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
+
+    if (!adminDb) {
+      throw new Error('Registry Gateway Offline: Database service unavailable.');
+    }
 
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Access denied to update user profiles.');

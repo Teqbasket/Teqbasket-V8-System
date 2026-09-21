@@ -28,18 +28,24 @@ const projectId = env.FIREBASE_ADMIN_PROJECT_ID || env.NEXT_PUBLIC_FIREBASE_PROJ
 
 const hasAdminCredentials = !!(projectId && clientEmail && privateKey);
 
-// ONLY initialize if we have explicit credentials to prevent gRPC hangs in workstation environments.
-if (!admin.apps.length && hasAdminCredentials) {
+// ONLY initialize if we have explicit credentials or attempt default ADC fallback
+if (!admin.apps.length) {
   try {
-    admin.initializeApp({
-      credential: admin.credential.cert({
-        projectId: projectId!,
-        clientEmail: clientEmail!,
-        privateKey: privateKey!,
-      }),
-      databaseURL: `https://${projectId}.firebaseio.com`
-    });
-    console.log(`✅ APN Admin Kernel: Credentials Stabilized for project [${projectId}]`);
+    if (hasAdminCredentials) {
+      admin.initializeApp({
+        credential: admin.credential.cert({
+          projectId: projectId!,
+          clientEmail: clientEmail!,
+          privateKey: privateKey!,
+        }),
+        databaseURL: `https://${projectId}.firebaseio.com`
+      });
+      console.log(`✅ APN Admin Kernel: Credentials Stabilized for project [${projectId}]`);
+    } else {
+      // Fallback: Attempt default initialization (works in App Hosting/Cloud Run)
+      admin.initializeApp();
+      console.log('✅ APN Admin Kernel: Default Credentials Stabilized');
+    }
   } catch (error: any) {
     console.warn('⚠️ APN Admin Kernel: Initialization delayed or credentials missing.', error.message);
   }
