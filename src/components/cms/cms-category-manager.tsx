@@ -92,7 +92,8 @@ import {
   MousePointer2,
   ListPlus,
   HelpCircle,
-  Check
+  Check,
+  BarChart3
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
