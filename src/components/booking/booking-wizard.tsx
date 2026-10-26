@@ -27,6 +27,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
@@ -43,10 +44,10 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - STABILIZED v2.0
+ * APN Project Initiation Wizard - STABILIZED v2.1
  * 
  * Clinical 4-step orchestration mesh for high-fidelity project intake.
- * Hardened with real-time validation and registry discovery guards.
+ * Fixed ReferenceError by importing missing Card component.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
