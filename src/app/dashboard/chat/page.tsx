@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -76,11 +75,13 @@ import {
   setTypingStatus, 
   addReaction 
 } from '@/app/actions/chat-ops';
+import { usePermissions } from '@/hooks/use-permissions';
 
 export default function ChatHub() {
   const { user } = useUser();
   const { toast } = useToast();
   const { triggerSound } = useAudio();
+  const { isLoaded: permissionsLoaded } = usePermissions();
   const scrollRef = useRef<HTMLDivElement>(null);
   
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
@@ -100,12 +101,12 @@ export default function ChatHub() {
     return [where('participants', 'array-contains', user.uid)];
   }, [user?.uid]);
 
-  const { data: rooms, loading: roomsLoading } = useQueryMesh<any>('chatRooms', roomConstraints);
-  const { data: staff } = useQueryMesh<any>('staff_members');
+  const { data: rooms, loading: roomsLoading } = useQueryMesh<any>('chatRooms', roomConstraints, 50, permissionsLoaded);
+  const { data: staff } = useQueryMesh<any>('staff_members', [], 100, permissionsLoaded);
 
   // Real-time Message Propagation with isMounted Guard
   useEffect(() => {
-    if (!activeRoomId || !user || !db) return;
+    if (!activeRoomId || !user || !db || !permissionsLoaded) return;
 
     let isMounted = true;
     markRoomAsRead(activeRoomId);
@@ -156,7 +157,7 @@ export default function ChatHub() {
         // ignore assertion failures on cleanup during ca9 states
       }
     };
-  }, [activeRoomId, user?.uid, triggerSound]);
+  }, [activeRoomId, user?.uid, triggerSound, permissionsLoaded]);
 
   // Typing Handshake Mesh
   const isTypingRef = useRef<boolean>(false);

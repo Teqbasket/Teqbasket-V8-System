@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -157,10 +156,10 @@ function FinanceHubContent() {
     return [];
   }, [isClient, user?.uid, permissionsLoaded]);
 
-  const { data: incomeList, loading: loadingIncome } = useQueryMesh<any>('income', incomeConstraints);
-  const { data: expensesList, loading: loadingExpenses } = useQueryMesh<any>('expenses', expenseConstraints);
-  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', incomeConstraints);
+  const { data: incomeList, loading: loadingIncome } = useQueryMesh<any>('income', incomeConstraints, 50, permissionsLoaded);
+  const { data: expensesList, loading: loadingExpenses } = useQueryMesh<any>('expenses', expenseConstraints, 50, permissionsLoaded && isStaffMember);
+  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', invoiceConstraints, 50, permissionsLoaded);
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', incomeConstraints, 50, permissionsLoaded);
   
   const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
   const { data: bookings } = useFetchMesh<any>('bookings', [], 100, permissionsLoaded && isStaffMember);

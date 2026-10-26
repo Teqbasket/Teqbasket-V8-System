@@ -77,7 +77,7 @@ export default function WebsiteMonitorHub() {
   const [selectedDomain, setSelectedDomain] = useState<any>(null);
 
   const { user } = useUser();
-  const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
 
   const isClient = profile?.roles?.includes('CLIENT');
@@ -90,9 +90,9 @@ export default function WebsiteMonitorHub() {
     return [];
   }, [user?.uid, isClient, permissionsLoaded]);
 
-  const { data: domains, loading: loadingDomains, error: queryError } = useQueryMesh<any>('domains', domainConstraints);
-  const { data: projects } = useFetchMesh<any>('projects', domainConstraints);
-  const { data: clients } = useFetchMesh<any>('clients', [], 100, !isClient);
+  const { data: domains, loading: loadingDomains, error: queryError } = useQueryMesh<any>('domains', domainConstraints, 50, permissionsLoaded);
+  const { data: projects } = useFetchMesh<any>('projects', domainConstraints, 50, permissionsLoaded);
+  const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && !isClient);
 
   const [form, setForm] = useState({
     domain: '',
@@ -264,7 +264,10 @@ export default function WebsiteMonitorHub() {
   return (
     <div className="space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="space-y-2">
+        <div className="space-y-4">
+          <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group">
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Back
+          </button>
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             DevOps Command
           </h1>
