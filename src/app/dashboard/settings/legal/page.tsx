@@ -42,7 +42,13 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import Editor from 'react-simple-code-editor';
-import { highlight, languages } from 'prismjs';
+import Prism from 'prismjs';
+
+// --- PRISM GLOBAL STABILIZATION ---
+if (typeof window !== 'undefined') {
+  window.Prism = window.Prism || Prism;
+}
+
 import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-css';
 import 'prismjs/themes/prism-tomorrow.css';
@@ -248,7 +254,7 @@ export default function LegalSettingsPage() {
                         <Editor
                           value={body.html}
                           onValueChange={code => setBody(prev => ({ ...prev, html: code }))}
-                          highlight={code => highlight(code, languages.markup, 'markup')}
+                          highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
                           padding={0}
                           className="font-mono text-sm leading-relaxed text-gray-300"
                         />

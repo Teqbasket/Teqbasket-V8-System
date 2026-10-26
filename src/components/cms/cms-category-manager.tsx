@@ -427,7 +427,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     <Editor
                       value={form.body.html}
                       onValueChange={code => setForm({...form, body: {...form.body, html: code}})}
-                      highlight={code => highlight(code, languages.markup, 'markup')}
+                      highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
                       padding={0}
                       className="font-mono text-sm text-gray-300 h-full"
                       textareaClassName="focus:outline-none"

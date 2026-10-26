@@ -38,7 +38,13 @@ import {
   ShieldX
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
-import { highlight, languages } from 'prismjs';
+import Prism from 'prismjs';
+
+// --- PRISM GLOBAL STABILIZATION ---
+if (typeof window !== 'undefined') {
+  window.Prism = window.Prism || Prism;
+}
+
 import 'prismjs/components/prism-markup';
 import 'prismjs/themes/prism-tomorrow.css';
 
