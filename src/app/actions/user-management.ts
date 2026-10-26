@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
@@ -14,8 +13,8 @@ import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
 /**
- * User Management Actions - PRIVACY HARDENED v12.3
- * Handles team invitations, approval, and account settings.
+ * User Management Actions - BRAND HARDENED v12.5
+ * Handles team invitations, approval, and account settings with dynamic branding.
  */
 
 async function getActorEmail(uid: string) {
@@ -143,11 +142,16 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
     const inviteLink = getInviteLink(token);
     const legalFooter = await getLegalFooterHtml();
 
+    // Resolve Dynamic Branding Logo for Email Node
+    const brandingDoc = await adminDb.collection('managed_content').doc('branding-configuration').get();
+    const branding = brandingDoc.data();
+    const logoUrl = branding?.logoPrimary || null;
+
     const emailHtml = `
       <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
         <div style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 24px; overflow: hidden; border: 1px solid #E2E8F0; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);">
           <div style="background-color: #082A52; padding: 32px; text-align: center;">
-            <h1 style="color: #FFFFFF; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.025em; text-transform: uppercase;">APN Business OS</h1>
+            ${logoUrl ? `<img src="${logoUrl}" height="40" alt="APN" style="max-height: 40px; width: auto;" />` : '<h1 style="color: #FFFFFF; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.025em; text-transform: uppercase;">APN Business OS</h1>'}
           </div>
           <div style="padding: 40px;">
             <p style="color: #0DAFBE; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">Team Invitation</p>

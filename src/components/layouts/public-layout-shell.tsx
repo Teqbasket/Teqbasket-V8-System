@@ -26,9 +26,10 @@ import { useDocMesh } from '@/hooks/use-db-client';
 import { useTheme } from 'next-themes';
 
 /**
- * APN Public Layout Shell
+ * APN Public Layout Shell - BRAND HARDENED v12.0
+ * 
  * High-fidelity navigation ribbon with theme-aware synchronization.
- * Recalibrated for professional mobile interaction and dynamic branding.
+ * Recalibrated for landscape image logo propagation. Text labels removed.
  */
 export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -78,7 +79,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
         <div className="max-w-[1400px] mx-auto w-full flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2 group shrink-0" aria-label={`${brandName} Home`}>
             {logoUrl ? (
-              <div className="relative h-10 w-40">
+              <div className="relative h-12 w-48 md:w-56 transition-all duration-500 hover:scale-105">
                 <Image src={logoUrl} alt={brandName} fill className="object-contain object-left" unoptimized />
               </div>
             ) : (
@@ -86,9 +87,6 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
                 <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-500 shadow-primary/20">
                   <Cpu className="text-primary-foreground w-6 h-6" />
                 </div>
-                <span className="font-black text-xl tracking-tighter leading-none hidden md:block text-foreground font-headline uppercase">
-                  {branding?.shortName || 'APN'}
-                </span>
               </div>
             )}
           </Link>
@@ -153,14 +151,17 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
           
           <div className="flex justify-between items-center shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20">
-                {branding?.compactIcon ? (
-                  <Image src={branding.compactIcon} alt="" width={32} height={32} unoptimized />
-                ) : <Cpu className="text-primary-foreground w-6 h-6" />}
-              </div>
-              <span className="font-black text-2xl tracking-tighter text-foreground uppercase font-headline">
-                {branding?.shortName || 'APN OS'}
-              </span>
+              {logoUrl ? (
+                <div className="relative h-12 w-40">
+                  <Image src={logoUrl} alt={brandName} fill className="object-contain object-left" unoptimized />
+                </div>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20">
+                    <Cpu className="text-primary-foreground w-6 h-6" />
+                  </div>
+                </div>
+              )}
             </div>
             <button 
               onClick={() => setMobileMenuOpen(false)}

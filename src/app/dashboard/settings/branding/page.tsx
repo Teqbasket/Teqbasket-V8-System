@@ -39,8 +39,8 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Branding Hub
- * Manage visual assets and business identity.
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v2.1
+ * Manage visual assets and business identity. Updated for wide landscape logos.
  */
 export default function BrandingSettingsPage() {
   const { user } = useUser();
@@ -158,14 +158,17 @@ export default function BrandingSettingsPage() {
     );
   }
 
-  const AssetBox = ({ label, field, desc, icon: Icon }: { label: string; field: keyof typeof form; desc: string; icon: any }) => (
-    <div className="space-y-4">
+  const AssetBox = ({ label, field, desc, icon: Icon, isWide = false }: { label: string; field: keyof typeof form; desc: string; icon: any, isWide?: boolean }) => (
+    <div className={cn("space-y-4", isWide ? "col-span-full" : "")}>
       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">{label}</Label>
-      <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50 group hover:border-primary/20 transition-all">
+      <div className="flex flex-col md:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 group hover:border-primary/20 transition-all">
         <div className="relative group/img shrink-0">
-          <div className="w-20 h-20 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
+          <div className={cn(
+            "bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500",
+            isWide ? "w-full md:w-64 h-24" : "w-24 h-24"
+          )}>
             {form[field] ? (
-              <Image src={form[field] as string} alt="" width={64} height={64} className="object-contain" unoptimized />
+              <Image src={form[field] as string} alt="" fill className="object-contain p-4" unoptimized />
             ) : (
               <Icon className="w-8 h-8 text-muted-foreground/20" />
             )}
@@ -179,9 +182,9 @@ export default function BrandingSettingsPage() {
           <button 
             type="button"
             onClick={() => document.getElementById(`upload-${field}`)?.click()}
-            className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+            className="absolute -bottom-2 -right-2 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
           >
-            <Upload className="w-4 h-4" />
+            <Upload className="w-4.5 h-4.5" />
           </button>
           <input 
             id={`upload-${field}`}
@@ -191,11 +194,11 @@ export default function BrandingSettingsPage() {
             onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0], field)} 
           />
         </div>
-        <div className="flex-1 space-y-1">
-          <p className="text-xs font-bold uppercase tracking-tight">{label}</p>
-          <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">{desc}</p>
+        <div className="flex-1 space-y-2 text-center md:text-left">
+          <p className="text-sm font-black uppercase tracking-tight">{label}</p>
+          <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">{desc}</p>
           {uploadState?.id === field && uploadState.error && (
-            <p className="text-[9px] font-bold text-destructive uppercase mt-1">{uploadState.error}</p>
+            <p className="text-[10px] font-bold text-destructive uppercase mt-1">{uploadState.error}</p>
           )}
         </div>
       </div>
@@ -206,10 +209,10 @@ export default function BrandingSettingsPage() {
     <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="space-y-2">
         <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-          Logo & Colors
+          Global Identity
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-w-xl">
-          Upload logos and set your business brand.
+          Upload your technical landscape logos and synchronize the business OS.
         </p>
       </div>
 
@@ -253,34 +256,36 @@ export default function BrandingSettingsPage() {
               </div>
             </div>
 
-            <div className="space-y-8 pt-10 border-t border-border/20">
+            <div className="space-y-10 pt-10 border-t border-border/20">
               <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                <ImageIcon className="w-5 h-5" /> Logos
+                <ImageIcon className="w-5 h-5" /> Mastery Logos
               </h3>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                 <AssetBox 
-                  label="Light Logo" 
+                  label="Master Logo (Light)" 
                   field="logoPrimary" 
-                  desc="Primary logo for light themes." 
+                  desc="High-fidelity landscape logo for primary propagation." 
                   icon={Rocket} 
+                  isWide
                 />
                 <AssetBox 
-                  label="Dark Logo" 
+                  label="Master Logo (Dark)" 
                   field="logoDark" 
-                  desc="Logo variant for dark themes." 
+                  desc="Recalibrated visual node for dark background meshes." 
                   icon={RotateCcw} 
+                  isWide
                 />
                 <AssetBox 
-                  label="Sidebar Icon" 
+                  label="Sidebar Artifact" 
                   field="compactIcon" 
-                  desc="Small square icon for sidebars." 
+                  desc="Compact identity node for restricted sidebar real-estate." 
                   icon={LayoutTemplate} 
                 />
                 <AssetBox 
-                  label="Sharing Image" 
+                  label="Social Handshake" 
                   field="socialImage" 
-                  desc="Image shown when links are shared." 
+                  desc="Authoritative preview asset for global social sharing." 
                   icon={Globe} 
                 />
               </div>
@@ -289,53 +294,55 @@ export default function BrandingSettingsPage() {
             <div className="pt-8 flex justify-end">
               <Button type="submit" disabled={isSaving || !!uploadState} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
                 {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
-                Save Branding
+                Synchronize Branding
               </Button>
             </div>
           </Card>
         </div>
 
         <div className="space-y-8">
-          <div className="p-8 bg-primary/5 rounded-[3rem] border border-primary/20 space-y-6">
+          <div className="p-8 bg-primary/5 rounded-[3rem] border border-primary/20 space-y-8">
             <h4 className="text-lg font-black tracking-tight uppercase flex items-center gap-3">
-              <Monitor className="w-6 h-6 text-primary" /> Live Preview
+              <Monitor className="w-6 h-6 text-primary" /> Live Sync Preview
             </h4>
             
-            <div className="space-y-8">
-               <div className="space-y-2">
-                  <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Sidebar</p>
-                  <div className="p-4 bg-background border border-border/50 rounded-2xl flex items-center gap-3">
-                     <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center overflow-hidden">
+            <div className="space-y-10">
+               <div className="space-y-3">
+                  <p className="text-[10px] font-black uppercase text-muted-foreground ml-1 tracking-[0.2em] opacity-60">Sidebar Projection</p>
+                  <div className="p-5 bg-background border border-border/50 rounded-[2rem] flex items-center gap-4 shadow-xl">
+                     <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center overflow-hidden shrink-0">
                         {form.compactIcon ? (
-                          <Image src={form.compactIcon} alt="" width={32} height={32} unoptimized />
-                        ) : <Rocket className="text-white w-4 h-4" />}
+                          <Image src={form.compactIcon} alt="" width={40} height={40} className="object-contain" unoptimized />
+                        ) : <Rocket className="text-white w-5 h-5" />}
                      </div>
                      <div className="flex flex-col">
-                        <span className="font-black text-sm leading-none">{form.shortName || 'APN'}</span>
-                        <span className="text-[8px] font-black text-primary uppercase mt-0.5">OS V8</span>
+                        <span className="font-black text-sm leading-none uppercase tracking-tighter">{form.shortName || 'APN'}</span>
+                        <span className="text-[8px] font-black text-primary uppercase mt-1 tracking-widest">MESH V8</span>
                      </div>
                   </div>
                </div>
 
-               <div className="space-y-2">
-                  <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Site Header</p>
-                  <div className="p-6 bg-slate-900 rounded-[2rem] border border-white/10 flex items-center justify-center">
+               <div className="space-y-3">
+                  <p className="text-[10px] font-black uppercase text-muted-foreground ml-1 tracking-[0.2em] opacity-60">Global Header (Landscape)</p>
+                  <div className="p-8 bg-slate-950 rounded-[2.5rem] border border-white/10 flex items-center justify-center shadow-2xl">
                      {form.logoDark || form.logoPrimary ? (
-                       <Image src={form.logoDark || form.logoPrimary} alt="" width={150} height={40} className="object-contain max-h-8" unoptimized />
+                       <div className="relative h-10 w-full max-w-[200px]">
+                          <Image src={form.logoDark || form.logoPrimary} alt="" fill className="object-contain" unoptimized />
+                       </div>
                      ) : (
-                       <div className="flex items-center gap-2">
-                         <Rocket className="text-white w-5 h-5" />
-                         <span className="text-white font-black text-lg tracking-tighter">{form.brandName || 'APN OS'}</span>
+                       <div className="flex items-center gap-3">
+                         <Rocket className="text-white w-6 h-6" />
+                         <span className="text-white font-black text-xl tracking-tighter uppercase font-headline">{form.brandName || 'APN OS'}</span>
                        </div>
                      )}
                   </div>
                </div>
             </div>
             
-            <div className="p-6 bg-secondary/10 rounded-2xl flex gap-4">
+            <div className="p-6 bg-secondary/10 rounded-[2rem] border border-border/30 flex gap-4">
                <Info className="w-5 h-5 text-primary shrink-0" />
                <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                 Changing these logos will update them across all client and staff portals.
+                 Landscape logos ensure optimal visibility on both desktop and mobile viewports. Registry updates are instantaneous.
                </p>
             </div>
           </div>

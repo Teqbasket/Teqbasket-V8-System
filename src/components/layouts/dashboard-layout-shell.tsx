@@ -56,6 +56,7 @@ import {
   HeartPulse,
   ListTodo
 } from 'lucide-react';
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
@@ -72,6 +73,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from '@/components/ui/input';
+import { useDocMesh } from '@/hooks/use-db-client';
+import { useTheme } from 'next-themes';
 
 interface NavItem {
   icon: any;
@@ -90,10 +93,14 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useUser();
+  const { theme } = useTheme();
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
+  const logoUrl = (theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null);
 
   const isClient = profile?.roles?.includes('CLIENT');
 
@@ -276,10 +283,15 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       {/* MOBILE HEADER */}
       <header className="md:hidden sticky top-0 z-[100] h-16 px-4 flex items-center justify-between bg-background/80 backdrop-blur-xl border-b border-border/50">
         <Link href="/dashboard" className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-            <Cpu className="text-white w-5 h-5" />
-          </div>
-          <span className="font-black text-lg tracking-tighter uppercase font-headline">APN OS</span>
+          {logoUrl ? (
+             <div className="relative h-8 w-32">
+                <Image src={logoUrl} alt="APN" fill className="object-contain object-left" unoptimized />
+             </div>
+          ) : (
+            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+              <Cpu className="text-white w-5 h-5" />
+            </div>
+          )}
         </Link>
         <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(true)}>
           <Menu className="w-6 h-6" />
@@ -288,15 +300,19 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
       {/* DESKTOP SIDEBAR */}
       <aside className="hidden md:flex w-72 flex-col h-screen sticky top-0 border-r border-border/50 bg-card/30 backdrop-blur-2xl z-50">
-        <div className="p-8 border-b border-border/10">
-          <Link href="/dashboard" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20 group-hover:scale-110 transition-transform duration-500 overflow-hidden">
-              <Cpu className="text-white w-6 h-6" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-black text-xl tracking-tighter leading-none font-headline uppercase">APN OS</span>
-              <span className="text-[8px] font-black text-primary uppercase tracking-[0.4em] mt-1">Registry Mesh</span>
-            </div>
+        <div className="p-8 border-b border-border/10 flex items-center justify-center">
+          <Link href="/dashboard" className="w-full flex items-center justify-center group">
+            {logoUrl ? (
+              <div className="relative h-12 w-48 transition-all duration-500 hover:scale-105">
+                <Image src={logoUrl} alt="APN" fill className="object-contain" unoptimized />
+              </div>
+            ) : (
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20 group-hover:scale-110 transition-transform duration-500 overflow-hidden">
+                  <Cpu className="text-white w-6 h-6" />
+                </div>
+              </div>
+            )}
           </Link>
         </div>
 

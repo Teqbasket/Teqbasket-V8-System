@@ -9,15 +9,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, ShieldCheck, ChevronRight } from 'lucide-react';
+import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/actions/auth-security';
 import { isSafeRedirect } from '@/lib/portal-urls';
 import { useUser } from '@/hooks/use-user';
+import { useDocMesh } from '@/hooks/use-db-client';
 
 /**
- * Sign In Page
- * Recalibrated for unified path-based navigation to /dashboard.
- * Removed all verification barriers (MFA/OTP) for immediate access.
+ * Sign In Page - BRAND HARDENED v2.0
+ * 
+ * Recalibrated to pull the dynamic landscape logo from the database mesh.
+ * Removed placeholder icons for absolute brand consistency.
  */
 function LoginContent() {
   const [email, setEmail] = useState('');
@@ -31,6 +34,9 @@ function LoginContent() {
   const redirectParam = searchParams.get('redirect');
   const { toast } = useToast();
   const { user: authUser, loading: authLoading } = useUser();
+
+  const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
+  const logoUrl = branding?.logoPrimary || null;
 
   // Redirect if already authenticated and session is stabilized
   useEffect(() => {
@@ -128,11 +134,18 @@ function LoginContent() {
 
   return (
     <div className="w-full max-w-md space-y-10 animate-fade-in-up">
-      <div className="text-center space-y-4">
-        <Link href="/" className="inline-flex w-20 h-20 bg-primary rounded-[2.5rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4 hover:scale-110 transition-transform group">
-          <Cpu className="w-10 h-10 text-primary-foreground group-hover:rotate-90 transition-transform duration-700" />
+      <div className="text-center space-y-6">
+        <Link href="/" className="inline-flex items-center justify-center group mb-4">
+          {logoUrl ? (
+            <div className="relative h-16 w-64 md:w-80 transition-all duration-700 hover:scale-105">
+               <Image src={logoUrl} alt="APN" fill className="object-contain" unoptimized />
+            </div>
+          ) : (
+            <div className="w-20 h-20 bg-primary rounded-[2.5rem] items-center justify-center flex shadow-2xl shadow-primary/20">
+              <Cpu className="w-10 h-10 text-primary-foreground" />
+            </div>
+          )}
         </Link>
-        <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-none text-foreground font-headline uppercase">APN OS</h1>
         <p className="text-muted-foreground font-black uppercase tracking-[0.3em] text-[10px]">
           Identity Handshake Gate
         </p>

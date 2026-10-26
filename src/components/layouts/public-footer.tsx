@@ -16,17 +16,21 @@ import {
 import Image from 'next/image';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { LegalLinks } from '@/components/shared/legal-links';
+import { useTheme } from 'next-themes';
 
 /**
- * APN Global Public Footer - DYNAMIC REGISTRY SYNC v11.0
+ * APN Global Public Footer - BRAND HARDENED v12.0
  * 
- * Recalibrated to utilize the Shared Legal Links mesh and dynamic branding.
+ * Recalibrated to utilize the dynamic landscape logo and shared legal links.
+ * Removed text-based branding for absolute image priority.
  */
 export function PublicFooter() {
+  const { theme } = useTheme();
   const { data: config } = useDocMesh<any>('managed_content', 'footer-configuration');
   const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
 
   const brandName = branding?.brandName || 'APN WebWorks';
+  const logoUrl = (theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null);
 
   const FOOTER_LINKS = {
     ecosystem: [
@@ -57,15 +61,15 @@ export function PublicFooter() {
           {/* Column 1: Identity & Brand */}
           <div className="lg:col-span-4 space-y-6">
             <Link href="/" className="flex items-center gap-3 group w-fit">
-              <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500 overflow-hidden">
-                {branding?.compactIcon ? (
-                  <Image src={branding.compactIcon} alt="" width={32} height={32} className="object-contain" unoptimized />
-                ) : <Cpu className="text-primary-foreground w-6 h-6" />}
-              </div>
-              <div className="flex flex-col">
-                <span className="font-black text-xl tracking-tighter leading-none text-foreground font-headline uppercase">{branding?.shortName || 'APN'}</span>
-                <span className="text-[9px] font-black text-primary dark:text-apn-cyan uppercase tracking-[0.3em] mt-1">{branding?.brandName?.split(' ')[1] || 'WebWorks'}</span>
-              </div>
+              {logoUrl ? (
+                <div className="relative h-12 w-48 md:w-56 transition-all duration-500 hover:scale-105">
+                  <Image src={logoUrl} alt={brandName} fill className="object-contain object-left" unoptimized />
+                </div>
+              ) : (
+                <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500 overflow-hidden">
+                  <Cpu className="text-primary-foreground w-6 h-6" />
+                </div>
+              )}
             </Link>
             <p className="text-sm font-medium text-muted-foreground leading-relaxed max-w-sm">
               {config?.description || branding?.tagline || "High-fidelity integrated ecosystem for global enterprise management and mission-critical production nodes."}
