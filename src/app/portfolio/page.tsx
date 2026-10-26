@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { adminDb } from '@/core/firebase/admin';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
@@ -23,7 +24,10 @@ async function getPortfolioData() {
       .where('status', '==', 'published')
       .orderBy('displayOrder', 'asc')
       .get(),
-    adminDb.collection('projects').where('isDeleted', '==', false).get()
+    adminDb.collection('projects')
+      .where('isDeleted', '==', false)
+      .orderBy('createdAt', 'desc')
+      .get()
   ]);
 
   // CLINICAL SERIALIZATION MESH:
