@@ -19,7 +19,8 @@ import {
   Phone,
   Building2,
   AlertCircle,
-  Globe
+  Globe,
+  ArrowRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,10 +45,10 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - STABILIZED v2.1
+ * APN Project Initiation Wizard - STABILIZED v2.2
  * 
  * Clinical 4-step orchestration mesh for high-fidelity project intake.
- * Fixed ReferenceError by importing missing Card component.
+ * Fixed ReferenceErrors and rendering anomalies by synchronizing all primitive imports.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
@@ -82,7 +83,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     const draft = localStorage.getItem(STORAGE_KEY);
     if (draft && !initialPackageId) {
       try {
-        setForm(prev => ({ ...prev, ...JSON.parse(draft) }));
+        setForm((prev: any) => ({ ...prev, ...JSON.parse(draft) }));
       } catch (e) {
         localStorage.removeItem(STORAGE_KEY);
       }
@@ -350,8 +351,8 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                </div>
             </Card>
 
-            <div className="flex items-center justify-center space-x-3 p-6 bg-primary/5 rounded-[2.5rem] border border-primary/20 hover:border-primary/40 transition-all cursor-pointer" onClick={() => setForm({...form, advancePayment: !form.advancePayment})}>
-               <Checkbox id="pay-priority" checked={form.advancePayment} onCheckedChange={(c) => setForm({...form, advancePayment: c === true})} />
+            <div className="flex items-center justify-center space-x-3 p-6 bg-primary/5 rounded-[2.5rem] border border-primary/20 hover:border-primary/40 transition-all cursor-pointer" onClick={() => setForm((f: any) => ({...f, advancePayment: !f.advancePayment}))}>
+               <Checkbox id="pay-priority" checked={form.advancePayment} onCheckedChange={(c) => setForm((f: any) => ({...f, advancePayment: c === true}))} />
                <label htmlFor="pay-priority" className="text-[10px] font-black uppercase tracking-[0.2em] text-primary cursor-pointer select-none">
                   Settle Priority Deposit Now ({selectedCurrency})
                </label>
