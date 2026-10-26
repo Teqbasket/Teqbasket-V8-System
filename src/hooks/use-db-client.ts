@@ -51,15 +51,24 @@ export function useQueryMesh<T>(
 
     const queryConstraints = [...constraints];
     
-    // Automatically inject soft-delete filter if not present
-    // We check for the presence of 'isDeleted' in the stringified constraints for reliability
-    const hasSoftDelete = constraints.some(c => JSON.stringify(c).includes('isDeleted'));
+    // --- CONSTRICED AUTO-INJECTION PROTOCOL ---
+    // Only inject defaults if they aren't explicitly provided in the constraint array.
+    // This prevents index collisions on complex registries like 'managed_content'.
+    
+    const constraintStrings = constraints.map(c => {
+       try {
+         return JSON.stringify(c);
+       } catch (e) {
+         return '';
+       }
+    }).join('|');
+
+    const hasSoftDelete = constraintStrings.includes('isDeleted');
     if (!hasSoftDelete) {
       queryConstraints.push(where('isDeleted', '==', false));
     }
 
-    // Automatically inject default sort if not present
-    const hasOrderBy = constraints.some(c => JSON.stringify(c).includes('orderBy'));
+    const hasOrderBy = constraintStrings.includes('orderBy');
     if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
@@ -167,12 +176,20 @@ export function useFetchMesh<T>(
       try {
         const queryConstraints = [...constraints];
         
-        const hasSoftDelete = constraints.some(c => JSON.stringify(c).includes('isDeleted'));
+        const constraintStrings = constraints.map(c => {
+           try {
+             return JSON.stringify(c);
+           } catch (e) {
+             return '';
+           }
+        }).join('|');
+
+        const hasSoftDelete = constraintStrings.includes('isDeleted');
         if (!hasSoftDelete) {
           queryConstraints.push(where('isDeleted', '==', false));
         }
 
-        const hasOrderBy = constraints.some(c => JSON.stringify(c).includes('orderBy'));
+        const hasOrderBy = constraintStrings.includes('orderBy');
         if (!hasOrderBy) {
           queryConstraints.push(orderBy('createdAt', 'desc'));
         }
