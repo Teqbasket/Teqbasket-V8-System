@@ -18,7 +18,8 @@ import {
   Mail,
   Phone,
   Building2,
-  AlertCircle
+  AlertCircle,
+  Globe
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
