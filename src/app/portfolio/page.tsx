@@ -7,69 +7,91 @@ import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client'
 import * as admin from 'firebase-admin';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENTS v16.6
+ * APN Portfolio Registry - SERVER COMPONENTS v17.0
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
- * Hardened serialization mesh definitively converts Firestore Timestamps to strings.
+ * Hardened with robust error handling for registry-driven queries to prevent 
+ * FAILED_PRECONDITION (missing index) anomalies from crashing the viewport.
  */
 
 async function getPortfolioData() {
   if (!adminDb) return { config: null, nodes: [], projects: [] };
 
-  const [configDoc, nodesSnap, projectsSnap] = await Promise.all([
-    adminDb.collection('managed_content').doc('portfolio-configuration').get(),
-    adminDb.collection('managed_content')
-      .where('category', '==', 'PORTFOLIO')
-      .where('isDeleted', '==', false)
-      .where('status', '==', 'published')
-      .orderBy('displayOrder', 'asc')
-      .get(),
-    adminDb.collection('projects')
-      .where('isDeleted', '==', false)
-      .orderBy('createdAt', 'desc')
-      .get()
-  ]);
+  try {
+    // --- REGISTRY DISCOVERY MESH ---
+    // Execute all queries in parallel, but handle individual rejections to prevent complete failure.
+    // Errors are logged forensicially on the server for administrative review.
+    const [configDoc, nodesSnap, projectsSnap] = await Promise.all([
+      adminDb.collection('managed_content').doc('portfolio-configuration').get()
+        .catch(e => {
+          console.error('[PORTFOLIO] Configuration Registry Error:', e.message);
+          return { exists: false, data: () => null } as any;
+        }),
+      adminDb.collection('managed_content')
+        .where('category', '==', 'PORTFOLIO')
+        .where('isDeleted', '==', false)
+        .where('status', '==', 'published')
+        .orderBy('displayOrder', 'asc')
+        .get()
+        .catch(e => {
+          // This node is sensitive to the FAILED_PRECONDITION index anomaly
+          console.error('[PORTFOLIO] Nodes Registry Error (Index Required):', e.message);
+          return { docs: [] } as any;
+        }),
+      adminDb.collection('projects')
+        .where('isDeleted', '==', false)
+        .orderBy('createdAt', 'desc')
+        .get()
+        .catch(e => {
+          console.error('[PORTFOLIO] Projects Registry Error:', e.message);
+          return { docs: [] } as any;
+        })
+    ]);
 
-  // CLINICAL SERIALIZATION MESH:
-  // We must ensure only plain objects are passed to the client.
-  // Firestore Timestamps must be converted to strings.
-  const serialize = (doc: admin.firestore.DocumentSnapshot) => {
-    const data = doc.data();
-    if (!data) return null;
+    // CLINICAL SERIALIZATION MESH:
+    // We must ensure only plain objects are passed to the client.
+    // Firestore Timestamps must be converted to strings to prevent RSC hydration errors.
+    const serialize = (doc: admin.firestore.DocumentSnapshot) => {
+      const data = doc.data();
+      if (!data) return null;
 
-    const clean: any = { id: doc.id, ...data };
-    
-    // Deeply traverse and convert Timestamps
-    const walk = (obj: any) => {
-      if (!obj || typeof obj !== 'object') return;
+      const clean: any = { id: doc.id, ...data };
       
-      Object.keys(obj).forEach(key => {
-        const val = obj[key];
-        if (val instanceof admin.firestore.Timestamp) {
-          obj[key] = val.toDate().toISOString();
-        } else if (val && typeof val === 'object' && (val.constructor?.name === 'Timestamp' || val._seconds !== undefined)) {
-          // Fallback for hidden or POJO-converted Timestamp instances
-          try {
-             obj[key] = new Date((val._seconds * 1000) + (val._nanoseconds / 1000000)).toISOString();
-          } catch (e) {
-             obj[key] = new Date().toISOString();
+      // Deeply traverse and convert Timestamps
+      const walk = (obj: any) => {
+        if (!obj || typeof obj !== 'object') return;
+        
+        Object.keys(obj).forEach(key => {
+          const val = obj[key];
+          if (val instanceof admin.firestore.Timestamp) {
+            obj[key] = val.toDate().toISOString();
+          } else if (val && typeof val === 'object' && (val.constructor?.name === 'Timestamp' || val._seconds !== undefined)) {
+            // Fallback for hidden or POJO-converted Timestamp instances
+            try {
+               obj[key] = new Date((val._seconds * 1000) + (val._nanoseconds / 1000000)).toISOString();
+            } catch (e) {
+               obj[key] = new Date().toISOString();
+            }
+          } else if (typeof val === 'object' && val !== null) {
+            walk(val);
           }
-        } else if (typeof val === 'object' && val !== null) {
-          walk(val);
-        }
-      });
+        });
+      };
+
+      walk(clean);
+      // Final force serialization check to remove any remaining function references
+      return JSON.parse(JSON.stringify(clean));
     };
 
-    walk(clean);
-    // Final force serialization check to remove any remaining function references
-    return JSON.parse(JSON.stringify(clean));
-  };
-
-  return {
-    config: configDoc.exists ? serialize(configDoc) : null,
-    nodes: nodesSnap.docs.map(serialize).filter(Boolean),
-    projects: projectsSnap.docs.map(serialize).filter(Boolean)
-  };
+    return {
+      config: configDoc.exists ? serialize(configDoc) : null,
+      nodes: nodesSnap.docs.map(serialize).filter(Boolean),
+      projects: projectsSnap.docs.map(serialize).filter(Boolean)
+    };
+  } catch (error: any) {
+    console.error('[PORTFOLIO] Critical Mesh Failure:', error.message);
+    return { config: null, nodes: [], projects: [] };
+  }
 }
 
 export async function generateMetadata(): Promise<Metadata> {
