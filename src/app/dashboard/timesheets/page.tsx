@@ -58,7 +58,7 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 
 export default function TimesheetHub() {
-  const { profile, hasPermission } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
   const [selectedWeek, setSelectedWeek] = useState(new Date());
   const [isEditDialogOpen, setIsEditOpen] = useState(false);
@@ -72,16 +72,28 @@ export default function TimesheetHub() {
   const weekEnd = endOfWeek(selectedWeek, { weekStartsOn: 1 });
   const days = eachDayOfInterval({ start: weekStart, end: weekEnd });
 
-  // Stabilize constraints to prevent listener storms
+  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
+
+  // --- IDENTITY ISOLATION MESH ---
   const leaveConstraints = useMemo(() => [where('status', '==', 'APPROVED')], []);
 
-  const { data: entries, loading: loadingEntries } = useQueryMesh<any>('timeEntries');
-  const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks');
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects');
-  const { data: staff, loading: loadingStaff } = useQueryMesh<any>('staff_members');
-  const { data: leaves, loading: loadingLeaves } = useQueryMesh<any>('leave_requests', leaveConstraints);
+  const timeConstraints = useMemo(() => {
+    if (!profile) return [where('isDeleted', '==', true)];
+    return isStaffMember ? [] : [where('userId', '==', profile.uid)];
+  }, [profile, isStaffMember]);
 
-  const isLoading = loadingEntries || loadingTasks || loadingProjects || loadingStaff || loadingLeaves;
+  const taskConstraints = useMemo(() => {
+    if (!profile) return [where('isDeleted', '==', true)];
+    return isStaffMember ? [] : [where('clientId', '==', profile.uid)];
+  }, [profile, isStaffMember]);
+
+  const { data: entries, loading: loadingEntries } = useQueryMesh<any>('timeEntries', timeConstraints, 500, permissionsLoaded);
+  const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks', taskConstraints, 500, permissionsLoaded);
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', taskConstraints, 500, permissionsLoaded);
+  const { data: staff, loading: loadingStaff } = useQueryMesh<any>('staff_members', [], 100, permissionsLoaded && isStaffMember);
+  const { data: leaves, loading: loadingLeaves } = useQueryMesh<any>('leave_requests', leaveConstraints, 100, permissionsLoaded && isStaffMember);
+
+  const isLoading = !permissionsLoaded || loadingEntries || loadingTasks || loadingProjects;
 
   const handleEditTime = (entry: any) => {
     if (!hasPermission(APN_PERMISSIONS.TASKS_TIME_MANUAL_CORRECTION)) {
@@ -169,7 +181,7 @@ export default function TimesheetHub() {
           <CardContent className="p-0">
             {isLoading ? (
               <div className="p-24 text-center"><Loader2 className="w-12 h-12 animate-spin text-primary mx-auto" /></div>
-            ) : Object.keys(entries).length === 0 ? (
+            ) : entries.length === 0 ? (
               <EmptyState icon={Clock} title="No time records" description="No hours have been logged for this period." className="border-none" />
             ) : (
               <Table>
@@ -205,12 +217,12 @@ export default function TimesheetHub() {
                         <TableCell className="sticky left-0 bg-background/95 backdrop-blur-md z-20 border-r border-border/10">
                           <div className="flex items-center gap-4">
                             <Avatar className="h-10 w-10 border-2 border-primary/10 rounded-xl">
-                              <AvatarFallback className="text-[10px] font-black bg-primary/5 text-primary">{member?.name?.charAt(0)}</AvatarFallback>
+                              <AvatarFallback className="text-[10px] font-black bg-primary/5 text-primary">{member?.name?.charAt(0) || 'U'}</AvatarFallback>
                             </Avatar>
                             <div className="min-w-0">
                               <p className="text-sm font-black leading-tight truncate">{task?.title || 'General Work'}</p>
                               <p className="text-[9px] font-black uppercase text-primary/70 tracking-widest mt-1 truncate">
-                                {project?.title || 'INTERNAL'} • {member?.name}
+                                {project?.title || 'INTERNAL'} • {member?.name || 'User'}
                               </p>
                             </div>
                           </div>

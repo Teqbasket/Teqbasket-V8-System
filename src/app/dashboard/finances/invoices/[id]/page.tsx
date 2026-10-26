@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useRef, useState, useMemo } from 'react';
@@ -76,7 +75,7 @@ export default function InvoiceDocument() {
   const { id } = useParams();
   const router = useRouter();
   const { toast } = useToast();
-  const { profile, hasPermission } = usePermissions();
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const printRef = useRef<HTMLDivElement>(null);
   const receiptPrintRef = useRef<HTMLDivElement>(null);
   
@@ -90,13 +89,26 @@ export default function InvoiceDocument() {
   
   const { data: invoice, loading: invoiceLoading } = useDocMesh<Invoice>('invoices', id as string);
   const { data: client, loading: clientLoading } = useDocMesh<any>('clients', invoice?.clientId || '');
-  const { data: projects } = useQueryMesh<any>('projects');
-  const project = projects.find((p: any) => p.id === invoice?.projectId);
+
+  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
+
+  // --- IDENTITY ISOLATION MESH ---
+  const projectConstraints = useMemo(() => {
+    if (!profile) return [where('isDeleted', '==', true)];
+    return isStaffMember ? [] : [where('clientId', '==', profile.uid)];
+  }, [profile, isStaffMember]);
+
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded);
+  
+  const project = useMemo(() => 
+    projects.find((p: any) => p.id === invoice?.projectId),
+    [projects, invoice?.projectId]
+  );
   
   const { data: payments, loading: loadingPayments } = useQueryMesh<any>('income', [
     where('invoiceId', '==', id),
     orderBy('createdAt', 'desc')
-  ]);
+  ], 50, permissionsLoaded);
 
   const [editForm, setEditForm] = useState<any>(null);
 
@@ -190,7 +202,7 @@ export default function InvoiceDocument() {
     setEditForm({ ...editForm, lineItems: items });
   };
 
-  if (invoiceLoading || clientLoading) {
+  if (invoiceLoading || clientLoading || loadingProjects) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -208,7 +220,6 @@ export default function InvoiceDocument() {
     );
   }
 
-  const isStaff = profile?.roles?.some((r: string) => r !== 'CLIENT');
   const isPaid = invoice.status === 'PAID';
   const isPartial = invoice.status === 'PARTIALLY_PAID';
   const currencySymbol = CURRENCIES.find(c => c.code === invoice.currency)?.symbol || '$';
@@ -252,7 +263,7 @@ export default function InvoiceDocument() {
             <Printer className="w-4 h-4" /> Print Artifact
           </Button>
 
-          {isStaff && (
+          {isStaffMember && (
             <>
                {!isPaid && hasPermission(APN_PERMISSIONS.FINANCE_APPROVE) && (
                  <Button onClick={() => setIsSettleDialogOpen(true)} className="rounded-2xl gap-2 h-12 shadow-2xl px-8 font-black uppercase text-[10px] tracking-widest bg-green-600 text-white">
@@ -269,7 +280,7 @@ export default function InvoiceDocument() {
             </>
           )}
 
-          {!isPaid && !isStaff && (
+          {!isPaid && !isStaffMember && (
             <Button onClick={handlePay} disabled={isPaying} className="rounded-2xl gap-2 h-12 shadow-2xl px-10 font-black uppercase text-[10px] tracking-widest bg-primary text-primary-foreground">
               {isPaying ? <Loader2 className="animate-spin w-4 h-4" /> : <CreditCard className="w-4 h-4" />}
               {isPartial ? 'Pay Balance' : 'Initialize Payment'}
@@ -465,8 +476,8 @@ export default function InvoiceDocument() {
                                 <Badge variant="outline" className="text-[7px] font-black uppercase opacity-60">Receipt: {p.displayId}</Badge>
                               </div>
                               <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 mt-1">
-                                 <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> {format(p.createdAt.toDate(), 'MMM dd, yyyy HH:mm')}</span>
-                                 <span className="flex items-center gap-1.5"><ShieldCheck className="w-3 h-3" /> {p.paymentMethod}</span>
+                                 <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {format(p.createdAt.toDate(), 'MMM dd, yyyy HH:mm')}</span>
+                                 <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" /> {p.paymentMethod}</span>
                               </div>
                            </div>
                         </div>
@@ -486,12 +497,12 @@ export default function InvoiceDocument() {
 
       {/* --- MANUAL SETTLE DIALOG --- */}
       <Dialog open={isSettleDialogOpen} onOpenChange={setIsSettleDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
-          <DialogHeader className="space-y-4">
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
+          <DialogHeader className="space-y-4 text-center">
              <div className="w-20 h-20 bg-green-500/10 rounded-2xl flex items-center justify-center border border-green-500/20 mx-auto">
                 <ShieldCheck className="w-10 h-10 text-green-600" />
              </div>
-             <DialogTitle className="text-3xl font-black tracking-tight text-center">Manual Settlement</DialogTitle>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Manual Settlement</DialogTitle>
              <DialogDescription className="text-lg font-medium text-center">Record a clinical payment confirmation for this registry node.</DialogDescription>
           </DialogHeader>
 
@@ -514,7 +525,7 @@ export default function InvoiceDocument() {
              </div>
           </div>
 
-          <DialogFooter className="pt-8 border-t border-border/20">
+          <DialogFooter className="pt-8 border-t border-border/20 gap-3">
              <Button variant="ghost" onClick={() => setIsSettleDialogOpen(false)} disabled={isProcessing}>Abort</Button>
              <Button onClick={handleManualSettle} disabled={isProcessing || !settleReason} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-green-600 text-white">
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}

@@ -177,39 +177,30 @@ export default function ProjectDetailNode() {
     technologies: [] as string[]
   });
 
-  const [taskForm, setTaskForm] = useState({ 
-    title: '', 
-    description: '', 
-    priority: 'NORMAL', 
-    assignees: [] as string[],
-    estimatedHours: 0,
-    startDate: '',
-    dueDate: '',
-    systemId: '',
-    checklist: [] as any[],
-    projectId: id as string,
-    clientId: ''
-  });
-
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id as string);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
-  const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)]);
+  const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)], 100, permissionsLoaded);
   
   const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
   const canSeeFinance = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  // Guarded queries to prevent security denials for non-staff
-  const { data: staffMembers } = useQueryMesh<any>('staff_members', [], 100, permissionsLoaded && isStaffMember);
-  const { data: allProjects } = useQueryMesh<any>('projects', [], 100, permissionsLoaded && isStaffMember);
+  const staffConstraints = useMemo(() => [where('isDeleted', '==', false)], []);
+  const clientConstraints = useMemo(() => {
+    if (!profile) return [where('isDeleted', '==', true)];
+    return isStaffMember ? [] : [where('clientId', '==', profile.uid)];
+  }, [profile, isStaffMember]);
+
+  const { data: staffMembers } = useQueryMesh<any>('staff_members', staffConstraints, 100, permissionsLoaded && isStaffMember);
+  const { data: allProjects } = useQueryMesh<any>('projects', clientConstraints, 100, permissionsLoaded && isStaffMember);
   const { data: allClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
   
-  const { data: entitlements, loading: loadingEntitlements } = useQueryMesh<any>('purchase_entitlements', [where('projectId', '==', id)], 1);
+  const { data: entitlements, loading: loadingEntitlements } = useQueryMesh<any>('purchase_entitlements', [where('projectId', '==', id)], 1, permissionsLoaded);
   const entitlement = entitlements?.[0];
 
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd'))
-  ]);
+  ], 10, permissionsLoaded);
 
   useEffect(() => {
     if (project?.showcaseMetadata) {
@@ -239,9 +230,23 @@ export default function ProjectDetailNode() {
     return base;
   }, [id, isStaffMember, user?.uid]);
 
-  const { data: projectIncome } = useQueryMesh<any>('income', incomeConstraints);
-  const { data: projectExpenses } = useQueryMesh<any>('expenses', isStaffMember ? [where('projectId', '==', id)] : [where('isDeleted', '==', true)]);
-  const { data: projectInvoices } = useQueryMesh<any>('invoices', invoiceConstraints);
+  const { data: projectIncome } = useQueryMesh<any>('income', incomeConstraints, 100, permissionsLoaded);
+  const { data: projectExpenses } = useQueryMesh<any>('expenses', isStaffMember ? [where('projectId', '==', id)] : [where('isDeleted', '==', true)], 100, permissionsLoaded);
+  const { data: projectInvoices } = useQueryMesh<any>('invoices', invoiceConstraints, 100, permissionsLoaded);
+
+  const [taskForm, setTaskForm] = useState({ 
+    title: '', 
+    description: '', 
+    priority: 'NORMAL', 
+    assignees: [] as string[],
+    estimatedHours: 0,
+    startDate: '',
+    dueDate: '',
+    systemId: '',
+    checklist: [] as any[],
+    projectId: id as string,
+    clientId: ''
+  });
 
   useEffect(() => {
     if (project) {
@@ -250,7 +255,7 @@ export default function ProjectDetailNode() {
   }, [project]);
 
   useEffect(() => {
-    if (!selectedTask?.id || !user) return;
+    if (!selectedTask?.id || !user || !permissionsLoaded) return;
 
     markTaskCommentsRead(selectedTask.id);
 
@@ -267,7 +272,7 @@ export default function ProjectDetailNode() {
     });
 
     return () => unsub();
-  }, [selectedTask?.id, user?.uid, isStaffMember]);
+  }, [selectedTask?.id, user?.uid, isStaffMember, permissionsLoaded]);
 
   const currentStepIndex = useMemo(() => {
     if (!project) return 0;
@@ -355,7 +360,7 @@ export default function ProjectDetailNode() {
     }
   };
 
-  if (projectLoading) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
+  if (projectLoading || !permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
   if (!project && !projectLoading) {
     return (
@@ -364,7 +369,7 @@ export default function ProjectDetailNode() {
            <AlertCircle className="w-10 h-10 text-muted-foreground/30" />
         </div>
         <h2 className="text-3xl font-black tracking-tight mb-2">Project Not Resolved</h2>
-        <p className="text-muted-foreground font-medium max-w-md mx-auto">The mission node you are attempting to access has been clinically purged or moved to a new registry.</p>
+        <p className="text-muted-foreground font-medium max-md mx-auto">The mission node you are attempting to access has been clinically purged or moved to a new registry.</p>
         <Button onClick={() => router.push('/dashboard/projects')} className="mt-8 rounded-2xl px-10 h-14 font-black uppercase text-xs tracking-widest shadow-2xl">Return to Project Desk</Button>
       </div>
     );
@@ -496,46 +501,6 @@ export default function ProjectDetailNode() {
                          </Button>
                       </div>
                    )}
-                </div>
-             </Card>
-           )}
-
-           {profile?.roles?.includes('CLIENT') && entitlement && (
-             <Card className="border-none glass-card p-8 animate-fade-in-up">
-                <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
-                   <ShieldCheck className="w-4 h-4" /> Licensing & Access
-                </h3>
-                <div className="space-y-6">
-                   <div className="space-y-1">
-                      <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Product Node</p>
-                      <p className="text-xs font-black uppercase">{entitlement.productName}</p>
-                   </div>
-
-                   <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                         <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Plan</p>
-                         <Badge variant="outline" className="text-[8px] font-black border-primary/20 bg-primary/5 text-primary">{entitlement.plan}</Badge>
-                      </div>
-                      <div className="space-y-1">
-                         <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Model</p>
-                         <p className="text-[10px] font-bold uppercase">{entitlement.licenseType.replace('_', ' ')}</p>
-                      </div>
-                   </div>
-
-                   <div className="space-y-1">
-                      <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Claim Status</p>
-                      <StatusIndicator 
-                        status={entitlement.status} 
-                        label={entitlement.status === 'synced' ? 'ACTIVE' : entitlement.status.toUpperCase()} 
-                      />
-                   </div>
-
-                   <div className="pt-4 border-t border-border/10">
-                      <Button variant="ghost" className="w-full justify-between h-10 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest group">
-                         Platform Portal
-                         <ArrowUpRight className="w-3.5 h-3.5 opacity-40 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
-                      </Button>
-                   </div>
                 </div>
              </Card>
            )}
@@ -718,7 +683,7 @@ export default function ProjectDetailNode() {
                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Client Logo</Label>
                            <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-2xl border border-border/50">
                               <div className="relative w-16 h-16 bg-background rounded-xl flex items-center justify-center overflow-hidden border border-border/50 shadow-inner">
-                                 {showcaseForm.clientLogo ? <Image src={showcaseForm.clientLogo} alt="" fill className="object-contain p-2" /> : <ImageIcon className="w-6 h-6 opacity-20" />}
+                                 {showcaseForm.clientLogo ? <Image src={showcaseForm.clientLogo} alt="" fill className="object-contain p-2" unoptimized /> : <ImageIcon className="w-6 h-6 opacity-20" />}
                               </div>
                               <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[10px] uppercase font-black tracking-widest"><Upload className="w-3.5 h-3.5 mr-2" /> Upload Logo</Button>
                               <input type="file" ref={logoInputRef} className="hidden" accept="image/*" />
@@ -794,7 +759,7 @@ export default function ProjectDetailNode() {
       </Dialog>
       
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
           <DialogHeader className="space-y-4">
              <DialogTitle className="text-2xl font-black">Add New Task</DialogTitle>
           </DialogHeader>
@@ -807,7 +772,7 @@ export default function ProjectDetailNode() {
       </Dialog>
 
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 text-center">
+        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
           <DialogHeader className="space-y-4">
              <DialogTitle className="text-3xl font-black">Complete Project</DialogTitle>
              <DialogDescription>Move this project to the finished registry and set the live URL.</DialogDescription>
