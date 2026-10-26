@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -85,21 +86,23 @@ export default function DocumentCenter() {
   const { toast } = useToast();
 
   const isClient = profile?.roles?.includes('CLIENT');
+  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- IDENTITY ISOLATION MESH ---
+  // Apply clientId constraints for non-staff nodes to satisfy Firestore security rules
   const clientConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)]; 
-    return isClient ? [where('clientId', '==', user.uid)] : [];
-  }, [isClient, user?.uid, permissionsLoaded]);
+    return !isStaffMember ? [where('clientId', '==', user.uid)] : [];
+  }, [isStaffMember, user?.uid, permissionsLoaded]);
 
   // Multi-Source Data Mesh
   const { data: agreements, loading: loadingAgreements } = useQueryMesh<any>('agreements', clientConstraints, 100, permissionsLoaded);
   const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', clientConstraints, 100, permissionsLoaded);
-  const { data: media, loading: loadingMedia } = useQueryMesh<any>('media', [], 100, permissionsLoaded && !isClient);
+  const { data: media, loading: loadingMedia } = useQueryMesh<any>('media', [], 100, permissionsLoaded && isStaffMember);
   const { data: customDocs, loading: loadingDocs } = useQueryMesh<any>('documents', clientConstraints, 100, permissionsLoaded);
   
   const { data: projects } = useQueryMesh<any>('projects', clientConstraints, 100, permissionsLoaded);
-  const { data: clients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && !isClient);
+  const { data: clients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
 
   // Form State
   const [form, setForm] = useState({
@@ -111,7 +114,7 @@ export default function DocumentCenter() {
     tags: ''
   });
 
-  const isLoading = !permissionsLoaded || loadingAgreements || loadingInvoices || (loadingMedia && !isClient) || loadingDocs;
+  const isLoading = !permissionsLoaded || loadingAgreements || loadingInvoices || (loadingMedia && isStaffMember) || loadingDocs;
 
   // Strategic Aggregator Mesh
   const aggregatedDocuments = useMemo(() => {
@@ -153,7 +156,7 @@ export default function DocumentCenter() {
     });
 
     // 3. Process Assets (Media Mesh - Staff Only)
-    if (!isClient) {
+    if (isStaffMember) {
       media.forEach(m => list.push({
         id: m.id,
         displayId: 'ASSET',
@@ -186,7 +189,7 @@ export default function DocumentCenter() {
     }
 
     return list;
-  }, [agreements, invoices, media, customDocs, isClient, user?.uid, searchQuery, isLoading]);
+  }, [agreements, invoices, media, customDocs, isStaffMember, user?.uid, searchQuery, isLoading]);
 
   const filteredByTab = aggregatedDocuments.filter(doc => doc.category === activeTab);
 

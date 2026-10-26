@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -72,7 +73,6 @@ import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { storage } from '@/core/firebase/client';
 import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
-import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createFinancialEntry, createInvoiceNode } from '@/app/actions/finance';
@@ -139,11 +139,13 @@ function FinanceHubContent() {
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   const isExecutive = permissionsLoaded && (hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ));
 
+  // --- SECURITY MESH RECALIBRATION ---
+  // Mandatory clientId filter for non-staff nodes to satisfy Firestore security rules
   const incomeConstraints = useMemo(() => {
     if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
-    if (isClient) return [where('clientId', '==', user.uid)];
+    if (!isStaffMember) return [where('clientId', '==', user.uid)];
     return [];
-  }, [isClient, user?.uid, permissionsLoaded]);
+  }, [isStaffMember, user?.uid, permissionsLoaded]);
 
   const expenseConstraints = useMemo(() => {
     if (!permissionsLoaded || !user || !isStaffMember) return [where('isDeleted', '==', true)];
@@ -152,9 +154,9 @@ function FinanceHubContent() {
 
   const invoiceConstraints = useMemo(() => {
     if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
-    if (isClient) return [where('clientId', '==', user.uid)];
+    if (!isStaffMember) return [where('clientId', '==', user.uid)];
     return [];
-  }, [isClient, user?.uid, permissionsLoaded]);
+  }, [isStaffMember, user?.uid, permissionsLoaded]);
 
   const { data: incomeList, loading: loadingIncome } = useQueryMesh<any>('income', incomeConstraints, 50, permissionsLoaded);
   const { data: expensesList, loading: loadingExpenses } = useQueryMesh<any>('expenses', expenseConstraints, 50, permissionsLoaded && isStaffMember);

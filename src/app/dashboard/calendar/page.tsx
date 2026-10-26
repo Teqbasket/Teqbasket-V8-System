@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -82,30 +83,27 @@ export default function BusinessCalendarHub() {
   const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- OPTIMIZED CALENDAR MESH ---
-  // We use Fetch (one-time) for almost everything as calendar events change rarely while viewing.
-  // Only Reminders stay Real-time for immediate alert visual feedback.
-
+  // Mandatory identity constraints to satisfy Firestore security rules
   const clientConstraints = useMemo(() => {
-    if (!profile?.uid) return [where('isDeleted', '==', true)];
-    return isClient ? [where('clientId', '==', profile.uid)] : [];
-  }, [isClient, profile?.uid]);
+    if (!profile?.uid || !permissionsLoaded) return [where('isDeleted', '==', true)];
+    return !isStaffMember ? [where('clientId', '==', profile.uid)] : [];
+  }, [isStaffMember, profile?.uid, permissionsLoaded]);
   
   const reminderConstraints = useMemo(() => {
-    if (!profile?.uid) return [where('isDeleted', '==', true)];
+    if (!profile?.uid || !permissionsLoaded) return [where('isDeleted', '==', true)];
     if (isStaffMember) return [];
     return [where('participants', 'array-contains', profile.uid)];
-  }, [profile?.uid, isStaffMember]);
+  }, [profile?.uid, isStaffMember, permissionsLoaded]);
 
   const fetchEnabled = !!profile && permissionsLoaded;
 
   const { data: projects, loading: loadingProjects } = useFetchMesh<any>('projects', clientConstraints, 100, fetchEnabled);
   const { data: tasks, loading: loadingTasks } = useFetchMesh<any>('tasks', clientConstraints, 100, fetchEnabled);
-  const { data: leave, loading: loadingLeave } = useFetchMesh<any>('leave_requests', [where('status', '==', 'APPROVED')], 100, fetchEnabled && !isClient);
+  const { data: leave, loading: loadingLeave } = useFetchMesh<any>('leave_requests', [where('status', '==', 'APPROVED')], 100, fetchEnabled && isStaffMember);
   const { data: invoices, loading: loadingInvoices } = useFetchMesh<any>('invoices', clientConstraints, 100, fetchEnabled);
   const { data: domains, loading: loadingDomains } = useFetchMesh<any>('domains', clientConstraints, 100, fetchEnabled);
-  const { data: campaigns, loading: loadingCampaigns } = useFetchMesh<any>('newsletter_campaigns', [], 100, fetchEnabled && !isClient); 
+  const { data: campaigns, loading: loadingCampaigns } = useFetchMesh<any>('newsletter_campaigns', [], 100, fetchEnabled && isStaffMember); 
   
-  // Keep Reminders Real-time for immediate synchronization of new alerts
   const { data: reminders, loading: loadingReminders } = useQueryMesh<any>('reminders', reminderConstraints, 100, fetchEnabled);
 
   const allEvents = useMemo(() => {
@@ -125,7 +123,7 @@ export default function BusinessCalendarHub() {
       });
     });
 
-    if (!isClient) {
+    if (isStaffMember) {
       leave.forEach(l => {
         events.push({
           id: `lev-${l.id}`, type: 'LEAVE', title: `${l.employeeName} (${l.type})`,
@@ -153,7 +151,7 @@ export default function BusinessCalendarHub() {
       });
     });
 
-    if (!isClient) {
+    if (isStaffMember) {
       campaigns.forEach(c => {
         if (c.scheduledAt) events.push({
           id: `camp-${c.id}`, type: 'CAMPAIGN', title: c.subject,
@@ -170,7 +168,7 @@ export default function BusinessCalendarHub() {
     });
 
     return events;
-  }, [projects, tasks, leave, invoices, domains, campaigns, reminders, isClient]);
+  }, [projects, tasks, leave, invoices, domains, campaigns, reminders, isStaffMember]);
 
   const filteredEvents = useMemo(() => {
     if (activeFilter === 'ALL') return allEvents;
@@ -189,7 +187,7 @@ export default function BusinessCalendarHub() {
     else setCurrentDate(subDays(currentDate, 1));
   };
 
-  const isLoading = !permissionsLoaded || loadingProjects || loadingTasks || (loadingLeave && !isClient) || loadingInvoices || loadingDomains || (loadingCampaigns && !isClient) || loadingReminders;
+  const isLoading = !permissionsLoaded || loadingProjects || loadingTasks || (loadingLeave && isStaffMember) || loadingInvoices || loadingDomains || (loadingCampaigns && isStaffMember) || loadingReminders;
 
   if (isLoading) {
     return (
@@ -260,10 +258,10 @@ export default function BusinessCalendarHub() {
                     { id: 'ALL', label: 'All Events', icon: LayoutGrid },
                     { id: 'PROJECT', label: 'Project Deadlines', icon: Briefcase, restricted: false },
                     { id: 'TASK', label: 'Tasks', icon: ListTodo, restricted: false },
-                    { id: 'LEAVE', label: 'Absence', icon: HeartPulse, restricted: isClient },
+                    { id: 'LEAVE', label: 'Absence', icon: HeartPulse, restricted: !isStaffMember },
                     { id: 'INVOICE', label: 'Invoices', icon: FileText, restricted: false },
                     { id: 'DOMAIN', label: 'Asset Renewals', icon: Globe, restricted: false },
-                    { id: 'CAMPAIGN', label: 'Campaigns', icon: Radio, restricted: isClient },
+                    { id: 'CAMPAIGN', label: 'Campaigns', icon: Radio, restricted: !isStaffMember },
                     { id: 'REMINDER', label: 'Reminders', icon: Bell, restricted: false },
                  ].filter(s => !s.restricted).map((source) => (
                    <button
