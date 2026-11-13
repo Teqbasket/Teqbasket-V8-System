@@ -146,12 +146,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
   const constraints = useMemo(() => [
     where('category', '==', activeTab === 'HERO' ? 'SYSTEM' : activeTab),
+    where('isDeleted', '==', false),
     orderBy('displayOrder', 'asc')
   ], [activeTab]);
 
   const { data: catNodes, loading: loadingNodes, error: queryError } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
-  const { data: serviceCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE_CATEGORY'), where('status', '==', 'published')], 100);
-  const { data: packageCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'PACKAGE_CATEGORY'), where('status', '==', 'published')], 100);
+  const { data: serviceCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE_CATEGORY'), where('isDeleted', '==', false), where('status', '==', 'published')], 100);
+  const { data: packageCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'PACKAGE_CATEGORY'), where('isDeleted', '==', false), where('status', '==', 'published')], 100);
 
   const handleTitleChange = (title: string) => {
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -300,7 +301,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh]">
+        <DialogContent className="glass-card border-none max-w-6xl rounded-[2.5rem] p-0 overflow-hidden flex flex-col h-[90vh]">
           <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
             <div className="space-y-1">
               <Badge variant="outline" className="uppercase font-black text-primary border-primary/20">{(form.category as string)}</Badge>
@@ -330,7 +331,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 </div>
 
                 {(form.category === 'SERVICE' || form.category === 'PACKAGES') && (
-                  <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8 animate-fade-in-up">
+                  <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-8 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Layers className="w-6 h-6 text-primary" /> Relationship Mesh</h3>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

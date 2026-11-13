@@ -109,13 +109,14 @@ export default function CRMPage() {
     contacts: [] as any[]
   });
 
-  // TECHNICAL HARNESS: We pass an empty array to useQueryMesh to rely on the stabilized default filters (isDeleted + createdAt)
+  // TECHNICAL HARNESS: Rely on default constraints (isDeleted: false, orderBy: createdAt DESC)
   const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && canRead);
   const { data: leads, loading: loadingLeads, error: errorLeads } = useQueryMesh<any>('leads', [], 100, permissionsLoaded && canRead);
 
   const { data: industries, loading: loadingIndustries } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'INDUSTRY'),
-    where('status', '==', 'published')
+    where('status', '==', 'published'),
+    where('isDeleted', '==', false)
   ], 100, permissionsLoaded && canRead);
 
   const validateEmail = (val: string) => {
@@ -271,7 +272,7 @@ export default function CRMPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Clients</h1>
-          <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">Manage your client accounts and track new business leads.</p>
+          <p className="text-muted-foreground text-sm md:text-lg font-medium max-xl">Manage your client accounts and track new business leads.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <button onClick={() => handleOpenClientDialog()} className="flex-1 md:flex-none inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-foreground rounded-2xl hover:opacity-90 transition-all text-sm font-bold gap-2 shadow-xl">
