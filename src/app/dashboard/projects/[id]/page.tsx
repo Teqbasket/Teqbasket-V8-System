@@ -72,7 +72,8 @@ import {
   Upload,
   RotateCcw,
   Cloud,
-  RefreshCcw
+  RefreshCcw,
+  Info
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
