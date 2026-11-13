@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -116,7 +117,7 @@ export default function LeaveManagementHub() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Leave Management</h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">Stabilize your availability nodes and track temporal balances.</p>
+          <p className="text-muted-foreground text-lg font-medium max-xl">Stabilize your availability nodes and track temporal balances.</p>
         </div>
         <Button onClick={() => setIsDialogOpen(true)} className="h-14 px-8 rounded-2xl gap-3 shadow-2xl">
           <Plus className="w-5 h-5" /> Initialize Leave Node
@@ -193,41 +194,46 @@ export default function LeaveManagementHub() {
                      </tr>
                    </thead>
                    <tbody className="divide-y divide-border/20">
-                     {requests.map((req: any) => (
-                       <tr key={req.id} className="group hover:bg-secondary/5 transition-all">
-                         <td className="p-6">
-                           <div className="flex items-center gap-4">
-                              <div className={cn(
-                                "w-10 h-10 rounded-xl flex items-center justify-center border transition-transform group-hover:scale-110",
-                                req.type === 'SICK' ? "bg-accent/10 border-accent/20 text-accent" : "bg-primary/5 border-primary/10 text-primary"
-                              )}>
-                                {req.type === 'SICK' ? <HeartPulse className="w-5 h-5" /> : <Calendar className="w-5 h-5" />}
-                              </div>
-                              <div>
-                                <p className="font-bold text-sm">{req.reason || 'General Leave'}</p>
-                                <p className="text-[9px] font-mono text-muted-foreground uppercase">{req.displayId}</p>
-                              </div>
-                           </div>
-                         </td>
-                         <td className="p-6">
-                           <Badge variant="outline" className="text-[8px] border-primary/20 text-primary font-black uppercase">{req.type}</Badge>
-                         </td>
-                         <td className="p-6">
-                           <p className="text-xs font-bold text-foreground/80">
-                             {format(req.startDate.toDate(), 'MMM dd')} - {format(req.endDate.toDate(), 'MMM dd, yyyy')}
-                           </p>
-                         </td>
-                         <td className="p-6 font-black text-sm">{req.totalDays}d</td>
-                         <td className="p-6"><StatusIndicator status={req.status} label={req.status} /></td>
-                         <td className="p-6 text-right">
-                           {req.status === 'PENDING' && (
-                             <Button variant="ghost" size="sm" onClick={() => handleCancel(req.id)} className="text-destructive hover:bg-destructive/10 rounded-xl font-black uppercase text-[10px] tracking-widest h-9">
-                               Cancel
-                             </Button>
-                           )}
-                         </td>
-                       </tr>
-                     ))}
+                     {requests.map((req: any) => {
+                       const start = req.startDate?.toDate ? req.startDate.toDate() : (req.startDate ? new Date(req.startDate) : null);
+                       const end = req.endDate?.toDate ? req.endDate.toDate() : (req.endDate ? new Date(req.endDate) : null);
+
+                       return (
+                        <tr key={req.id} className="group hover:bg-secondary/5 transition-all">
+                          <td className="p-6">
+                            <div className="flex items-center gap-4">
+                                <div className={cn(
+                                  "w-10 h-10 rounded-xl flex items-center justify-center border transition-transform group-hover:scale-110",
+                                  req.type === 'SICK' ? "bg-accent/10 border-accent/20 text-accent" : "bg-primary/5 border-primary/10 text-primary"
+                                )}>
+                                  {req.type === 'SICK' ? <HeartPulse className="w-5 h-5" /> : <Calendar className="w-5 h-5" />}
+                                </div>
+                                <div>
+                                  <p className="font-bold text-sm">{req.reason || 'General Leave'}</p>
+                                  <p className="text-[9px] font-mono text-muted-foreground uppercase">{req.displayId}</p>
+                                </div>
+                            </div>
+                          </td>
+                          <td className="p-6">
+                            <Badge variant="outline" className="text-[8px] border-primary/20 text-primary font-black uppercase">{req.type}</Badge>
+                          </td>
+                          <td className="p-6">
+                            <p className="text-xs font-bold text-foreground/80">
+                              {start ? format(start, 'MMM dd') : '---'} - {end ? format(end, 'MMM dd, yyyy') : '---'}
+                            </p>
+                          </td>
+                          <td className="p-6 font-black text-sm">{req.totalDays}d</td>
+                          <td className="p-6"><StatusIndicator status={req.status} label={req.status} /></td>
+                          <td className="p-6 text-right">
+                            {req.status === 'PENDING' && (
+                              <Button variant="ghost" size="sm" onClick={() => handleCancel(req.id)} className="text-destructive hover:bg-destructive/10 rounded-xl font-black uppercase text-[10px] tracking-widest h-9">
+                                Cancel
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                       );
+                     })}
                    </tbody>
                  </table>
                </div>

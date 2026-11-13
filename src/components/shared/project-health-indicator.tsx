@@ -26,8 +26,11 @@ interface ProjectHealthIndicatorProps {
 export function ProjectHealthIndicator({ project, showExplanation = false, className }: ProjectHealthIndicatorProps) {
   const { targetDate, progress, taskStats, team, status } = project;
 
-  // Calculate Health dynamically if not explicitly stored, or show signals
-  const daysRemaining = targetDate ? differenceInDays(targetDate.toDate(), new Date()) : null;
+  // --- TEMPORAL RESOLUTION MESH ---
+  // Clinical handling of both Firestore Timestamps and serialized Date objects.
+  const target = targetDate?.toDate ? targetDate.toDate() : (targetDate ? new Date(targetDate) : null);
+  const daysRemaining = target ? differenceInDays(target, new Date()) : null;
+  
   const isOverdue = daysRemaining !== null && daysRemaining < 0 && status !== 'COMPLETED' && status !== 'PUBLISHED';
   
   const signals = [

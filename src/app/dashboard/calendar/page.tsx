@@ -83,7 +83,6 @@ export default function BusinessCalendarHub() {
   const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- OPTIMIZED CALENDAR MESH ---
-  // Mandatory identity constraints to satisfy Firestore security rules
   const clientConstraints = useMemo(() => {
     if (!profile?.uid || !permissionsLoaded) return [where('isDeleted', '==', true)];
     return !isStaffMember ? [where('clientId', '==', profile.uid)] : [];
@@ -109,61 +108,74 @@ export default function BusinessCalendarHub() {
   const allEvents = useMemo(() => {
     const events: CalendarEvent[] = [];
 
+    // --- TEMPORAL RESOLUTION MESH ---
+    // Universal date parsing to handle native Timestamps or serialized strings.
+    const resolveDate = (val: any) => val?.toDate ? val.toDate() : (val ? new Date(val) : null);
+
     projects.forEach(p => {
-      if (p.targetDate) events.push({
-        id: `prj-${p.id}`, type: 'PROJECT', title: p.title, start: p.targetDate.toDate(),
+      const start = resolveDate(p.targetDate);
+      if (start) events.push({
+        id: `prj-${p.id}`, type: 'PROJECT', title: p.title, start,
         color: 'bg-primary', icon: Briefcase, resourceId: p.id, status: p.status
       });
     });
 
     tasks.forEach(t => {
-      if (t.dueDate) events.push({
-        id: `tsk-${t.id}`, type: 'TASK', title: t.title, start: new Date(t.dueDate),
+      const start = resolveDate(t.dueDate);
+      if (start) events.push({
+        id: `tsk-${t.id}`, type: 'TASK', title: t.title, start,
         color: 'bg-accent', icon: ListTodo, resourceId: t.projectId
       });
     });
 
     if (isStaffMember) {
       leave.forEach(l => {
-        events.push({
+        const start = resolveDate(l.startDate);
+        const end = resolveDate(l.endDate);
+        if (start) events.push({
           id: `lev-${l.id}`, type: 'LEAVE', title: `${l.employeeName} (${l.type})`,
-          start: l.startDate.toDate(), end: l.endDate.toDate(), allDay: true,
+          start, end: end || undefined, allDay: true,
           color: 'bg-orange-500', icon: HeartPulse, resourceId: l.employeeId
         });
       });
     }
 
     invoices.forEach(i => {
-      if (i.dueDate) events.push({
+      const start = resolveDate(i.dueDate);
+      if (start) events.push({
         id: `inv-${i.id}`, type: 'INVOICE', title: `Invoice ${i.displayId}`,
-        start: new Date(i.dueDate), color: 'bg-green-500', icon: FileText, resourceId: i.id
+        start, color: 'bg-green-500', icon: FileText, resourceId: i.id
       });
     });
 
     domains.forEach(d => {
-      if (d.expiryDate) events.push({
+      const exp = resolveDate(d.expiryDate);
+      const hostExp = resolveDate(d.hostingExpiry);
+      if (exp) events.push({
         id: `dom-${d.id}`, type: 'DOMAIN', title: `Domain: ${d.domain}`,
-        start: d.expiryDate.toDate(), color: 'bg-cyan-500', icon: Globe, resourceId: d.id
+        start: exp, color: 'bg-cyan-500', icon: Globe, resourceId: d.id
       });
-      if (d.hostingExpiry) events.push({
+      if (hostExp) events.push({
         id: `host-${d.id}`, type: 'HOSTING', title: `Hosting: ${d.domain}`,
-        start: d.hostingExpiry.toDate(), color: 'bg-purple-500', icon: Zap, resourceId: d.id
+        start: hostExp, color: 'bg-purple-500', icon: Zap, resourceId: d.id
       });
     });
 
     if (isStaffMember) {
       campaigns.forEach(c => {
-        if (c.scheduledAt) events.push({
+        const start = resolveDate(c.scheduledAt);
+        if (start) events.push({
           id: `camp-${c.id}`, type: 'CAMPAIGN', title: c.subject,
-          start: new Date(c.scheduledAt), color: 'bg-rose-500', icon: Radio, resourceId: c.id
+          start, color: 'bg-rose-500', icon: Radio, resourceId: c.id
         });
       });
     }
 
     reminders.forEach(r => {
-      if (r.nextOccurrence) events.push({
+      const start = resolveDate(r.nextOccurrence);
+      if (start) events.push({
         id: `rem-${r.id}`, type: 'REMINDER', title: r.title,
-        start: r.nextOccurrence.toDate(), color: 'bg-indigo-500', icon: Bell, resourceId: r.id
+        start, color: 'bg-indigo-500', icon: Bell, resourceId: r.id
       });
     });
 
@@ -184,7 +196,7 @@ export default function BusinessCalendarHub() {
   const prev = () => {
     if (activeView === 'month') setCurrentDate(subMonths(currentDate, 1));
     else if (activeView === 'week') setCurrentDate(subWeeks(currentDate, 1));
-    else setCurrentDate(subDays(currentDate, 1));
+    else setCurrentDate(addDays(currentDate, -1));
   };
 
   const isLoading = !permissionsLoaded || loadingProjects || loadingTasks || (loadingLeave && isStaffMember) || loadingInvoices || loadingDomains || (loadingCampaigns && isStaffMember) || loadingReminders;

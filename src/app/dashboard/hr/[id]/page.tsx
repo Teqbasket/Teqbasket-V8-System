@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -205,14 +206,19 @@ export default function EmployeeHRDetail() {
     const start = subDays(end, 13);
     const intervalDays = eachDayOfInterval({ start, end }).reverse();
 
+    // Universal Date Resolver node
+    const resolveDate = (val: any) => val?.toDate ? val.toDate() : (val ? new Date(val) : null);
+
     return intervalDays.map(day => {
       const dayStr = format(day, 'yyyy-MM-dd');
       const dayEntries = userTimeEntries.filter(e => e.date === dayStr);
       const totalSeconds = dayEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
-      const approvedLeave = userLeaves.find(l => 
-        l.status === 'APPROVED' && 
-        (isSameDay(day, l.startDate.toDate()) || (day >= l.startDate.toDate() && day <= l.endDate.toDate()))
-      );
+      const approvedLeave = userLeaves.find(l => {
+        if (l.status !== 'APPROVED') return false;
+        const s = resolveDate(l.startDate);
+        const e = resolveDate(l.endDate);
+        return s && (isSameDay(day, s) || (e && day >= s && day <= e));
+      });
 
       let status: 'PRESENT' | 'LEAVE' | 'ABSENT' | 'WEEKEND' = 'ABSENT';
       if (isWeekend(day)) status = 'WEEKEND';
@@ -357,7 +363,7 @@ export default function EmployeeHRDetail() {
                            </div>
                            <div className="flex items-center gap-4 text-sm">
                               <Calendar className="w-4 h-4 text-muted-foreground" />
-                              <span className="font-bold">Joined: {hrProfile.startDate ? format(hrProfile.startDate.toDate(), 'MMMM dd, yyyy') : 'N/A'}</span>
+                              <span className="font-bold">Joined: {hrProfile.startDate ? format(hrProfile.startDate.toDate ? hrProfile.startDate.toDate() : new Date(hrProfile.startDate), 'MMMM dd, yyyy') : 'N/A'}</span>
                            </div>
                         </div>
                      </div>
@@ -412,45 +418,50 @@ export default function EmployeeHRDetail() {
                     ) : userLeaves.length === 0 ? (
                       <EmptyState icon={Plane} title="No Requests Found" description="This identity node has no leave requests in the current registry." />
                     ) : (
-                      userLeaves.map((req: any) => (
-                        <Card key={req.id} className="border-none glass-card p-6 group hover:border-primary/20 transition-all">
-                           <div className="flex justify-between items-start">
-                              <div className="flex items-center gap-6">
-                                 <div className={cn(
-                                   "w-12 h-12 rounded-2xl flex items-center justify-center border",
-                                   req.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-500" : "bg-primary/10 border-primary/20 text-primary"
-                                 )}>
-                                    <Plane className="w-6 h-6" />
-                                 </div>
-                                 <div className="space-y-1">
-                                    <div className="flex items-center gap-3">
-                                       <p className="font-bold text-lg leading-tight uppercase">{req.type} Leave</p>
-                                       <Badge variant="outline" className="text-[8px] font-mono opacity-60 uppercase">{req.displayId}</Badge>
-                                    </div>
-                                    <p className="text-xs font-medium text-muted-foreground">
-                                       {format(req.startDate.toDate(), 'MMM dd')} - {format(req.endDate.toDate(), 'MMM dd, yyyy')} ({req.totalDays} Days)
-                                    </p>
-                                 </div>
-                              </div>
-                              <div className="flex items-center gap-4">
-                                 <StatusIndicator status={req.status} label={req.status} />
-                                 {canAdjudicate && req.status === 'PENDING' && (
-                                   <Button 
-                                    size="sm" 
-                                    onClick={() => { setSelectedLeave(req); setIsAdjudicateOpen(true); }}
-                                    className="rounded-xl h-9 px-4 gap-2 font-black uppercase text-[9px] tracking-widest bg-primary text-white shadow-xl"
-                                   >
-                                      <Gavel className="w-3.5 h-3.5" /> Adjudicate
-                                   </Button>
-                                 )}
-                              </div>
-                           </div>
-                           <div className="mt-6 pt-6 border-t border-border/10">
-                              <p className="text-[10px] font-black uppercase text-primary tracking-widest mb-1 opacity-60">Submission Narrative</p>
-                              <p className="text-sm font-medium text-muted-foreground leading-relaxed italic">"{req.reason}"</p>
-                           </div>
-                        </Card>
-                      ))
+                      userLeaves.map((req: any) => {
+                        const start = req.startDate?.toDate ? req.startDate.toDate() : (req.startDate ? new Date(req.startDate) : null);
+                        const end = req.endDate?.toDate ? req.endDate.toDate() : (req.endDate ? new Date(req.endDate) : null);
+
+                        return (
+                          <Card key={req.id} className="border-none glass-card p-6 group hover:border-primary/20 transition-all">
+                             <div className="flex justify-between items-start">
+                                <div className="flex items-center gap-6">
+                                   <div className={cn(
+                                     "w-12 h-12 rounded-2xl flex items-center justify-center border",
+                                     req.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-500" : "bg-primary/10 border-primary/20 text-primary"
+                                   )}>
+                                      <Plane className="w-6 h-6" />
+                                   </div>
+                                   <div className="space-y-1">
+                                      <div className="flex items-center gap-3">
+                                         <p className="font-bold text-lg leading-tight uppercase">{req.type} Leave</p>
+                                         <Badge variant="outline" className="text-[8px] font-mono opacity-60 uppercase">{req.displayId}</Badge>
+                                      </div>
+                                      <p className="text-xs font-medium text-muted-foreground">
+                                         {start ? format(start, 'MMM dd') : '---'} - {end ? format(end, 'MMM dd, yyyy') : '---'} ({req.totalDays} Days)
+                                      </p>
+                                   </div>
+                                </div>
+                                <div className="flex items-center gap-4">
+                                   <StatusIndicator status={req.status} label={req.status} />
+                                   {canAdjudicate && req.status === 'PENDING' && (
+                                     <Button 
+                                      size="sm" 
+                                      onClick={() => { setSelectedLeave(req); setIsAdjudicateOpen(true); }}
+                                      className="rounded-xl h-9 px-4 gap-2 font-black uppercase text-[9px] tracking-widest bg-primary text-white shadow-xl"
+                                     >
+                                        <Gavel className="w-3.5 h-3.5" /> Adjudicate
+                                     </Button>
+                                   )}
+                                </div>
+                             </div>
+                             <div className="mt-6 pt-6 border-t border-border/10">
+                                <p className="text-[10px] font-black uppercase text-primary tracking-widest mb-1 opacity-60">Submission Narrative</p>
+                                <p className="text-sm font-medium text-muted-foreground leading-relaxed italic">"{req.reason}"</p>
+                             </div>
+                          </Card>
+                        );
+                      })
                     )}
                  </div>
               </div>
@@ -625,7 +636,11 @@ export default function EmployeeHRDetail() {
                    <div className="space-y-1">
                       <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Request Period</p>
                       <p className="text-sm font-bold">
-                        {format(selectedLeave.startDate.toDate(), 'MMM dd')} - {format(selectedLeave.endDate.toDate(), 'MMM dd')}
+                        {(() => {
+                           const start = selectedLeave.startDate?.toDate ? selectedLeave.startDate.toDate() : (selectedLeave.startDate ? new Date(selectedLeave.startDate) : null);
+                           const end = selectedLeave.endDate?.toDate ? selectedLeave.endDate.toDate() : (selectedLeave.endDate ? new Date(selectedLeave.endDate) : null);
+                           return `${start ? format(start, 'MMM dd') : '---'} - ${end ? format(end, 'MMM dd') : '---'}`;
+                        })()}
                       </p>
                    </div>
                    <div className="space-y-1 text-right">

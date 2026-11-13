@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -164,8 +165,14 @@ export default function ReminderControlCenter() {
     if (activeTab === 'completed') return { completed: activeList };
 
     return {
-      overdue: activeList.filter(r => r.nextOccurrence && isBefore(r.nextOccurrence.toDate ? r.nextOccurrence.toDate() : new Date(r.nextOccurrence), now)),
-      today: activeList.filter(r => r.nextOccurrence && isToday(r.nextOccurrence.toDate ? r.nextOccurrence.toDate() : new Date(r.nextOccurrence))),
+      overdue: activeList.filter(r => {
+        const target = r.nextOccurrence?.toDate ? r.nextOccurrence.toDate() : (r.nextOccurrence ? new Date(r.nextOccurrence) : null);
+        return target && isBefore(target, now);
+      }),
+      today: activeList.filter(r => {
+        const target = r.nextOccurrence?.toDate ? r.nextOccurrence.toDate() : (r.nextOccurrence ? new Date(r.nextOccurrence) : null);
+        return target && isToday(target);
+      }),
       next7Days: activeList.filter(r => {
         const target = r.nextOccurrence?.toDate ? r.nextOccurrence.toDate() : (r.nextOccurrence ? new Date(r.nextOccurrence) : null);
         return target && isAfter(target, endOfDay(now)) && isBefore(target, weekFromNow);
@@ -306,7 +313,7 @@ export default function ReminderControlCenter() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Reminders Hub
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Stay synchronized with mission-critical tasks and temporal terminii.
           </p>
         </div>
@@ -424,7 +431,7 @@ export default function ReminderControlCenter() {
              <DialogDescription className="text-lg font-medium text-center">Orchestrate a new temporal alert for the ecosystem mesh.</DialogDescription>
           </DialogHeader>
 
-          <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+          <div className="py-6 space-y-10 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
              <div className="space-y-6">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Identifier (Title)</Label>
@@ -596,7 +603,7 @@ export default function ReminderControlCenter() {
              </div>
 
              <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/10 flex gap-4">
-                <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+                <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                 <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                   Stabilizing a recurring reminder node automatically generates future occurrences in the temporal registry. Idempotency is maintained via the lastDispatchedAt node.
                 </p>
