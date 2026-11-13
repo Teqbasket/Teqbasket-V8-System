@@ -53,6 +53,8 @@ import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { promoteClientToActive, stabilizeClientNode } from '@/app/actions/client-management';
 import { where } from 'firebase/firestore';
@@ -77,6 +79,7 @@ export default function CRMPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const { user } = useUser();
   const { toast } = useToast();
+  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const [isProcessing, setIsProcessing] = useState(false);
   const [emailError, setemailError] = useState<string | null>(null);
   
@@ -86,6 +89,8 @@ export default function CRMPage() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [lastFile, setLastFile] = useState<File | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
+
+  const canRead = hasPermission(APN_PERMISSIONS.CLIENTS_READ);
 
   // Client Dialog State
   const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
@@ -106,13 +111,13 @@ export default function CRMPage() {
     contacts: [] as any[]
   });
 
-  const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients');
-  const { data: leads, loading: loadingLeads, error: errorLeads } = useQueryMesh<any>('leads');
+  const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && canRead);
+  const { data: leads, loading: loadingLeads, error: errorLeads } = useQueryMesh<any>('leads', [], 100, permissionsLoaded && canRead);
 
   const { data: industries, loading: loadingIndustries } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'INDUSTRY'),
     where('status', '==', 'published')
-  ]);
+  ], 100, permissionsLoaded && canRead);
 
   const validateEmail = (val: string) => {
     const email = val.trim();
@@ -270,6 +275,24 @@ export default function CRMPage() {
     );
   }, [leads, searchQuery]);
 
+  if (!permissionsLoaded) {
+    return (
+      <div className="flex items-center justify-center p-24">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+      </div>
+    );
+  }
+
+  if (!canRead) {
+    return (
+      <EmptyState 
+        icon={Lock}
+        title="Access Denied"
+        description="You do not have permission to view the Client Registry."
+      />
+    );
+  }
+
   return (
     <div className="space-y-8 md:space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -321,7 +344,7 @@ export default function CRMPage() {
             <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl">
               <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
               <p className="text-sm font-black uppercase tracking-widest text-destructive">Error Loading Data</p>
-              <p className="text-xs font-medium text-muted-foreground mt-2">We couldn't connect to the client list.</p>
+              <p className="text-xs font-medium text-muted-foreground mt-2">Registry handshake failed. A composite index may be required.</p>
             </div>
           ) : filteredClients.length === 0 ? (
             <EmptyState 
@@ -455,11 +478,11 @@ export default function CRMPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Company Name</label>
-                <Input placeholder="Entity Name" value={clientForm.company} onChange={e => setClientForm({...clientForm, company: e.target.value})} />
+                <Input placeholder="Entity Name" value={clientForm.company} onChange={e => setForm({...clientForm, company: e.target.value})} />
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Industry</label>
-                <Select value={clientForm.name} onValueChange={v => setClientForm({...clientForm, name: v})}>
+                <Select value={clientForm.name} onValueChange={v => setForm({...clientForm, name: v})}>
                   <SelectTrigger className="rounded-xl h-11">
                     <SelectValue placeholder={loadingIndustries ? "Loading..." : "Select Industry"} />
                   </SelectTrigger>
@@ -484,7 +507,7 @@ export default function CRMPage() {
                   value={clientForm.email} 
                   onChange={e => {
                     const val = e.target.value;
-                    setClientForm({...clientForm, email: val});
+                    setForm({...clientForm, email: val});
                     validateEmail(val);
                   }}
                   className={cn(emailError && "border-destructive focus-visible:ring-destructive/20")}
@@ -493,7 +516,7 @@ export default function CRMPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status</label>
-                <Select value={clientForm.status} onValueChange={(v: any) => setClientForm({...clientForm, status: v})}>
+                <Select value={clientForm.status} onValueChange={(v: any) => setForm({...clientForm, status: v})}>
                   <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
                   <SelectContent className="rounded-xl">
                     <SelectItem value="PLANNED">Planning</SelectItem>
@@ -551,14 +574,14 @@ export default function CRMPage() {
                    <div className="flex-1 space-y-4">
                       <div className="space-y-1">
                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Public Name</Label>
-                        <Input placeholder="e.g. Acme Corp" value={clientForm.publicName} onChange={e => setClientForm({...clientForm, publicName: e.target.value})} className="h-10 text-xs" />
+                        <Input placeholder="e.g. Acme Corp" value={clientForm.publicName} onChange={e => setForm({...clientForm, publicName: e.target.value})} className="h-10 text-xs" />
                       </div>
                       <div className="space-y-1">
                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Logo Registry Hub</Label>
                         {uploadError && <p className="text-[10px] font-bold text-destructive uppercase tracking-widest">{uploadError}</p>}
                         <div className="relative">
                           <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/40" />
-                          <Input placeholder="https://..." value={clientForm.logo} onChange={e => setClientForm({...clientForm, logo: e.target.value})} className="h-10 text-[10px] pl-9" />
+                          <Input placeholder="https://..." value={clientForm.logo} onChange={e => setForm({...clientForm, logo: e.target.value})} className="h-10 text-[10px] pl-9" />
                         </div>
                       </div>
                    </div>
@@ -567,7 +590,7 @@ export default function CRMPage() {
 
             <div className="space-y-2">
               <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Notes</label>
-              <Textarea placeholder="Client notes..." className="min-h-[100px] rounded-2xl" value={clientForm.notes} onChange={e => setClientForm({...clientForm, notes: e.target.value})} />
+              <Textarea placeholder="Client notes..." className="min-h-[100px] rounded-2xl" value={clientForm.notes} onChange={e => setForm({...clientForm, notes: e.target.value})} />
             </div>
           </div>
 
