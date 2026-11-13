@@ -35,8 +35,8 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
+  // STABILIZATION: Generate a unique key for the constraints to avoid redundant triggers
   const stabilizedConstraintsKey = useMemo(() => {
-    // Generate a stable key based on primitive values only
     return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}`;
   }, [collectionName, constraints.length, enabled, dataLimit]);
 
@@ -74,6 +74,7 @@ export function useQueryMesh<T>(
 
     let unsubscribe: (() => void) | null = null;
     
+    // DELAYED HANDSHAKE: Prevents rapid re-triggering during component hydration
     const timer = setTimeout(() => {
       if (!isMounted) return;
 
@@ -106,7 +107,7 @@ export function useQueryMesh<T>(
           setLoading(false);
         }
       }
-    }, 50);
+    }, 60);
 
     return () => {
       isMounted = false;
@@ -115,7 +116,9 @@ export function useQueryMesh<T>(
         if (unsubscribe && typeof unsubscribe === 'function') {
           unsubscribe();
         }
-      } catch (e) {}
+      } catch (e) {
+        // Guarded cleanup for b815 failures
+      }
     };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
 
@@ -223,7 +226,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
           }
         );
       } catch (e) {}
-    }, 50);
+    }, 60);
 
     return () => {
       isMounted = false;

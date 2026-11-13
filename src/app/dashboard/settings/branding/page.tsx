@@ -39,8 +39,8 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Branding Hub - LANDSCAPE OPTIMIZED v2.1
- * Manage visual assets and business identity. Updated for wide landscape logos.
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v2.2
+ * Manage visual assets and business identity. Updated for wide landscape logos and image-only priority.
  */
 export default function BrandingSettingsPage() {
   const { user } = useUser();
@@ -330,9 +330,9 @@ export default function BrandingSettingsPage() {
                           <Image src={form.logoDark || form.logoPrimary} alt="" fill className="object-contain" unoptimized />
                        </div>
                      ) : (
-                       <div className="flex items-center gap-3">
+                       <div className="flex items-center gap-3 opacity-20">
                          <Rocket className="text-white w-6 h-6" />
-                         <span className="text-white font-black text-xl tracking-tighter uppercase font-headline">{form.brandName || 'APN OS'}</span>
+                         <span className="text-white font-black text-xl tracking-tighter uppercase font-headline">LOGO PENDING</span>
                        </div>
                      )}
                   </div>

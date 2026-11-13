@@ -109,20 +109,13 @@ export default function CRMPage() {
     contacts: [] as any[]
   });
 
-  // Explicit constraints for stable index resolution
-  const registryConstraints = useMemo(() => [
-    where('isDeleted', '==', false),
-    orderBy('createdAt', 'desc')
-  ], []);
-
-  const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients', registryConstraints, 100, permissionsLoaded && canRead);
-  const { data: leads, loading: loadingLeads, error: errorLeads } = useQueryMesh<any>('leads', registryConstraints, 100, permissionsLoaded && canRead);
+  // TECHNICAL HARNESS: We pass an empty array to useQueryMesh to rely on the stabilized default filters (isDeleted + createdAt)
+  const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && canRead);
+  const { data: leads, loading: loadingLeads, error: errorLeads } = useQueryMesh<any>('leads', [], 100, permissionsLoaded && canRead);
 
   const { data: industries, loading: loadingIndustries } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'INDUSTRY'),
-    where('status', '==', 'published'),
-    where('isDeleted', '==', false),
-    orderBy('displayOrder', 'asc')
+    where('status', '==', 'published')
   ], 100, permissionsLoaded && canRead);
 
   const validateEmail = (val: string) => {
