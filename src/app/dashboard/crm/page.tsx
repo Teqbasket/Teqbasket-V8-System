@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { 
   Users, 
   UserPlus, 
@@ -30,7 +31,11 @@ import {
   AlertCircle,
   Upload,
   Link as LinkIcon,
-  RotateCcw
+  RotateCcw,
+  Terminal,
+  Copy,
+  ExternalLink,
+  ShieldCheck
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -49,6 +54,7 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
@@ -79,7 +85,7 @@ export default function CRMPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const { user } = useUser();
   const { toast } = useToast();
-  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const [isProcessing, setIsProcessing] = useState(false);
   const [emailError, setemailError] = useState<string | null>(null);
   
@@ -90,6 +96,7 @@ export default function CRMPage() {
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   const canRead = hasPermission(APN_PERMISSIONS.CLIENTS_READ);
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<any | null>(null);
@@ -118,7 +125,7 @@ export default function CRMPage() {
   const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients', commonConstraints, 100, permissionsLoaded && canRead);
   const { data: leads, loading: loadingLeads, error: errorLeads } = useQueryMesh<any>('leads', commonConstraints, 100, permissionsLoaded && canRead);
 
-  const { data: industries, loading: loadingIndustries } = useQueryMesh<any>('managed_content', [
+  const { data: industries } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'INDUSTRY'),
     where('status', '==', 'published'),
     where('isDeleted', '==', false)
@@ -268,9 +275,77 @@ export default function CRMPage() {
     );
   }, [leads, searchQuery]);
 
+  // --- DIAGNOSTIC UTILITIES ---
+  const extractIndexUrl = (error: any): string | null => {
+    if (!error?.message) return null;
+    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
+    return match ? match[0] : null;
+  };
+
+  const copyErrorToClipboard = (error: any) => {
+    if (!error) return;
+    const payload = JSON.stringify({
+      code: error.code || 'UNKNOWN',
+      message: error.message,
+      stack: error.stack,
+      timestamp: new Date().toISOString()
+    }, null, 2);
+    
+    navigator.clipboard.writeText(payload);
+    toast({ title: "Diagnostics Copied", description: "Error node saved to clipboard." });
+  };
+
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    
+    const indexUrl = extractIndexUrl(error);
+    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           
+           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
+           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button 
+              onClick={() => window.open(indexUrl, '_blank')}
+              className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
+             >
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button 
+            variant="outline" 
+            onClick={() => copyErrorToClipboard(error)}
+            className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
+           >
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   if (!permissionsLoaded) return <div className="flex items-center justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>;
 
   if (!canRead) return <EmptyState icon={Lock} title="Access Denied" description="You do not have permission to view the Client Registry." />;
+
+  const activeError = activeTab === 'clients' ? errorClients : errorLeads;
 
   return (
     <div className="space-y-8 md:space-y-12 pb-12">
@@ -286,11 +361,11 @@ export default function CRMPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="clients" className="space-y-8" onValueChange={setActiveTab}>
+      <Tabs defaultValue="clients" value={activeTab} className="space-y-8" onValueChange={setActiveTab}>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto inline-flex overflow-x-auto custom-scrollbar">
-            <TabsTrigger value="clients" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-bold text-xs md:text-sm">Current Clients</TabsTrigger>
-            <TabsTrigger value="leads" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-bold text-xs md:text-sm">Leads</TabsTrigger>
+            <TabsTrigger value="clients" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-bold text-xs md:sm">Current Clients</TabsTrigger>
+            <TabsTrigger value="leads" className="px-6 md:px-8 py-2.5 md:py-3 rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary font-bold text-xs md:sm">Leads</TabsTrigger>
           </TabsList>
           <div className="relative w-full lg:max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -302,11 +377,18 @@ export default function CRMPage() {
           {loadingClients ? (
             <div className="flex items-center justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
           ) : errorClients ? (
-            <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl">
+            <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl">
               <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-              <p className="text-sm font-black uppercase tracking-widest text-destructive">Error Loading Data</p>
-              <p className="text-xs font-medium text-muted-foreground mt-2">Registry handshake failed. A composite index may be required.</p>
-              <Button variant="outline" className="mt-6 rounded-xl" onClick={() => window.location.reload()}><RotateCcw className="w-4 h-4 mr-2" /> Retry Handshake</Button>
+              <div className="space-y-2">
+                <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+                <p className="text-xs font-medium text-muted-foreground mt-2">Registry handshake failed. A composite index may be required to resolve this query.</p>
+              </div>
+              
+              {renderDiagnosticPanel(errorClients)}
+
+              <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}>
+                <RotateCcw className="w-4 h-4" /> Retry Handshake
+              </Button>
             </div>
           ) : filteredClients.length === 0 ? (
             <EmptyState icon={Users} title="No Clients Found" description="No clients resolved in registry." actionLabel="Add New Client" onAction={() => handleOpenClientDialog()} />
@@ -337,23 +419,43 @@ export default function CRMPage() {
         </TabsContent>
 
         <TabsContent value="leads" className="animate-fade-in-up">
-           <Card className="border-none glass-card overflow-hidden">
-            <Table>
-              <TableHeader><TableRow><TableHead>Company</TableHead><TableHead>Contact Info</TableHead><TableHead>Stage</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {loadingLeads ? (
-                  <TableRow><TableCell colSpan={4} className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></TableCell></TableRow>
-                ) : filteredLeads.map((lead: any) => (
-                  <TableRow key={lead.id}>
-                    <TableCell><div className="flex items-center gap-4"><div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10 transition-transform group-hover:scale-110"><Briefcase className="w-5 h-5 text-primary" /></div><div><p className="font-black text-sm">{lead.name}</p><p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest mt-0.5">{lead.displayId}</p></div></div></TableCell>
-                    <TableCell><div className="space-y-0.5"><p className="font-bold text-xs">{lead.contact || 'Direct'}</p><p className="text-[10px] text-muted-foreground opacity-60">{lead.email}</p></div></TableCell>
-                    <TableCell><Badge variant="default" className="text-[8px] font-black">{lead.status}</Badge></TableCell>
-                    <TableCell className="text-right"><button className="p-2 rounded-xl hover:bg-secondary/50 transition-colors"><MoreVertical className="w-4 h-4 text-muted-foreground" /></button></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
+          {errorLeads ? (
+            <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl">
+              <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+              <div className="space-y-2">
+                <p className="text-sm font-black uppercase tracking-widest text-destructive">Leads Synchronization Failure</p>
+                <p className="text-xs font-medium text-muted-foreground mt-2">A technical anomaly is preventing lead resolution.</p>
+              </div>
+              
+              {renderDiagnosticPanel(errorLeads)}
+
+              <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5" onClick={() => window.location.reload()}>
+                <RotateCcw className="w-4 h-4" /> Retry Sync
+              </Button>
+            </div>
+          ) : (
+            <Card className="border-none glass-card overflow-hidden">
+             <Table>
+               <TableHeader><TableRow><TableHead>Company</TableHead><TableHead>Contact Info</TableHead><TableHead>Stage</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+               <TableBody>
+                 {loadingLeads ? (
+                   <TableRow><TableCell colSpan={4} className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                 ) : filteredLeads.length === 0 ? (
+                   <TableRow><TableCell colSpan={4} className="p-24 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No leads resolved</TableCell></TableRow>
+                 ) : (
+                   filteredLeads.map((lead: any) => (
+                     <TableRow key={lead.id}>
+                       <TableCell><div className="flex items-center gap-4"><div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10 transition-transform group-hover:scale-110"><Briefcase className="w-5 h-5 text-primary" /></div><div><p className="font-black text-sm">{lead.name}</p><p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest mt-0.5">{lead.displayId}</p></div></div></TableCell>
+                       <TableCell><div className="space-y-0.5"><p className="font-bold text-xs">{lead.contact || 'Direct'}</p><p className="text-[10px] text-muted-foreground opacity-60">{lead.email}</p></div></TableCell>
+                       <TableCell><Badge variant="default" className="text-[8px] font-black">{lead.status}</Badge></TableCell>
+                       <TableCell className="text-right"><button className="p-2 rounded-xl hover:bg-secondary/50 transition-colors"><MoreVertical className="w-4 h-4 text-muted-foreground" /></button></TableCell>
+                     </TableRow>
+                   ))
+                 )}
+               </TableBody>
+             </Table>
+           </Card>
+          )}
         </TabsContent>
       </Tabs>
 
