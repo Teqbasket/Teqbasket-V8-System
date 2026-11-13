@@ -36,7 +36,7 @@ export function useQueryMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   const stabilizedConstraintsKey = useMemo(() => {
-    // Generate a stable key to prevent redundant subscription cycles
+    // Generate a stable key based on primitive values only
     return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}`;
   }, [collectionName, constraints.length, enabled, dataLimit]);
 
@@ -49,27 +49,12 @@ export function useQueryMesh<T>(
     let isMounted = true;
     setLoading(true);
 
+    // --- CONSTRICED AUTO-INJECTION PROTOCOL ---
+    // We strictly apply defaults only when the constraints array is empty to prevent duplication.
     const queryConstraints = [...constraints];
     
-    // --- CONSTRICED AUTO-INJECTION PROTOCOL ---
-    // Only inject defaults if they aren't explicitly provided in the constraint array.
-    // This prevents index collisions on complex registries like 'managed_content'.
-    
-    const constraintStrings = constraints.map(c => {
-       try {
-         return JSON.stringify(c);
-       } catch (e) {
-         return '';
-       }
-    }).join('|');
-
-    const hasSoftDelete = constraintStrings.includes('isDeleted');
-    if (!hasSoftDelete) {
+    if (queryConstraints.length === 0) {
       queryConstraints.push(where('isDeleted', '==', false));
-    }
-
-    const hasOrderBy = constraintStrings.includes('orderBy');
-    if (!hasOrderBy) {
       queryConstraints.push(orderBy('createdAt', 'desc'));
     }
     
@@ -89,11 +74,6 @@ export function useQueryMesh<T>(
 
     let unsubscribe: (() => void) | null = null;
     
-    /**
-     * WORKSTATION STABILIZATION:
-     * Small temporal delay before initialization to prevent race conditions 
-     * during Next.js HMR cycles and component remounts.
-     */
     const timer = setTimeout(() => {
       if (!isMounted) return;
 
@@ -132,17 +112,10 @@ export function useQueryMesh<T>(
       isMounted = false;
       clearTimeout(timer);
       try {
-        /**
-         * SAFE CLEANUP PROTOCOL:
-         * We guard the unsubscribe call to prevent "b815" assertion failures 
-         * which occur when trying to unmount a listener in a corrupted SDK state.
-         */
         if (unsubscribe && typeof unsubscribe === 'function') {
           unsubscribe();
         }
-      } catch (e) {
-        // Guarded cleanup
-      }
+      } catch (e) {}
     };
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
 
@@ -176,21 +149,8 @@ export function useFetchMesh<T>(
       try {
         const queryConstraints = [...constraints];
         
-        const constraintStrings = constraints.map(c => {
-           try {
-             return JSON.stringify(c);
-           } catch (e) {
-             return '';
-           }
-        }).join('|');
-
-        const hasSoftDelete = constraintStrings.includes('isDeleted');
-        if (!hasSoftDelete) {
+        if (queryConstraints.length === 0) {
           queryConstraints.push(where('isDeleted', '==', false));
-        }
-
-        const hasOrderBy = constraintStrings.includes('orderBy');
-        if (!hasOrderBy) {
           queryConstraints.push(orderBy('createdAt', 'desc'));
         }
 

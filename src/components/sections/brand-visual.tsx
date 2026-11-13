@@ -4,14 +4,21 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Cpu, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
+import { useDocMesh } from '@/hooks/use-db-client';
+import { useTheme } from 'next-themes';
 
 /**
- * APN High-Fidelity Brand Visual - QA STABILIZED
+ * APN High-Fidelity Brand Visual - IMAGE ONLY RECALIBRATION
  * 
- * Refined for absolute logo clarity and hardware-accelerated transforms.
- * Morphing organic liquid geometry optimized for "round" character.
+ * Optimized for absolute logo clarity using the dynamic landscape asset node.
+ * Text based branding has been removed to satisfy corporate identity protocols.
  */
 export function BrandVisual() {
+  const { theme } = useTheme();
+  const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
+  const logoUrl = (theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null);
+
   return (
     <div 
       className="relative flex items-center justify-center w-full max-w-[320px] sm:max-w-[450px] md:max-w-[500px] lg:max-w-[520px] aspect-square select-none pointer-events-none sm:pointer-events-auto"
@@ -44,7 +51,7 @@ export function BrandVisual() {
         <motion.div 
           animate={{ rotate: 360 }}
           transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
-          className="absolute w-[100%] h-[100%] rounded-full border-2 border-primary/10 border-dashed style={{ borderDasharray: '20, 20' }} will-change-transform opacity-40" 
+          className="absolute w-[100%] h-[100%] rounded-full border-2 border-primary/10 border-dashed will-change-transform opacity-40" 
         />
       </div>
 
@@ -81,20 +88,19 @@ export function BrandVisual() {
             ease: "easeInOut" 
           }}
         >
-          {/* Shine Pass Node */}
           <div className="absolute inset-0 pointer-events-none motion-safe:animate-shine-pass bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full" aria-hidden="true" />
           
-          {/* THE APN LOGO NODE */}
-          <div className="relative flex flex-col items-center gap-6 md:gap-8 z-30 scale-100 sm:scale-110 lg:scale-125">
-            <div className="w-24 h-24 md:w-32 md:h-32 bg-primary rounded-full flex items-center justify-center shadow-3xl border-2 border-white/10 relative overflow-hidden">
-               <div className="absolute inset-0 bg-white dark:bg-slate-900 opacity-100" />
-               <Cpu className="w-12 h-12 md:w-16 md:h-16 text-primary dark:text-white relative z-10" aria-hidden="true" />
-            </div>
-            
-            <div className="text-center space-y-1">
-               <h3 className="font-black text-2xl md:text-3xl tracking-tighter uppercase leading-none font-headline text-primary dark:text-white">APN WebWorks</h3>
-               <p className="text-[8px] md:text-[9px] font-black text-apn-cyan uppercase tracking-[0.5em] opacity-80">IT Solutions Mesh</p>
-            </div>
+          <div className="relative flex flex-col items-center justify-center z-30 w-full h-full px-12">
+            {logoUrl ? (
+              <div className="relative w-full h-40 transition-all duration-1000 group-hover:scale-110">
+                 <Image src={logoUrl} alt="APN" fill className="object-contain" unoptimized />
+              </div>
+            ) : (
+              <div className="w-24 h-24 md:w-32 md:h-32 bg-primary rounded-full flex items-center justify-center shadow-3xl border-2 border-white/10 relative overflow-hidden">
+                <div className="absolute inset-0 bg-white dark:bg-slate-900 opacity-100" />
+                <Cpu className="w-12 h-12 md:w-16 md:h-16 text-primary dark:text-white relative z-10" aria-hidden="true" />
+              </div>
+            )}
           </div>
 
           <div className="absolute top-12 left-12 hidden sm:flex items-center gap-3 px-4 py-2 bg-background/60 dark:bg-white/10 backdrop-blur-md rounded-full border border-border/40">
@@ -103,7 +109,6 @@ export function BrandVisual() {
           </div>
         </motion.div>
 
-        {/* Tactical Floating Elements */}
         <motion.div 
           animate={{ y: [0, -8, 0] }}
           transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
