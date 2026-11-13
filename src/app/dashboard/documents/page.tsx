@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { 
   FileText, 
   FileSignature, 
@@ -27,7 +27,12 @@ import {
   Tag, 
   CreditCard, 
   Target,
-  Save
+  Save,
+  AlertCircle,
+  Terminal,
+  Copy,
+  RotateCcw,
+  RefreshCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -51,7 +56,7 @@ import {
   DialogFooter
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
@@ -60,7 +65,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { db } from '@/core/firebase/client';
-import { collection, addDoc, serverTimestamp, where } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, where, orderBy } from 'firebase/firestore';
 import { generateAPNId } from '@/lib/id-generator';
 
 const DOCUMENT_CATEGORIES = [
@@ -86,20 +91,25 @@ export default function DocumentCenter() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // SECURE: Enforce identity constraints for document listing
-  const clientConstraints = useMemo(() => {
+  // --- REGISTRY CONSTRAINTS MESH ---
+  // Explicitly defining constraints to satisfy Firestore Security Rules and prevent FAILED_PRECONDITION errors.
+  const commonConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)]; 
-    return !isStaffMember ? [where('clientId', '==', user.uid)] : [];
+    const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
+    if (!isStaffMember) {
+      base.unshift(where('clientId', '==', user.uid));
+    }
+    return base;
   }, [isStaffMember, user?.uid, permissionsLoaded]);
 
   // Multi-Source Data Mesh
-  const { data: agreements, loading: loadingAgreements } = useQueryMesh<any>('agreements', clientConstraints, 100, permissionsLoaded);
-  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', clientConstraints, 100, permissionsLoaded);
-  const { data: media, loading: loadingMedia } = useQueryMesh<any>('media', [], 100, permissionsLoaded && isStaffMember);
-  const { data: customDocs, loading: loadingDocs } = useQueryMesh<any>('documents', clientConstraints, 100, permissionsLoaded);
+  const { data: agreements, loading: loadingAgreements, error: errorAgreements } = useQueryMesh<any>('agreements', commonConstraints, 100, permissionsLoaded);
+  const { data: invoices, loading: loadingInvoices, error: errorInvoices } = useQueryMesh<any>('invoices', commonConstraints, 100, permissionsLoaded);
+  const { data: media, loading: loadingMedia, error: errorMedia } = useQueryMesh<any>('media', isStaffMember ? [where('isDeleted', '==', false)] : [where('isDeleted', '==', true)], 100, permissionsLoaded && isStaffMember);
+  const { data: customDocs, loading: loadingDocs, error: errorDocs } = useQueryMesh<any>('documents', commonConstraints, 100, permissionsLoaded);
   
-  const { data: projects } = useQueryMesh<any>('projects', clientConstraints, 100, permissionsLoaded);
-  const { data: clients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
+  const { data: projects } = useQueryMesh<any>('projects', commonConstraints, 100, permissionsLoaded);
+  const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
 
   // Form State
   const [form, setForm] = useState({
@@ -112,6 +122,7 @@ export default function DocumentCenter() {
   });
 
   const isLoading = !permissionsLoaded || loadingAgreements || loadingInvoices || (loadingMedia && isStaffMember) || loadingDocs;
+  const anyError = errorAgreements || errorInvoices || (isStaffMember && errorMedia) || errorDocs;
 
   // Strategic Aggregator Mesh
   const aggregatedDocuments = useMemo(() => {
@@ -216,6 +227,53 @@ export default function DocumentCenter() {
     }
   };
 
+  // --- DIAGNOSTIC HELPERS ---
+  const extractIndexUrl = (error: any): string | null => {
+    if (!error?.message) return null;
+    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
+    return match ? match[0] : null;
+  };
+
+  const copyErrorToClipboard = (error: any) => {
+    if (!error) return;
+    const payload = JSON.stringify({
+      code: error.code || 'FIRESTORE_EXCEPTION',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    }, null, 2);
+    navigator.clipboard.writeText(payload);
+    toast({ title: "Diagnostics Copied" });
+  };
+
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    const indexUrl = extractIndexUrl(error);
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => copyErrorToClipboard(error)} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -269,6 +327,18 @@ export default function DocumentCenter() {
             <div className="flex flex-col items-center justify-center p-24 gap-4">
               <Loader2 className="w-12 h-12 text-primary animate-spin" />
               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Synchronizing Registry...</p>
+            </div>
+          ) : anyError ? (
+            <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
+              <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+              <div className="space-y-2">
+                <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+                <p className="text-xs font-medium text-muted-foreground">A technical anomaly is preventing document resolution.</p>
+              </div>
+              {renderDiagnosticPanel(anyError)}
+              <Button variant="outline" className="rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}>
+                <RotateCcw className="w-4 h-4" /> Retry Handshake
+              </Button>
             </div>
           ) : filteredByTab.length === 0 ? (
             <EmptyState 
