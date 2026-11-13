@@ -17,10 +17,10 @@ import { useUser } from '@/hooks/use-user';
 import { useDocMesh } from '@/hooks/use-db-client';
 
 /**
- * Sign In Page - BRAND HARDENED v2.0
+ * Sign In Page - BRAND HARDENED v2.1
  * 
  * Recalibrated to pull the dynamic landscape logo from the database mesh.
- * Removed placeholder icons for absolute brand consistency.
+ * NO TEXT LABELS. Strictly authoritative image propagation.
  */
 function LoginContent() {
   const [email, setEmail] = useState('');
@@ -189,7 +189,9 @@ function LoginContent() {
                 </Link>
               </div>
               <div className="relative group">
-                <Lock className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                <div className="absolute left-5 top-1/2 -translate-y-1/2 z-20">
+                  <Lock className="w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                </div>
                 <Input 
                   type={showPassword ? "text" : "password"} 
                   placeholder="••••••••••••" 
@@ -202,7 +204,7 @@ function LoginContent() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors p-1"
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors p-1 z-20"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>

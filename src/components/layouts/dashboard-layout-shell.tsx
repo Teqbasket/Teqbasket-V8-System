@@ -284,7 +284,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       <header className="md:hidden sticky top-0 z-[100] h-16 px-4 flex items-center justify-between bg-background/80 backdrop-blur-xl border-b border-border/50">
         <Link href="/dashboard" className="flex items-center gap-2">
           {logoUrl ? (
-             <div className="relative h-8 w-32">
+             <div className="relative h-8 w-36">
                 <Image src={logoUrl} alt="APN" fill className="object-contain object-left" unoptimized />
              </div>
           ) : (
@@ -303,7 +303,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         <div className="p-8 border-b border-border/10 flex items-center justify-center">
           <Link href="/dashboard" className="w-full flex items-center justify-center group">
             {logoUrl ? (
-              <div className="relative h-12 w-48 transition-all duration-500 hover:scale-105">
+              <div className="relative h-12 w-full transition-all duration-500 hover:scale-105">
                 <Image src={logoUrl} alt="APN" fill className="object-contain" unoptimized />
               </div>
             ) : (

@@ -19,10 +19,9 @@ import { LegalLinks } from '@/components/shared/legal-links';
 import { useTheme } from 'next-themes';
 
 /**
- * APN Global Public Footer - BRAND HARDENED v12.0
+ * APN Global Public Footer - BRAND HARDENED v12.1
  * 
- * Recalibrated to utilize the dynamic landscape logo and shared legal links.
- * Removed text-based branding for absolute image priority.
+ * Recalibrated to utilize the dynamic landscape logo. NO TEXT next to logo.
  */
 export function PublicFooter() {
   const { theme } = useTheme();
@@ -62,7 +61,7 @@ export function PublicFooter() {
           <div className="lg:col-span-4 space-y-6">
             <Link href="/" className="flex items-center gap-3 group w-fit">
               {logoUrl ? (
-                <div className="relative h-12 w-48 md:w-56 transition-all duration-500 hover:scale-105">
+                <div className="relative h-12 w-48 md:w-60 transition-all duration-500 hover:scale-105">
                   <Image src={logoUrl} alt={brandName} fill className="object-contain object-left" unoptimized />
                 </div>
               ) : (

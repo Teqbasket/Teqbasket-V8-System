@@ -109,9 +109,14 @@ export default function CRMPage() {
     contacts: [] as any[]
   });
 
-  // TECHNICAL HARNESS: Rely on default constraints (isDeleted: false, orderBy: createdAt DESC)
-  const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && canRead);
-  const { data: leads, loading: loadingLeads, error: errorLeads } = useQueryMesh<any>('leads', [], 100, permissionsLoaded && canRead);
+  // Explicit constraints to ensure index alignment
+  const commonConstraints = useMemo(() => [
+    where('isDeleted', '==', false),
+    orderBy('createdAt', 'desc')
+  ], []);
+
+  const { data: clients, loading: loadingClients, error: errorClients } = useQueryMesh<any>('clients', commonConstraints, 100, permissionsLoaded && canRead);
+  const { data: leads, loading: loadingLeads, error: errorLeads } = useQueryMesh<any>('leads', commonConstraints, 100, permissionsLoaded && canRead);
 
   const { data: industries, loading: loadingIndustries } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'INDUSTRY'),

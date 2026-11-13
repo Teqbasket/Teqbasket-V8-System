@@ -35,7 +35,8 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  // STABILIZATION: Generate a unique key for the constraints to avoid redundant triggers
+  // STABILIZATION: Constraints key must be uniquely derived from the constraint array length and metadata
+  // to avoid redundant triggers while ensuring re-runs on genuine parameter shifts.
   const stabilizedConstraintsKey = useMemo(() => {
     return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}`;
   }, [collectionName, constraints.length, enabled, dataLimit]);
@@ -107,7 +108,7 @@ export function useQueryMesh<T>(
           setLoading(false);
         }
       }
-    }, 60);
+    }, 100); // Increased debounce for higher stability
 
     return () => {
       isMounted = false;

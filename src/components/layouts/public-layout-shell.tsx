@@ -26,10 +26,10 @@ import { useDocMesh } from '@/hooks/use-db-client';
 import { useTheme } from 'next-themes';
 
 /**
- * APN Public Layout Shell - BRAND HARDENED v12.0
+ * APN Public Layout Shell - BRAND HARDENED v12.1
  * 
  * High-fidelity navigation ribbon with theme-aware synchronization.
- * Recalibrated for landscape image logo propagation. Text labels removed.
+ * Recalibrated for landscape image logo propagation. NO TEXT next to logo.
  */
 export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -79,7 +79,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
         <div className="max-w-[1400px] mx-auto w-full flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2 group shrink-0" aria-label={`${brandName} Home`}>
             {logoUrl ? (
-              <div className="relative h-12 w-48 md:w-56 transition-all duration-500 hover:scale-105">
+              <div className="relative h-12 w-48 md:w-60 transition-all duration-500 hover:scale-105">
                 <Image src={logoUrl} alt={brandName} fill className="object-contain object-left" unoptimized />
               </div>
             ) : (
@@ -152,7 +152,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
           <div className="flex justify-between items-center shrink-0">
             <div className="flex items-center gap-3">
               {logoUrl ? (
-                <div className="relative h-12 w-40">
+                <div className="relative h-12 w-48">
                   <Image src={logoUrl} alt={brandName} fill className="object-contain object-left" unoptimized />
                 </div>
               ) : (
@@ -195,7 +195,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="mt-auto pt-10 border-t border-border/20 flex flex-col gap-8 pb-10">
-             <div className="flex items-center justify-between p-6 bg-secondary/20 rounded-[2.5rem] border border-border/40">
+             <div className="flex items-center justify-between p-6 bg-secondary/20 rounded-[2rem] border border-border/40">
                 <div className="space-y-1">
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Ecosystem Protocol</p>
                   <p className="text-xs font-bold text-foreground">Mode Orchestration</p>
