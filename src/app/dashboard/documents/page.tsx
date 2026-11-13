@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -85,11 +84,9 @@ export default function DocumentCenter() {
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
 
-  const isClient = profile?.roles?.includes('CLIENT');
-  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // --- IDENTITY ISOLATION MESH ---
-  // Apply clientId constraints for non-staff nodes to satisfy Firestore security rules
+  // SECURE: Enforce identity constraints for document listing
   const clientConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)]; 
     return !isStaffMember ? [where('clientId', '==', user.uid)] : [];
@@ -230,7 +227,7 @@ export default function DocumentCenter() {
             Access project reports, agreements, and other clinical artifacts.
           </p>
         </div>
-        {!isClient && hasPermission(APN_PERMISSIONS.DOCUMENTS_CREATE) && (
+        {isStaffMember && hasPermission(APN_PERMISSIONS.DOCUMENTS_CREATE) && (
           <Button onClick={() => setIsUploadDialogOpen(true)} className="gap-2 h-14 px-8 rounded-2xl shadow-2xl">
             <Plus className="w-5 h-5" /> Add Document
           </Button>
@@ -332,7 +329,7 @@ export default function DocumentCenter() {
                                  <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 cursor-pointer">
                                    <Download className="w-4 h-4" /> Download Node
                                  </DropdownMenuItem>
-                                 {!isClient && (
+                                 {isStaffMember && (
                                    <>
                                      <DropdownMenuSeparator className="bg-border/50" />
                                      <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-destructive cursor-pointer">

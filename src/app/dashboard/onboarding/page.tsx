@@ -105,10 +105,10 @@ export default function OnboardingHub() {
   const [isProcessingNode, setIsProcessingNode] = useState<string | null>(null);
   
   const { user } = useUser();
-  const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
 
-  const isClient = profile?.roles?.includes('CLIENT');
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- REGISTRY SYNC MESH ---
   const { data: requirementNodes, loading: loadingRequirements } = useQueryMesh<any>(
@@ -124,15 +124,16 @@ export default function OnboardingHub() {
       where('isDeleted', '==', false)
     ];
 
-    if (isClient) {
+    // SECURE: Strictly enforce clientId filter for non-staff users
+    if (!isStaffMember) {
       constraints.push(where('clientId', '==', user.uid));
     }
 
     return constraints;
-  }, [isClient, user?.uid, permissionsLoaded]);
+  }, [isStaffMember, user?.uid, permissionsLoaded]);
 
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded);
-  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && !isClient);
+  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
 
   const stats = useMemo(() => {
     return {
@@ -181,7 +182,7 @@ export default function OnboardingHub() {
     }
   };
 
-  const isLoading = !permissionsLoaded || loadingProjects || (loadingClients && !isClient) || loadingRequirements;
+  const isLoading = !permissionsLoaded || loadingProjects || (loadingClients && isStaffMember && !clients.length && !isStaffMember) || loadingRequirements;
 
   if (isLoading) {
     return (
@@ -202,7 +203,7 @@ export default function OnboardingHub() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Getting Started
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Complete these clinical steps to initialize your project mission.
           </p>
         </div>

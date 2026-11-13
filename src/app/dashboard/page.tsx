@@ -493,21 +493,21 @@ export default function DashboardHub() {
   const { toast } = useToast();
   const [isSyncing, setIsSyncing] = useState(false);
 
-  const isClient = profile?.roles?.includes('CLIENT');
-  const isExecutive = permissionsLoaded && (hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ));
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   const projectConstraints = useMemo(() => {
     if (!user || !profile) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false)];
-    if (isClient) {
+    // SECURE: Strictly enforce clientId filter for non-staff users
+    if (!isStaffMember) {
       base.push(where('clientId', '==', user.uid));
     }
     return base;
-  }, [isClient, user?.uid, profile]);
+  }, [isStaffMember, user?.uid, profile]);
 
   const taskConstraints = useMemo(() => {
     if (!user || !profile) return [where('isDeleted', '==', true)];
+    // SECURE: Staff can see all, Clients are restricted
     if (isStaffMember) return [];
     return [where('clientId', '==', user.uid)];
   }, [isStaffMember, user?.uid, profile]);
@@ -521,9 +521,9 @@ export default function DashboardHub() {
   ], 10, permissionsLoaded);
 
   const { data: staff } = useFetchMesh<any>('staff_members', [], 50, isStaffMember);
-  const { data: income } = useFetchMesh<any>('income', [], 50, isExecutive);
-  const { data: expenses } = useFetchMesh<any>('expenses', [], 50, isExecutive);
-  const { data: clientInvoices } = useFetchMesh<any>('invoices', isClient ? [where('clientId', '==', user?.uid || '')] : [], 10, isClient);
+  const { data: income } = useFetchMesh<any>('income', [], 50, isStaffMember);
+  const { data: expenses } = useFetchMesh<any>('expenses', [], 50, isStaffMember);
+  const { data: clientInvoices } = useFetchMesh<any>('invoices', !isStaffMember ? [where('clientId', '==', user?.uid || '')] : [], 10, !!user);
 
   const handleSyncDeadlines = async () => {
     if (!user) return;
@@ -555,17 +555,17 @@ export default function DashboardHub() {
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <span className="px-4 py-1.5 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-[0.3em] rounded-full border border-primary/20 shadow-inner">
-              {isExecutive ? 'EXECUTIVE' : isClient ? 'PARTNER' : 'STAFF'}: {user?.displayName || 'User'}
+              {isStaffMember ? 'STAFF' : 'PARTNER'}: {user?.displayName || 'User'}
             </span>
           </div>
           <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-gradient leading-[0.85] font-headline uppercase">
-            {isExecutive ? 'Command Hub' : isClient ? 'Project Hub' : 'My Hub'}
+            {isStaffMember ? 'Command Hub' : 'Project Hub'}
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-2xl leading-relaxed opacity-80">
             Real-time telemetry and business updates.
           </p>
         </div>
-        {!isClient && (
+        {isStaffMember && (
           <div className="flex gap-4">
             <button onClick={handleSyncDeadlines} disabled={isSyncing} className="inline-flex items-center px-8 py-4 border-2 border-border/50 glass-card hover:bg-secondary/80 hover:border-primary/40 transition-all text-[10px] font-black uppercase tracking-widest rounded-[1.5rem] gap-3 shadow-xl group">
               {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <SyncIcon className="w-4 h-4" />}
@@ -575,14 +575,14 @@ export default function DashboardHub() {
         )}
       </div>
 
-      {isExecutive ? (
+      {isStaffMember ? (
         <ExecutiveHub 
           projects={projects} staff={staff} 
           income={income} expenses={expenses} invoices={[]}
           security={[]} activity={[]} user={user}
           loading={isLoading}
         />
-      ) : isClient ? (
+      ) : (
         <ClientPortalHub
           projects={projects}
           notifications={notifications}
@@ -590,14 +590,15 @@ export default function DashboardHub() {
           invoices={clientInvoices}
           loading={isLoading}
         />
-      ) : (
-        <PersonnelHub 
-          user={user} projects={projects} tasks={allTasks} 
-          timeEntries={timeEntries} notifications={notifications}
-          staff={staff}
-          loading={isLoading}
-        />
       )}
     </div>
   );
+}
+
+function Avatar({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full", className)}>{children}</div>;
+}
+
+function AvatarFallback({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("flex h-full w-full items-center justify-center rounded-full bg-muted", className)}>{children}</div>;
 }

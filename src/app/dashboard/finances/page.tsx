@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, Suspense } from 'react';
@@ -135,12 +134,9 @@ function FinanceHubContent() {
   const [clientFilter, setClientFilter] = useState<string>('ALL');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const isClient = profile?.roles?.includes('CLIENT');
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
-  const isExecutive = permissionsLoaded && (hasPermission(APN_PERMISSIONS.REPORTS_READ) || hasPermission(APN_PERMISSIONS.FINANCE_READ));
 
-  // --- SECURITY MESH RECALIBRATION ---
-  // Mandatory clientId filter for non-staff nodes to satisfy Firestore security rules
+  // SECURE: Enforce identity constraints for income and invoices
   const incomeConstraints = useMemo(() => {
     if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
     if (!isStaffMember) return [where('clientId', '==', user.uid)];
@@ -385,17 +381,13 @@ function FinanceHubContent() {
 
   const filteredInvoices = useMemo(() => {
     return invoices.filter(inv => {
-      const clientNode = clients.find(c => c.id === inv.clientId);
-      const clientName = clientNode?.company || '';
-      const projName = projects.find(p => p.id === inv.projectId)?.title || '';
-      const matchesSearch = clientName.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          inv.displayId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          projName.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesSearch = inv.displayId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          inv.clientName?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStatus = statusFilter === 'ALL' || inv.status === statusFilter;
       const matchesClient = clientFilter === 'ALL' || inv.clientId === clientFilter;
       return matchesSearch && matchesStatus && matchesClient;
     });
-  }, [invoices, clients, projects, searchQuery, statusFilter, clientFilter]);
+  }, [invoices, searchQuery, statusFilter, clientFilter]);
 
   const filteredEntries = useMemo(() => {
     const list = activeTab === 'income' ? incomeList : expensesList;
@@ -610,7 +602,6 @@ function FinanceHubContent() {
                  </TableHeader>
                  <TableBody>
                    {filteredInvoices.map((inv: any) => {
-                     const clientNode = clients.find((c: any) => c.id === inv.clientId);
                      const projectNode = projects.find((p: any) => p.id === inv.projectId);
                      return (
                        <TableRow key={inv.id}>
@@ -620,7 +611,7 @@ function FinanceHubContent() {
                                  <User className="w-5 h-5 text-primary" />
                               </div>
                              <div>
-                                 <p className="font-black text-sm transition-colors group-hover:text-primary">{clientNode?.company || 'Client Node'}</p>
+                                 <p className="font-black text-sm transition-colors group-hover:text-primary">{inv.clientName || 'Client Node'}</p>
                                  <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest mt-0.5">{inv.displayId}</p>
                               </div>
                            </div>

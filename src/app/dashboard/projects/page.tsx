@@ -93,24 +93,25 @@ export default function ProjectDesk() {
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const router = useRouter();
 
-  const isClient = profile?.roles?.includes('CLIENT');
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
+  // SECURE: Enforce identity constraints and wait for permission load
   const projectConstraints = useMemo(() => {
-    if (!user) return [where('isDeleted', '==', false)];
+    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false)];
-    if (isClient) {
+    if (!isStaffMember) {
       base.push(where('clientId', '==', user.uid));
     }
     return base;
-  }, [isClient, user?.uid]);
+  }, [isStaffMember, user?.uid, permissionsLoaded]);
 
   const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded);
-  const { data: clients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded);
-  const { data: staff } = useQueryMesh<any>('staff_members', [], 50, permissionsLoaded && !isClient);
+  const { data: clients } = useQueryMesh<any>('clients', [], 50, permissionsLoaded && isStaffMember);
+  const { data: staff } = useQueryMesh<any>('staff_members', [], 50, permissionsLoaded && isStaffMember);
 
   const { data: catNodes, loading: loadingCats } = useQueryMesh<any>('managed_content', [where('category', '==', 'FINANCE_CATEGORY'), where('status', '==', 'published')], 100, permissionsLoaded);
   
-  const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded && !isClient);
+  const { data: standardCosts } = useQueryMesh<any>('managed_content', [where('category', '==', 'EXPENSE_ITEM'), where('status', '==', 'published')], 100, permissionsLoaded && isStaffMember);
 
   const [form, setForm] = useState({
     title: '',
@@ -389,7 +390,7 @@ export default function ProjectDesk() {
             Project Desk
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-xl">
-            {isClient ? 'Track your active projects and progress.' : 'Manage your current missions and technical delivery nodes.'}
+            {!isStaffMember ? 'Track your active projects and progress.' : 'Manage your current missions and technical delivery nodes.'}
           </p>
         </div>
         <div className="flex gap-4">
@@ -397,7 +398,7 @@ export default function ProjectDesk() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search projects..." className="pl-12 rounded-2xl h-12 bg-background/50" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
-          {!isClient && hasPermission(APN_PERMISSIONS.PROJECTS_CREATE) && (
+          {isStaffMember && hasPermission(APN_PERMISSIONS.PROJECTS_CREATE) && (
             <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-12 rounded-2xl shadow-2xl px-8 font-black uppercase text-xs">
               <Plus className="w-5 h-5" /> New Mission
             </Button>
@@ -442,7 +443,7 @@ export default function ProjectDesk() {
           <Button variant="outline" className="mt-6 rounded-xl" onClick={() => window.location.reload()}><RefreshCcw className="w-4 h-4 mr-2" /> Retry Handshake</Button>
         </div>
       ) : filteredProjects.length === 0 ? (
-        <EmptyState icon={Briefcase} title="Registry Quiescent" description={isClient ? "No active project nodes resolved for your identity." : "The project desk is currently empty."} />
+        <EmptyState icon={Briefcase} title="Registry Quiescent" description={!isStaffMember ? "No active project nodes resolved for your identity." : "The project desk is currently empty."} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {filteredProjects.map((project: any) => (
@@ -491,7 +492,7 @@ export default function ProjectDesk() {
                         </Avatar>
                       ))}
                     </div>
-                    {!isClient && (
+                    {isStaffMember && (
                       <div className="flex gap-1">
                         <button onClick={() => { setSelectedProject(project); setEditTeam(project.team || []); setIsTeamDialogOpen(true); }} className="p-2 rounded-xl hover:bg-primary/10 text-primary transition-all">
                           <UserPlus className="w-4 h-4" />
@@ -503,7 +504,7 @@ export default function ProjectDesk() {
                     )}
                   </div>
                   <div className="flex items-center gap-4 w-full sm:w-auto justify-end">
-                    {!isClient && project.status === 'PLANNING' && (
+                    {isStaffMember && project.status === 'PLANNING' && (
                       <Button onClick={() => { setSelectedProject(project); setIsActivationDialogOpen(true); }} variant="outline" className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-10 px-4">
                         <Zap className="w-3.5 h-3.5" /> Initialize Mission
                       </Button>
@@ -520,7 +521,7 @@ export default function ProjectDesk() {
       )}
 
       {/* Initiation Dialog */}
-      {!isClient && (
+      {isStaffMember && (
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
             <DialogHeader className="space-y-4">
@@ -661,7 +662,7 @@ export default function ProjectDesk() {
       )}
 
       {/* Edit Project Dialog */}
-      {!isClient && (
+      {isStaffMember && (
         <Dialog open={isEditProjectDialogOpen} onOpenChange={setIsEditProjectDialogOpen}>
           <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12">
             <DialogHeader className="space-y-4">
@@ -739,7 +740,7 @@ export default function ProjectDesk() {
       )}
 
       {/* Activation Checklist */}
-      {!isClient && (
+      {isStaffMember && (
         <Dialog open={isActivationDialogOpen} onOpenChange={setIsActivationDialogOpen}>
           <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12">
             <DialogHeader className="space-y-4 text-center">

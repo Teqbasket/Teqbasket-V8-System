@@ -179,22 +179,37 @@ export default function ProjectDetailNode() {
 
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id as string);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
-  const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', [where('projectId', '==', id)], 100, permissionsLoaded);
   
-  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   const canSeeFinance = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  const staffConstraints = useMemo(() => [where('isDeleted', '==', false)], []);
-  const clientConstraints = useMemo(() => {
-    if (!profile) return [where('isDeleted', '==', true)];
-    return isStaffMember ? [] : [where('clientId', '==', profile.uid)];
-  }, [profile, isStaffMember]);
+  const tasksConstraints = useMemo(() => {
+    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
+    const base = [where('projectId', '==', id)];
+    // SECURE: Strictly enforce clientId filter for non-staff
+    if (!isStaffMember) {
+      base.push(where('clientId', '==', user.uid));
+    }
+    return base;
+  }, [id, isStaffMember, user?.uid, permissionsLoaded]);
 
-  const { data: staffMembers } = useQueryMesh<any>('staff_members', staffConstraints, 100, permissionsLoaded && isStaffMember);
-  const { data: allProjects } = useQueryMesh<any>('projects', clientConstraints, 100, permissionsLoaded && isStaffMember);
+  const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', tasksConstraints, 100, permissionsLoaded);
+  
+  const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
+  
+  const projectConstraints = useMemo(() => {
+    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
+    const base = [where('isDeleted', '==', false)];
+    if (!isStaffMember) {
+      base.push(where('clientId', '==', user.uid));
+    }
+    return base;
+  }, [isStaffMember, user?.uid, permissionsLoaded]);
+
+  const { data: allProjects } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded && isStaffMember);
   const { data: allClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
   
-  const { data: entitlements, loading: loadingEntitlements } = useQueryMesh<any>('purchase_entitlements', [where('projectId', '==', id)], 1, permissionsLoaded);
+  const { data: entitlements } = useQueryMesh<any>('purchase_entitlements', [where('projectId', '==', id)], 1, permissionsLoaded);
   const entitlement = entitlements?.[0];
 
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
@@ -218,21 +233,16 @@ export default function ProjectDetailNode() {
     }
   }, [project]);
 
-  const incomeConstraints = useMemo(() => {
+  const financeConstraints = useMemo(() => {
+    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('projectId', '==', id)];
-    if (!isStaffMember && user) base.push(where('clientId', '==', user.uid));
+    if (!isStaffMember) base.push(where('clientId', '==', user.uid));
     return base;
-  }, [id, isStaffMember, user?.uid]);
+  }, [id, isStaffMember, user?.uid, permissionsLoaded]);
 
-  const invoiceConstraints = useMemo(() => {
-    const base = [where('projectId', '==', id)];
-    if (!isStaffMember && user) base.push(where('clientId', '==', user.uid));
-    return base;
-  }, [id, isStaffMember, user?.uid]);
-
-  const { data: projectIncome } = useQueryMesh<any>('income', incomeConstraints, 100, permissionsLoaded);
+  const { data: projectIncome } = useQueryMesh<any>('income', financeConstraints, 100, permissionsLoaded);
   const { data: projectExpenses } = useQueryMesh<any>('expenses', isStaffMember ? [where('projectId', '==', id)] : [where('isDeleted', '==', true)], 100, permissionsLoaded);
-  const { data: projectInvoices } = useQueryMesh<any>('invoices', invoiceConstraints, 100, permissionsLoaded);
+  const { data: projectInvoices } = useQueryMesh<any>('invoices', financeConstraints, 100, permissionsLoaded);
 
   const [taskForm, setTaskForm] = useState({ 
     title: '', 
@@ -297,8 +307,8 @@ export default function ProjectDetailNode() {
     setIsProcessing(true);
     const result = await createTaskNode({ 
       ...taskForm, 
-      projectTitle: allProjects.find(p => p.id === taskForm.projectId)?.title || 'Unknown',
-      clientName: allClients.find(c => c.id === taskForm.clientId)?.company || 'Unknown'
+      projectTitle: project?.title || 'Unknown',
+      clientName: client?.company || 'Unknown'
     });
     if (result.success) {
       toast({ title: "Task Created" });
@@ -361,19 +371,6 @@ export default function ProjectDetailNode() {
   };
 
   if (projectLoading || !permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
-
-  if (!project && !projectLoading) {
-    return (
-      <div className="p-24 text-center glass-card border-dashed border-2 border-border/30 rounded-[2.5rem]">
-        <div className="w-20 h-20 bg-secondary/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-border/50 mb-8">
-           <AlertCircle className="w-10 h-10 text-muted-foreground/30" />
-        </div>
-        <h2 className="text-3xl font-black tracking-tight mb-2">Project Not Resolved</h2>
-        <p className="text-muted-foreground font-medium max-md mx-auto">The mission node you are attempting to access has been clinically purged or moved to a new registry.</p>
-        <Button onClick={() => router.push('/dashboard/projects')} className="mt-8 rounded-2xl px-10 h-14 font-black uppercase text-xs tracking-widest shadow-2xl">Return to Project Desk</Button>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-12 pb-32">
