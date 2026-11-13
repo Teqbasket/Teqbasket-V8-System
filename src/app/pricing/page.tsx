@@ -54,7 +54,10 @@ import {
   History,
   FileText,
   ArrowRight,
-  LayoutGrid
+  LayoutGrid,
+  RotateCcw,
+  Copy,
+  ExternalLink
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
@@ -74,14 +77,16 @@ import { useCurrency } from '@/components/currency-context';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { BookingModal } from '@/components/modals/booking-modal';
+import { usePermissions } from '@/hooks/use-permissions';
+import { useToast } from '@/hooks/use-toast';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.0
+ * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.1
  * 
  * Clinical viewport for strategic investment nodes.
  * Synchronized with 'PACKAGE_CATEGORY' and 'PACKAGES' registries.
- * Preserves premium design and order flow while enabling total CMS control.
+ * Hardened with diagnostic reporting for Administrators.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -108,24 +113,29 @@ export default function PricingPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   
   const { selectedCurrency } = useCurrency();
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { toast } = useToast();
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'pricing-configuration');
 
   // 1. Registry Handshake: Categories
-  const { data: categories, loading: loadingCategories } = useQueryMesh<any>(
+  const { data: categories, loading: loadingCategories, error: errorCategories } = useQueryMesh<any>(
     'managed_content',
     [
       where('category', '==', 'PACKAGE_CATEGORY'),
+      where('isDeleted', '==', false),
       where('status', '==', 'published'),
       orderBy('displayOrder', 'asc')
     ]
   );
 
   // 2. Registry Handshake: Packages (PUBLISHED ONLY)
-  const { data: packages, loading: loadingPackages } = useQueryMesh<any>(
+  const { data: packages, loading: loadingPackages, error: errorPackages } = useQueryMesh<any>(
     'managed_content',
     [
       where('category', '==', 'PACKAGES'),
+      where('isDeleted', '==', false),
       where('status', '==', 'published'),
       orderBy('displayOrder', 'asc')
     ]
@@ -170,7 +180,37 @@ export default function PricingPage() {
     setIsModalOpen(true);
   };
 
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
+           <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+        </div>
+        <div className="flex flex-wrap gap-4">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   const isLoading = loadingConfig || loadingPackages || loadingCategories;
+  const anyError = errorPackages || errorCategories;
 
   if (isLoading && packages.length === 0) {
     return (
@@ -308,81 +348,97 @@ export default function PricingPage() {
 
         {/* PHASE 3: DYNAMIC PRICING GRID */}
         <section className="py-12 px-6">
-           <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-              {filteredPackages.length === 0 ? (
-                <div className="col-span-full py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
+           <div className="max-w-7xl mx-auto">
+              {anyError ? (
+                <div className="py-24 text-center space-y-6">
+                  <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+                  <div className="space-y-2">
+                    <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+                    <p className="text-xs font-medium text-muted-foreground">The capital mesh for packages could not be established.</p>
+                  </div>
+                  {renderDiagnosticPanel(anyError)}
+                  <Button variant="outline" className="mt-6 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive" onClick={() => window.location.reload()}>
+                    <RotateCcw className="w-4 h-4" /> Retry Handshake
+                  </Button>
+                </div>
+              ) : filteredPackages.length === 0 ? (
+                <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
                   <Box className="w-12 h-12 mx-auto mb-4" />
                   <p className="text-sm font-black uppercase tracking-widest">No plans found in this category.</p>
                 </div>
-              ) : filteredPackages.map((pkg: any, i: number) => {
-                const meta = pkg.metadata || {};
-                const isPopular = meta.isPopular;
-                
-                // Capital Resolution
-                const price = billingCycle === 'monthly' ? (meta.monthlyPrice || meta.basePrice) : (meta.yearlyPrice || 'Custom');
-                const discount = billingCycle === 'monthly' ? meta.monthlyDiscount : meta.yearlyDiscount;
-                
-                const Icon = ICON_MAP[pkg.icon] || Briefcase;
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+                  {filteredPackages.map((pkg: any, i: number) => {
+                    const meta = pkg.metadata || {};
+                    const isPopular = meta.isPopular;
+                    
+                    // Capital Resolution
+                    const price = billingCycle === 'monthly' ? (meta.monthlyPrice || meta.basePrice) : (meta.yearlyPrice || 'Custom');
+                    const discount = billingCycle === 'monthly' ? meta.monthlyDiscount : meta.yearlyDiscount;
+                    
+                    const Icon = ICON_MAP[pkg.icon] || Briefcase;
 
-                return (
-                  <Card key={pkg.id} className={cn(
-                    "group p-0 overflow-hidden flex flex-col border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl",
-                    isPopular ? "border-primary scale-[1.03] z-10 shadow-primary/10 bg-[#082A52] text-white" : ""
-                  )}>
-                    <CardHeader className="p-8 md:p-10 pb-4 space-y-6">
-                        <div className="flex justify-between items-start">
-                          <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner border", isPopular ? "bg-white/10 border-white/20" : "bg-primary/5 border-primary/10")}>
-                              <Icon className={cn("w-6 h-6", isPopular ? "text-white" : "text-primary")} />
-                          </div>
-                          {isPopular && <Badge variant="info" className="bg-apn-cyan text-white border-none font-black text-[7px] px-3 uppercase tracking-tighter h-6">Most Popular</Badge>}
-                        </div>
-                        <div className="space-y-1">
-                          <h3 className={cn("text-2xl font-black uppercase tracking-tight", isPopular ? "text-white" : "text-foreground")}>{pkg.title}</h3>
-                          <p className={cn("text-[10px] font-medium leading-relaxed", isPopular ? "text-white/60" : "text-muted-foreground")}>{pkg.description}</p>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="p-8 md:p-10 pt-0 flex-1 flex flex-col">
-                        <div className="mb-8">
-                          <div className="flex items-baseline gap-1">
-                              <span className={cn("text-3xl font-black", isPopular ? "text-apn-lime" : "text-primary")}>$</span>
-                              <span className="text-5xl font-black tracking-tighter font-headline">{price}</span>
-                              {price !== 'Custom' && (
-                                <span className={cn("text-[10px] font-black uppercase opacity-60 ml-2", isPopular ? "text-white" : "text-muted-foreground")}>
-                                  /{billingCycle === 'monthly' ? 'mo' : 'yr'}
-                                </span>
-                              )}
-                          </div>
-                          {discount > 0 && (
-                             <p className={cn("text-[9px] font-black uppercase mt-1", isPopular ? "text-apn-lime" : "text-green-600")}>
-                               Incl. {discount}% Seasonal Saver
-                             </p>
-                          )}
-                        </div>
-
-                        <div className="space-y-4 flex-1">
-                          {(meta.features || []).map((feat: string, j: number) => (
-                            <div key={j} className="flex items-start gap-3">
-                               <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", isPopular ? "text-apn-lime" : "text-primary")} />
-                               <span className={cn("text-[10px] font-bold uppercase tracking-widest", isPopular ? "text-white/90" : "text-foreground/80")}>{feat}</span>
+                    return (
+                      <Card key={pkg.id} className={cn(
+                        "group p-0 overflow-hidden flex flex-col border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl",
+                        isPopular ? "border-primary scale-[1.03] z-10 shadow-primary/10 bg-[#082A52] text-white" : ""
+                      )}>
+                        <CardHeader className="p-8 md:p-10 pb-4 space-y-6">
+                            <div className="flex justify-between items-start">
+                              <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner border", isPopular ? "bg-white/10 border-white/20" : "bg-primary/5 border-primary/10")}>
+                                  <Icon className={cn("w-6 h-6", isPopular ? "text-white" : "text-primary")} />
+                              </div>
+                              {isPopular && <Badge variant="info" className="bg-apn-cyan text-white border-none font-black text-[7px] px-3 uppercase tracking-tighter h-6">Most Popular</Badge>}
                             </div>
-                          ))}
-                        </div>
+                            <div className="space-y-1">
+                              <h3 className={cn("text-2xl font-black uppercase tracking-tight", isPopular ? "text-white" : "text-foreground")}>{pkg.title}</h3>
+                              <p className={cn("text-[10px] font-medium leading-relaxed", isPopular ? "text-white/60" : "text-muted-foreground")}>{pkg.description}</p>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="p-8 md:p-10 pt-0 flex-1 flex flex-col">
+                            <div className="mb-8">
+                              <div className="flex items-baseline gap-1">
+                                  <span className={cn("text-3xl font-black", isPopular ? "text-apn-lime" : "text-primary")}>$</span>
+                                  <span className="text-5xl font-black tracking-tighter font-headline">{price}</span>
+                                  {price !== 'Custom' && (
+                                    <span className={cn("text-[10px] font-black uppercase opacity-60 ml-2", isPopular ? "text-white" : "text-muted-foreground")}>
+                                      /{billingCycle === 'monthly' ? 'mo' : 'yr'}
+                                    </span>
+                                  )}
+                              </div>
+                              {discount > 0 && (
+                                <p className={cn("text-[9px] font-black uppercase mt-1", isPopular ? "text-apn-lime" : "text-green-600")}>
+                                  Incl. {discount}% Seasonal Saver
+                                </p>
+                              )}
+                            </div>
 
-                        <div className="pt-10">
-                           <Button 
-                            onClick={() => handleSelect(pkg.id)}
-                            className={cn(
-                              "w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 transition-all shadow-xl",
-                              isPopular ? "bg-apn-cyan hover:bg-white hover:text-primary" : ""
-                            )}
-                           >
-                              {meta.ctaText || 'Initialize Discovery'} <ArrowRight className="w-3.5 h-3.5" />
-                           </Button>
-                        </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
+                            <div className="space-y-4 flex-1">
+                              {(meta.features || []).map((feat: string, j: number) => (
+                                <div key={j} className="flex items-start gap-3">
+                                  <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", isPopular ? "text-apn-lime" : "text-primary")} />
+                                  <span className={cn("text-[10px] font-bold uppercase tracking-widest", isPopular ? "text-white/90" : "text-foreground/80")}>{feat}</span>
+                                </div>
+                              ))}
+                            </div>
+
+                            <div className="pt-10">
+                              <Button 
+                                onClick={() => handleSelect(pkg.id)}
+                                className={cn(
+                                  "w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 transition-all shadow-xl",
+                                  isPopular ? "bg-apn-cyan hover:bg-white hover:text-primary" : ""
+                                )}
+                              >
+                                  {meta.ctaText || 'Initialize Discovery'} <ArrowRight className="w-3.5 h-3.5" />
+                              </Button>
+                            </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
            </div>
         </section>
 
