@@ -86,7 +86,7 @@ function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; cl
           <div className="min-w-0 flex-1">
              <div className="flex justify-between items-start gap-2">
                 <p className="text-[10px] font-black uppercase text-primary tracking-tight truncate">{log.action?.replace(/_/g, ' ')}</p>
-                <span className="text-[8px] font-bold text-muted-foreground whitespace-nowrap">{log.createdAt ? format(log.createdAt.toDate(), 'HH:mm') : 'LIVE'}</span>
+                <span className="text-[8px] font-bold text-muted-foreground whitespace-nowrap">{log.createdAt ? format(log.createdAt.toDate ? log.createdAt.toDate() : new Date(log.createdAt), 'HH:mm') : 'LIVE'}</span>
              </div>
              <p className="text-[11px] font-medium text-muted-foreground leading-snug line-clamp-2 mt-0.5">
                 {log.actorEmail} on {log.resource}
@@ -133,7 +133,7 @@ export default function OnboardingHub() {
   }, [isStaffMember, user?.uid, permissionsLoaded]);
 
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded);
-  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
+  const { data: clients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
 
   const stats = useMemo(() => {
     return {
@@ -282,7 +282,7 @@ export default function OnboardingHub() {
                         </div>
                         <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
                            <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || project.clientName || 'Partner'}</span>
-                           <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Created: {project.createdAt ? format(project.createdAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</span>
+                           <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Created: {project.createdAt ? format(project.createdAt.toDate ? project.createdAt.toDate() : new Date(project.createdAt), 'MMM dd, yyyy') : 'Recently'}</span>
                         </div>
                       </div>
                     </div>

@@ -63,7 +63,7 @@ import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createProjectNode, updateProjectTeam, activateProjectNode, updateProjectNode } from '@/app/actions/project-management';
-import { format, differenceInDays } from 'date-fns';
+import { format, differenceInDays, startOfDay } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { where, orderBy } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -102,7 +102,6 @@ export default function ProjectDesk() {
   const projectConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
     
-    // Explicit sort order added to align with mandatory composite indexes
     const base = [
       where('isDeleted', '==', false),
       orderBy('createdAt', 'desc')
@@ -153,36 +152,55 @@ export default function ProjectDesk() {
   const copyErrorToClipboard = (error: any) => {
     if (!error) return;
     const payload = JSON.stringify({
-      code: error.code || 'FIRESTORE_EXCEPTION',
+      code: error.code || 'UNKNOWN',
       message: error.message,
+      stack: error.stack,
       timestamp: new Date().toISOString()
     }, null, 2);
+    
     navigator.clipboard.writeText(payload);
     toast({ title: "Diagnostics Copied" });
   };
 
   const renderDiagnosticPanel = (error: any) => {
     if (!error || !isStaffMember) return null;
+    
     const indexUrl = extractIndexUrl(error);
+    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+
     return (
-      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left">
         <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
+        
         <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           
            <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
-              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
+              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
            </div>
         </div>
+
         <div className="flex flex-wrap gap-4 pt-2">
            {indexUrl && (
-             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+             <Button 
+              onClick={() => window.open(indexUrl, '_blank')}
+              className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
+             >
                 <ExternalLink className="w-4 h-4" /> Create Required Index
              </Button>
            )}
-           <Button variant="outline" onClick={() => copyErrorToClipboard(error)} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+           <Button 
+            variant="outline" 
+            onClick={() => copyErrorToClipboard(error)}
+            className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
+           >
               <Copy className="w-4 h-4" /> Copy Error Details
            </Button>
         </div>
@@ -195,12 +213,10 @@ export default function ProjectDesk() {
     setUploadError(null);
     setUploadProgress(1);
     
-    // 1. Immediate local preview handshake
     const previewUrl = URL.createObjectURL(file);
     setLocalPreview(previewUrl);
 
     try {
-      // 2. High-Fidelity Optimization Mesh
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
       const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
@@ -341,8 +357,8 @@ export default function ProjectDesk() {
       internalEstimatedCost: project.internalEstimatedCost?.toString() || '0',
       budgetWarningThreshold: project.budgetWarningThreshold?.toString() || '0.8',
       categoryBudgets: project.categoryBudgets || {},
-      startDate: project.startDate ? format(project.startDate.toDate(), 'yyyy-MM-dd') : '',
-      targetDate: project.targetDate ? format(project.targetDate.toDate(), 'yyyy-MM-dd') : '',
+      startDate: project.startDate ? (project.startDate.toDate ? format(project.startDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.startDate), 'yyyy-MM-dd')) : '',
+      targetDate: project.targetDate ? (project.targetDate.toDate ? format(project.targetDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.targetDate), 'yyyy-MM-dd')) : '',
       priority: project.priority || 'NORMAL',
       status: project.status || 'PLANNING',
       team: project.team || [],
@@ -428,7 +444,7 @@ export default function ProjectDesk() {
       { id: 'client_active', label: 'Client Connection', status: !!clientNode, detail: clientNode?.company || 'Unlinked' },
       { id: 'payment', label: 'Payment Details', status: project.cost > 0, detail: project.cost > 0 ? 'Price Set' : 'Price missing' },
       { id: 'team', label: 'Team Members', status: project.team?.length > 0, detail: `${project.team?.length || 0} Members` },
-      { id: 'timeline', label: 'Deadline Set', status: !!project.targetDate, detail: project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'Missing' },
+      { id: 'timeline', label: 'Deadline Set', status: !!project.targetDate, detail: project.targetDate ? (project.targetDate.toDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : format(new Date(project.targetDate), 'MMM dd, yyyy')) : 'Missing' },
     ];
   };
 
@@ -468,7 +484,8 @@ export default function ProjectDesk() {
           { label: 'Active Cycle', value: projects.filter((p: any) => p.status === 'ACTIVE').length.toString(), icon: Zap, color: 'text-accent' },
           { label: 'Stabilized', value: projects.filter((p: any) => p.status === 'COMPLETED').length.toString(), icon: CheckCircle2, color: 'text-green-500' },
           { label: 'Terminal Risks', value: projects.filter((p: any) => {
-            const days = p.targetDate ? differenceInDays(p.targetDate.toDate(), new Date()) : 100;
+            const target = p.targetDate?.toDate ? p.targetDate.toDate() : (p.targetDate ? new Date(p.targetDate) : null);
+            const days = target ? differenceInDays(target, new Date()) : 100;
             return days < 0 && p.status !== 'COMPLETED';
           }).length.toString(), icon: AlertCircle, color: 'text-destructive' },
         ].map((stat) => (
@@ -531,7 +548,7 @@ export default function ProjectDesk() {
                   </div>
                   <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                     <Calendar className="w-4 h-4 text-orange-500" />
-                    {project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'NO TARGET'}
+                    {project.targetDate ? (project.targetDate.toDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : format(new Date(project.targetDate), 'MMM dd, yyyy')) : 'NO TARGET'}
                   </div>
                 </div>
               </CardHeader>
@@ -549,7 +566,7 @@ export default function ProjectDesk() {
                     <div className="flex -space-x-3">
                       {project.team?.slice(0, 3).map((uid: string) => (
                         <Avatar key={uid} className="h-10 w-10 border-2 border-background">
-                           <AvatarFallback className="text-[10px] font-bold bg-secondary/30">{staff.find((s: any) => s.uid === uid)?.name?.charAt(0)}</AvatarFallback>
+                           <AvatarFallback className="text-[10px] font-bold bg-secondary/30">{staff.find((s: any) => s.uid === uid || s.id === uid)?.name?.charAt(0)}</AvatarFallback>
                         </Avatar>
                       ))}
                     </div>
@@ -854,15 +871,15 @@ export default function ProjectDesk() {
           <div className="py-6 space-y-3 max-h-[40vh] overflow-y-auto custom-scrollbar pr-2">
             {staff.map((member: any) => (
               <div 
-                key={member.uid} 
+                key={member.uid || member.id} 
                 onClick={() => {
                   const current = editTeam;
-                  const updated = current.includes(member.uid) ? current.filter(id => id !== member.uid) : [...current, member.uid];
+                  const updated = current.includes(member.uid || member.id) ? current.filter(id => id !== (member.uid || member.id)) : [...current, (member.uid || member.id)];
                   setEditTeam(updated);
                 }}
                 className={cn(
                   "flex items-center justify-between p-4 rounded-2xl border-2 transition-all cursor-pointer group",
-                  editTeam.includes(member.uid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-primary/20"
+                  editTeam.includes(member.uid || member.id) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-primary/20"
                 )}
               >
                 <div className="flex items-center gap-4">
@@ -874,7 +891,7 @@ export default function ProjectDesk() {
                     <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
                   </div>
                 </div>
-                <Checkbox checked={editTeam.includes(member.uid)} />
+                <Checkbox checked={editTeam.includes(member.uid || member.id)} />
               </div>
             ))}
           </div>

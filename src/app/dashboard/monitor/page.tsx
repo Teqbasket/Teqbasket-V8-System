@@ -138,8 +138,12 @@ export default function WebsiteMonitorHub() {
       (d.monitoringTelemetry?.sslValid === false)
     ).length;
     const warning = domains.filter(d => {
-      const days = d.expiryDate ? differenceInDays(d.expiryDate.toDate ? d.expiryDate.toDate() : new Date(d.expiryDate), new Date()) : 100;
-      const sslDays = d.sslMetadata?.expiry ? differenceInDays(d.sslMetadata.expiry.toDate ? d.sslMetadata.expiry.toDate() : new Date(d.sslMetadata.expiry), new Date()) : 100;
+      const expTarget = d.expiryDate?.toDate ? d.expiryDate.toDate() : (d.expiryDate ? new Date(d.expiryDate) : null);
+      const days = expTarget ? differenceInDays(expTarget, new Date()) : 100;
+      
+      const sslTarget = d.sslMetadata?.expiry?.toDate ? d.sslMetadata.expiry.toDate() : (d.sslMetadata?.expiry ? new Date(d.sslMetadata.expiry) : null);
+      const sslDays = sslTarget ? differenceInDays(sslTarget, new Date()) : 100;
+      
       return (days > 0 && days < 30) || (sslDays > 0 && sslDays < 15);
     }).length;
     const healthy = Math.max(0, total - down - critical - warning);
@@ -218,19 +222,19 @@ export default function WebsiteMonitorHub() {
       setForm({
         domain: domain.domain || '',
         registrar: domain.registrar || '',
-        purchaseDate: domain.purchaseDate ? (typeof domain.purchaseDate === 'string' ? domain.purchaseDate : format(domain.purchaseDate.toDate(), 'yyyy-MM-dd')) : '',
-        expiryDate: domain.expiryDate ? (typeof domain.expiryDate === 'string' ? domain.expiryDate : format(domain.expiryDate.toDate(), 'yyyy-MM-dd')) : '',
+        purchaseDate: domain.purchaseDate ? (domain.purchaseDate.toDate ? format(domain.purchaseDate.toDate(), 'yyyy-MM-dd') : format(new Date(domain.purchaseDate), 'yyyy-MM-dd')) : '',
+        expiryDate: domain.expiryDate ? (domain.expiryDate.toDate ? format(domain.expiryDate.toDate(), 'yyyy-MM-dd') : format(new Date(domain.expiryDate), 'yyyy-MM-dd')) : '',
         renewalPrice: domain.renewalPrice?.toString() || '',
         autoRenew: domain.autoRenew ?? true,
         hostingProvider: domain.hostingProvider || '',
-        hostingExpiry: domain.hostingExpiry ? (typeof domain.hostingExpiry === 'string' ? domain.hostingExpiry : format(domain.hostingExpiry.toDate(), 'yyyy-MM-dd')) : '',
+        hostingExpiry: domain.hostingExpiry ? (domain.hostingExpiry.toDate ? format(domain.hostingExpiry.toDate(), 'yyyy-MM-dd') : format(new Date(domain.hostingExpiry), 'yyyy-MM-dd')) : '',
         projectId: domain.projectId || '',
         clientId: domain.clientId || '',
         productionUrl: domain.productionUrl || '',
         monitoringStatus: domain.monitoringStatus || 'ACTIVE',
         sslMetadata: {
           provider: domain.sslMetadata?.provider || '',
-          expiry: domain.sslMetadata?.expiry ? (typeof domain.sslMetadata.expiry === 'string' ? domain.sslMetadata.expiry : format(domain.sslMetadata.expiry.toDate(), 'yyyy-MM-dd')) : '',
+          expiry: domain.sslMetadata?.expiry ? (domain.sslMetadata.expiry.toDate ? format(domain.sslMetadata.expiry.toDate(), 'yyyy-MM-dd') : format(new Date(domain.sslMetadata.expiry), 'yyyy-MM-dd')) : '',
           type: domain.sslMetadata?.type || 'DV'
         }
       });
@@ -429,8 +433,11 @@ export default function WebsiteMonitorHub() {
             const clientNode = clients.find((c: any) => c.id === item.clientId);
             const projectNode = projects.find((p: any) => p.id === item.projectId);
             
-            const daysLeft = item.expiryDate?.toDate ? differenceInDays(item.expiryDate.toDate(), new Date()) : 0;
-            const sslDays = item.sslMetadata?.expiry?.toDate ? differenceInDays(item.sslMetadata.expiry.toDate(), new Date()) : 0;
+            const expTarget = item.expiryDate?.toDate ? item.expiryDate.toDate() : (item.expiryDate ? new Date(item.expiryDate) : null);
+            const daysLeft = expTarget ? differenceInDays(expTarget, new Date()) : 100;
+            
+            const sslTarget = item.sslMetadata?.expiry?.toDate ? item.sslMetadata.expiry.toDate() : (item.sslMetadata?.expiry ? new Date(item.sslMetadata.expiry) : null);
+            const sslDays = sslTarget ? differenceInDays(sslTarget, new Date()) : 100;
             
             const isDown = m.status === 'DOWN';
             const isCritical = m.status === 'DEGRADED' || m.sslValid === false;
@@ -488,13 +495,13 @@ export default function WebsiteMonitorHub() {
                        <div className="space-y-1">
                           <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">SSL Expiry</p>
                           <p className={cn("text-xs font-bold", sslDays < 15 ? "text-destructive" : "")}>
-                             {item.sslMetadata?.expiry?.toDate ? format(item.sslMetadata.expiry.toDate(), 'MMM dd, yyyy') : 'UNSET'}
+                             {item.sslMetadata?.expiry ? format(item.sslMetadata.expiry?.toDate ? item.sslMetadata.expiry.toDate() : new Date(item.sslMetadata.expiry), 'MMM dd, yyyy') : 'UNSET'}
                           </p>
                        </div>
                        <div className="space-y-1">
                           <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Domain Terminus</p>
                           <p className={cn("text-xs font-bold", daysLeft < 30 ? "text-orange-500" : "")}>
-                             {item.expiryDate?.toDate ? format(item.expiryDate.toDate(), 'MMM dd, yyyy') : 'UNSET'}
+                             {item.expiryDate ? format(item.expiryDate?.toDate ? item.expiryDate.toDate() : new Date(item.expiryDate), 'MMM dd, yyyy') : 'UNSET'}
                           </p>
                        </div>
                     </div>

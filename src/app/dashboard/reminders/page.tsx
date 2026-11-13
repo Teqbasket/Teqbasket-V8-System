@@ -164,14 +164,16 @@ export default function ReminderControlCenter() {
     if (activeTab === 'completed') return { completed: activeList };
 
     return {
-      overdue: activeList.filter(r => r.nextOccurrence && isBefore(r.nextOccurrence.toDate(), now)),
-      today: activeList.filter(r => r.nextOccurrence && isToday(r.nextOccurrence.toDate())),
-      next7Days: activeList.filter(r => 
-        r.nextOccurrence && 
-        isAfter(r.nextOccurrence.toDate(), endOfDay(now)) && 
-        isBefore(r.nextOccurrence.toDate(), weekFromNow)
-      ),
-      upcoming: activeList.filter(r => r.nextOccurrence && isAfter(r.nextOccurrence.toDate(), weekFromNow))
+      overdue: activeList.filter(r => r.nextOccurrence && isBefore(r.nextOccurrence.toDate ? r.nextOccurrence.toDate() : new Date(r.nextOccurrence), now)),
+      today: activeList.filter(r => r.nextOccurrence && isToday(r.nextOccurrence.toDate ? r.nextOccurrence.toDate() : new Date(r.nextOccurrence))),
+      next7Days: activeList.filter(r => {
+        const target = r.nextOccurrence?.toDate ? r.nextOccurrence.toDate() : (r.nextOccurrence ? new Date(r.nextOccurrence) : null);
+        return target && isAfter(target, endOfDay(now)) && isBefore(target, weekFromNow);
+      }),
+      upcoming: activeList.filter(r => {
+        const target = r.nextOccurrence?.toDate ? r.nextOccurrence.toDate() : (r.nextOccurrence ? new Date(r.nextOccurrence) : null);
+        return target && isAfter(target, weekFromNow);
+      })
     };
   }, [reminders, activeTab, searchQuery]);
 
@@ -255,7 +257,7 @@ export default function ReminderControlCenter() {
              <div className="space-y-1">
                 <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Temporal Terminus</p>
                 <div className="flex items-center gap-2 font-bold text-[10px]">
-                   <Clock className="w-3 h-3 text-primary" /> {rem.nextOccurrence ? format(rem.nextOccurrence.toDate(), 'MMM dd, HH:mm') : 'N/A'}
+                   <Clock className="w-3 h-3 text-primary" /> {rem.nextOccurrence ? format(rem.nextOccurrence.toDate ? rem.nextOccurrence.toDate() : new Date(rem.nextOccurrence), 'MMM dd, HH:mm') : 'N/A'}
                 </div>
              </div>
              <div className="space-y-1">
@@ -519,27 +521,28 @@ export default function ReminderControlCenter() {
              {isStaffMember && staff.length > 0 && (
                <div className="space-y-4">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
+                     <circle cx="12" cy="12" r="10" />
                      <Users className="w-3.5 h-3.5" /> Personnel Mesh
                   </Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                      {staff.map((member: any) => (
                        <div 
-                        key={member.uid} 
+                        key={member.uid || member.id} 
                         onClick={() => {
                           const current = form.participants || [];
-                          const updated = current.includes(member.uid) ? current.filter(id => id !== member.uid) : [...current, member.uid];
+                          const updated = current.includes(member.uid || member.id) ? current.filter(id => id !== (member.uid || member.id)) : [...current, (member.uid || member.id)];
                           setForm({...form, participants: updated});
                         }}
                         className={cn(
                           "flex items-center gap-3 p-3 rounded-2xl border transition-all cursor-pointer group",
-                          form.participants?.includes(member.uid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-secondary/10"
+                          form.participants?.includes(member.uid || member.id) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-secondary/10"
                         )}
                        >
                           <Avatar className="h-8 w-8 border border-primary/10">
                              <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
                           </Avatar>
                           <span className="text-[10px] font-bold truncate flex-1">{member.name}</span>
-                          {form.participants?.includes(member.uid) && <CheckCircle2 className="w-3 h-3 text-primary" />}
+                          {form.participants?.includes(member.uid || member.id) && <CheckCircle2 className="w-3 h-3 text-primary" />}
                        </div>
                      ))}
                   </div>
