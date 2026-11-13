@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useRef, useState, useMemo, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
@@ -36,7 +36,8 @@ import {
   TrendingUp,
   CreditCard as PaymentIcon,
   Download,
-  Receipt
+  Receipt,
+  Info
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -49,6 +50,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { initializeInvoicePayment, sendInvoiceToClient, updateInvoiceNode, confirmManualInvoicePayment } from '@/app/actions/finance';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { 
   Dialog, 
   DialogContent, 
@@ -65,17 +67,17 @@ import { LegalLinks } from '@/components/shared/legal-links';
 import type { EmailMessage, Invoice, InvoiceStatus } from '@/types/domain';
 
 const CURRENCIES = [
-  { code: 'USD', symbol: '$' },
-  { code: 'CAD', symbol: '$' },
-  { code: 'EUR', symbol: '€' },
-  { code: 'GBP', symbol: '£' },
+  { code: 'USD', label: 'US Dollar ($)' },
+  { code: 'CAD', label: 'CA Dollar ($)' },
+  { code: 'EUR', label: 'Euro (€)' },
+  { code: 'GBP', label: 'Pound Sterling (£)' },
 ];
 
 export default function InvoiceDocument() {
   const { id } = useParams();
   const router = useRouter();
   const { toast } = useToast();
-  const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const printRef = useRef<HTMLDivElement>(null);
   const receiptPrintRef = useRef<HTMLDivElement>(null);
   
@@ -519,7 +521,7 @@ export default function InvoiceDocument() {
 
              <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
                 <Info className="w-5 h-5 text-primary shrink-0" />
-                <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
+                <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                   Manual settlement triggers the license entitlement flow for eligible products. This action is permanently logged to your identity node.
                 </p>
              </div>
