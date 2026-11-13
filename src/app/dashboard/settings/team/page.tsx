@@ -273,16 +273,23 @@ export default function TeamManagementPage() {
 
     setIsProcessing(selectedUser.id);
     try {
-      const res = await updateHRParameters(selectedUser.id, { 
+      // --- REGISTRY STABILIZATION MESH ---
+      // We manually spread the plain object properties from the form state 
+      // into the server action payload. This prevents complex Firestore objects 
+      // (like Timestamps) from being passed to the server function.
+      const hrPayload: any = { 
         photoURL,
         firstName: profileForm.firstName,
         lastName: profileForm.lastName,
         department: profileForm.department,
         role: profileForm.designation,
         bio: profileForm.bio,
-        socialMesh
-      } as any);
+        socialMesh: { ...socialMesh }
+      };
 
+      const res = await updateHRParameters(selectedUser.id, hrPayload);
+
+      // These two actions are already handling plain string arrays, so they are safe
       await updateUserPermissions(currentUser.uid, selectedUser.id, overrides);
       await updateUserRoles(currentUser.uid, selectedUser.id, userRoles);
       
@@ -302,7 +309,7 @@ export default function TeamManagementPage() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Team Members
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Add and manage your team and their access rights.
           </p>
         </div>
@@ -407,7 +414,7 @@ export default function TeamManagementPage() {
 
       <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
-          <DialogHeader className="space-y-4">
+          <DialogHeader className="space-y-4 text-center">
             <DialogTitle className="text-3xl font-black text-center">Edit Member Profile</DialogTitle>
           </DialogHeader>
           <div className="py-8 space-y-10 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">

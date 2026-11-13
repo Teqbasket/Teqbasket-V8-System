@@ -190,7 +190,26 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     if (!user) return;
     setIsProcessing('save_node');
     try {
-      const res = await stabilizeManagedNode({ ...form, id: selectedNode?.id });
+      // --- REGISTRY STABILIZATION MESH ---
+      // We explicitly spread the plain object properties to prevent "toJSON" or Timestamp anomalies
+      // being passed to the server function.
+      const payload: any = {
+        title: form.title,
+        slug: form.slug,
+        description: form.description || '',
+        category: form.category,
+        status: form.status,
+        displayOrder: form.displayOrder || 0,
+        icon: form.icon || 'Zap',
+        image: form.image || '',
+        websiteUrl: form.websiteUrl || '',
+        isPublic: form.isPublic ?? true,
+        seo: { ...form.seo },
+        body: { ...form.body },
+        metadata: { ...form.metadata }
+      };
+
+      const res = await stabilizeManagedNode({ ...payload, id: selectedNode?.id });
       if (res.success) { toast({ title: "Node Synchronized" }); setIsDialogOpen(false); }
     } finally { setIsProcessing(null); }
   };

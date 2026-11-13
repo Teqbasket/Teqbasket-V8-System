@@ -82,7 +82,19 @@ export default function SecuritySettingsPage() {
     if (!user) return;
     setIsSaving(true);
     try {
-      const result = await updateSecurityPolicy(form);
+      // --- REGISTRY STABILIZATION MESH ---
+      // We manually spread the plain object properties from the form state 
+      // into the server action payload. This prevents complex Firestore objects 
+      // (like Timestamps) from being passed to the server function.
+      const payload = {
+        mfaEnforced: form.mfaEnforced,
+        sessionExpiryDays: form.sessionExpiryDays,
+        maxLoginAttempts: form.maxLoginAttempts,
+        lockoutDurationMinutes: form.lockoutDurationMinutes,
+        requireIdentityVerification: form.requireIdentityVerification
+      };
+
+      const result = await updateSecurityPolicy(payload);
       if (result.success) {
         toast({ title: "Rules Saved", description: "Security settings saved successfully." });
       } else {
@@ -210,7 +222,7 @@ export default function SecuritySettingsPage() {
               <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
                  <Zap className="w-6 h-6 text-primary" />
               </div>
-              <h4 className="text-lg font-black tracking-tight uppercase">System Status</h4>
+              <h4 className="text-lg font-black tracking-tight uppercase leading-tight">System Status</h4>
             </div>
             <div className="space-y-4">
                <div className="flex justify-between items-center text-xs">

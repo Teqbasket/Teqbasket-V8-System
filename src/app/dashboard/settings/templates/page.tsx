@@ -193,8 +193,19 @@ export default function TemplateManager() {
     if (!user) return;
     setIsProcessing(true);
     try {
+      // --- REGISTRY STABILIZATION MESH ---
+      // Explicitly spread plain properties to prevent Timestamp/toJSON anomalies 
+      // when passing the payload to the server action.
+      const payload = {
+        titleTemplate: form.titleTemplate,
+        messageTemplate: form.messageTemplate,
+        htmlContent: form.htmlContent,
+        category: form.category,
+        isActive: form.isActive
+      };
+
       const result = await stabilizeNotificationTemplate(user.uid, {
-        ...form,
+        ...payload,
         name: selectedEvent,
         id: selectedEvent
       });
@@ -207,7 +218,7 @@ export default function TemplateManager() {
   };
 
   const handleTest = async () => {
-    if (!user) return;
+    if (!user || !selectedEvent || !canManage) return;
     setIsProcessing(true);
     try {
       const result = await testTemplatePropagation(user.uid, selectedEvent as any, previewContext);
