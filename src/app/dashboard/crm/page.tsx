@@ -302,7 +302,7 @@ export default function CRMPage() {
     const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
 
     return (
-      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up">
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left">
         <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
@@ -344,8 +344,6 @@ export default function CRMPage() {
   if (!permissionsLoaded) return <div className="flex items-center justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>;
 
   if (!canRead) return <EmptyState icon={Lock} title="Access Denied" description="You do not have permission to view the Client Registry." />;
-
-  const activeError = activeTab === 'clients' ? errorClients : errorLeads;
 
   return (
     <div className="space-y-8 md:space-y-12 pb-12">
@@ -467,20 +465,20 @@ export default function CRMPage() {
           </DialogHeader>
           <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Company Name</Label><Input placeholder="Entity Name" value={clientForm.company} onChange={e => setForm({...clientForm, company: e.target.value})} /></div>
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Company Name</Label><Input placeholder="Entity Name" value={clientForm.company} onChange={e => setClientForm({...clientForm, company: e.target.value})} /></div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Industry</Label>
-                <Select value={clientForm.name} onValueChange={v => setForm({...clientForm, name: v})}>
+                <Select value={clientForm.name} onValueChange={v => setClientForm({...clientForm, name: v})}>
                   <SelectTrigger className="rounded-xl h-11"><SelectValue placeholder="Select Industry" /></SelectTrigger>
                   <SelectContent className="rounded-xl">{industries.map((ind: any) => (<SelectItem key={ind.id} value={ind.title}>{ind.title}</SelectItem>))}</SelectContent>
                 </Select>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Address</Label><Input placeholder="contact@email.com" value={clientForm.email} onChange={e => setForm({...clientForm, email: e.target.value})} /></div>
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Address</Label><Input placeholder="contact@email.com" value={clientForm.email} onChange={e => setClientForm({...clientForm, email: e.target.value})} /></div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status</Label>
-                <Select value={clientForm.status} onValueChange={(v: any) => setForm({...clientForm, status: v})}>
+                <Select value={clientForm.status} onValueChange={(v: any) => setClientForm({...clientForm, status: v})}>
                   <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
                   <SelectContent className="rounded-xl"><SelectItem value="PLANNED">Planning</SelectItem><SelectItem value="ACTIVE">Active</SelectItem><SelectItem value="COMPLETED">Completed</SelectItem></SelectContent>
                 </Select>
@@ -498,12 +496,12 @@ export default function CRMPage() {
                       <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
                    </div>
                    <div className="flex-1 space-y-4">
-                      <div className="space-y-1"><Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Public Name</Label><Input value={clientForm.publicName} onChange={e => setForm({...clientForm, publicName: e.target.value})} className="h-10 text-xs" /></div>
-                      <div className="space-y-1"><Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Logo URL</Label><Input value={clientForm.logo} onChange={e => setForm({...clientForm, logo: e.target.value})} className="h-10 text-[10px]" /></div>
+                      <div className="space-y-1"><Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Public Name</Label><Input value={clientForm.publicName} onChange={e => setClientForm(prev => ({ ...prev, publicName: e.target.value }))} className="h-10 text-xs" /></div>
+                      <div className="space-y-1"><Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Logo URL</Label><Input value={clientForm.logo} onChange={e => setClientForm(prev => ({ ...prev, logo: e.target.value }))} className="h-10 text-[10px]" /></div>
                    </div>
                 </div>
             </div>
-            <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Notes</Label><Textarea placeholder="Client notes..." className="min-h-[100px] rounded-2xl" value={clientForm.notes} onChange={e => setForm({...form, notes: e.target.value})} /></div>
+            <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Notes</Label><Textarea placeholder="Client notes..." className="min-h-[100px] rounded-2xl" value={clientForm.notes} onChange={e => setClientForm({...clientForm, notes: e.target.value})} /></div>
           </div>
           <DialogFooter className="pt-8 border-t border-border/20"><Button variant="ghost" onClick={() => setIsClientDialogOpen(false)}>Cancel</Button><Button onClick={handleSaveClient} disabled={isProcessing || uploadProgress > 0} className="px-10 shadow-2xl">{isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Save Client"}</Button></DialogFooter>
         </DialogContent>
