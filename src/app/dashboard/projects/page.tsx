@@ -45,7 +45,17 @@ import {
   CheckSquare,
   Calculator,
   Code,
-  Binary
+  Binary,
+  BarChart3,
+  LayoutGrid,
+  Cloud,
+  ShoppingCart,
+  Palette,
+  Megaphone,
+  Cpu,
+  MessageSquare,
+  FileText,
+  Target
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -72,7 +82,7 @@ import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createProjectNode, updateProjectTeam, activateProjectNode, updateProjectNode } from '@/app/actions/project-management';
-import { format, isBefore } from 'date-fns';
+import { format, isBefore, startOfDay } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { where, orderBy } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -83,6 +93,12 @@ import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { Switch } from '@/components/ui/switch';
 
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
+
+const ICON_MAP: Record<string, any> = {
+  Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
+  Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
+  MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase
+};
 
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -337,7 +353,8 @@ export default function ProjectDesk() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-4">
           <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group"><ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Back</button>
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Project Desk</h1>
+          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">{project?.title}</h1>
+          <p className="text-muted-foreground font-black uppercase tracking-[0.9]">Project Desk</p>
           <p className="text-muted-foreground text-lg font-medium max-xl">{!isStaffMember ? 'Track your active projects and progress.' : 'Manage your current missions and technical delivery nodes.'}</p>
         </div>
         <div className="flex gap-4">
@@ -358,7 +375,7 @@ export default function ProjectDesk() {
           { label: 'Stabilized', value: projects.filter((p: any) => p.status === 'COMPLETED').length.toString(), icon: CheckCircle2, color: 'text-green-500' },
           { label: 'Terminal Risks', value: projects.filter((p: any) => {
             const target = p.targetDate?.toDate ? p.targetDate.toDate() : (p.targetDate ? new Date(p.targetDate) : null);
-            return target && isBefore(target, new Date()) && !['COMPLETED', 'PUBLISHED'].includes(p.status);
+            return target && isBefore(target, startOfDay(new Date())) && !['COMPLETED', 'PUBLISHED'].includes(p.status);
           }).length.toString(), icon: AlertCircle, color: 'text-destructive' },
         ].map((stat) => (
           <Card key={stat.label} className="border-none glass-card p-6">
@@ -625,9 +642,3 @@ export default function ProjectDesk() {
     </div>
   );
 }
-
-const ICON_MAP: Record<string, any> = {
-  Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
-  Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
-  MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase
-};
