@@ -27,7 +27,8 @@ import {
   FilePlus2,
   MoreVertical,
   Users,
-  SendHorizontal
+  SendHorizontal,
+  ArrowLeft
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -65,7 +66,7 @@ import {
 import { where } from 'firebase/firestore';
 
 /**
- * APN Website Monitor Hub - STABILIZED v1.6
+ * APN Website Monitor Hub - STABILIZED v1.7
  * Orchestrates clinical monitoring and asset stabilization.
  * Hardened with role-aware discovery to satisfy database security mesh.
  */
