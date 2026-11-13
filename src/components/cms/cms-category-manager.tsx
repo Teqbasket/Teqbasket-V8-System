@@ -190,9 +190,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     if (!user) return;
     setIsProcessing('save_node');
     try {
-      // --- REGISTRY STABILIZATION MESH ---
-      // We explicitly spread the plain object properties to prevent "toJSON" or Timestamp anomalies
-      // being passed to the server function.
       const payload: any = {
         title: form.title,
         slug: form.slug,
@@ -227,7 +224,21 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setActiveFormTab('general');
     if (node) {
       setSelectedNode(node);
-      setForm({ ...node, body: node.body || { html: '', css: '' }, metadata: node.metadata || {}, seo: node.seo || { title: '', description: '', keywords: [] as string[], canonicalUrl: '', ogImage: '', robotsIndex: true } });
+      setForm({ 
+        ...node, 
+        body: node.body || { html: '', css: '' }, 
+        metadata: {
+          tags: [], serviceCategoryId: '', packageCategoryIds: [],
+          basePrice: '', features: [], billingAvailability: 'both',
+          pricingMode: 'AUTO_CONVERSION', monthlyPrice: '', yearlyPrice: '',
+          monthlyDiscount: '', yearlyDiscount: '', baseCurrency: 'USD',
+          showInComparison: false, ctaText: 'Initialize Discovery',
+          pageAssignment: 'NONE', blockType: 'HERO',
+          onboardingKey: '', instructionalNarrative: '', isMandatory: true,
+          ...node.metadata 
+        }, 
+        seo: node.seo || { title: '', description: '', keywords: [] as string[], canonicalUrl: '', ogImage: '', robotsIndex: true } 
+      });
     } else {
       setSelectedNode(null);
       setForm({
@@ -235,39 +246,49 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         status: 'draft', displayOrder: 0, icon: 'Zap', image: '', isPublic: true,
         seo: { title: '', description: '', keywords: [], canonicalUrl: '', ogImage: '', robotsIndex: true },
         body: { html: '', css: '' },
-        metadata: { serviceCategoryId: '', packageCategoryIds: [], basePrice: '', features: [], billingAvailability: 'both' } as any
+        metadata: {
+          tags: [], serviceCategoryId: '', packageCategoryIds: [],
+          basePrice: '', features: [], billingAvailability: 'both',
+          pricingMode: 'AUTO_CONVERSION', monthlyPrice: '', yearlyPrice: '',
+          monthlyDiscount: '', yearlyDiscount: '', baseCurrency: 'USD',
+          showInComparison: false, ctaText: 'Initialize Discovery',
+          pageAssignment: 'NONE', blockType: 'HERO',
+          onboardingKey: '', instructionalNarrative: '', isMandatory: true
+        }
       });
     }
     setIsDialogOpen(true);
+  };
+
+  const handleAddFeature = () => {
+    const current = form.metadata.features || [];
+    setForm({ ...form, metadata: { ...form.metadata, features: [...current, ''] } });
+  };
+
+  const updateFeature = (idx: number, val: string) => {
+    const current = [...(form.metadata.features || [])];
+    current[idx] = val;
+    setForm({ ...form, metadata: { ...form.metadata, features: current } });
+  };
+
+  const removeFeature = (idx: number) => {
+    const current = [...(form.metadata.features || [])];
+    current.splice(idx, 1);
+    setForm({ ...form, metadata: { ...form.metadata, features: current } });
   };
 
   const filteredNodes = useMemo(() => {
     return catNodes.filter(n => n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase()));
   }, [catNodes, searchQuery]);
 
-  // --- DIAGNOSTIC UTILITIES ---
   const extractIndexUrl = (error: any): string | null => {
     if (!error?.message) return null;
     const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
     return match ? match[0] : null;
   };
 
-  const copyErrorToClipboard = (error: any) => {
-    if (!error) return;
-    const payload = JSON.stringify({
-      code: error.code || 'UNKNOWN',
-      message: error.message,
-      stack: error.stack,
-      timestamp: new Date().toISOString()
-    }, null, 2);
-    
-    navigator.clipboard.writeText(payload);
-    toast({ title: "Diagnostics Copied", description: "Error node saved to clipboard." });
-  };
-
   const renderDiagnosticPanel = (error: any) => {
     if (!error || !isStaffMember) return null;
-    
     const indexUrl = extractIndexUrl(error);
     const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
 
@@ -277,35 +298,19 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        
         <div className="space-y-4">
            <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
-           
            <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
               <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
            </div>
         </div>
-
         <div className="flex flex-wrap gap-4 pt-2">
-           {indexUrl && (
-             <Button 
-              onClick={() => window.open(indexUrl, '_blank')}
-              className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
-             >
-                <ExternalLink className="w-4 h-4" /> Create Required Index
-             </Button>
-           )}
-           <Button 
-            variant="outline" 
-            onClick={() => copyErrorToClipboard(error)}
-            className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
-           >
-              <Copy className="w-4 h-4" /> Copy Error Details
-           </Button>
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive text-white text-[10px] font-black uppercase tracking-widest rounded-xl h-11 px-6">Create Required Index</Button>}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">Copy Error Details</Button>
         </div>
       </div>
     );
@@ -334,27 +339,14 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       {queryError ? (
         <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-4">
            <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-           <div className="space-y-2">
-             <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
-             <p className="text-xs font-medium text-muted-foreground">Database communication interrupted. Verifying registry boundaries...</p>
-           </div>
-           
+           <div className="space-y-2"><p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p></div>
            {renderDiagnosticPanel(queryError)}
-
-           <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl" onClick={() => window.location.reload()}>
-             <RotateCcw className="w-4 h-4" /> Retry Handshake
-           </Button>
+           <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl" onClick={() => window.location.reload()}><RotateCcw className="w-4 h-4" /> Retry Handshake</Button>
         </div>
       ) : (
         <Card className="border-none glass-card overflow-hidden shadow-2xl">
           <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Identity Node</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
+            <TableHeader><TableRow><TableHead>Identity Node</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
             <TableBody>
               {loadingNodes ? (
                 <TableRow><TableCell colSpan={3} className="text-center p-12"><Loader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow>
@@ -365,22 +357,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   const IconComp = ICON_MAP[n.icon || 'Zap'] || Zap;
                   return (
                     <TableRow key={n.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
-                            <IconComp className="w-5 h-5 text-primary" />
-                          </div>
-                          <div>
-                            <p className="font-bold">{n.title}</p>
-                            <p className="text-[10px] font-mono opacity-60 uppercase">{n.slug}</p>
-                          </div>
-                        </div>
-                      </TableCell>
+                      <TableCell><div className="flex items-center gap-4"><div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10"><IconComp className="w-5 h-5 text-primary" /></div><div><p className="font-bold">{n.title}</p><p className="text-[10px] font-mono opacity-60 uppercase">{n.slug}</p></div></div></TableCell>
                       <TableCell><StatusIndicator status={n.status} label={n.status} /></TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button>
-                        <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl" disabled={isProcessing === n.id}>{isProcessing === n.id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}</Button>
-                      </TableCell>
+                      <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button><Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl" disabled={isProcessing === n.id}>{isProcessing === n.id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}</Button></TableCell>
                     </TableRow>
                   );
                 })
@@ -391,12 +370,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-6xl rounded-[2.5rem] p-0 overflow-hidden flex flex-col h-[90vh]">
+        <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh]">
           <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
-            <div className="space-y-1">
-              <Badge variant="outline" className="uppercase font-black text-primary border-primary/20">{(form.category as string)}</Badge>
-              <DialogTitle className="text-3xl font-black uppercase">{form.title || 'New Node'}</DialogTitle>
-            </div>
+            <div className="space-y-1"><Badge variant="outline" className="uppercase font-black text-primary border-primary/20">{(form.category as string)}</Badge><DialogTitle className="text-3xl font-black uppercase">{form.title || 'New Node'}</DialogTitle></div>
             <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)}><X className="w-6 h-6" /></Button>
           </header>
           
@@ -410,135 +386,83 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             <div className="flex-1 overflow-y-auto p-10 custom-scrollbar">
               <TabsContent value="general" className="space-y-8 mt-0 animate-fade-in-up">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label>
-                    <Input value={form.title} onChange={e => handleTitleChange(e.target.value)} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label>
-                    <Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" />
-                  </div>
+                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label><Input value={form.title} onChange={e => handleTitleChange(e.target.value)} /></div>
+                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label><Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" /></div>
                 </div>
 
-                {(form.category === 'SERVICE' || form.category === 'PACKAGES') && (
-                  <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-8 animate-fade-in-up">
-                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Layers className="w-6 h-6 text-primary" /> Relationship Mesh</h3>
+                {form.category === 'PACKAGES' && (
+                  <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-10 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Banknote className="w-6 h-6 text-primary" /> Strategic Investment Mesh</h3>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      {form.category === 'SERVICE' && (
-                        <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Service Category</Label>
-                          <Select value={form.metadata.serviceCategoryId} onValueChange={v => setForm({...form, metadata: {...form.metadata, serviceCategoryId: v}})}>
-                            <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue placeholder="Select Category" /></SelectTrigger>
-                            <SelectContent className="rounded-xl">
-                              {serviceCategories.map((sc: any) => <SelectItem key={sc.id} value={sc.id}>{sc.title}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      )}
+                       <div className="space-y-6">
+                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Price (Registry Value)</Label><Input type="number" placeholder="0.00" value={form.metadata.basePrice} onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} className="h-12 text-2xl font-black rounded-xl" /></div>
+                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Standard Currency</Label><Select value={form.metadata.baseCurrency} onValueChange={v => setForm({...form, metadata: {...form.metadata, baseCurrency: v}})}><SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>)}</SelectContent></Select></div>
+                       </div>
+                       <div className="space-y-4">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Availability Protocol</Label>
+                          <Select value={form.metadata.billingAvailability} onValueChange={v => setForm({...form, metadata: {...form.metadata, billingAvailability: v}})}><SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="monthly">Monthly Cycle Only</SelectItem><SelectItem value="yearly">Yearly Cycle Only</SelectItem><SelectItem value="both">Both Cycles Active</SelectItem><SelectItem value="one_time">Single Settlement</SelectItem><SelectItem value="lifetime">Permanent Access</SelectItem></SelectContent></Select>
+                       </div>
+                    </div>
 
-                      {form.category === 'PACKAGES' && (
-                        <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Package Category</Label>
-                          <div className="flex flex-wrap gap-2 p-4 bg-background rounded-2xl border border-border/50">
-                            {packageCategories.map((pc: any) => (
-                              <Badge 
-                                key={pc.id}
-                                onClick={() => {
-                                  const current = form.metadata.packageCategoryIds || [];
-                                  const updated = current.includes(pc.id) ? current.filter((id: string) => id !== pc.id) : [...current, pc.id];
-                                  setForm({...form, metadata: {...form.metadata, packageCategoryIds: updated}});
-                                }}
-                                variant={form.metadata.packageCategoryIds?.includes(pc.id) ? 'default' : 'outline'}
-                                className="cursor-pointer font-black text-[8px] px-3 py-1"
-                              >
-                                {pc.title.toUpperCase()}
-                              </Badge>
-                            ))}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-12 pt-6 border-t border-border/10">
+                       <div className="space-y-6">
+                          <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><Zap className="w-4 h-4" /> Monthly Offer Node</h4>
+                          <div className="grid grid-cols-2 gap-4">
+                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Monthly Rate</Label><Input type="number" value={form.metadata.monthlyPrice} onChange={e => setForm({...form, metadata: {...form.metadata, monthlyPrice: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
+                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Discount (%)</Label><Input type="number" value={form.metadata.monthlyDiscount} onChange={e => setForm({...form, metadata: {...form.metadata, monthlyDiscount: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
                           </div>
-                        </div>
-                      )}
+                       </div>
+                       <div className="space-y-6">
+                          <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-accent flex items-center gap-2"><TrendingUp className="w-4 h-4" /> Yearly Offer Node</h4>
+                          <div className="grid grid-cols-2 gap-4">
+                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Yearly Rate</Label><Input type="number" value={form.metadata.yearlyPrice} onChange={e => setForm({...form, metadata: {...form.metadata, yearlyPrice: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
+                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Discount (%)</Label><Input type="number" value={form.metadata.yearlyDiscount} onChange={e => setForm({...form, metadata: {...form.metadata, yearlyDiscount: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
+                          </div>
+                       </div>
+                    </div>
+
+                    <div className="space-y-6 pt-6 border-t border-border/10">
+                       <div className="flex justify-between items-center"><h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Technical Features List</h4><Button variant="ghost" size="sm" onClick={handleAddFeature} className="text-[9px] font-black uppercase gap-2 h-9 rounded-xl"><PlusCircle className="w-4 h-4" /> Add Feature Node</Button></div>
+                       <div className="space-y-3">
+                          {(form.metadata.features || []).map((feat: string, idx: number) => (
+                            <div key={idx} className="flex items-center gap-4 bg-background p-3 rounded-2xl border border-border/40 group animate-fade-in-up">
+                               <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center border border-primary/10 shrink-0"><CheckCircle2 className="w-4 h-4 text-primary" /></div>
+                               <Input value={feat} onChange={e => updateFeature(idx, e.target.value)} placeholder="Technical deliverable..." className="h-10 border-none bg-transparent shadow-none font-bold text-xs focus-visible:ring-0" />
+                               <Button variant="ghost" size="icon" onClick={() => removeFeature(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-4 h-4" /></Button>
+                            </div>
+                          ))}
+                       </div>
                     </div>
                   </div>
                 )}
                 
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label>
-                  <Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px]" />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Lifecycle Status</Label>
-                    <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
-                      <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                        <SelectItem value="draft">DRAFT</SelectItem>
-                        <SelectItem value="published">PUBLISHED</SelectItem>
-                        <SelectItem value="archived">ARCHIVED</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Rank</Label>
-                    <Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} />
-                  </div>
-                </div>
+                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px]" /></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8"><div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Lifecycle Status</Label><Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="draft">DRAFT</SelectItem><SelectItem value="published">PUBLISHED</SelectItem><SelectItem value="archived">ARCHIVED</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Rank</Label><Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} /></div></div>
 
                 <div className="space-y-4">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Visual (Icon)</Label>
-                  <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-10 gap-3 p-6 bg-secondary/5 rounded-3xl border border-border/50">
+                  <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-10 gap-3 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
                     {(form.category === 'INDUSTRY' ? INDUSTRY_ICONS : SERVICE_ICONS).map(item => {
                       const IconComp = item.icon;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setForm({...form, icon: item.id})}
-                          className={cn(
-                            "aspect-square rounded-xl border flex items-center justify-center transition-all",
-                            form.icon === item.id ? "bg-primary border-primary text-white shadow-lg" : "bg-background border-border/50 text-muted-foreground hover:border-primary/20"
-                          )}
-                        >
-                          <IconComp className="w-5 h-5" />
-                        </button>
-                      );
+                      return (<button key={item.id} type="button" onClick={() => setForm({...form, icon: item.id})} className={cn("aspect-square rounded-xl border flex items-center justify-center transition-all", form.icon === item.id ? "bg-primary border-primary text-white shadow-lg" : "bg-background border-border/50 text-muted-foreground hover:border-primary/20")}><IconComp className="w-5 h-5" /></button>);
                     })}
                   </div>
                 </div>
               </TabsContent>
 
               <TabsContent value="content" className="h-full mt-0 animate-fade-in-up">
-                <div className="flex flex-col h-full border-2 rounded-[2rem] overflow-hidden bg-gray-950">
-                  <header className="p-4 bg-white/5 border-b border-white/10 flex justify-between items-center shrink-0">
-                    <span className="text-[10px] font-black uppercase text-white/40">HTML Payload Mesh</span>
-                    <Button variant="ghost" size="sm" onClick={() => setForm({...form, body: {...form.body, html: DEFAULT_HTML_BLUEPRINT}})} className="text-[8px] font-black uppercase text-primary hover:bg-primary/10">Insert Boilerplate</Button>
-                  </header>
-                  <div className="flex-1 overflow-y-auto p-8">
-                    <Editor
-                      value={form.body.html}
-                      onValueChange={code => setForm({...form, body: {...form.body, html: code}})}
-                      highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
-                      padding={0}
-                      className="font-mono text-sm text-gray-300 h-full"
-                      textareaClassName="focus:outline-none"
-                      style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }}
-                    />
-                  </div>
+                <div className="flex flex-col h-full border-2 rounded-[2.5rem] overflow-hidden bg-gray-950">
+                  <header className="p-4 bg-white/5 border-b border-white/10 flex justify-between items-center shrink-0"><span className="text-[10px] font-black uppercase text-white/40">HTML Payload Mesh</span><Button variant="ghost" size="sm" onClick={() => setForm({...form, body: {...form.body, html: DEFAULT_HTML_BLUEPRINT}})} className="text-[8px] font-black uppercase text-primary hover:bg-primary/10">Insert Boilerplate</Button></header>
+                  <div className="flex-1 overflow-y-auto p-8"><Editor value={form.body.html} onValueChange={code => setForm({...form, body: {...form.body, html: code}})} highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')} padding={0} className="font-mono text-sm text-gray-300 h-full" textareaClassName="focus:outline-none" style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }} /></div>
                 </div>
               </TabsContent>
 
               <TabsContent value="seo" className="space-y-8 mt-0 animate-fade-in-up">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                   <div className="space-y-6">
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label>
-                      <Input value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label>
-                      <Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} />
-                    </div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label><Input value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label><Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} /></div>
                   </div>
                 </div>
               </TabsContent>
@@ -556,6 +480,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     </div>
   );
 }
+
+const CURRENCIES = [
+  { code: 'USD', label: 'US Dollar ($)' },
+  { code: 'CAD', label: 'CA Dollar ($)' },
+  { code: 'EUR', label: 'Euro (€)' },
+  { code: 'GBP', label: 'Pound Sterling (£)' },
+];
 
 const DEFAULT_HTML_BLUEPRINT = `<!-- APN Technical Blueprint -->
 <section class="apn-discovery-mesh py-12">
