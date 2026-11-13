@@ -73,6 +73,7 @@ import { storage } from '@/core/firebase/client';
 import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useToast } from '@/hooks/use-toast';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createFinancialEntry, createInvoiceNode } from '@/app/actions/finance';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -426,7 +427,7 @@ function FinanceHubContent() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-        <Card className="border-none glass-card bg-primary text-primary-foreground shadow-2xl p-6 md:p-8">
+        <Card className="border-none glass-card bg-primary text-primary-foreground shadow-3xl shadow-primary/25 p-6 md:p-8">
           <TrendingUp className="w-6 h-6 md:w-8 md:h-8 mb-4 md:mb-6 opacity-80" />
           <p className="text-3xl md:text-4xl font-black tracking-tighter leading-none">${totals.revenue.toLocaleString()}</p>
           <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest opacity-60 mt-2">Gross Revenue</p>
