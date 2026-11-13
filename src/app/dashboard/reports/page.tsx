@@ -62,6 +62,7 @@ import {
 } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { ExecutiveSynthesis, ExecutiveSynthesisMetric, ExecutiveInsight } from '@/types/domain';
 
 type Period = 'today' | 'week' | 'month' | 'quarter' | 'year' | 'custom';
@@ -376,12 +377,4 @@ export default function ReportsHub() {
       </Tabs>
     </div>
   );
-}
-
-function Avatar({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full", className)}>{children}</div>;
-}
-
-function AvatarFallback({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("flex h-full w-full items-center justify-center rounded-full bg-muted", className)}>{children}</div>;
 }
