@@ -33,7 +33,10 @@ import {
   RotateCcw,
   RefreshCcw,
   Rocket,
-  ArrowLeft
+  ArrowLeft,
+  Terminal,
+  ExternalLink,
+  Copy
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,7 +65,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createProjectNode, updateProjectTeam, activateProjectNode, updateProjectNode } from '@/app/actions/project-management';
 import { format, differenceInDays } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
-import { where } from 'firebase/firestore';
+import { where, orderBy } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { storage } from '@/core/firebase/client';
@@ -77,7 +80,7 @@ export default function ProjectDesk() {
   const [isEditProjectDialogOpen, setIsEditProjectDialogOpen] = useState(false);
   const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
   const [isActivationDialogOpen, setIsActivationDialogOpen] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<any>(null);
   
@@ -98,7 +101,13 @@ export default function ProjectDesk() {
   // SECURE: Enforce identity constraints and wait for permission load
   const projectConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
-    const base = [where('isDeleted', '==', false)];
+    
+    // Explicit sort order added to align with mandatory composite indexes
+    const base = [
+      where('isDeleted', '==', false),
+      orderBy('createdAt', 'desc')
+    ];
+
     if (!isStaffMember) {
       base.push(where('clientId', '==', user.uid));
     }
@@ -133,6 +142,53 @@ export default function ProjectDesk() {
   });
 
   const [editTeam, setEditTeam] = useState<string[]>([]);
+
+  // --- DIAGNOSTIC UTILITIES ---
+  const extractIndexUrl = (error: any): string | null => {
+    if (!error?.message) return null;
+    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
+    return match ? match[0] : null;
+  };
+
+  const copyErrorToClipboard = (error: any) => {
+    if (!error) return;
+    const payload = JSON.stringify({
+      code: error.code || 'FIRESTORE_EXCEPTION',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    }, null, 2);
+    navigator.clipboard.writeText(payload);
+    toast({ title: "Diagnostics Copied" });
+  };
+
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    const indexUrl = extractIndexUrl(error);
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => copyErrorToClipboard(error)} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
 
   const performUpload = async (file: File) => {
     if (!storage) return;
@@ -436,11 +492,16 @@ export default function ProjectDesk() {
           <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Synchronizing Mission Mesh...</p>
         </div>
       ) : projectError ? (
-        <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl">
+        <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl shadow-2xl">
           <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
           <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Sync Failure</p>
           <p className="text-xs font-medium text-muted-foreground mt-2">Unable to resolve project telemetry.</p>
-          <Button variant="outline" className="mt-6 rounded-xl" onClick={() => window.location.reload()}><RefreshCcw className="w-4 h-4 mr-2" /> Retry Handshake</Button>
+          
+          {renderDiagnosticPanel(projectError)}
+
+          <Button variant="outline" className="mt-6 rounded-xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}>
+             <RefreshCcw className="w-4 h-4 mr-2" /> Retry Handshake
+          </Button>
         </div>
       ) : filteredProjects.length === 0 ? (
         <EmptyState icon={Briefcase} title="Registry Quiescent" description={!isStaffMember ? "No active project nodes resolved for your identity." : "The project desk is currently empty."} />
