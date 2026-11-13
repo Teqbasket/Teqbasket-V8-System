@@ -76,12 +76,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGr
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { createProjectNode, updateProjectTeam, activateProjectNode, updateProjectNode } from '@/app/actions/project-management';
+import { createProjectNode, updateProjectTeam, updateProjectNode } from '@/app/actions/project-management';
 import { format, isBefore, startOfDay } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { where, orderBy } from 'firebase/firestore';
@@ -108,7 +108,6 @@ export default function ProjectDesk() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<any>(null);
   
-  // --- MEDIA RELIABILITY MESH ---
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [mobilePreview, setMobilePreview] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -124,7 +123,6 @@ export default function ProjectDesk() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // --- REAL-TIME REGISTRY SYNCHRONIZATION ---
   const projectConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
@@ -136,7 +134,6 @@ export default function ProjectDesk() {
   const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
   const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
   
-  // 🛠️ TECHNOLOGY REGISTRY DISCOVERY
   const { data: techStack } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'TECHNOLOGY'),
     where('status', '==', 'published'),
@@ -168,7 +165,6 @@ export default function ProjectDesk() {
 
   const [editTeam, setEditTeam] = useState<string[]>([]);
 
-  // --- INTERNAL ESTIMATE CALCULATION MESH ---
   useEffect(() => {
     const total = form.internalBudgetItems.reduce((acc, curr) => acc + (parseFloat(curr.amount) || 0), 0);
     setForm(prev => ({ ...prev, internalEstimatedCost: total }));
@@ -353,7 +349,7 @@ export default function ProjectDesk() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-4">
           <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group"><ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Back</button>
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">{project?.title}</h1>
+          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">Project Registry</h1>
           <p className="text-muted-foreground font-black uppercase tracking-[0.9]">Project Desk</p>
           <p className="text-muted-foreground text-lg font-medium max-xl">{!isStaffMember ? 'Track your active projects and progress.' : 'Manage your current missions and technical delivery nodes.'}</p>
         </div>
@@ -363,7 +359,9 @@ export default function ProjectDesk() {
             <Input placeholder="Search projects..." className="pl-12 rounded-2xl h-12 bg-background/50" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
           {isStaffMember && hasPermission(APN_PERMISSIONS.PROJECTS_CREATE) && (
-            <Button onClick={openNodeDialog} className="gap-2 h-12 rounded-2xl shadow-2xl px-8 font-black uppercase text-xs"><Plus className="w-5 h-5" /> New Mission</Button>
+            <Button onClick={() => openNodeDialog()} className="gap-2 h-12 rounded-2xl shadow-2xl px-8 font-black uppercase text-xs">
+              <Plus className="w-5 h-5" /> New Mission
+            </Button>
           )}
         </div>
       </div>
