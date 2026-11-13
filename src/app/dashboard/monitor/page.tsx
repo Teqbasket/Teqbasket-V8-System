@@ -28,7 +28,9 @@ import {
   MoreVertical,
   Users,
   SendHorizontal,
-  ArrowLeft
+  ArrowLeft,
+  Terminal,
+  Copy
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -63,7 +65,7 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { where } from 'firebase/firestore';
+import { where, orderBy } from 'firebase/firestore';
 
 /**
  * APN Website Monitor Hub - STABILIZED v1.7
@@ -82,13 +84,20 @@ export default function WebsiteMonitorHub() {
   const { toast } = useToast();
 
   const isClient = profile?.roles?.includes('CLIENT');
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- IDENTITY ISOLATION MESH ---
   // Ensure the query matches the database security mesh requirements.
   const domainConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
-    if (isClient) return [where('clientId', '==', user.uid)];
-    return [];
+    const base = [
+      where('isDeleted', '==', false),
+      orderBy('createdAt', 'desc')
+    ];
+    if (isClient) {
+      base.unshift(where('clientId', '==', user.uid));
+    }
+    return base;
   }, [user?.uid, isClient, permissionsLoaded]);
 
   const { data: domains, loading: loadingDomains, error: queryError } = useQueryMesh<any>('domains', domainConstraints, 50, permissionsLoaded);
@@ -137,6 +146,71 @@ export default function WebsiteMonitorHub() {
 
     return { healthy, warning, critical, down, total };
   }, [domains]);
+
+  const extractIndexUrl = (error: any): string | null => {
+    if (!error?.message) return null;
+    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
+    return match ? match[0] : null;
+  };
+
+  const copyErrorToClipboard = (error: any) => {
+    if (!error) return;
+    const payload = JSON.stringify({
+      code: error.code || 'UNKNOWN',
+      message: error.message,
+      stack: error.stack,
+      timestamp: new Date().toISOString()
+    }, null, 2);
+    
+    navigator.clipboard.writeText(payload);
+    toast({ title: "Diagnostics Copied", description: "Error node saved to clipboard." });
+  };
+
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    
+    const indexUrl = extractIndexUrl(error);
+    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           
+           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
+           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button 
+              onClick={() => window.open(indexUrl, '_blank')}
+              className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
+             >
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button 
+            variant="outline" 
+            onClick={() => copyErrorToClipboard(error)}
+            className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
+           >
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
 
   const handleOpenDialog = (domain: any = null) => {
     if (domain) {
@@ -272,7 +346,7 @@ export default function WebsiteMonitorHub() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             DevOps Command
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Real-time infrastructure pulse and digital asset lifecycle management.
           </p>
         </div>
@@ -286,32 +360,32 @@ export default function WebsiteMonitorHub() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
          <Card className="border-none glass-card p-8 border-l-4 border-green-500 bg-green-500/5">
             <div className="flex justify-between items-start mb-6">
-              <CheckCircle2 className="w-8 h-8 text-green-500" />
-              <Badge variant="success" className="font-black">Optimal</Badge>
+               <CheckCircle2 className="w-8 h-8 text-green-500" />
+               <Badge variant="success" className="font-black">Optimal</Badge>
             </div>
             <p className="text-4xl font-black tracking-tighter text-green-600">{telemetry.healthy}</p>
             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Healthy Nodes</p>
          </Card>
          <Card className="border-none glass-card p-8 border-l-4 border-orange-500 bg-orange-500/5">
             <div className="flex justify-between items-start mb-6">
-              <AlertTriangle className="w-8 h-8 text-orange-500" />
-              <Badge variant="warning" className="font-black">Action Required</Badge>
+               <AlertTriangle className="w-8 h-8 text-orange-500" />
+               <Badge variant="warning" className="font-black">Action Required</Badge>
             </div>
             <p className="text-4xl font-black tracking-tighter text-orange-600">{telemetry.warning}</p>
             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Warning Status</p>
          </Card>
          <Card className="border-none glass-card p-8 border-l-4 border-destructive bg-destructive/5">
             <div className="flex justify-between items-start mb-6">
-              <ShieldAlert className="w-8 h-8 text-destructive" />
-              <Badge variant="destructive" className="font-black">Critical Anomaly</Badge>
+               <ShieldAlert className="w-8 h-8 text-destructive" />
+               <Badge variant="destructive" className="font-black">Critical Anomaly</Badge>
             </div>
             <p className="text-4xl font-black tracking-tighter text-destructive">{telemetry.critical}</p>
             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Critical Failures</p>
          </Card>
          <Card className="border-none glass-card p-8 border-l-4 border-slate-900 dark:border-white bg-secondary/10">
             <div className="flex justify-between items-start mb-6">
-              <ShieldAlert className="w-8 h-8 text-foreground" />
-              <Badge variant="secondary" className="font-black">Offline</Badge>
+               <ShieldAlert className="w-8 h-8 text-foreground" />
+               <Badge variant="secondary" className="font-black">Offline</Badge>
             </div>
             <p className="text-4xl font-black tracking-tighter text-foreground">{telemetry.down}</p>
             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Down Handshakes</p>
@@ -334,13 +408,16 @@ export default function WebsiteMonitorHub() {
         {loadingDomains ? (
           <div className="flex justify-center p-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
         ) : queryError ? (
-           <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl space-y-4">
+           <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] space-y-4 shadow-2xl">
               <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
               <div>
-                <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Handshake Error</p>
+                <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
                 <p className="text-xs font-medium text-muted-foreground mt-2">Database communication interrupted. Verifying registry boundaries...</p>
               </div>
-              <Button variant="outline" className="rounded-xl gap-2" onClick={() => window.location.reload()}>
+
+              {renderDiagnosticPanel(queryError)}
+
+              <Button variant="outline" className="mt-10 rounded-xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}>
                 <RefreshCcw className="w-4 h-4" /> Refresh Hub
               </Button>
            </div>
@@ -637,7 +714,7 @@ export default function WebsiteMonitorHub() {
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null}>Abort</Button>
              <Button onClick={handleSave} disabled={isProcessing !== null || !form.domain} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
-                {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
                 {selectedDomain ? 'Synchronize Asset' : 'Stabilize Node'}
              </Button>
           </DialogFooter>
