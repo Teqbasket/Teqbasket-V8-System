@@ -61,7 +61,7 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
@@ -71,7 +71,7 @@ import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createProjectNode, updateProjectTeam, activateProjectNode, updateProjectNode } from '@/app/actions/project-management';
-import { format, differenceInDays } from 'date-fns';
+import { format, isBefore } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { where, orderBy } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -115,6 +115,7 @@ export default function ProjectDesk() {
     return base;
   }, [isStaffMember, user?.uid, permissionsLoaded]);
 
+  // Using useQueryMesh for all sources ensures REAL-TIME synchronization
   const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded);
   const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
   const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
@@ -148,6 +149,11 @@ export default function ProjectDesk() {
     setForm(prev => ({ ...prev, internalEstimatedCost: total }));
   }, [form.internalBudgetItems]);
 
+  const handleTitleChange = (title: string) => {
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    setForm((prev: any) => ({ ...prev, title, slug: prev.slug === '' ? slug : prev.slug }));
+  };
+
   const handleAddBudgetItem = () => {
     setForm(prev => ({
       ...prev,
@@ -180,6 +186,7 @@ export default function ProjectDesk() {
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
       const timestamp = Date.now();
+      const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
       const storagePath = `projects/visuals/${timestamp}_${type.toLowerCase()}.webp`;
       const storageRef = ref(storage, storagePath);
       const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
@@ -278,6 +285,38 @@ export default function ProjectDesk() {
     );
   }, [projects, searchQuery]);
 
+  const extractIndexUrl = (error: any): string | null => {
+    if (!error?.message) return null;
+    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
+    return match ? match[0] : null;
+  };
+
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    const indexUrl = extractIndexUrl(error);
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -292,7 +331,7 @@ export default function ProjectDesk() {
             <Input placeholder="Search projects..." className="pl-12 rounded-2xl h-12 bg-background/50" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
           {isStaffMember && hasPermission(APN_PERMISSIONS.PROJECTS_CREATE) && (
-            <Button onClick={() => openNodeDialog()} className="gap-2 h-12 rounded-2xl shadow-2xl px-8 font-black uppercase text-xs"><Plus className="w-5 h-5" /> New Mission</Button>
+            <Button onClick={openNodeDialog} className="gap-2 h-12 rounded-2xl shadow-2xl px-8 font-black uppercase text-xs"><Plus className="w-5 h-5" /> New Mission</Button>
           )}
         </div>
       </div>
@@ -317,7 +356,19 @@ export default function ProjectDesk() {
       </div>
 
       {loadingProjects ? (
-        <div className="flex flex-col items-center justify-center p-24 gap-4"><Loader2 className="w-12 h-12 text-primary animate-spin" /><p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Syncing Mesh...</p></div>
+        <div className="flex flex-col items-center justify-center p-24 gap-4"><Loader2 className="w-12 h-12 text-primary animate-spin" /><p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Mesh...</p></div>
+      ) : projectError ? (
+        <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+          <div className="space-y-2">
+            <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+            <p className="text-xs font-medium text-muted-foreground">A technical anomaly is preventing project discovery.</p>
+          </div>
+          {renderDiagnosticPanel(projectError)}
+          <Button variant="outline" className="rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}>
+            <RotateCcw className="w-4 h-4" /> Retry Handshake
+          </Button>
+        </div>
       ) : filteredProjects.length === 0 ? (
         <EmptyState icon={Briefcase} title="Registry Quiescent" description="No active project nodes resolved." />
       ) : (
@@ -345,7 +396,7 @@ export default function ProjectDesk() {
                     <div className="flex -space-x-3">
                       {project.team?.slice(0, 3).map((uid: string) => {
                          const member = staff.find((s: any) => s.uid === uid || s.id === uid);
-                         return (<Avatar key={uid} className="h-10 w-10 border-2 border-background"><AvatarImage src={member?.photoURL} /><AvatarFallback className="text-[10px] font-bold bg-secondary/30">{member?.name?.charAt(0)}</AvatarFallback></Avatar>);
+                         return (<Avatar key={uid} className="h-10 w-10 border-2 border-background shadow-lg"><AvatarImage src={member?.photoURL} /><AvatarFallback className="text-[10px] font-bold bg-primary/5 text-primary">{member?.name?.charAt(0)}</AvatarFallback></Avatar>);
                       })}
                     </div>
                     {isStaffMember && (<div className="flex gap-1">
@@ -375,11 +426,31 @@ export default function ProjectDesk() {
                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Title</Label><Input value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 text-lg font-bold rounded-xl" /></div>
                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Entity (Client)</Label><Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}><SelectTrigger className="rounded-xl h-12"><SelectValue placeholder="Select Identity" /></SelectTrigger><SelectContent className="rounded-xl">{clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}</SelectContent></Select></div>
                   <div className="space-y-4">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Assigned Staff (Team Mesh)</Label>
-                    <div className="grid grid-cols-2 gap-3 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
-                       {staff.map(member => (
-                         <div key={member.id} onClick={() => setForm(f => ({ ...f, team: f.team.includes(member.uid || member.id) ? f.team.filter(t => t !== (member.uid || member.id)) : [...f.team, (member.uid || member.id)] }))} className={cn("flex items-center gap-3 p-2 rounded-xl border transition-all cursor-pointer", form.team.includes(member.uid || member.id) ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background")}><Checkbox checked={form.team.includes(member.uid || member.id)} /><span className="text-[9px] font-black uppercase truncate">{member.name}</span></div>
-                       ))}
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
+                    <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
+                       {staff.map(member => {
+                         const uid = member.uid || member.id;
+                         const isSelected = form.team.includes(uid);
+                         return (
+                          <div 
+                            key={uid} 
+                            onClick={() => setForm(f => ({ ...f, team: isSelected ? f.team.filter(t => t !== uid) : [...f.team, uid] }))} 
+                            className={cn(
+                              "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
+                              isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background"
+                            )}
+                          >
+                            <div className="flex items-center gap-3">
+                               <Avatar className="h-8 w-8 border border-border/50">
+                                  <AvatarImage src={member.photoURL} />
+                                  <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                               </Avatar>
+                               <span className="text-[10px] font-black uppercase truncate">{member.name}</span>
+                            </div>
+                            <Checkbox checked={isSelected} />
+                          </div>
+                         );
+                       })}
                     </div>
                   </div>
                 </div>
@@ -449,14 +520,18 @@ export default function ProjectDesk() {
         </DialogContent>
       </Dialog>
 
-      {/* Team Selection Dialog */}
+      {/* Team Selection Dialog (Manual Override) */}
       <Dialog open={isTeamDialogOpen} onOpenChange={setIsTeamDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
           <DialogHeader className="space-y-4 text-center"><div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto"><UserPlus className="w-8 h-8 text-primary" /></div><DialogTitle className="text-3xl font-black uppercase tracking-tight">Personnel Mesh</DialogTitle></DialogHeader>
           <div className="py-6 space-y-2 max-h-[40vh] overflow-y-auto custom-scrollbar pr-2">
-            {staff.map((member: any) => (
-              <div key={member.id} onClick={() => setEditTeam(prev => prev.includes(member.uid || member.id) ? prev.filter(id => id !== (member.uid || member.id)) : [...prev, (member.uid || member.id)])} className={cn("flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer group", editTeam.includes(member.uid || member.id) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-primary/20")}><div className="flex items-center gap-4"><Avatar className="h-10 w-10 border-2 border-primary/10"><AvatarFallback className="font-black bg-secondary/30">{member.name?.charAt(0)}</AvatarFallback></Avatar><div><p className="text-sm font-bold group-hover:text-primary transition-colors">{member.name}</p><p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p></div></div><Checkbox checked={editTeam.includes(member.uid || member.id)} /></div>
-            ))}
+            {staff.map((member: any) => {
+              const uid = member.uid || member.id;
+              const isSelected = editTeam.includes(uid);
+              return (
+                <div key={uid} onClick={() => setEditTeam(prev => isSelected ? prev.filter(id => id !== uid) : [...prev, uid])} className={cn("flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer group", isSelected ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-primary/20")}><div className="flex items-center gap-4"><Avatar className="h-10 w-10 border-2 border-primary/10 rounded-xl"><AvatarImage src={member.photoURL} /><AvatarFallback className="font-black bg-primary/5 text-primary">{member.name?.charAt(0)}</AvatarFallback></Avatar><div><p className="text-sm font-bold group-hover:text-primary transition-colors">{member.name}</p><p conceptName="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p></div></div><Checkbox checked={isSelected} /></div>
+              );
+            })}
           </div>
           <DialogFooter className="pt-8 border-t border-border/20"><Button variant="ghost" onClick={() => setIsTeamDialogOpen(false)} className="w-full rounded-xl">Cancel</Button><Button onClick={handleUpdateTeam} disabled={isProcessing === true} className="w-full shadow-2xl bg-primary text-white h-12 rounded-xl font-black uppercase text-[10px]">Update Team Mesh</Button></DialogFooter>
         </DialogContent>
