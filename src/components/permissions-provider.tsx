@@ -49,6 +49,7 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
           setProfile(snap.data());
           setLoading(false);
         } else {
+          setProfile(null);
           setLoading(false); 
         }
       },
@@ -106,16 +107,19 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
     permissions,
     hasPermission,
     hasAnyPermission,
-    isLoaded: !loading && !!profile,
+    isLoaded: !loading, // Synchronized for both guest and authenticated identities
     loading
   };
 
   return (
-    <PermissionsContext.Provider value={value}>
+    <PermissionsProvider.Provider value={value}>
       {children}
-    </PermissionsContext.Provider>
+    </PermissionsProvider.Provider>
   );
 }
+
+// Support for legacy React Context provider pattern
+PermissionsProvider.Provider = PermissionsContext.Provider;
 
 export function usePermissions() {
   const context = useContext(PermissionsContext);

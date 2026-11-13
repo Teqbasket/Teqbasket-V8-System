@@ -2,13 +2,12 @@ import React from 'react';
 import { redirect } from 'next/navigation';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { DashboardLayoutShell } from '@/components/layouts/dashboard-layout-shell';
-import { PermissionsProvider } from '@/components/permissions-provider';
 
 /**
  * APN Dashboard Root Layout - Server Component
  * 
  * Orchestrates clinical server-side identity verification.
- * Recalibrated to wrap the client tree with the PermissionsProvider for performance optimization.
+ * The PermissionsProvider is handled in the Root Layout to stabilize cross-portal UI.
  */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const uid = await getVerifiedUid();
@@ -19,10 +18,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <PermissionsProvider>
-      <DashboardLayoutShell>
-        {children}
-      </DashboardLayoutShell>
-    </PermissionsProvider>
+    <DashboardLayoutShell>
+      {children}
+    </DashboardLayoutShell>
   );
 }

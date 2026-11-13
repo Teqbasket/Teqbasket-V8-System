@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { AudioProvider } from '@/components/audio-provider';
 import { CurrencyProvider } from '@/components/currency-context';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+import { PermissionsProvider } from '@/components/permissions-provider';
 import { getSEOConfiguration } from '@/app/actions/seo-management';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -82,9 +83,11 @@ export default function RootLayout({
         >
           <CurrencyProvider>
             <AudioProvider>
-              {children}
-              <Toaster />
-              <FirebaseErrorListener />
+              <PermissionsProvider>
+                {children}
+                <Toaster />
+                <FirebaseErrorListener />
+              </PermissionsProvider>
             </AudioProvider>
           </CurrencyProvider>
         </ThemeProvider>

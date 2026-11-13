@@ -21,12 +21,19 @@ import {
   Building2,
   Stethoscope,
   Hammer,
-  Loader2
+  Loader2,
+  AlertCircle,
+  Terminal,
+  ExternalLink,
+  Copy
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassCard } from '@/components/shared/glass';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
+import { usePermissions } from '@/hooks/use-permissions';
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
 import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
@@ -34,7 +41,7 @@ import Link from 'next/link';
  * APN Industries Mesh - REAL-TIME REGISTRY SYNCHRONIZED
  * 
  * High-fidelity grid derived from the CMS Industries registry.
- * Maintains the premium grid aesthetic while ensuring data integrity.
+ * Hardened with diagnostic reporting for Administrators.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -44,20 +51,46 @@ const ICON_MAP: Record<string, any> = {
 };
 
 export function IndustriesShowcase() {
-  const { data: industries, loading } = useQueryMesh<ManagedContentNode>(
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { toast } = useToast();
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+
+  const { data: industries, loading, error } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
       where('category', '==', 'INDUSTRY'),
+      where('isDeleted', '==', false),
       where('status', '==', 'published'),
       orderBy('displayOrder', 'asc')
     ]
   );
 
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+        </div>
+        <div className="flex gap-4">
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive text-white text-[10px] uppercase font-black tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">Copy Error</Button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <section className="py-12 relative overflow-hidden" id="industries">
       <div className="max-w-7xl mx-auto px-6">
         
-        {/* Header Node */}
         <div className="text-center space-y-4 mb-12 animate-fade-in-up">
            <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.5em]">
               INDUSTRIES WE EMPOWER
@@ -67,10 +100,15 @@ export function IndustriesShowcase() {
            </h2>
         </div>
 
-        {/* Industry Grid Mesh */}
         {loading ? (
           <div className="flex justify-center py-24">
             <Loader2 className="w-10 h-10 text-primary animate-spin" />
+          </div>
+        ) : error ? (
+          <div className="py-12 text-center space-y-6">
+            <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+            <p className="text-xs font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+            {renderDiagnosticPanel(error)}
           </div>
         ) : industries.length === 0 ? (
           <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
@@ -91,12 +129,9 @@ export function IndustriesShowcase() {
                 >
                   <Link href={`/industries/${item.slug}`}>
                     <GlassCard className="group p-6 h-full flex flex-col items-center text-center gap-6 rounded-[2.5rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl cursor-pointer">
-                      {/* 🌀 Icon Node */}
                       <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-primary/5 border border-primary/10 group-hover:scale-110 transition-all duration-500 shadow-inner">
                         <IconComp className="w-5 h-5 text-primary" />
                       </div>
-
-                      {/* 📝 Narrative Node */}
                       <div className="space-y-2 flex-1">
                         <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground leading-tight">
                           {item.title}
@@ -105,8 +140,6 @@ export function IndustriesShowcase() {
                           {item.description}
                         </p>
                       </div>
-
-                      {/* 🔘 Interactive Gateway Node */}
                       <div className="w-10 h-10 rounded-full bg-secondary/30 border border-border/50 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all duration-500 shadow-lg">
                         <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary-foreground transition-colors" />
                       </div>
@@ -117,7 +150,6 @@ export function IndustriesShowcase() {
             })}
           </div>
         )}
-
       </div>
     </section>
   );
