@@ -94,6 +94,7 @@ export default function ProjectDesk() {
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [mobilePreview, setMobilePreview] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadState, setUploadState] = useState<'desktop' | 'mobile' | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const mobileImageInputRef = useRef<HTMLInputElement>(null);
@@ -243,6 +244,7 @@ export default function ProjectDesk() {
         (error) => {
           setUploadError(error.message);
           setUploadProgress(0);
+          setUploadState(null);
           toast({ variant: "destructive", title: "Upload Failed", description: error.message });
         },
         async () => {
@@ -253,6 +255,7 @@ export default function ProjectDesk() {
             setForm(prev => ({ ...prev, mobileImage: url }));
           }
           setUploadProgress(0);
+          setUploadState(null);
           setUploadError(null);
           toast({ title: "Visual Node Synchronized" });
         }
@@ -260,6 +263,7 @@ export default function ProjectDesk() {
     } catch (err: any) {
       setUploadError(err.message);
       setUploadProgress(0);
+      setUploadState(null);
       toast({ variant: "destructive", title: "Processing Error", description: err.message });
     }
   };
@@ -271,40 +275,24 @@ export default function ProjectDesk() {
       toast({ variant: "destructive", title: "File too large", description: "Visual node must be under 2MB." });
       return;
     }
+    setUploadState(type.toLowerCase() as any);
     performUpload(file, type);
   };
 
-  const addStandardCostToBudget = (itemId: string) => {
-    const item = standardCosts.find((i: any) => i.id === itemId);
-    if (item) {
-      const budgetItems = [...(form.internalBudgetItems || [])];
-      const newItem = {
-        id: item.id,
-        title: item.title,
-        cost: parseFloat(item.metadata?.basePrice || '0'),
-        category: item.metadata?.financeCategory || 'Other'
-      };
-      
-      const updatedItems = [...budgetItems, newItem];
-      const total = updatedItems.reduce((acc, curr) => acc + curr.cost, 0);
-
-      setForm(prev => ({
-        ...prev,
-        internalBudgetItems: updatedItems,
-        internalEstimatedCost: total.toString()
-      }));
-      toast({ title: "Item Added", description: `${item.title} added to internal estimate.` });
-    }
+  const handleTitleChange = (title: string) => {
+    setForm(prev => ({ ...prev, title }));
   };
 
-  const removeBudgetItem = (idx: number) => {
-    const updatedItems = form.internalBudgetItems.filter((_, i) => i !== idx);
-    const total = updatedItems.reduce((acc, curr) => acc + curr.cost, 0);
-    setForm(prev => ({
-      ...prev,
-      internalBudgetItems: updatedItems,
-      internalEstimatedCost: total.toString()
-    }));
+  const openNodeDialog = () => {
+    setSelectedProject(null);
+    setForm({
+      title: '', description: '', clientId: '', serviceId: '', image: '', mobileImage: '', liveApplicationUrl: '', caseStudyUrl: '', cost: '', budget: '', internalEstimatedCost: '',
+      budgetWarningThreshold: '0.8', categoryBudgets: {},
+      startDate: '', targetDate: '', priority: 'NORMAL', status: 'PLANNING', team: [], internalBudgetItems: []
+    });
+    setLocalPreview(null);
+    setMobilePreview(null);
+    setIsDialogOpen(true);
   };
 
   const handleInitiate = async () => {
@@ -315,7 +303,7 @@ export default function ProjectDesk() {
        return;
     }
 
-    setIsProcessing(true);
+    setIsProcessing('save_node');
     try {
       const cleanCategoryBudgets: Record<string, number> = {};
       Object.entries(form.categoryBudgets).forEach(([cat, val]) => {
@@ -424,10 +412,7 @@ export default function ProjectDesk() {
     return projects.filter((p: any) => 
       p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
       p.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
-    ).filter(p => {
-       const target = p.targetDate?.toDate ? p.targetDate.toDate() : (p.targetDate ? new Date(p.targetDate) : null);
-       return true; // Keep list logic stable
-    });
+    );
   }, [projects, searchQuery]);
 
   return (
@@ -650,6 +635,7 @@ export default function ProjectDesk() {
                      <div className="flex items-center gap-6 p-5 bg-secondary/5 rounded-[2rem] border border-border/50">
                         <div className="relative w-16 h-16 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">
                            {(mobilePreview || form.mobileImage) ? <Image src={mobilePreview || form.mobileImage} alt="" fill className="object-cover" unoptimized /> : <Smartphone className="w-6 h-6 opacity-20" />}
+                           {uploadProgress > 0 && uploadState === 'mobile' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin" /></div>}
                         </div>
                         <Button variant="outline" size="sm" onClick={() => mobileImageInputRef.current?.click()} className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
                            <Upload className="w-3.5 h-3.5" /> Mobile Port
@@ -756,6 +742,7 @@ export default function ProjectDesk() {
                          <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
                          <SelectContent className="rounded-xl">
                             <SelectItem value="PLANNING">PLANNING</SelectItem>
+                            <SelectItem value="APPROVED">APPROVED</SelectItem>
                             <SelectItem value="ACTIVE">ACTIVE</SelectItem>
                             <SelectItem value="DEVELOPMENT">DEVELOPMENT</SelectItem>
                             <SelectItem value="COMPLETED">COMPLETED</SelectItem>
