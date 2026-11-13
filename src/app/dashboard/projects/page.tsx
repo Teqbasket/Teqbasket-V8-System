@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -44,7 +43,9 @@ import {
   Globe,
   FileSearch,
   CheckSquare,
-  Calculator
+  Calculator,
+  Code,
+  Binary
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -58,14 +59,14 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
+  DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
+import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -115,10 +116,17 @@ export default function ProjectDesk() {
     return base;
   }, [isStaffMember, user?.uid, permissionsLoaded]);
 
-  // Using useQueryMesh for all sources ensures REAL-TIME synchronization
   const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded);
   const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
   const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
+  
+  // 🛠️ TECHNOLOGY REGISTRY DISCOVERY
+  const { data: techStack } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'TECHNOLOGY'),
+    where('status', '==', 'published'),
+    where('isDeleted', '==', false),
+    orderBy('displayOrder', 'asc')
+  ], 100, permissionsLoaded);
 
   const [form, setForm] = useState({
     title: '',
@@ -138,6 +146,7 @@ export default function ProjectDesk() {
     priority: 'NORMAL',
     status: 'PLANNING',
     team: [] as string[],
+    technologies: [] as string[],
     internalBudgetItems: [] as { id: string; label: string; amount: string }[]
   });
 
@@ -215,7 +224,7 @@ export default function ProjectDesk() {
     setSelectedProject(null);
     setForm({
       title: '', description: '', clientId: '', serviceId: '', image: '', mobileImage: '', liveApplicationUrl: '', caseStudyUrl: '', cost: '', budget: '', internalEstimatedCost: 0,
-      categoryBudgets: {}, startDate: '', targetDate: '', priority: 'NORMAL', status: 'PLANNING', team: [], internalBudgetItems: []
+      categoryBudgets: {}, startDate: '', targetDate: '', priority: 'NORMAL', status: 'PLANNING', team: [], technologies: [], internalBudgetItems: []
     });
     setLocalPreview(null);
     setMobilePreview(null);
@@ -249,7 +258,8 @@ export default function ProjectDesk() {
       budget: project.budget?.toString() || '0',
       startDate: project.startDate ? (project.startDate.toDate ? format(project.startDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.startDate), 'yyyy-MM-dd')) : '',
       targetDate: project.targetDate ? (project.targetDate.toDate ? format(project.targetDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.targetDate), 'yyyy-MM-dd')) : '',
-      internalBudgetItems: project.internalBudgetItems || []
+      internalBudgetItems: project.internalBudgetItems || [],
+      technologies: project.technologies || []
     });
     setIsEditProjectDialogOpen(true);
   };
@@ -276,6 +286,16 @@ export default function ProjectDesk() {
     } finally { setIsProcessing(false); }
   };
 
+  const toggleTechnology = (techId: string) => {
+    setForm(prev => {
+      const current = prev.technologies || [];
+      const updated = current.includes(techId) 
+        ? current.filter(id => id !== techId) 
+        : [...current, techId];
+      return { ...prev, technologies: updated };
+    });
+  };
+
   const filteredProjects = useMemo(() => {
     const q = searchQuery.toLowerCase();
     return projects.filter((p: any) => 
@@ -285,23 +305,18 @@ export default function ProjectDesk() {
     );
   }, [projects, searchQuery]);
 
-  const extractIndexUrl = (error: any): string | null => {
-    if (!error?.message) return null;
-    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
-    return match ? match[0] : null;
-  };
-
   const renderDiagnosticPanel = (error: any) => {
     if (!error || !isStaffMember) return null;
-    const indexUrl = extractIndexUrl(error);
+    const msg = error.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
     return (
       <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
         <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
-           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
+        <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
+           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
            {indexUrl && (
@@ -309,7 +324,7 @@ export default function ProjectDesk() {
                 <ExternalLink className="w-4 h-4" /> Create Required Index
              </Button>
            )}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
               <Copy className="w-4 h-4" /> Copy Error Details
            </Button>
         </div>
@@ -414,7 +429,7 @@ export default function ProjectDesk() {
 
       {/* Initiation Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-12 h-[90vh] flex flex-col">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12 h-[90vh] flex flex-col">
           <DialogHeader className="space-y-4 shrink-0">
             <DialogTitle className="text-3xl font-black tracking-tight uppercase">Initialize Mission</DialogTitle>
             <DialogDescription className="text-lg font-medium text-muted-foreground">Stabilize a new project node in the production mesh.</DialogDescription>
@@ -425,6 +440,7 @@ export default function ProjectDesk() {
                   <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2"><Briefcase className="w-4 h-4" /> Identity & Protocol</h3>
                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Title</Label><Input value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 text-lg font-bold rounded-xl" /></div>
                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Entity (Client)</Label><Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}><SelectTrigger className="rounded-xl h-12"><SelectValue placeholder="Select Identity" /></SelectTrigger><SelectContent className="rounded-xl">{clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}</SelectContent></Select></div>
+                  
                   <div className="space-y-4">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
                     <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
@@ -453,7 +469,38 @@ export default function ProjectDesk() {
                        })}
                     </div>
                   </div>
+
+                  <div className="space-y-4">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
+                       <Binary className="w-4 h-4" /> Technical Stack Mesh
+                    </Label>
+                    <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
+                       {techStack.map(tech => {
+                         const isSelected = form.technologies.includes(tech.id);
+                         const IconComp = ICON_MAP[tech.icon || 'Code'] || Code;
+                         return (
+                          <div 
+                            key={tech.id} 
+                            onClick={() => toggleTechnology(tech.id)} 
+                            className={cn(
+                              "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
+                              isSelected ? "bg-accent/5 border-accent/40" : "border-transparent hover:bg-background"
+                            )}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                               <div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center shrink-0">
+                                  <IconComp className="w-4 h-4 text-primary/60" />
+                               </div>
+                               <span className="text-[10px] font-black uppercase truncate">{tech.title}</span>
+                            </div>
+                            <Checkbox checked={isSelected} />
+                          </div>
+                         );
+                       })}
+                    </div>
+                  </div>
                 </div>
+
                 <div className="space-y-8">
                   <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2"><MonitorCheck className="w-4 h-4" /> Visual Portals</h3>
                   <div className="space-y-3">
@@ -463,6 +510,12 @@ export default function ProjectDesk() {
                   <div className="space-y-3">
                      <Label className="text-[9px] font-black uppercase tracking-widest opacity-60 ml-1">Mobile Visual Node</Label>
                      <div className="flex items-center gap-6 p-5 bg-secondary/5 rounded-[2rem] border border-border/50"><div className="relative w-16 h-16 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(mobilePreview || form.mobileImage) ? <Image src={mobilePreview || form.mobileImage} alt="" fill className="object-cover" unoptimized /> : <Smartphone className="w-6 h-6 opacity-20" />}{uploadProgress > 0 && uploadState === 'mobile' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin" /></div>}</div><Button variant="outline" size="sm" onClick={() => mobileImageInputRef.current?.click()} className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Mobile Port</Button><input type="file" ref={mobileImageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'MOBILE')} /></div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2"><Zap className="w-4 h-4" /> Discovery Protocol</h3>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Live Application URL</Label><Input value={form.liveApplicationUrl} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} placeholder="https://..." className="h-11 rounded-xl" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Case Study URL</Label><Input value={form.caseStudyUrl} onChange={e => setForm({...form, caseStudyUrl: e.target.value})} placeholder="https://..." className="h-11 rounded-xl" /></div>
                   </div>
                 </div>
              </div>
@@ -479,7 +532,7 @@ export default function ProjectDesk() {
                       </div>
                    </div>
                    <div className="grid grid-cols-1 gap-6">
-                      <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 flex flex-col justify-center items-center text-center">
+                      <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 flex flex-col justify-center items-center text-center h-full">
                          <p className="text-[10px] font-black uppercase text-primary tracking-widest mb-1">Calculated Internal Estimate</p>
                          <p className="text-4xl font-black tracking-tighter text-primary">${form.internalEstimatedCost.toLocaleString()}</p>
                       </div>
@@ -506,11 +559,44 @@ export default function ProjectDesk() {
                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Title</Label><Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
                    <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Start Date</Label><Input type="date" value={form.startDate} onChange={e => setForm({...form, startDate: e.target.value})} /></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Target Date</Label><Input type="date" value={form.targetDate} onChange={e => setForm({...form, targetDate: e.target.value})} /></div></div>
+                   
+                   <div className="space-y-4 pt-6">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
+                       <Binary className="w-4 h-4" /> Technical Stack Mesh
+                    </Label>
+                    <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
+                       {techStack.map(tech => {
+                         const isSelected = form.technologies.includes(tech.id);
+                         const IconComp = ICON_MAP[tech.icon || 'Code'] || Code;
+                         return (
+                          <div 
+                            key={tech.id} 
+                            onClick={() => toggleTechnology(tech.id)} 
+                            className={cn(
+                              "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
+                              isSelected ? "bg-accent/5 border-accent/40" : "border-transparent hover:bg-background"
+                            )}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                               <div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center shrink-0">
+                                  <IconComp className="w-4 h-4 text-primary/60" />
+                               </div>
+                               <span className="text-[10px] font-black uppercase truncate">{tech.title}</span>
+                            </div>
+                            <Checkbox checked={isSelected} />
+                          </div>
+                         );
+                       })}
+                    </div>
+                  </div>
                 </div>
                 <div className="space-y-8">
                    <div className="space-y-4">
                       <Label className="text-[10px] font-black uppercase text-primary ml-1">Live Metadata</Label>
-                      <div className="space-y-4 p-6 bg-secondary/5 rounded-[2rem] border border-border/50"><div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-40 ml-1">Application URL</Label><Input value={form.liveApplicationUrl} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} /></div><div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-40 ml-1">Case Study</Label><Input value={form.caseStudyUrl} onChange={e => setForm({...form, caseStudyUrl: e.target.value})} /></div></div>
+                      <div className="space-y-4 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                        <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Application URL</Label><Input value={form.liveApplicationUrl} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} /></div>
+                        <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Case Study</Label><Input value={form.caseStudyUrl} onChange={e => setForm({...form, caseStudyUrl: e.target.value})} /></div>
+                      </div>
                    </div>
                    <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Status Protocol</Label><Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="PLANNING">PLANNING</SelectItem><SelectItem value="APPROVED">APPROVED</SelectItem><SelectItem value="ACTIVE">ACTIVE</SelectItem><SelectItem value="DEVELOPMENT">DEVELOPMENT</SelectItem><SelectItem value="COMPLETED">COMPLETED</SelectItem></SelectContent></Select></div>
                 </div>
@@ -529,7 +615,7 @@ export default function ProjectDesk() {
               const uid = member.uid || member.id;
               const isSelected = editTeam.includes(uid);
               return (
-                <div key={uid} onClick={() => setEditTeam(prev => isSelected ? prev.filter(id => id !== uid) : [...prev, uid])} className={cn("flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer group", isSelected ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-primary/20")}><div className="flex items-center gap-4"><Avatar className="h-10 w-10 border-2 border-primary/10 rounded-xl"><AvatarImage src={member.photoURL} /><AvatarFallback className="font-black bg-primary/5 text-primary">{member.name?.charAt(0)}</AvatarFallback></Avatar><div><p className="text-sm font-bold group-hover:text-primary transition-colors">{member.name}</p><p conceptName="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p></div></div><Checkbox checked={isSelected} /></div>
+                <div key={uid} onClick={() => setEditTeam(prev => isSelected ? prev.filter(id => id !== uid) : [...prev, uid])} className={cn("flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer group", isSelected ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-primary/20")}><div className="flex items-center gap-4"><Avatar className="h-10 w-10 border-2 border-primary/10 rounded-xl"><AvatarImage src={member.photoURL} /><AvatarFallback className="font-black bg-primary/5 text-primary">{member.name?.charAt(0)}</AvatarFallback></Avatar><div><p className="text-sm font-bold group-hover:text-primary transition-colors">{member.name}</p><p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p></div></div><Checkbox checked={isSelected} /></div>
               );
             })}
           </div>
@@ -539,3 +625,9 @@ export default function ProjectDesk() {
     </div>
   );
 }
+
+const ICON_MAP: Record<string, any> = {
+  Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
+  Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
+  MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase
+};
