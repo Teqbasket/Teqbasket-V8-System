@@ -12,7 +12,8 @@ import {
   Phone, ListTodo, ExternalLink, Info, CreditCard, Type, Bold, Italic, Underline, List as ListIcon, AlignLeft, 
   AlignCenter, AlignRight, Heading1, Heading2, Heading3, Undo2, Redo2, Table as TableIcon, MousePointer2, ListPlus, 
   HelpCircle, Check, BarChart3, Building2, Lock, BadgeAlert, ClipboardList, Mail, ShoppingCart, TriangleAlert, Cloud, 
-  LayoutGrid, Stethoscope, Home, Factory, Bed, Utensils, Truck, Landmark, Flower2, HeartPulse, MessageSquare
+  LayoutGrid, Stethoscope, Home, Factory, Bed, Utensils, Truck, Landmark, Flower2, HeartPulse, MessageSquare,
+  Copy
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -127,6 +128,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   
   const [form, setForm] = useState<any>({
     title: '', slug: '', description: '', category: (activeTab === 'HERO' ? 'SYSTEM' : activeTab) as ManagedCategory,
@@ -224,6 +226,72 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     return catNodes.filter(n => n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase()));
   }, [catNodes, searchQuery]);
 
+  // --- DIAGNOSTIC UTILITIES ---
+  const extractIndexUrl = (error: any): string | null => {
+    if (!error?.message) return null;
+    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
+    return match ? match[0] : null;
+  };
+
+  const copyErrorToClipboard = (error: any) => {
+    if (!error) return;
+    const payload = JSON.stringify({
+      code: error.code || 'UNKNOWN',
+      message: error.message,
+      stack: error.stack,
+      timestamp: new Date().toISOString()
+    }, null, 2);
+    
+    navigator.clipboard.writeText(payload);
+    toast({ title: "Diagnostics Copied", description: "Error node saved to clipboard." });
+  };
+
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    
+    const indexUrl = extractIndexUrl(error);
+    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           
+           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
+           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button 
+              onClick={() => window.open(indexUrl, '_blank')}
+              className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
+             >
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button 
+            variant="outline" 
+            onClick={() => copyErrorToClipboard(error)}
+            className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
+           >
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -245,14 +313,17 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       </div>
 
       {queryError ? (
-        <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl space-y-4">
+        <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-4">
            <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
            <div className="space-y-2">
              <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
-             <p className="text-xs font-medium text-muted-foreground">The query requires a composite index. It may be building in the background.</p>
+             <p className="text-xs font-medium text-muted-foreground">Database communication interrupted. Verifying registry boundaries...</p>
            </div>
-           <Button variant="outline" className="rounded-xl gap-2" onClick={() => window.location.reload()}>
-             <RefreshCcw className="w-4 h-4" /> Retry Handshake
+           
+           {renderDiagnosticPanel(queryError)}
+
+           <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl" onClick={() => window.location.reload()}>
+             <RotateCcw className="w-4 h-4" /> Retry Handshake
            </Button>
         </div>
       ) : (
