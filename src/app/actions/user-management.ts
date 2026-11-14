@@ -13,7 +13,7 @@ import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
 /**
- * User Management Actions - BRAND HARDENED v12.5
+ * User Management Actions - BRAND HARDENED v12.6
  * Handles team invitations, approval, and account settings with dynamic branding.
  */
 
@@ -177,6 +177,67 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
     await logAuditEvent({
       actorUid: verifiedAdminUid, actorEmail, action: 'TEAM_INVITE_SENT',
       resource: 'invitations', resourceId: token, status: 'success', metadata: { email: cleanEmail, designation: data.designation }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateInvitation(token: string, data: { name: string; designation: string; roles: string[] }) {
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid) throw new Error('Unauthenticated');
+  
+  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_CREATE);
+  if (!isAuthorized) throw new Error('Unauthorized');
+
+  const actorEmail = await getActorEmail(verifiedAdminUid);
+
+  try {
+    await adminDb.collection('invitations').doc(token).update({
+      ...data,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: verifiedAdminUid, 
+      actorEmail, 
+      action: 'TEAM_INVITE_UPDATE',
+      resource: 'invitations', 
+      resourceId: token, 
+      status: 'success', 
+      metadata: { ...data }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function purgeInvitation(token: string) {
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid) throw new Error('Unauthenticated');
+  
+  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_CREATE);
+  if (!isAuthorized) throw new Error('Unauthorized');
+
+  const actorEmail = await getActorEmail(verifiedAdminUid);
+
+  try {
+    await adminDb.collection('invitations').doc(token).update({
+      isDeleted: true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: verifiedAdminUid, 
+      actorEmail, 
+      action: 'TEAM_INVITE_PURGE',
+      resource: 'invitations', 
+      resourceId: token, 
+      status: 'success'
     });
 
     return { success: true };

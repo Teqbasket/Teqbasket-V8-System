@@ -61,7 +61,9 @@ import {
   updateUserPermissions,
   updateUserRoles,
   inviteTeamMember,
-  approveStaffMember
+  approveStaffMember,
+  updateInvitation,
+  purgeInvitation
 } from '@/app/actions/user-management';
 import { updateHRParameters } from '@/app/actions/hr-management';
 import { useToast } from '@/hooks/use-toast';
@@ -110,10 +112,10 @@ const SOCIAL_TYPES = [
 ];
 
 /**
- * Team Management Viewport - STABILIZED v2.1
+ * Team Management Viewport - STABILIZED v2.2
  * 
  * Orchestrates clinical team discovery and invitation monitoring.
- * Resolved ReferenceError: format is not defined.
+ * Added Edit/Purge capabilities for Pending Invites.
  */
 export default function TeamManagementPage() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -124,8 +126,10 @@ export default function TeamManagementPage() {
   
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
+  const [isEditInviteDialogOpen, setIsEditInviteDialogOpen] = useState(false);
   const [isManageDialogOpen, setIsManageDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedInvite, setSelectedInvite] = useState<any>(null);
 
   const [overrides, setOverrides] = useState<string[]>([]);
   const [userRoles, setUserRoles] = useState<string[]>([]);
@@ -143,7 +147,7 @@ export default function TeamManagementPage() {
 
   const [socialMesh, setSocialMesh] = useState<SocialMesh>({});
 
-  const [newInvite, setNewInvite] = useState({
+  const [inviteForm, setInviteForm] = useState({
     email: '',
     name: '',
     designation: '',
@@ -154,7 +158,8 @@ export default function TeamManagementPage() {
   const { data: team, loading: loadingTeam, error: errorTeam } = useQueryMesh<any>('staff_members');
   const { data: hrProfiles, loading: loadingHR, error: errorHR } = useQueryMesh<any>('hr_employees');
   const { data: invitations, loading: loadingInvites, error: errorInvites } = useQueryMesh<any>(
-    'invitations'
+    'invitations',
+    [where('isDeleted', '==', false)]
   );
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
@@ -168,17 +173,59 @@ export default function TeamManagementPage() {
     if (!currentUser) return;
     setIsProcessing('invite');
     try {
-      const result = await inviteTeamMember(currentUser.uid, newInvite);
+      const result = await inviteTeamMember(currentUser.uid, inviteForm);
       if (result.success) {
-        toast({ title: "Invite Sent", description: `An email has been sent to ${newInvite.email}.` });
+        toast({ title: "Invite Sent", description: `An email has been sent to ${inviteForm.email}.` });
         setIsInviteDialogOpen(false);
-        setNewInvite({ email: '', name: '', designation: '', roles: ['CORE_TEAM'] });
+        setInviteForm({ email: '', name: '', designation: '', roles: ['CORE_TEAM'] });
       } else {
         toast({ variant: "destructive", title: "Failed", description: result.error });
       }
     } finally {
       setIsProcessing(null);
     }
+  };
+
+  const handleUpdateInvite = async () => {
+    if (!currentUser || !selectedInvite) return;
+    setIsProcessing('update_invite');
+    try {
+      const result = await updateInvitation(selectedInvite.id, {
+        name: inviteForm.name,
+        designation: inviteForm.designation,
+        roles: inviteForm.roles
+      });
+      if (result.success) {
+        toast({ title: "Invitation Updated" });
+        setIsEditInviteDialogOpen(false);
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handlePurgeInvite = async (token: string) => {
+    if (!confirm('Execute clinical removal of this invitation node?')) return;
+    setIsProcessing(token);
+    try {
+      const result = await purgeInvitation(token);
+      if (result.success) {
+        toast({ title: "Invitation Purged" });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleOpenEditInvite = (invite: any) => {
+    setSelectedInvite(invite);
+    setInviteForm({
+      email: invite.email,
+      name: invite.name || '',
+      designation: invite.designation || '',
+      roles: invite.roles || ['CORE_TEAM']
+    });
+    setIsEditInviteDialogOpen(true);
   };
 
   const handleApprove = async (member: any) => {
@@ -304,30 +351,11 @@ export default function TeamManagementPage() {
     }
   };
 
-  // --- DIAGNOSTIC UTILITIES ---
-  const extractIndexUrl = (error: any): string | null => {
-    if (!error?.message) return null;
-    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
-    return match ? match[0] : null;
-  };
-
-  const copyErrorToClipboard = (error: any) => {
-    if (!error) return;
-    const payload = JSON.stringify({
-      code: error.code || 'UNKNOWN',
-      message: error.message,
-      stack: error.stack,
-      timestamp: new Date().toISOString()
-    }, null, 2);
-    
-    navigator.clipboard.writeText(payload);
-    toast({ title: "Diagnostics Copied", description: "Error node saved to clipboard." });
-  };
-
   const renderDiagnosticPanel = (error: any) => {
     if (!error || !isStaffMember) return null;
     
-    const indexUrl = extractIndexUrl(error);
+    const msg = error.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
     const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
 
     return (
@@ -506,11 +534,18 @@ export default function TeamManagementPage() {
                              </div>
                              <div>
                                 <p className="font-bold text-lg">{invite.name || invite.email}</p>
-                                <p className="text-[10px] font-black uppercase text-muted-foreground">{invite.designation} • Expires {format(invite.expiresAt.toDate(), 'MMM dd')}</p>
+                                <p className="text-[10px] font-black uppercase text-muted-foreground">
+                                  {invite.designation} • Expires {invite.expiresAt ? format(invite.expiresAt.toDate(), 'MMM dd') : '---'}
+                                </p>
                              </div>
                           </div>
-                          <div className="flex items-center gap-4">
-                             <Badge variant="secondary" className="uppercase font-black text-[8px] h-6 px-3">{invite.status}</Badge>
+                          <div className="flex items-center gap-2">
+                             <Button variant="ghost" size="icon" onClick={() => handleOpenEditInvite(invite)} className="h-10 w-10 rounded-xl hover:bg-primary/10 text-primary">
+                               <Edit3 className="w-4 h-4" />
+                             </Button>
+                             <Button variant="ghost" size="icon" onClick={() => handlePurgeInvite(invite.id)} className="h-10 w-10 rounded-xl hover:bg-destructive/10 text-destructive">
+                               <Trash2 className="w-4 h-4" />
+                             </Button>
                           </div>
                        </div>
                      ))}
@@ -607,34 +642,34 @@ export default function TeamManagementPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+      <Dialog open={isInviteDialogOpen || isEditInviteDialogOpen} onOpenChange={(o) => { if(!o) { setIsInviteDialogOpen(false); setIsEditInviteDialogOpen(false); } }}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
              <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <Target className="w-8 h-8 text-primary" />
              </div>
-             <DialogTitle className="text-3xl font-black text-center uppercase">Invite Identity Node</DialogTitle>
-             <DialogDescription className="text-center font-medium">Initialize a new invitation handshake for the team mesh.</DialogDescription>
+             <DialogTitle className="text-3xl font-black text-center uppercase">{isEditInviteDialogOpen ? 'Modify Invite' : 'Invite Identity Node'}</DialogTitle>
+             <DialogDescription className="text-center font-medium">Define parameters for the team invitation handshake.</DialogDescription>
           </DialogHeader>
           <div className="py-6 space-y-6">
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Destination Email Node</Label>
-                <Input placeholder="officer@apnwebworks.ca" value={newInvite.email} onChange={e => setNewInvite({...newInvite, email: e.target.value})} className="h-12 rounded-xl" />
+                <Input placeholder="officer@apnwebworks.ca" value={inviteForm.email} onChange={e => setInviteForm({...inviteForm, email: e.target.value})} className="h-12 rounded-xl" disabled={isEditInviteDialogOpen} />
              </div>
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Legal Name</Label>
-                <Input placeholder="Registry Name" value={newInvite.name} onChange={e => setNewInvite({...newInvite, name: e.target.value})} className="h-12 rounded-xl" />
+                <Input placeholder="Registry Name" value={inviteForm.name} onChange={e => setInviteForm({...inviteForm, name: e.target.value})} className="h-12 rounded-xl" />
              </div>
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Proposed Job Title</Label>
-                <Input placeholder="e.g. Technical Discovery Architect" value={newInvite.designation} onChange={e => setNewInvite({...newInvite, designation: e.target.value})} className="h-12 rounded-xl" />
+                <Input placeholder="e.g. Technical Discovery Architect" value={inviteForm.designation} onChange={e => setInviteForm({...inviteForm, designation: e.target.value})} className="h-12 rounded-xl" />
              </div>
           </div>
           <DialogFooter className="pt-8 border-t border-border/20">
-             <Button variant="ghost" onClick={() => setIsInviteDialogOpen(false)} className="rounded-xl h-12">Abort</Button>
-             <Button onClick={handleSendInvite} disabled={isProcessing === 'invite' || !newInvite.email} className="px-12 shadow-2xl h-12 rounded-xl font-black uppercase text-xs bg-primary text-white">
-                {isProcessing === 'invite' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
-                Dispatch Invite
+             <Button variant="ghost" onClick={() => { setIsInviteDialogOpen(false); setIsEditInviteDialogOpen(false); }} className="rounded-xl h-12">Abort</Button>
+             <Button onClick={isEditInviteDialogOpen ? handleUpdateInvite : handleSendInvite} disabled={isProcessing !== null || !inviteForm.email} className="px-12 shadow-2xl h-12 rounded-xl font-black uppercase text-xs bg-primary text-white">
+                {isProcessing?.startsWith('update') || isProcessing === 'invite' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                {isEditInviteDialogOpen ? 'Stabilize Node' : 'Dispatch Invite'}
              </Button>
           </DialogFooter>
         </DialogContent>
