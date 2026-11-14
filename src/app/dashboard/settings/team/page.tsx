@@ -45,7 +45,8 @@ import {
   Terminal,
   ExternalLink,
   Copy,
-  RefreshCcw
+  RefreshCcw,
+  Layout
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -112,10 +113,10 @@ const SOCIAL_TYPES = [
 ];
 
 /**
- * Team Management Viewport - STABILIZED v2.2
+ * Team Management Viewport - STABILIZED v2.3
  * 
  * Orchestrates clinical team discovery and invitation monitoring.
- * Added Edit/Purge capabilities for Pending Invites.
+ * Added Category management to stabilize Founders/Core Team synchronization.
  */
 export default function TeamManagementPage() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -142,6 +143,7 @@ export default function TeamManagementPage() {
     lastName: '',
     designation: '',
     department: '',
+    category: 'core-team',
     bio: ''
   });
 
@@ -253,6 +255,7 @@ export default function TeamManagementPage() {
       lastName: hr?.lastName || '',
       designation: member.designation || '',
       department: hr?.department || 'GENERAL_OPS',
+      category: member.category || 'core-team',
       bio: hr?.bio || ''
     });
     setSocialMesh(hr?.socialMesh || {});
@@ -334,6 +337,7 @@ export default function TeamManagementPage() {
         lastName: profileForm.lastName,
         department: profileForm.department,
         role: profileForm.designation,
+        category: profileForm.category,
         bio: profileForm.bio,
         socialMesh: { ...socialMesh }
       };
@@ -388,7 +392,15 @@ export default function TeamManagementPage() {
            )}
            <Button 
             variant="outline" 
-            onClick={() => copyErrorToClipboard(error)}
+            onClick={() => {
+              const payload = JSON.stringify({
+                code: errorCode,
+                message: error.message,
+                timestamp: new Date().toISOString()
+              }, null, 2);
+              navigator.clipboard.writeText(payload);
+              toast({ title: "Diagnostics Copied" });
+            }}
             className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
            >
               <Copy className="w-4 h-4" /> Copy Error Details
@@ -476,6 +488,7 @@ export default function TeamManagementPage() {
                                 {member.roles?.map((role: string) => (
                                   <Badge key={role} variant="outline" className="text-[8px] uppercase">{role.replace('_', ' ')}</Badge>
                                 ))}
+                                <Badge variant="secondary" className="text-[8px] font-black uppercase">{member.category || 'core-team'}</Badge>
                               </div>
                             </div>
                             <p className="text-[10px] font-black uppercase text-muted-foreground mt-2">{member.designation} • {member.email}</p>
@@ -581,6 +594,20 @@ export default function TeamManagementPage() {
                    <div className="space-y-2">
                       <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Department Node</Label>
                       <Input value={profileForm.department} onChange={e => setProfileForm({...profileForm, department: e.target.value})} className="h-11 rounded-xl" />
+                   </div>
+                   <div className="space-y-2 col-span-full">
+                      <Label className="text-[9px] font-black uppercase text-primary ml-1">Registry Category (Section)</Label>
+                      <Select value={profileForm.category} onValueChange={v => setProfileForm({...profileForm, category: v})}>
+                         <SelectTrigger className="h-11 rounded-xl bg-background shadow-inner">
+                            <SelectValue />
+                         </SelectTrigger>
+                         <SelectContent className="rounded-xl">
+                            <SelectItem value="leadership">Founders / Leadership</SelectItem>
+                            <SelectItem value="core-team">Core Team Mesh</SelectItem>
+                            <SelectItem value="advisory">Advisory Node</SelectItem>
+                         </SelectContent>
+                      </Select>
+                      <p className="text-[8px] font-bold text-muted-foreground uppercase mt-1 ml-1">Controls which section of the public website this identity appears in.</p>
                    </div>
                 </div>
              </div>

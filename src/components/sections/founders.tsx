@@ -10,7 +10,9 @@ import {
   Twitter,
   Phone,
   Mail,
-  Globe
+  Globe,
+  Loader2,
+  Users
 } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -87,10 +89,9 @@ const DEFAULT_FOUNDERS: Founder[] = [
 
 export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   // --- REGISTRY RESOLUTION MESH ---
-  // If the registry provides leadership data, we project it.
-  // Otherwise, we fallback to the clinical defaults to maintain layout integrity.
   const displayFounders = useMemo(() => {
-    if (loading || founders.length === 0) return DEFAULT_FOUNDERS;
+    if (loading) return [];
+    if (founders.length === 0) return DEFAULT_FOUNDERS;
     return founders.slice(0, 3); // Standard triad display
   }, [founders, loading]);
 
@@ -122,6 +123,14 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
       });
   };
 
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center py-10 opacity-20">
+         <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-6xl mx-auto animate-fade-in-up" aria-label="APN Leadership Registry">
       {displayFounders.map((founder, idx) => (
@@ -136,7 +145,6 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
             "group p-1 flex flex-row items-center gap-3 rounded-2xl transition-all duration-500 shadow-xl overflow-hidden w-full h-[84px]",
             "bg-white/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40"
           )}>
-            {/* 👤 IDENTITY PHOTO NODE WITH ENERGY RING */}
             <div className="relative shrink-0 flex items-center justify-center p-0.5" aria-hidden="true">
               <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-primary via-apn-cyan to-apn-lime opacity-0 group-hover:opacity-100 animate-spin-slow transition-opacity duration-700" />
               <div className="absolute inset-0 rounded-full border border-primary/10 animate-pulse opacity-40 group-hover:opacity-0" />
@@ -161,7 +169,6 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                   {founder.designation}
                 </Badge>
                 
-                {/* Real-time Presence Node */}
                 {founder.status === 'active' && (
                   <div className="flex items-center mr-1">
                     <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" aria-hidden="true" />
@@ -169,7 +176,6 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                 )}
               </div>
 
-              {/* 🌐 SOCIAL MESH */}
               <div className="flex items-center gap-2 opacity-40 group-hover:opacity-100 transition-opacity">
                 {renderSocialMesh(founder.socialMesh)}
               </div>

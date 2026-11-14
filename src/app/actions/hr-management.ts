@@ -10,7 +10,7 @@ import * as admin from 'firebase-admin';
 import type { HREmployeeProfile, SocialMesh, StaffProfile } from '@/types/domain';
 
 /**
- * APN HR Orchestration Kernel - PRIVACY HARDENED v15.2
+ * APN HR Orchestration Kernel - PRIVACY HARDENED v15.3
  * 
  * Orchestrates clinical synchronization across database layers:
  * 1. hr_employees: Authoritative Private Ledger (Master).
@@ -98,7 +98,7 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
  * Updates HR, Staff, and User collections atomically.
  * ENFORCEMENT: Strictly isolates private contact/capital data from the staff_members collection.
  */
-export async function updateHRParameters(targetUid: string, data: Partial<HREmployeeProfile>) {
+export async function updateHRParameters(targetUid: string, data: Partial<HREmployeeProfile> & { category?: string }) {
   try {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
@@ -130,8 +130,11 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     }
 
     // A. Update Private Master (hr_employees)
+    const hrUpdate: any = { ...data };
+    if (hrUpdate.category) delete hrUpdate.category; // category is for staff_members only
+
     batch.set(adminDb.collection('hr_employees').doc(targetUid), {
-      ...data,
+      ...hrUpdate,
       updatedAt: timestamp
     }, { merge: true });
 
@@ -145,6 +148,7 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     if (data.photoURL !== undefined) publicUpdate.photoURL = data.photoURL;
     if (data.bio !== undefined) publicUpdate.bio = data.bio;
     if (data.isActive !== undefined) publicUpdate.status = data.isActive ? 'active' : 'offline';
+    if (data.category) publicUpdate.category = data.category as any;
 
     // --- SOCIAL MESH PRIVACY FILTER ---
     if (data.socialMesh) {
