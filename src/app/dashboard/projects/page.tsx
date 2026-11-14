@@ -76,7 +76,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGr
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
+import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -100,9 +100,17 @@ const ICON_MAP: Record<string, any> = {
   MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase
 };
 
+const PROJECT_STATUSES = [
+  'PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 
+  'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'PUBLISHED',
+  'ARCHIVED', 'ON_HOLD', 'CANCELLED'
+];
+
 /**
- * APN Project Desk - STABILIZED v2.3
- * Fixed Personnel Mesh rendering typo and date handling.
+ * APN Project Desk - STABILIZED v2.5
+ * 
+ * Re-engineered for real-time synchronization and high-fidelity mission initiation.
+ * Fixed missing UI nodes for Category, Status, and Technical Stack Mesh.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -138,16 +146,17 @@ export default function ProjectDesk() {
   const projectConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
-    // SECURE: Strictly enforce clientId filter for non-staff users
     if (!isStaffMember) {
       base.push(where('clientId', '==', user.uid));
     }
     return base;
   }, [isStaffMember, user?.uid, permissionsLoaded]);
 
+  // Real-time Registry Synchronization
   const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded);
   const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
   const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
+  const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE'), where('status', '==', 'published')], 100, permissionsLoaded);
   
   const { data: techStack } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'TECHNOLOGY'),
@@ -186,8 +195,7 @@ export default function ProjectDesk() {
   }, [form.internalBudgetItems]);
 
   const handleTitleChange = (title: string) => {
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    setForm((prev: any) => ({ ...prev, title, slug: prev.slug === '' ? slug : prev.slug }));
+    setForm((prev: any) => ({ ...prev, title }));
   };
 
   const handleAddBudgetItem = () => {
@@ -404,7 +412,7 @@ export default function ProjectDesk() {
         <div className="flex flex-col items-center justify-center p-24 gap-4"><Loader2 className="w-12 h-12 text-primary animate-spin" /><p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Mesh...</p></div>
       ) : projectError ? (
         <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
-          <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
           <div className="space-y-2">
             <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
             <p className="text-xs font-medium text-muted-foreground">A technical anomaly is preventing project discovery.</p>
@@ -471,6 +479,40 @@ export default function ProjectDesk() {
                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Title</Label><Input value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 text-lg font-bold rounded-xl" /></div>
                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Entity (Client)</Label><Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}><SelectTrigger className="rounded-xl h-12"><SelectValue placeholder="Select Identity" /></SelectTrigger><SelectContent className="rounded-xl">{clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}</SelectContent></Select></div>
                   
+                  <div className="grid grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Initial Status</Label>
+                       <Select value={form.status} onValueChange={v => setForm({...form, status: v})}>
+                          <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                             {PROJECT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                          </SelectContent>
+                       </Select>
+                    </div>
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority</Label>
+                       <Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}>
+                          <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                             <SelectItem value="LOW">LOW</SelectItem>
+                             <SelectItem value="NORMAL">NORMAL</SelectItem>
+                             <SelectItem value="HIGH">HIGH</SelectItem>
+                             <SelectItem value="CRITICAL">CRITICAL</SelectItem>
+                          </SelectContent>
+                       </Select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Service Module (Category)</Label>
+                     <Select value={form.serviceId} onValueChange={v => setForm({...form, serviceId: v})}>
+                        <SelectTrigger className="h-11 rounded-xl"><SelectValue placeholder="Select Category" /></SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                           {services.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>)}
+                        </SelectContent>
+                     </Select>
+                  </div>
+
                   <div className="space-y-4">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
                     <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
@@ -631,7 +673,8 @@ export default function ProjectDesk() {
                         <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Case Study</Label><Input value={form.caseStudyUrl} onChange={e => setForm({...form, caseStudyUrl: e.target.value})} /></div>
                       </div>
                    </div>
-                   <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Status Protocol</Label><Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="PLANNING">PLANNING</SelectItem><SelectItem value="APPROVED">APPROVED</SelectItem><SelectItem value="ACTIVE">ACTIVE</SelectItem><SelectItem value="DEVELOPMENT">DEVELOPMENT</SelectItem><SelectItem value="COMPLETED">COMPLETED</SelectItem></SelectContent></Select></div>
+                   <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Status Protocol</Label><Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{PROJECT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
+                   <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label><Select value={form.priority} onValueChange={(v: any) => setForm({...form, priority: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem><SelectItem value="URGENT">URGENT</SelectItem></SelectContent></Select></div>
                 </div>
              </div>
           </div>
