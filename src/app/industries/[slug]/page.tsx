@@ -24,10 +24,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import { format } from 'date-fns';
 
 /**
- * APN Industry Detail Node - SERVER RENDERED v15.5
+ * APN Industry Detail Node - RESILIENT RESOLUTION v16.0
  * 
- * Orchestrates clinical discovery and dynamic SEO for sector-specific solutions.
- * Implements Record -> Module -> Global hierarchical SEO resolution.
+ * Orchestrates clinical discovery using a slug-primary resolution mesh.
+ * Bypasses composite index requirements by verifying metadata in the server runtime.
  */
 
 interface PageProps {
@@ -37,20 +37,32 @@ interface PageProps {
 async function getIndustryData(slug: string) {
   if (!adminDb) return { industry: null, config: null };
   
-  const [industrySnap, configDoc] = await Promise.all([
+  // RESILIENT QUERY MESH:
+  // We query by the unique slug and deletion status to ensure index-independent discovery.
+  // Verification of 'category' and 'status' is performed in the application logic.
+  const [nodeSnap, configDoc] = await Promise.all([
     adminDb.collection('managed_content')
-      .where('category', '==', 'INDUSTRY')
       .where('slug', '==', slug)
-      .where('status', '==', 'published')
+      .where('isDeleted', '==', false)
       .limit(1)
       .get(),
     adminDb.collection('managed_content').doc('industries-configuration').get()
   ]);
 
-  const industry = industrySnap.empty ? null : { id: industrySnap.docs[0].id, ...industrySnap.docs[0].data() } as ManagedContentNode;
-  const config = configDoc.exists ? configDoc.data() : null;
+  if (nodeSnap.empty) return { industry: null, config: null };
+  
+  const doc = nodeSnap.docs[0];
+  const data = doc.data() as ManagedContentNode;
 
-  return { industry, config };
+  // FORENSIC VALIDATION: Ensure the resolved node matches the intended vertical profile
+  if (data.category !== 'INDUSTRY' || data.status !== 'published') {
+    return { industry: null, config: null };
+  }
+
+  return { 
+    industry: { id: doc.id, ...data }, 
+    config: configDoc.exists ? configDoc.data() : null 
+  };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -59,7 +71,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!industry) return { title: 'Industry Not Found' };
 
-  // Hierarchical Resolution: Record SEO -> Module Config -> Fallback
   const seoTitle = industry.seo?.title || industry.title;
   const seoDesc = industry.seo?.description || industry.description || config?.seo?.description;
   const seoImage = industry.seo?.ogImage || industry.image || config?.seo?.ogImage;

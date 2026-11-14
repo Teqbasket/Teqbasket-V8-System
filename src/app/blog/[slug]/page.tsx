@@ -22,10 +22,10 @@ import { format } from 'date-fns';
 import Link from 'next/link';
 
 /**
- * APN Blog Detail Node - SERVER RENDERED v15.5
+ * APN Blog Detail Node - RESILIENT RESOLUTION v16.0
  * 
- * Orchestrates clinical discovery and dynamic SEO for blog articles.
- * Implements Record -> Global hierarchical SEO resolution.
+ * Orchestrates clinical discovery using a slug-primary resolution mesh.
+ * Optimized for zero-latency propagation without complex composite indexes.
  */
 
 interface PageProps {
@@ -35,16 +35,23 @@ interface PageProps {
 async function getBlogPost(slug: string): Promise<ManagedContentNode | null> {
   if (!adminDb) return null;
   
+  // RESILIENT QUERY MESH: Use slug and deletion status for index-independent discovery.
   const snap = await adminDb.collection('managed_content')
-    .where('category', '==', 'BLOG')
     .where('slug', '==', slug)
-    .where('status', '==', 'published')
     .where('isDeleted', '==', false)
     .limit(1)
     .get();
 
   if (snap.empty) return null;
-  return { id: snap.docs[0].id, ...snap.docs[0].data() } as ManagedContentNode;
+  
+  const data = snap.docs[0].data() as ManagedContentNode;
+
+  // FORENSIC VALIDATION: Ensure the resolved node is a published blog article.
+  if (data.category !== 'BLOG' || data.status !== 'published') {
+    return null;
+  }
+
+  return { id: snap.docs[0].id, ...data };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

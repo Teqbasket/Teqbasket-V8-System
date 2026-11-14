@@ -1,117 +1,111 @@
-'use client';
 
-import React, { useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React from 'react';
+import { notFound } from 'next/navigation';
 import { 
   ArrowLeft, 
   Loader2, 
   ShieldCheck, 
   ChevronRight,
-  Lightbulb
+  Lightbulb,
+  Cpu
 } from 'lucide-react';
-import { useQueryMesh } from '@/hooks/use-db-client';
-import { where, limit } from 'firebase/firestore';
+import { adminDb } from '@/core/firebase/admin';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassButton } from '@/components/shared/glass';
-import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
+import type { Metadata } from 'next';
+import type { ManagedContentNode } from '@/types/domain';
 
 /**
- * APN Solution Detail Node
- * 
- * Projects high-fidelity strategic solutions from the CMS registry.
- * Purged of internal placeholder language for professional public propagation.
+ * APN Solution Detail Node - RESILIENT RESOLUTION v16.0
  */
-export default function SolutionDetailPage() {
-  const { slug } = useParams();
-  const router = useRouter();
 
-  const { data: nodes, loading } = useQueryMesh<ManagedContentNode>(
-    'managed_content',
-    [
-      where('slug', '==', slug),
-      where('status', '==', 'published'),
-      where('category', '==', 'SOLUTION'),
-      limit(1)
-    ]
-  );
+interface PageProps {
+  params: Promise<{ slug: string }>;
+}
 
-  const solution = nodes[0];
+async function getSolutionData(slug: string): Promise<ManagedContentNode | null> {
+  if (!adminDb) return null;
+  
+  const snap = await adminDb.collection('managed_content')
+    .where('slug', '==', slug)
+    .where('isDeleted', '==', false)
+    .limit(1)
+    .get();
 
-  const previewContent = useMemo(() => {
-    if (!solution?.body) return '';
-    return `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { 
-              margin: 0; 
-              padding: 40px; 
-              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
-              color: #1a1a1a; 
-              background: transparent; 
-              line-height: 1.8;
-              font-size: 18px;
-            }
-            h1, h2, h3 { color: #082A52; margin-top: 2em; letter-spacing: -0.02em; }
-            ${solution.body.css || ''}
-          </style>
-        </head>
-        <body>
-          ${solution.body.html || ''}
-        </body>
-      </html>
-    `;
-  }, [solution]);
+  if (snap.empty) return null;
+  
+  const data = snap.docs[0].data() as ManagedContentNode;
+  if (data.category !== 'SOLUTION' || data.status !== 'published') return null;
 
-  if (loading) {
-    return (
-      <PublicLayoutShell>
-        <div className="min-h-screen flex flex-col items-center justify-center bg-background space-y-4">
-          <Loader2 className="w-12 h-12 text-primary animate-spin" />
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Loading Solution Details...</p>
-        </div>
-      </PublicLayoutShell>
-    );
-  }
+  return { id: snap.docs[0].id, ...data };
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const solution = await getSolutionData(slug);
+
+  if (!solution) return { title: 'Solution Not Found' };
+
+  return {
+    title: solution.seo?.title || solution.title,
+    description: solution.seo?.description || solution.description,
+  };
+}
+
+export default async function SolutionDetailPage({ params }: PageProps) {
+  const { slug } = await params;
+  const solution = await getSolutionData(slug);
 
   if (!solution) {
-    return (
-      <PublicLayoutShell>
-        <div className="min-h-screen flex flex-col items-center justify-center bg-background p-12 text-center space-y-8 animate-fade-in-up">
-          <div className="w-20 h-20 bg-destructive/10 rounded-[2rem] flex items-center justify-center mx-auto border border-destructive/20">
-            <Lightbulb className="w-10 h-10 text-destructive" />
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-4xl font-black tracking-tight">Solution Not Found</h1>
-            <p className="text-muted-foreground font-medium text-lg max-w-md mx-auto">
-              The requested enterprise solution is currently unavailable or has been moved to a new discovery node.
-            </p>
-          </div>
-          <Button onClick={() => router.push('/solutions')} variant="outline" className="rounded-2xl px-10 h-12 font-black uppercase text-[10px] tracking-widest">
-            Browse All Solutions
-          </Button>
-        </div>
-      </PublicLayoutShell>
-    );
+    notFound();
   }
+
+  const previewContent = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { 
+            margin: 0; 
+            padding: 40px; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            color: #1a1a1a; 
+            background: transparent; 
+            line-height: 1.8;
+            font-size: 18px;
+          }
+          h1, h2, h3 { color: #082A52; margin-top: 2em; letter-spacing: -0.02em; }
+          @media (prefers-color-scheme: dark) {
+            body { color: #e2e8f0; }
+            h1, h2, h3 { color: #38bdf8; }
+          }
+          ${solution.body.css || ''}
+        </style>
+      </head>
+      <body>
+        <div id="solution-payload">
+          ${solution.body.html || ''}
+        </div>
+      </body>
+    </html>
+  `;
 
   return (
     <PublicLayoutShell>
       <div className="min-h-screen flex flex-col pt-12">
         <section className="pt-24 pb-12 px-6 max-w-7xl mx-auto w-full space-y-8 text-center sm:text-left">
            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-8 mb-4">
-              <button 
-                onClick={() => router.back()}
+              <Link 
+                href="/solutions"
                 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-muted-foreground hover:text-primary transition-all group w-fit"
               >
                 <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> 
                 Registry Return
-              </button>
+              </Link>
               <div className="flex items-center gap-4 justify-center sm:justify-end">
                 <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-mono text-[9px] px-4 h-9 flex items-center uppercase tracking-widest">
                   REGISTRY ID: {solution.displayId}
@@ -152,6 +146,11 @@ export default function SolutionDetailPage() {
             </div>
           </div>
           <div className="mt-16 text-center">
+            <div className="flex items-center justify-center gap-8 opacity-20">
+               <div className="h-px w-24 bg-foreground" />
+               <Cpu className="w-6 h-6" />
+               <div className="h-px w-24 bg-foreground" />
+            </div>
             <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground/40 max-w-lg mx-auto leading-loose">
               Registry ID: {solution.displayId} • APN WebWorks Global Solutions • Zero-Trust Mesh
             </p>

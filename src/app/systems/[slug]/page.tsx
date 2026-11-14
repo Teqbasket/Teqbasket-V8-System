@@ -1,7 +1,6 @@
-'use client';
 
-import React, { useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React from 'react';
+import { notFound } from 'next/navigation';
 import { 
   ArrowLeft, 
   Cpu, 
@@ -11,8 +10,7 @@ import {
   Zap,
   Briefcase
 } from 'lucide-react';
-import { useQueryMesh } from '@/hooks/use-db-client';
-import { where, limit } from 'firebase/firestore';
+import { adminDb } from '@/core/firebase/admin';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
@@ -20,74 +18,70 @@ import { GlassButton } from '@/components/shared/glass';
 import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
-export default function SystemDetailPage() {
-  const { slug } = useParams();
-  const router = useRouter();
+/**
+ * APN System Detail Node - RESILIENT RESOLUTION v16.0
+ */
 
-  const { data: nodes, loading } = useQueryMesh<ManagedContentNode>(
-    'managed_content',
-    [
-      where('slug', '==', slug),
-      where('status', '==', 'published'),
-      where('category', '==', 'SYSTEM'),
-      limit(1)
-    ]
-  );
+interface PageProps {
+  params: Promise<{ slug: string }>;
+}
 
-  const system = nodes[0];
+async function getSystemData(slug: string): Promise<ManagedContentNode | null> {
+  if (!adminDb) return null;
+  
+  const snap = await adminDb.collection('managed_content')
+    .where('slug', '==', slug)
+    .where('isDeleted', '==', false)
+    .limit(1)
+    .get();
 
-  const previewContent = useMemo(() => {
-    if (!system?.body) return '';
-    return `
-      <html>
-        <head>
-          <style>
-            body { margin: 0; padding: 0; font-family: sans-serif; color: #111; background: transparent; }
-            ${system.body.css || ''}
-          </style>
-        </head>
-        <body>
-          ${system.body.html || ''}
-        </body>
-      </html>
-    `;
-  }, [system]);
+  if (snap.empty) return null;
+  
+  const data = snap.docs[0].data() as ManagedContentNode;
+  if (data.category !== 'SYSTEM' || data.status !== 'published') return null;
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background space-y-4">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Synchronizing System Node...</p>
-      </div>
-    );
-  }
+  return { id: snap.docs[0].id, ...data };
+}
+
+export default async function SystemDetailPage({ params }: PageProps) {
+  const { slug } = await params;
+  const system = await getSystemData(slug);
 
   if (!system) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-12 text-center space-y-8">
-        <div className="w-20 h-20 bg-destructive/10 rounded-[2rem] flex items-center justify-center mx-auto">
-          <Briefcase className="w-10 h-10 text-destructive" />
-        </div>
-        <div className="space-y-2">
-          <h1 className="text-4xl font-black tracking-tight">System Node Not Resolved</h1>
-          <p className="text-muted-foreground font-medium">The requested solution has not been clinically stabilized in our registry.</p>
-        </div>
-        <Button onClick={() => router.push('/systems')} variant="outline" className="rounded-2xl px-10">Return to Directory</Button>
-      </div>
-    );
+    notFound();
   }
+
+  const previewContent = `
+    <html>
+      <head>
+        <style>
+          body { margin: 0; padding: 40px; font-family: sans-serif; color: #111; background: transparent; line-height: 1.8; font-size: 16px; }
+          h1, h2, h3 { color: #082A52; }
+          @media (prefers-color-scheme: dark) {
+            body { color: #e2e8f0; }
+            h1, h2, h3 { color: #38bdf8; }
+          }
+          ${system.body.css || ''}
+        </style>
+      </head>
+      <body>
+        ${system.body.html || ''}
+      </body>
+    </html>
+  `;
 
   return (
     <PublicLayoutShell>
       <div className="min-h-screen flex flex-col pt-12">
         <section className="pt-24 pb-12 px-6 max-w-7xl mx-auto w-full space-y-6 text-center sm:text-left">
            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-4">
-              <button 
-                onClick={() => router.back()}
+              <Link 
+                href="/systems"
                 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors group w-fit"
               >
-                <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Back to Registry
-              </button>
+                <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> 
+                Back to Registry
+              </Link>
               <div className="flex items-center gap-4 justify-center sm:justify-end">
                 <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-mono text-[9px] px-3 h-8 hidden md:flex items-center">{system.displayId}</Badge>
                 <Link href="/bookings/new">
@@ -101,7 +95,7 @@ export default function SystemDetailPage() {
            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[10px] font-black text-primary uppercase tracking-widest">
               <Zap className="w-3 h-3" /> System Architecture Mesh
            </div>
-           <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-gradient leading-none">
+           <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-gradient leading-none font-headline uppercase">
              {system.title}
            </h1>
            <p className="text-lg md:text-xl text-muted-foreground max-w-3xl font-medium leading-relaxed">
@@ -110,7 +104,7 @@ export default function SystemDetailPage() {
         </section>
 
         <main className="flex-1 w-full max-w-7xl mx-auto px-6 pb-32">
-          <div className="bg-background/40 backdrop-blur-3xl rounded-[3rem] border border-border/40 shadow-2xl overflow-hidden min-h-[600px] relative">
+          <div className="bg-background/40 backdrop-blur-3xl rounded-[3rem] border border-border/40 shadow-2xl overflow-hidden min-h-[800px] relative">
             <iframe 
               className="w-full h-full min-h-[800px] border-none"
               title={`${system.title} Projection`}

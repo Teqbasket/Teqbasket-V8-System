@@ -23,10 +23,10 @@ import type { Metadata } from 'next';
 import type { ManagedContentNode } from '@/types/domain';
 
 /**
- * APN Service Detail Node - SERVER RENDERED v15.5
+ * APN Service Detail Node - RESILIENT RESOLUTION v16.0
  * 
- * Orchestrates clinical discovery and dynamic SEO for technical services.
- * Implements Record -> Module -> Global hierarchical SEO resolution.
+ * Orchestrates clinical discovery using a slug-primary resolution mesh.
+ * Bypasses composite index requirements by verifying metadata in the server runtime.
  */
 
 interface PageProps {
@@ -36,20 +36,30 @@ interface PageProps {
 async function getServiceData(slug: string) {
   if (!adminDb) return { service: null, config: null };
   
-  const [serviceSnap, configDoc] = await Promise.all([
+  // RESILIENT QUERY MESH: Use slug and deletion status for index-independent discovery.
+  const [nodeSnap, configDoc] = await Promise.all([
     adminDb.collection('managed_content')
-      .where('category', '==', 'SERVICE')
       .where('slug', '==', slug)
-      .where('status', '==', 'published')
+      .where('isDeleted', '==', false)
       .limit(1)
       .get(),
     adminDb.collection('managed_content').doc('services-configuration').get()
   ]);
 
-  const service = serviceSnap.empty ? null : { id: serviceSnap.docs[0].id, ...serviceSnap.docs[0].data() } as ManagedContentNode;
-  const config = configDoc.exists ? configDoc.data() : null;
+  if (nodeSnap.empty) return { service: null, config: null };
+  
+  const doc = nodeSnap.docs[0];
+  const data = doc.data() as ManagedContentNode;
 
-  return { service, config };
+  // FORENSIC VALIDATION: Ensure the resolved node is a published service module.
+  if (data.category !== 'SERVICE' || data.status !== 'published') {
+    return { service: null, config: null };
+  }
+
+  return { 
+    service: { id: doc.id, ...data }, 
+    config: configDoc.exists ? configDoc.data() : null 
+  };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -58,7 +68,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!service) return { title: 'Service Not Found' };
 
-  // Hierarchical Resolution: Record SEO -> Module Config -> Fallback
   const seoTitle = service.seo?.title || service.title;
   const seoDesc = service.seo?.description || service.description || config?.seo?.description;
   const seoImage = service.seo?.ogImage || service.image || config?.seo?.ogImage;
