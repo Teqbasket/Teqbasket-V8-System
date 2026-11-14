@@ -96,6 +96,8 @@ import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import type { SocialMesh } from '@/types/domain';
+import { where, orderBy } from 'firebase/firestore';
+import { format } from 'date-fns';
 
 const MAX_PHOTO_SIZE = 2 * 1024 * 1024; // 2MB
 
@@ -108,10 +110,10 @@ const SOCIAL_TYPES = [
 ];
 
 /**
- * Team Management Viewport - STABILIZED v2.0
+ * Team Management Viewport - STABILIZED v2.1
  * 
  * Orchestrates clinical team discovery and invitation monitoring.
- * Hardened with diagnostic reporting for Administrators to resolve indexing anomalies.
+ * Resolved ReferenceError: format is not defined.
  */
 export default function TeamManagementPage() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -319,7 +321,7 @@ export default function TeamManagementPage() {
     }, null, 2);
     
     navigator.clipboard.writeText(payload);
-    toast({ title: "Diagnostics Copied" });
+    toast({ title: "Diagnostics Copied", description: "Error node saved to clipboard." });
   };
 
   const renderDiagnosticPanel = (error: any) => {
@@ -378,7 +380,7 @@ export default function TeamManagementPage() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Team Members
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Manage your team registry and update access rights.
           </p>
         </div>
