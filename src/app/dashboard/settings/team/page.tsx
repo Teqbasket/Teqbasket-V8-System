@@ -41,7 +41,11 @@ import {
   Instagram,
   Eye,
   EyeOff,
-  Phone
+  Phone,
+  Terminal,
+  ExternalLink,
+  Copy,
+  RefreshCcw
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -104,11 +108,13 @@ const SOCIAL_TYPES = [
 ];
 
 /**
- * Team Management Viewport
- * Manage the team list and update member profiles.
+ * Team Management Viewport - STABILIZED v2.0
+ * 
+ * Orchestrates clinical team discovery and invitation monitoring.
+ * Hardened with diagnostic reporting for Administrators to resolve indexing anomalies.
  */
 export default function TeamManagementPage() {
-  const { hasPermission } = usePermissions();
+  const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
   const { user: currentUser } = useUser();
   const { toast } = useToast();
   const router = useRouter();
@@ -142,9 +148,19 @@ export default function TeamManagementPage() {
     roles: ['CORE_TEAM']
   });
 
-  const { data: team, loading } = useQueryMesh<any>('staff_members');
-  const { data: hrProfiles } = useQueryMesh<any>('hr_employees');
-  const { data: invitations } = useQueryMesh<any>('invitations');
+  // --- REGISTRY SYNC MESH ---
+  const { data: team, loading: loadingTeam, error: errorTeam } = useQueryMesh<any>('staff_members');
+  const { data: hrProfiles, loading: loadingHR, error: errorHR } = useQueryMesh<any>('hr_employees');
+  const { data: invitations, loading: loadingInvites, error: errorInvites } = useQueryMesh<any>(
+    'invitations'
+  );
+
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+
+  // Logic Node: Unaccepted Invitations
+  const pendingInvites = useMemo(() => {
+    return invitations.filter((i: any) => i.status === 'pending');
+  }, [invitations]);
 
   const handleSendInvite = async () => {
     if (!currentUser) return;
@@ -254,16 +270,6 @@ export default function TeamManagementPage() {
     }));
   };
 
-  const toggleSocialVisibility = (type: string) => {
-    setSocialMesh(prev => ({
-      ...prev,
-      [type]: { 
-        url: prev[type as keyof SocialMesh]?.url || '', 
-        isVisible: !(prev[type as keyof SocialMesh]?.isVisible ?? true) 
-      }
-    }));
-  };
-
   const handleUpdateUserRegistry = async () => {
     if (!currentUser || !selectedUser) return;
     if (uploadProgress > 0) {
@@ -273,10 +279,6 @@ export default function TeamManagementPage() {
 
     setIsProcessing(selectedUser.id);
     try {
-      // --- REGISTRY STABILIZATION MESH ---
-      // We manually spread the plain object properties from the form state 
-      // into the server action payload. This prevents complex Firestore objects 
-      // (like Timestamps) from being passed to the server function.
       const hrPayload: any = { 
         photoURL,
         firstName: profileForm.firstName,
@@ -288,8 +290,6 @@ export default function TeamManagementPage() {
       };
 
       const res = await updateHRParameters(selectedUser.id, hrPayload);
-
-      // These two actions are already handling plain string arrays, so they are safe
       await updateUserPermissions(currentUser.uid, selectedUser.id, overrides);
       await updateUserRoles(currentUser.uid, selectedUser.id, userRoles);
       
@@ -302,6 +302,75 @@ export default function TeamManagementPage() {
     }
   };
 
+  // --- DIAGNOSTIC UTILITIES ---
+  const extractIndexUrl = (error: any): string | null => {
+    if (!error?.message) return null;
+    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
+    return match ? match[0] : null;
+  };
+
+  const copyErrorToClipboard = (error: any) => {
+    if (!error) return;
+    const payload = JSON.stringify({
+      code: error.code || 'UNKNOWN',
+      message: error.message,
+      stack: error.stack,
+      timestamp: new Date().toISOString()
+    }, null, 2);
+    
+    navigator.clipboard.writeText(payload);
+    toast({ title: "Diagnostics Copied" });
+  };
+
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    
+    const indexUrl = extractIndexUrl(error);
+    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           
+           <div className="p-4 bg-background/50 rounded-xl border border-border/50">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
+           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button 
+              onClick={() => window.open(indexUrl, '_blank')}
+              className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
+             >
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button 
+            variant="outline" 
+            onClick={() => copyErrorToClipboard(error)}
+            className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
+           >
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
+  const isLoadingRegistry = !permissionsLoaded || loadingTeam || loadingHR || loadingInvites;
+  const registryError = errorTeam || errorInvites;
+
   return (
     <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -309,8 +378,8 @@ export default function TeamManagementPage() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Team Members
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-xl">
-            Add and manage your team and their access rights.
+          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+            Manage your team registry and update access rights.
           </p>
         </div>
         <div className="flex gap-4">
@@ -323,125 +392,164 @@ export default function TeamManagementPage() {
       </div>
 
       <Tabs defaultValue="personnel" className="space-y-8">
-        <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 h-auto inline-flex overflow-x-auto">
-          <TabsTrigger value="personnel" className="px-8 py-3 rounded-xl data-[state=active]:bg-background font-bold">
-            Team List
-          </TabsTrigger>
-          <TabsTrigger value="invitations" className="px-8 py-3 rounded-xl data-[state=active]:bg-background font-bold">
-            Pending Invites
-          </TabsTrigger>
-        </TabsList>
+        <div className="flex items-center justify-between">
+           <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 h-auto inline-flex overflow-x-auto">
+             <TabsTrigger value="personnel" className="px-8 py-3 rounded-xl data-[state=active]:bg-background font-bold">
+               Team List ({team.length})
+             </TabsTrigger>
+             <TabsTrigger value="invitations" className="px-8 py-3 rounded-xl data-[state=active]:bg-background font-bold">
+               Pending Invites ({pendingInvites.length})
+             </TabsTrigger>
+           </TabsList>
+           
+           <button onClick={() => window.location.reload()} className="p-2 text-muted-foreground hover:text-primary transition-colors">
+              <RefreshCcw className={cn("w-4 h-4", isLoadingRegistry && "animate-spin")} />
+           </button>
+        </div>
 
         <TabsContent value="personnel" className="animate-fade-in-up">
-          <Card className="border-none glass-card overflow-hidden">
-            <CardContent className="p-8">
-              {loading ? (
-                <div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 text-primary animate-spin" /></div>
-              ) : (
+          {registryError ? (
+             <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-4">
+                <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
                 <div className="space-y-2">
-                  {team.map((member: any) => (
-                    <div key={member.id} className={cn(
-                      "group flex flex-col xl:flex-row items-start xl:items-center justify-between p-6 rounded-3xl transition-all border border-transparent hover:border-border/50",
-                      member.status === 'suspended' ? "bg-secondary/10 opacity-60" : "hover:bg-secondary/20"
-                    )}>
-                      <div className="flex items-center gap-6">
-                        <Avatar className="h-14 w-14 border-2 rounded-xl">
-                          <AvatarImage src={member.photoURL} className="object-cover" />
-                          <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0) || 'U'}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <div className="flex items-center gap-3">
-                            <p className="font-bold text-lg leading-none">{member.name || member.email}</p>
-                            <div className="flex flex-wrap gap-1">
-                              {member.roles?.map((role: string) => (
-                                <Badge key={role} variant="outline" className="text-[8px] uppercase">{role.replace('_', ' ')}</Badge>
-                              ))}
+                  <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+                  <p className="text-xs font-medium text-muted-foreground mt-2">Database communication interrupted. Verifying registry boundaries...</p>
+                </div>
+                {renderDiagnosticPanel(errorTeam)}
+                <Button variant="outline" className="mt-10 rounded-xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive" onClick={() => window.location.reload()}>
+                  <RotateCcw className="w-4 h-4" /> Retry Handshake
+                </Button>
+             </div>
+          ) : (
+            <Card className="border-none glass-card overflow-hidden">
+              <CardContent className="p-8">
+                {isLoadingRegistry ? (
+                  <div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 text-primary animate-spin" /></div>
+                ) : team.length === 0 ? (
+                  <EmptyState icon={Users} title="Registry Quiescent" description="No team members resolved in current mesh." />
+                ) : (
+                  <div className="space-y-2">
+                    {team.map((member: any) => (
+                      <div key={member.id} className={cn(
+                        "group flex flex-col xl:flex-row items-start xl:items-center justify-between p-6 rounded-3xl transition-all border border-transparent hover:border-primary/50",
+                        member.status === 'suspended' ? "bg-secondary/10 opacity-60" : "hover:bg-secondary/20"
+                      )}>
+                        <div className="flex items-center gap-6">
+                          <Avatar className="h-14 w-14 border-2 rounded-xl">
+                            <AvatarImage src={member.photoURL} className="object-cover" />
+                            <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0) || 'U'}</AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <div className="flex items-center gap-3">
+                              <p className="font-bold text-lg leading-none">{member.name || member.email}</p>
+                              <div className="flex flex-wrap gap-1">
+                                {member.roles?.map((role: string) => (
+                                  <Badge key={role} variant="outline" className="text-[8px] uppercase">{role.replace('_', ' ')}</Badge>
+                                ))}
+                              </div>
                             </div>
+                            <p className="text-[10px] font-black uppercase text-muted-foreground mt-2">{member.designation} • {member.email}</p>
                           </div>
-                          <p className="text-[10px] font-black uppercase text-muted-foreground mt-2">{member.designation} • {member.email}</p>
+                        </div>
+
+                        <div className="flex items-center gap-3 mt-4 xl:mt-0">
+                          {member.status === 'pending_approval' && (
+                            <Button 
+                              variant="default" 
+                              size="sm" 
+                              onClick={() => handleApprove(member)}
+                              disabled={isProcessing === member.id}
+                              className="text-[10px] font-black uppercase tracking-widest gap-2 bg-green-500 hover:bg-green-600 rounded-xl"
+                            >
+                              Approve Access
+                            </Button>
+                          )}
+                          <Button variant="ghost" size="sm" onClick={() => handleManageUser(member)} className="h-10 px-4 rounded-xl text-[9px] font-black uppercase bg-secondary/50">
+                            Manage Identity
+                          </Button>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-3 mt-4 xl:mt-0">
-                        {member.status === 'pending_approval' && (
-                          <Button 
-                            variant="default" 
-                            size="sm" 
-                            onClick={() => handleApprove(member)}
-                            disabled={isProcessing === member.id}
-                            className="text-[10px] font-black uppercase tracking-widest gap-2 bg-green-500 hover:bg-green-600 rounded-xl"
-                          >
-                            Approve
-                          </Button>
-                        )}
-                        <Button variant="ghost" size="sm" onClick={() => handleManageUser(member)} className="h-10 px-4 rounded-xl text-[9px] font-black uppercase bg-secondary/50">
-                          Edit Profile
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="invitations" className="animate-fade-in-up">
-           <Card className="border-none glass-card overflow-hidden">
-             <CardContent className="p-8">
-               {invitations.length === 0 ? (
-                 <p className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No pending invites.</p>
-               ) : (
-                 <div className="space-y-4">
-                   {invitations.map((invite: any) => (
-                     <div key={invite.id} className="flex items-center justify-between p-6 bg-secondary/5 rounded-3xl border border-border/50">
-                        <div className="flex items-center gap-6">
-                           <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20"><Send className="w-6 h-6 text-primary" /></div>
-                           <div>
-                              <p className="font-bold text-lg">{invite.name || invite.email}</p>
-                              <p className="text-[10px] font-black uppercase text-muted-foreground">{invite.designation} • Expires {format(invite.expiresAt.toDate(), 'MMM dd')}</p>
-                           </div>
-                        </div>
-                        <Badge variant="secondary" className="uppercase font-black">{invite.status}</Badge>
-                     </div>
-                   ))}
-                 </div>
-               )}
-             </CardContent>
-           </Card>
+           {errorInvites ? (
+             <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-4">
+                <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                <p className="text-sm font-black uppercase tracking-widest text-destructive">Invitation Mesh Failure</p>
+                {renderDiagnosticPanel(errorInvites)}
+             </div>
+           ) : (
+             <Card className="border-none glass-card overflow-hidden">
+               <CardContent className="p-8">
+                 {isLoadingRegistry ? (
+                    <div className="flex items-center justify-center p-12"><Loader2 className="w-8 h-8 text-primary animate-spin" /></div>
+                 ) : pendingInvites.length === 0 ? (
+                   <div className="p-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] space-y-4 opacity-40">
+                      <Mail className="w-12 h-12 mx-auto text-muted-foreground" />
+                      <p className="text-xs font-black uppercase tracking-widest">No unaccepted invitations resolved.</p>
+                   </div>
+                 ) : (
+                   <div className="space-y-4">
+                     {pendingInvites.map((invite: any) => (
+                       <div key={invite.id} className="flex items-center justify-between p-6 bg-secondary/5 rounded-3xl border border-border/50 group hover:border-primary/20 transition-all">
+                          <div className="flex items-center gap-6">
+                             <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 group-hover:scale-110 transition-transform duration-500">
+                                <Send className="w-6 h-6 text-primary" />
+                             </div>
+                             <div>
+                                <p className="font-bold text-lg">{invite.name || invite.email}</p>
+                                <p className="text-[10px] font-black uppercase text-muted-foreground">{invite.designation} • Expires {format(invite.expiresAt.toDate(), 'MMM dd')}</p>
+                             </div>
+                          </div>
+                          <div className="flex items-center gap-4">
+                             <Badge variant="secondary" className="uppercase font-black text-[8px] h-6 px-3">{invite.status}</Badge>
+                          </div>
+                       </div>
+                     ))}
+                   </div>
+                 )}
+               </CardContent>
+             </Card>
+           )}
         </TabsContent>
       </Tabs>
 
       <Dialog open={isManageDialogOpen} onOpenChange={setIsManageDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
-            <DialogTitle className="text-3xl font-black text-center">Edit Member Profile</DialogTitle>
+            <DialogTitle className="text-3xl font-black text-center">Identity Hub</DialogTitle>
           </DialogHeader>
           <div className="py-8 space-y-10 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
              <div className="space-y-6">
-                <Label className="text-[11px] font-black uppercase text-primary">Member Info</Label>
+                <Label className="text-[11px] font-black uppercase text-primary tracking-[0.2em]">Personnel Mesh</Label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase opacity-60">First Name</Label>
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Legal First Name</Label>
                       <Input value={profileForm.firstName} onChange={e => setProfileForm({...profileForm, firstName: e.target.value})} className="h-11 rounded-xl" />
                    </div>
                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase opacity-60">Last Name</Label>
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Legal Last Name</Label>
                       <Input value={profileForm.lastName} onChange={e => setProfileForm({...profileForm, lastName: e.target.value})} className="h-11 rounded-xl" />
                    </div>
                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase opacity-60">Job Title</Label>
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Registry Job Title</Label>
                       <Input value={profileForm.designation} onChange={e => setProfileForm({...profileForm, designation: e.target.value})} className="h-11 rounded-xl" />
                    </div>
                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase opacity-60">Department</Label>
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Department Node</Label>
                       <Input value={profileForm.department} onChange={e => setProfileForm({...profileForm, department: e.target.value})} className="h-11 rounded-xl" />
                    </div>
                 </div>
              </div>
 
              <div className="space-y-6">
-                <Label className="text-[11px] font-black uppercase text-primary">Member Photo</Label>
+                <Label className="text-[11px] font-black uppercase text-primary tracking-[0.2em]">Biometric Data (Photo)</Label>
                 <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                    <div className="relative group/photo shrink-0">
                       <Avatar className="h-32 w-32 rounded-[2rem] border-4 border-background shadow-2xl">
@@ -458,29 +566,18 @@ export default function TeamManagementPage() {
                       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handlePhotoUpload} />
                    </div>
                    <div className="flex-1 space-y-2 text-center sm:text-left">
-                      <p className="text-sm font-black uppercase">Team Member Photo</p>
-                      <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed">Upload a square photo. Max 2MB.</p>
+                      <p className="text-sm font-black uppercase">Identity Node Photo</p>
+                      <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed">Registry port visual. Optimized to WebP. Max 2MB.</p>
                       <div className="flex justify-center sm:justify-start gap-2 pt-2">
-                         <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="h-8 px-4 rounded-lg text-[9px] uppercase font-black">Replace</Button>
-                         <Button variant="ghost" size="sm" onClick={handleRemovePhoto} className="h-8 px-4 rounded-lg text-destructive text-[9px] uppercase font-black hover:bg-destructive/5">Remove</Button>
+                         <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="h-8 px-4 rounded-lg text-[9px] uppercase font-black">Sync New Node</Button>
+                         <Button variant="ghost" size="sm" onClick={handleRemovePhoto} className="h-8 px-4 rounded-lg text-destructive text-[9px] uppercase font-black hover:bg-destructive/5">Purge</Button>
                       </div>
-                      {uploadError && <p className="text-[9px] font-bold text-destructive uppercase tracking-widest mt-2">{uploadError}</p>}
                    </div>
                 </div>
              </div>
 
              <div className="space-y-6">
-               <Label className="text-[11px] font-black uppercase text-primary">Member Bio</Label>
-               <Textarea 
-                placeholder="Brief professional background..." 
-                value={profileForm.bio} 
-                onChange={e => setProfileForm({...profileForm, bio: e.target.value})}
-                className="min-h-[120px] rounded-3xl"
-               />
-             </div>
-
-             <div className="space-y-6">
-                <Label className="text-[11px] font-black uppercase text-primary">Roles & Access</Label>
+                <Label className="text-[11px] font-black uppercase text-primary tracking-[0.2em]">Access Mesh Authorization</Label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {ALL_APN_ROLES.map(role => (
                     <div 
@@ -488,7 +585,7 @@ export default function TeamManagementPage() {
                       onClick={() => setUserRoles(prev => prev.includes(role) ? prev.filter(r => r !== role) : [...prev, role])}
                       className={cn(
                         "p-4 rounded-2xl border transition-all cursor-pointer flex items-center gap-3",
-                        userRoles.includes(role) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/50"
+                        userRoles.includes(role) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-primary/20"
                       )}
                     >
                       <Checkbox checked={userRoles.includes(role)} />
@@ -499,10 +596,10 @@ export default function TeamManagementPage() {
              </div>
           </div>
           <DialogFooter className="pt-8 border-t border-border/20">
-            <Button variant="ghost" onClick={() => setIsManageDialogOpen(false)} className="rounded-xl">Cancel</Button>
-            <Button onClick={handleUpdateUserRegistry} disabled={isProcessing !== null || uploadProgress > 0} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest">
+            <Button variant="ghost" onClick={() => setIsManageDialogOpen(false)} className="rounded-xl">Abort</Button>
+            <Button onClick={handleUpdateUserRegistry} disabled={isProcessing !== null || uploadProgress > 0} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
               {isProcessing === selectedUser?.id ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-              Save Changes
+              Stabilize Profile
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -511,28 +608,31 @@ export default function TeamManagementPage() {
       <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
-             <DialogTitle className="text-3xl font-black text-center">Invite Team Member</DialogTitle>
-             <DialogDescription className="text-center font-medium">Send an email invitation to a new person.</DialogDescription>
+             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                <Target className="w-8 h-8 text-primary" />
+             </div>
+             <DialogTitle className="text-3xl font-black text-center uppercase">Invite Identity Node</DialogTitle>
+             <DialogDescription className="text-center font-medium">Initialize a new invitation handshake for the team mesh.</DialogDescription>
           </DialogHeader>
           <div className="py-6 space-y-6">
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Address</Label>
-                <Input placeholder="member@company.com" value={newInvite.email} onChange={e => setNewInvite({...newInvite, email: e.target.value})} className="h-12 rounded-xl" />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Destination Email Node</Label>
+                <Input placeholder="officer@apnwebworks.ca" value={newInvite.email} onChange={e => setNewInvite({...newInvite, email: e.target.value})} className="h-12 rounded-xl" />
              </div>
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Name</Label>
-                <Input placeholder="Full Name" value={newInvite.name} onChange={e => setNewInvite({...newInvite, name: e.target.value})} className="h-12 rounded-xl" />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Legal Name</Label>
+                <Input placeholder="Registry Name" value={newInvite.name} onChange={e => setNewInvite({...newInvite, name: e.target.value})} className="h-12 rounded-xl" />
              </div>
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Job Title</Label>
-                <Input placeholder="e.g. Developer" value={newInvite.designation} onChange={e => setNewInvite({...newInvite, designation: e.target.value})} className="h-12 rounded-xl" />
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Proposed Job Title</Label>
+                <Input placeholder="e.g. Technical Discovery Architect" value={newInvite.designation} onChange={e => setNewInvite({...newInvite, designation: e.target.value})} className="h-12 rounded-xl" />
              </div>
           </div>
           <DialogFooter className="pt-8 border-t border-border/20">
-             <Button variant="ghost" onClick={() => setIsInviteDialogOpen(false)} className="rounded-xl h-12">Cancel</Button>
-             <Button onClick={handleSendInvite} disabled={isProcessing === 'invite' || !newInvite.email} className="px-12 shadow-2xl h-12 rounded-xl font-black uppercase text-xs">
+             <Button variant="ghost" onClick={() => setIsInviteDialogOpen(false)} className="rounded-xl h-12">Abort</Button>
+             <Button onClick={handleSendInvite} disabled={isProcessing === 'invite' || !newInvite.email} className="px-12 shadow-2xl h-12 rounded-xl font-black uppercase text-xs bg-primary text-white">
                 {isProcessing === 'invite' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
-                Send Invitation
+                Dispatch Invite
              </Button>
           </DialogFooter>
         </DialogContent>
