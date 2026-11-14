@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
-import { orderBy, where } from 'firebase/firestore';
+import { where } from 'firebase/firestore';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { HeroSection } from '@/components/sections/hero';
 import { CoreCapabilities } from '@/components/sections/core-capabilities';
@@ -27,17 +27,22 @@ export default function Home() {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
+  // RESILIENT QUERY: Remove orderBy to bypass index dependencies and missing field filtering
   const leadershipConstraints = useMemo(() => [
     where('category', '==', 'leadership'), 
     where('isPublic', '==', true), 
-    where('isDeleted', '==', false),
-    orderBy('displayOrder', 'asc')
+    where('isDeleted', '==', false)
   ], []);
 
-  const { data: leadership, loading: loadingLeadership, error: queryError } = useQueryMesh<any>(
+  const { data: rawLeadership, loading: loadingLeadership, error: queryError } = useQueryMesh<any>(
     'staff_members',
     leadershipConstraints
   );
+
+  // Client-side sort for absolute stability
+  const leadership = useMemo(() => {
+    return [...rawLeadership].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+  }, [rawLeadership]);
 
   const { data: heroData } = useDocMesh<any>('managed_content', 'hero-configuration');
 
@@ -93,7 +98,9 @@ export default function Home() {
 
           {/* PHASE 5: INDUSTRIES */}
           <div className="pt-2">
-            <IndustriesShowcase />
+            <div className="max-w-7xl mx-auto px-6 mb-8">
+              <IndustriesShowcase />
+            </div>
           </div>
 
           {/* PHASE 6: PROJECT SETUP */}

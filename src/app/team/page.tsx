@@ -36,7 +36,7 @@ import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useQueryMesh } from '@/hooks/use-db-client';
-import { where, orderBy } from 'firebase/firestore';
+import { where } from 'firebase/firestore';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -45,10 +45,10 @@ import { cn } from '@/lib/utils';
 import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 
 /**
- * APN Team Registry - DYNAMIC v10.6
+ * APN Team Registry - DYNAMIC v10.7
  * 
  * Clinical reconstruction synchronized with the TEAM CMS registry.
- * Index-aligned with isDeleted filter and diagnostic reporting.
+ * Hardened with resilient index-independent query patterns.
  */
 export default function TeamPage() {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -66,14 +66,19 @@ export default function TeamPage() {
     1
   );
 
-  const { data: staff, loading: loadingStaff, error: queryError } = useQueryMesh<any>(
+  // RESILIENT QUERY: Remove orderBy to prevent registry handshake failures and missing field exclusion.
+  const { data: rawStaff, loading: loadingStaff, error: queryError } = useQueryMesh<any>(
     'staff_members',
     [
       where('isPublic', '==', true), 
-      where('isDeleted', '==', false),
-      orderBy('displayOrder', 'asc')
+      where('isDeleted', '==', false)
     ]
   );
+
+  // Client-side sort for absolute stability across all document states.
+  const staff = useMemo(() => {
+    return [...rawStaff].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+  }, [rawStaff]);
 
   const config = configNodes[0]?.metadata || {};
 
@@ -311,7 +316,7 @@ export default function TeamPage() {
                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">A talented team making it all happen</p>
              </div>
 
-             {coreTeam.length === 0 ? (
+             {coreTeam.length === 0 && !queryError ? (
                 <div className="py-12 text-center opacity-40 uppercase font-black text-xs tracking-widest">Team mesh pending synchronization</div>
              ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5">

@@ -13,8 +13,9 @@ import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
 /**
- * User Management Actions - BRAND HARDENED v12.6
+ * User Management Actions - BRAND HARDENED v12.7
  * Handles team invitations, approval, and account settings with dynamic branding.
+ * Fixed: Explicitly initializes displayOrder for new personnel nodes.
  */
 
 async function getActorEmail(uid: string) {
@@ -281,6 +282,7 @@ export async function finalizeOnboarding(token: string, password: string) {
       category: 'core-team', isPublic: true, roles: inviteData.roles,
       status: 'active', socialMesh: {}, bio: '',
       createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
+      displayOrder: 0,
     }, { merge: true });
 
     batch.update(adminDb.collection('invitations').doc(token), { status: 'active' });
