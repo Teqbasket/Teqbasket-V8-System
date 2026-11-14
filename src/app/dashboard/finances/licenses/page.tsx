@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -22,7 +21,11 @@ import {
   Banknote,
   RotateCcw,
   Monitor,
-  RefreshCcw
+  RefreshCcw,
+  Terminal,
+  AlertCircle,
+  Copy,
+  ExternalLink
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -48,7 +51,7 @@ import { stabilizeLicenseMapping, purgeLicenseMapping } from '@/app/actions/lice
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
-import { where } from 'firebase/firestore';
+import { where, orderBy } from 'firebase/firestore';
 import type { ProductLicenseMapping, LicenseType } from '@/types/domain';
 
 const LICENSE_TYPES: { id: LicenseType; label: string }[] = [
@@ -61,7 +64,7 @@ const LICENSE_TYPES: { id: LicenseType; label: string }[] = [
 export default function LicenseRegistry() {
   const { user } = useUser();
   const { toast } = useToast();
-  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -69,13 +72,24 @@ export default function LicenseRegistry() {
   const [selectedMapping, setSelectedMapping] = useState<any>(null);
 
   const canManage = hasPermission(APN_PERMISSIONS.LICENSES_MANAGE);
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // Synchronize with the Product Mappings registry
-  const { data: mappings, loading: loadingMappings } = useQueryMesh<ProductLicenseMapping>('product_mappings');
+  // --- REGISTRY HANDSHAKE MESH ---
+  // Synchronize with the Product Mappings registry using index-aligned query
+  const { data: mappings, loading: loadingMappings, error: errorMappings } = useQueryMesh<ProductLicenseMapping>('product_mappings');
   
-  // Resolving existing packages and services for linking
-  const { data: packages } = useQueryMesh<any>('managed_content', [where('category', '==', 'PACKAGES')]);
-  const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE')]);
+  // Resolving existing packages and services for linking with index alignment
+  const { data: packages } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'PACKAGES'),
+    where('isDeleted', '==', false),
+    where('status', '==', 'published')
+  ]);
+  
+  const { data: services } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'SERVICE'),
+    where('isDeleted', '==', false),
+    where('status', '==', 'published')
+  ]);
 
   const [form, setForm] = useState({
     id: '',
@@ -161,6 +175,66 @@ export default function LicenseRegistry() {
     );
   }, [mappings, searchQuery]);
 
+  // --- DIAGNOSTIC HELPERS ---
+  const extractIndexUrl = (error: any): string | null => {
+    if (!error?.message) return null;
+    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
+    return match ? match[0] : null;
+  };
+
+  const copyErrorToClipboard = (error: any) => {
+    if (!error) return;
+    const payload = JSON.stringify({
+      code: error.code || 'FIRESTORE_EXCEPTION',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    }, null, 2);
+    navigator.clipboard.writeText(payload);
+    toast({ title: "Diagnostics Copied" });
+  };
+
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    const indexUrl = extractIndexUrl(error);
+    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button 
+              onClick={() => window.open(indexUrl, '_blank')}
+              className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
+             >
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button 
+            variant="outline" 
+            onClick={() => copyErrorToClipboard(error)}
+            className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
+           >
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
   return (
@@ -196,6 +270,18 @@ export default function LicenseRegistry() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {loadingMappings ? (
           <div className="col-span-full py-24 flex justify-center"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
+        ) : errorMappings ? (
+          <div className="col-span-full py-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
+            <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+            <div className="space-y-2">
+              <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+              <p className="text-xs font-medium text-muted-foreground">A technical anomaly is preventing mapping discovery.</p>
+            </div>
+            {renderDiagnosticPanel(errorMappings)}
+            <Button variant="outline" className="rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}>
+              <RotateCcw className="w-4 h-4" /> Retry Handshake
+            </Button>
+          </div>
         ) : filteredMappings.length === 0 ? (
           <div className="col-span-full">
             <EmptyState icon={ShieldCheck} title="Registry Quiescent" description="No license mappings have been clinically stabilized yet." />
