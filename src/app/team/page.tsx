@@ -11,7 +11,6 @@ import {
   Play, 
   ArrowRight,
   ShieldCheck,
-  CheckCircle2,
   Users,
   Target,
   Zap,
@@ -25,34 +24,55 @@ import {
   Scale,
   Loader2,
   Briefcase,
-  SendHorizontal
+  SendHorizontal,
+  AlertCircle,
+  Terminal,
+  ExternalLink,
+  Copy,
+  RotateCcw
 } from 'lucide-react';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
+import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
+import { usePermissions } from '@/hooks/use-permissions';
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
 import images from '@/app/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
 import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 
 /**
- * APN Team Registry - DYNAMIC v10.5
+ * APN Team Registry - DYNAMIC v10.6
  * 
  * Clinical reconstruction synchronized with the TEAM CMS registry.
+ * Index-aligned with isDeleted filter and diagnostic reporting.
  */
 export default function TeamPage() {
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { toast } = useToast();
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+
   // --- REGISTRY SYNC MESH ---
   const { data: configNodes, loading: loadingConfig } = useQueryMesh<any>(
     'managed_content',
-    [where('category', '==', 'TEAM'), where('status', '==', 'published')],
+    [
+      where('category', '==', 'TEAM'), 
+      where('status', '==', 'published'),
+      where('isDeleted', '==', false)
+    ],
     1
   );
 
-  const { data: staff, loading: loadingStaff } = useQueryMesh<any>(
+  const { data: staff, loading: loadingStaff, error: queryError } = useQueryMesh<any>(
     'staff_members',
-    [where('isPublic', '==', true), orderBy('displayOrder', 'asc')]
+    [
+      where('isPublic', '==', true), 
+      where('isDeleted', '==', false),
+      orderBy('displayOrder', 'asc')
+    ]
   );
 
   const config = configNodes[0]?.metadata || {};
@@ -91,7 +111,57 @@ export default function TeamPage() {
     Users, ShieldCheck, Heart, TrendingUp, Lightbulb, Scale, Target, Briefcase, Mail, Globe, Linkedin
   };
 
-  if (loadingConfig || loadingStaff) {
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           
+           <div className="p-4 bg-background/50 rounded-xl border border-border/50">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{msg}</p>
+           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button 
+              onClick={() => window.open(indexUrl, '_blank')}
+              className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
+             >
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button 
+            variant="outline" 
+            onClick={() => {
+              navigator.clipboard.writeText(JSON.stringify({ code: errorCode, message: msg }, null, 2));
+              toast({ title: "Diagnostics Copied" });
+            }}
+            className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
+           >
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
+  if (loadingConfig || (loadingStaff && !queryError)) {
     return (
       <PublicLayoutShell>
         <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
@@ -120,7 +190,7 @@ export default function TeamPage() {
             <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/60 to-transparent" />
           </div>
           
-          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-16">
+          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-24 pb-10">
             <div className="lg:col-span-7 space-y-6 animate-fade-in-up text-center lg:text-left">
               <p className="text-apn-lime text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
               <h1 className="text-4xl md:text-5xl lg:text-7xl font-black uppercase tracking-tighter leading-[1.0] md:leading-[0.95] font-headline text-foreground">
@@ -181,31 +251,51 @@ export default function TeamPage() {
                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">The visionaries behind APN WebWorks</p>
              </div>
 
-             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {founders.map((founder: any, i: number) => (
-                  <GlassCard key={i} className="p-0 border-border/40 hover:border-primary/30 transition-all duration-500 overflow-hidden flex flex-col group rounded-[2rem] bg-card/60 shadow-xl">
-                     <div className="relative aspect-[4/5] w-full overflow-hidden bg-secondary/20">
-                        <Avatar className="h-full w-full rounded-none">
-                           <AvatarImage src={founder.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-105" />
-                           <AvatarFallback className="text-6xl font-black bg-primary/10 text-primary">{founder.name?.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-80" />
-                     </div>
-                     <div className="p-8 space-y-4 -mt-16 relative z-10 bg-background/90 backdrop-blur-xl mx-4 mb-4 rounded-3xl border border-white/10 shadow-2xl">
-                        <div className="space-y-1">
-                           <h3 className="text-xl font-black tracking-tight uppercase leading-none">{founder.name}</h3>
-                           <p className="text-[10px] font-black text-apn-cyan uppercase tracking-widest">{founder.designation}</p>
-                        </div>
-                        <p className="text-xs font-medium text-muted-foreground italic leading-relaxed">"{founder.bio}"</p>
-                        <div className="flex gap-2.5 pt-2">
-                           <button className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Linkedin className="w-4 h-4" /></button>
-                           <button className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Mail className="w-4 h-4" /></button>
-                           <button className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Globe className="w-4 h-4" /></button>
-                        </div>
-                     </div>
-                  </GlassCard>
-                ))}
-             </div>
+             {queryError ? (
+                <div className="py-12 text-center space-y-6">
+                  <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+                  <div className="space-y-2">
+                    <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+                    <p className="text-xs font-medium text-muted-foreground">The technical discovery mesh for team members could not be established.</p>
+                  </div>
+                  {renderDiagnosticPanel(queryError)}
+                  <Button variant="outline" className="mt-6 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive" onClick={() => window.location.reload()}>
+                    <RotateCcw className="w-4 h-4" /> Retry Handshake
+                  </Button>
+                </div>
+             ) : founders.length === 0 ? (
+                <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
+                   <Users className="w-12 h-12 mx-auto mb-4" />
+                   <p className="text-sm font-black uppercase tracking-widest">Founders Node Quiescent</p>
+                </div>
+             ) : (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {founders.map((founder: any, i: number) => (
+                    <GlassCard key={i} className="p-0 border-border/40 hover:border-primary/30 transition-all duration-500 overflow-hidden flex flex-col group rounded-[2rem] bg-card/60 shadow-xl">
+                      <div className="relative aspect-[4/5] w-full overflow-hidden bg-secondary/20">
+                          <Avatar className="h-full w-full rounded-none">
+                            <AvatarImage src={founder.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-105" />
+                            <AvatarFallback className="text-6xl font-black bg-primary/10 text-primary">{founder.name?.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-80" />
+                      </div>
+                      <div className="p-8 space-y-4 -mt-16 relative z-10 bg-background/90 backdrop-blur-xl mx-4 mb-4 rounded-3xl border border-white/10 shadow-2xl">
+                          <div className="space-y-1">
+                            <h3 className="text-xl font-black tracking-tight uppercase leading-none">{founder.name}</h3>
+                            <p className="text-[10px] font-black text-apn-cyan uppercase tracking-widest">{founder.designation}</p>
+                          </div>
+                          <p className="text-xs font-medium text-muted-foreground italic leading-relaxed line-clamp-3">"{founder.bio}"</p>
+                          <div className="flex gap-2.5 pt-2">
+                            {founder.socialMesh?.linkedin?.url && (
+                              <Link href={founder.socialMesh.linkedin.url} target="_blank" className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Linkedin className="w-4 h-4" /></Link>
+                            )}
+                            <button className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Mail className="w-4 h-4" /></button>
+                          </div>
+                      </div>
+                    </GlassCard>
+                  ))}
+                </div>
+             )}
           </div>
         </section>
 
@@ -221,26 +311,32 @@ export default function TeamPage() {
                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">A talented team making it all happen</p>
              </div>
 
-             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5">
-                {coreTeam.map((member: any, i: number) => (
-                  <div key={i} className="space-y-4 group text-center bg-card/40 p-4 rounded-3xl border border-border/40 shadow-lg hover:border-primary/20 transition-all duration-500">
-                     <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner bg-secondary/10">
-                        <Avatar className="h-full w-full rounded-none">
-                           <AvatarImage src={member.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
-                           <AvatarFallback className="text-2xl font-black bg-primary/5 text-primary/40">{member.name?.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                     </div>
-                     <div className="space-y-1">
-                        <p className="text-xs font-black tracking-tight truncate uppercase">{member.name}</p>
-                        <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-none">{member.designation}</p>
-                     </div>
-                     <div className="flex justify-center gap-2 pt-1 border-t border-border/10">
-                        <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white transition-all"><Linkedin className="w-3.5 h-3.5" /></button>
-                        <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white transition-all"><Mail className="w-3.5 h-3.5" /></button>
-                     </div>
-                  </div>
-                ))}
-             </div>
+             {coreTeam.length === 0 ? (
+                <div className="py-12 text-center opacity-40 uppercase font-black text-xs tracking-widest">Team mesh pending synchronization</div>
+             ) : (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5">
+                  {coreTeam.map((member: any, i: number) => (
+                    <div key={i} className="space-y-4 group text-center bg-card/40 p-4 rounded-3xl border border-border/40 shadow-lg hover:border-primary/20 transition-all duration-500">
+                      <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner bg-secondary/10">
+                          <Avatar className="h-full w-full rounded-none">
+                            <AvatarImage src={member.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
+                            <AvatarFallback className="text-2xl font-black bg-primary/5 text-primary/40">{member.name?.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                      </div>
+                      <div className="space-y-1">
+                          <p className="text-xs font-black tracking-tight truncate uppercase">{member.name}</p>
+                          <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-none">{member.designation}</p>
+                      </div>
+                      <div className="flex justify-center gap-2 pt-1 border-t border-border/10">
+                          {member.socialMesh?.linkedin?.url && (
+                            <Link href={member.socialMesh.linkedin.url} target="_blank" className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white transition-all"><Linkedin className="w-3.5 h-3.5" /></Link>
+                          )}
+                          <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white transition-all"><Mail className="w-3.5 h-3.5" /></button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+             )}
           </div>
         </section>
 

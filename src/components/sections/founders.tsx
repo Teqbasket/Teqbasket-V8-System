@@ -8,7 +8,9 @@ import {
   Facebook,
   Instagram,
   Twitter,
-  Phone
+  Phone,
+  Mail,
+  Globe
 } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -84,23 +86,16 @@ const DEFAULT_FOUNDERS: Founder[] = [
 ];
 
 export function FoundersSection({ founders, loading }: FoundersSectionProps) {
-  const resolvedFounders = useMemo(() => {
+  // --- REGISTRY RESOLUTION MESH ---
+  // If the registry provides leadership data, we project it.
+  // Otherwise, we fallback to the clinical defaults to maintain layout integrity.
+  const displayFounders = useMemo(() => {
     if (loading || founders.length === 0) return DEFAULT_FOUNDERS;
-
-    const findPerson = (namePart: string, fallbackIdx: number) => {
-      const found = founders.find(f => f.name?.toLowerCase().includes(namePart.toLowerCase()));
-      return found ? { ...found } : DEFAULT_FOUNDERS[fallbackIdx];
-    };
-
-    return [
-      { ...findPerson('Jeeva', 0), designation: 'CO-FOUNDER & CTO' },
-      { ...findPerson('Nipun', 1), designation: 'CO-FOUNDER & COO' },
-      { ...findPerson('Princepuneet', 2), designation: 'CO-FOUNDER & CFO' }
-    ];
+    return founders.slice(0, 3); // Standard triad display
   }, [founders, loading]);
 
   const getRoleStyles = (role: string) => {
-    const r = role.toUpperCase();
+    const r = (role || '').toUpperCase();
     if (r.includes('CTO')) return "bg-apn-cyan/10 text-apn-cyan border-apn-cyan/20";
     if (r.includes('COO')) return "bg-apn-lime/10 text-apn-lime border-apn-lime/20";
     if (r.includes('CFO')) return "bg-orange-500/10 text-orange-500 border-orange-500/20";
@@ -129,7 +124,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-6xl mx-auto animate-fade-in-up" aria-label="APN Leadership Registry">
-      {resolvedFounders.map((founder, idx) => (
+      {displayFounders.map((founder, idx) => (
         <motion.div
           key={founder.id || idx}
           initial={{ opacity: 0, y: 10 }}
@@ -169,12 +164,12 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
                 {/* Real-time Presence Node */}
                 {founder.status === 'active' && (
                   <div className="flex items-center mr-1">
-                    <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" aria-hidden="true" />
                   </div>
                 )}
               </div>
 
-              {/* 🌐 SOCIAL MESH RELOCATED UNDER DESIGNATION */}
+              {/* 🌐 SOCIAL MESH */}
               <div className="flex items-center gap-2 opacity-40 group-hover:opacity-100 transition-opacity">
                 {renderSocialMesh(founder.socialMesh)}
               </div>

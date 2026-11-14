@@ -23,6 +23,7 @@ export default function Home() {
   const leadershipConstraints = useMemo(() => [
     where('category', '==', 'leadership'), 
     where('isPublic', '==', true), 
+    where('isDeleted', '==', false),
     orderBy('displayOrder', 'asc')
   ], []);
 
