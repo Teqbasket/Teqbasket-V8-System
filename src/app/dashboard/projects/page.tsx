@@ -81,8 +81,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { createProjectNode, updateProjectTeam, updateProjectNode } from '@/app/actions/project-management';
-import { format, isBefore, startOfDay } from 'date-fns';
+import { createProjectNode, updateProjectNode } from '@/app/actions/project-management';
+import { format, isBefore, startOfToday } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { where, orderBy } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -107,15 +107,15 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Desk - STABILIZED v2.5
+ * APN Project Desk - REAL-TIME SYNC v3.0
  * 
- * Re-engineered for real-time synchronization and high-fidelity mission initiation.
- * Fixed missing UI nodes for Category, Status, and Technical Stack Mesh.
+ * High-fidelity mission hub featuring a Technical Stack Mesh, Personnel Selection, 
+ * and dynamic Internal Budgeting. 
+ * Orchestrated for zero-latency database synchronization.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditProjectDialogOpen, setIsEditProjectDialogOpen] = useState(false);
-  const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<any>(null);
@@ -187,15 +187,14 @@ export default function ProjectDesk() {
     internalBudgetItems: [] as { id: string; label: string; amount: string }[]
   });
 
-  const [editTeam, setEditTeam] = useState<string[]>([]);
-
   useEffect(() => {
     const total = form.internalBudgetItems.reduce((acc, curr) => acc + (parseFloat(curr.amount) || 0), 0);
     setForm(prev => ({ ...prev, internalEstimatedCost: total }));
   }, [form.internalBudgetItems]);
 
   const handleTitleChange = (title: string) => {
-    setForm((prev: any) => ({ ...prev, title }));
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    setForm((prev: any) => ({ ...prev, title, slug: prev.slug === '' ? slug : prev.slug }));
   };
 
   const handleAddBudgetItem = () => {
@@ -294,8 +293,11 @@ export default function ProjectDesk() {
       startDate: project.startDate ? (project.startDate.toDate ? format(project.startDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.startDate), 'yyyy-MM-dd')) : '',
       targetDate: project.targetDate ? (project.targetDate.toDate ? format(project.targetDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.targetDate), 'yyyy-MM-dd')) : '',
       internalBudgetItems: project.internalBudgetItems || [],
-      technologies: project.technologies || []
+      technologies: project.technologies || [],
+      team: project.team || []
     });
+    setLocalPreview(null);
+    setMobilePreview(null);
     setIsEditProjectDialogOpen(true);
   };
 
@@ -308,16 +310,10 @@ export default function ProjectDesk() {
         cost: parseFloat(form.cost) || 0,
         budget: parseFloat(form.budget) || 0
       });
-      if (result.success) { toast({ title: "Registry Updated" }); setIsEditProjectDialogOpen(false); }
-    } finally { setIsProcessing(false); }
-  };
-
-  const handleUpdateTeam = async () => {
-    if (!user || !selectedProject) return;
-    setIsProcessing(true);
-    try {
-      const result = await updateProjectTeam(selectedProject.id, editTeam);
-      if (result.success) { toast({ title: "Team Mesh Updated" }); setIsTeamDialogOpen(false); }
+      if (result.success) { 
+        toast({ title: "Registry Updated" }); 
+        setIsEditProjectDialogOpen(false); 
+      }
     } finally { setIsProcessing(false); }
   };
 
@@ -328,6 +324,16 @@ export default function ProjectDesk() {
         ? current.filter(id => id !== techId) 
         : [...current, techId];
       return { ...prev, technologies: updated };
+    });
+  };
+
+  const toggleStaffMember = (uid: string) => {
+    setForm(prev => {
+      const current = prev.team || [];
+      const updated = current.includes(uid) 
+        ? current.filter(id => id !== uid) 
+        : [...current, uid];
+      return { ...prev, team: updated };
     });
   };
 
@@ -367,13 +373,25 @@ export default function ProjectDesk() {
     );
   };
 
+  const stats = useMemo(() => {
+    return {
+      total: projects.length,
+      active: projects.filter((p: any) => p.status === 'ACTIVE').length,
+      stabilized: projects.filter((p: any) => p.status === 'COMPLETED').length,
+      terminal: projects.filter((p: any) => {
+        const target = resolveDate(p.targetDate);
+        return target && isBefore(target, startOfToday()) && !['COMPLETED', 'PUBLISHED'].includes(p.status);
+      }).length,
+    };
+  }, [projects]);
+
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-4">
           <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group"><ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Back</button>
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">Project Registry</h1>
-          <p className="text-muted-foreground font-black uppercase tracking-[0.9]">Project Desk</p>
+          <p className="text-muted-foreground font-black uppercase tracking-[0.2em] text-[10px]">Command Portal</p>
           <p className="text-muted-foreground text-lg font-medium max-xl">{!isStaffMember ? 'Track your active projects and progress.' : 'Manage your current missions and technical delivery nodes.'}</p>
         </div>
         <div className="flex gap-4">
@@ -391,13 +409,10 @@ export default function ProjectDesk() {
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
-          { label: 'Total Missions', value: projects.length.toString(), icon: Layers, color: 'text-primary' },
-          { label: 'Active Cycle', value: projects.filter((p: any) => p.status === 'ACTIVE').length.toString(), icon: Zap, color: 'text-accent' },
-          { label: 'Stabilized', value: projects.filter((p: any) => p.status === 'COMPLETED').length.toString(), icon: CheckCircle2, color: 'text-green-500' },
-          { label: 'Terminal Risks', value: projects.filter((p: any) => {
-            const target = resolveDate(p.targetDate);
-            return target && isBefore(target, startOfDay(new Date())) && !['COMPLETED', 'PUBLISHED'].includes(p.status);
-          }).length.toString(), icon: AlertCircle, color: 'text-destructive' },
+          { label: 'Total Missions', value: stats.total.toString(), icon: Layers, color: 'text-primary' },
+          { label: 'Active Cycle', value: stats.active.toString(), icon: Zap, color: 'text-accent' },
+          { label: 'Stabilized', value: stats.stabilized.toString(), icon: CheckCircle2, color: 'text-green-500' },
+          { label: 'Terminal Risks', value: stats.terminal.toString(), icon: AlertCircle, color: 'text-destructive' },
         ].map((stat) => (
           <Card key={stat.label} className="border-none glass-card p-6">
             <div className="flex items-center gap-4">
@@ -452,10 +467,9 @@ export default function ProjectDesk() {
                          return (<Avatar key={uid} className="h-10 w-10 border-2 border-background shadow-lg"><AvatarImage src={member?.photoURL} /><AvatarFallback className="text-[10px] font-bold bg-primary/10 text-primary">{member?.name?.charAt(0)}</AvatarFallback></Avatar>);
                       })}
                     </div>
-                    {isStaffMember && (<div className="flex gap-1">
-                      <button onClick={() => { setSelectedProject(project); setEditTeam(project.team || []); setIsTeamDialogOpen(true); }} className="p-2 rounded-xl hover:bg-primary/10 text-primary transition-all"><UserPlus className="w-4 h-4" /></button>
+                    {isStaffMember && (
                       <button onClick={() => handleOpenEditDialog(project)} className="p-2 rounded-xl hover:bg-primary/10 text-primary transition-all"><Edit3 className="w-5 h-5" /></button>
-                    </div>)}
+                    )}
                   </div>
                   <Link href={`/dashboard/projects/${project.id}`} className="inline-flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary transition-all">Mission Hub <ArrowUpRight className="w-4 h-4" /></Link>
                 </div>
@@ -472,6 +486,7 @@ export default function ProjectDesk() {
             <DialogTitle className="text-3xl font-black tracking-tight uppercase">Initialize Mission</DialogTitle>
             <DialogDescription className="text-lg font-medium text-muted-foreground">Stabilize a new project node in the production mesh.</DialogDescription>
           </DialogHeader>
+          
           <div className="flex-1 py-6 space-y-10 overflow-y-auto custom-scrollbar pr-4">
              <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                 <div className="space-y-8">
@@ -522,7 +537,7 @@ export default function ProjectDesk() {
                          return (
                           <div 
                             key={uid} 
-                            onClick={() => setForm(f => ({ ...f, team: isSelected ? f.team.filter(t => t !== uid) : [...f.team, uid] }))} 
+                            onClick={() => toggleStaffMember(uid)} 
                             className={cn(
                               "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
                               isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background"
@@ -538,7 +553,7 @@ export default function ProjectDesk() {
                                   <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
                                </div>
                             </div>
-                            <Checkbox checked={isSelected} />
+                            <Checkbox checked={isSelected} onCheckedChange={() => toggleStaffMember(uid)} />
                           </div>
                          );
                        })}
@@ -568,7 +583,7 @@ export default function ProjectDesk() {
                                </div>
                                <span className="text-[10px] font-black uppercase truncate">{tech.title}</span>
                             </div>
-                            <Checkbox checked={isSelected} />
+                            <Checkbox checked={isSelected} onCheckedChange={() => toggleTechnology(tech.id)} />
                           </div>
                          );
                        })}
@@ -658,7 +673,39 @@ export default function ProjectDesk() {
                                </div>
                                <span className="text-[10px] font-black uppercase truncate">{tech.title}</span>
                             </div>
-                            <Checkbox checked={isSelected} />
+                            <Checkbox checked={isSelected} onCheckedChange={() => toggleTechnology(tech.id)} />
+                          </div>
+                         );
+                       })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 pt-6">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
+                    <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
+                       {staff.map(member => {
+                         const uid = member.uid || member.id;
+                         const isSelected = form.team.includes(uid);
+                         return (
+                          <div 
+                            key={uid} 
+                            onClick={() => toggleStaffMember(uid)} 
+                            className={cn(
+                              "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
+                              isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background"
+                            )}
+                          >
+                            <div className="flex items-center gap-3">
+                               <Avatar className="h-8 w-8 border border-border/50">
+                                  <AvatarImage src={member.photoURL} />
+                                  <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                               </Avatar>
+                               <div className="min-w-0">
+                                  <p className="text-[10px] font-black uppercase truncate">{member.name}</p>
+                                  <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
+                               </div>
+                            </div>
+                            <Checkbox checked={isSelected} onCheckedChange={() => toggleStaffMember(uid)} />
                           </div>
                          );
                        })}
@@ -675,39 +722,24 @@ export default function ProjectDesk() {
                    </div>
                    <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Status Protocol</Label><Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{PROJECT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
                    <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label><Select value={form.priority} onValueChange={(v: any) => setForm({...form, priority: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem><SelectItem value="URGENT">URGENT</SelectItem></SelectContent></Select></div>
+                   
+                   <div className="space-y-4 pt-6 border-t border-border/20">
+                      <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><Calculator className="w-4 h-4" /> Internal Budget Mesh</h3>
+                      <div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase text-muted-foreground ml-1">Cost Breakdown</Label><Button variant="ghost" size="sm" onClick={handleAddBudgetItem} className="text-[9px] font-black uppercase gap-1.5 h-8"><PlusCircle className="w-3 h-3" /> Add Item</Button></div>
+                      <div className="space-y-3 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+                         {form.internalBudgetItems.map((item) => (
+                           <div key={item.id} className="flex gap-2 items-center"><Input placeholder="e.g. Contractor" value={item.label} onChange={e => updateBudgetItem(item.id, 'label', e.target.value)} className="h-9 text-xs" /><Input type="number" placeholder="0.00" value={item.amount} onChange={e => updateBudgetItem(item.id, 'amount', e.target.value)} className="h-9 text-xs w-24" /><Button variant="ghost" size="icon" onClick={() => removeBudgetItem(item.id)} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button></div>
+                         ))}
+                      </div>
+                      <div className="p-6 bg-primary/5 rounded-2xl border border-primary/10 flex justify-between items-center">
+                         <span className="text-[9px] font-black uppercase text-primary">Estimated Cost</span>
+                         <span className="text-lg font-black">${form.internalEstimatedCost.toLocaleString()}</span>
+                      </div>
+                   </div>
                 </div>
              </div>
           </div>
           <DialogFooter className="pt-8 border-t border-border/20 shrink-0"><Button variant="ghost" onClick={() => setIsEditProjectDialogOpen(false)} className="rounded-xl">Cancel</Button><Button onClick={handleUpdateProject} disabled={isProcessing === true} className="px-16 shadow-2xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs">Save Changes</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Team Selection Dialog (Manual Override) */}
-      <Dialog open={isTeamDialogOpen} onOpenChange={setIsTeamDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
-          <DialogHeader className="space-y-4 text-center"><div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto"><UserPlus className="w-8 h-8 text-primary" /></div><DialogTitle className="text-3xl font-black uppercase tracking-tight">Personnel Mesh</DialogTitle></DialogHeader>
-          <div className="py-6 space-y-2 max-h-[40vh] overflow-y-auto custom-scrollbar pr-2">
-            {staff.map((member: any) => {
-              const uid = member.uid || member.id;
-              const isSelected = editTeam.includes(uid);
-              return (
-                <div key={uid} onClick={() => setEditTeam(prev => isSelected ? prev.filter(id => id !== uid) : [...prev, uid])} className={cn("flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer group", isSelected ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-primary/20")}>
-                  <div className="flex items-center gap-4">
-                    <Avatar className="h-10 w-10 border-2 border-primary/10 rounded-xl">
-                      <AvatarImage src={member.photoURL} />
-                      <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="text-sm font-bold group-hover:text-primary transition-colors">{member.name}</p>
-                      <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
-                    </div>
-                  </div>
-                  <Checkbox checked={isSelected} />
-                </div>
-              );
-            })}
-          </div>
-          <DialogFooter className="pt-8 border-t border-border/20"><Button variant="ghost" onClick={() => setIsTeamDialogOpen(false)} className="w-full rounded-xl">Cancel</Button><Button onClick={handleUpdateTeam} disabled={isProcessing === true} className="w-full shadow-2xl bg-primary text-white h-12 rounded-xl font-black uppercase text-[10px]">Update Team Mesh</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
