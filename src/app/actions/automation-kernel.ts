@@ -161,8 +161,12 @@ export async function stabilizeAutomationRule(adminUid: string, data: any) {
     const ruleRef = adminDb.collection('automationRules').doc(docId);
 
     const isNew = !data.id;
+    
+    // Scrub internal ID from the data spread to prevent collision
+    const { id, ...cleanData } = data;
+
     const payload = {
-      ...data,
+      ...cleanData,
       id: docId,
       updatedAt: timestamp,
       isDeleted: false
@@ -177,8 +181,20 @@ export async function stabilizeAutomationRule(adminUid: string, data: any) {
       await ruleRef.update(payload);
     }
 
+    // Forensic Logging
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: isNew ? 'AUTOMATION_RULE_CREATE' : 'AUTOMATION_RULE_UPDATE',
+      resource: 'automationRules',
+      resourceId: docId,
+      status: 'success',
+      metadata: { name: payload.name, trigger: payload.trigger }
+    });
+
     return { success: true, id: docId };
   } catch (error: any) {
+    console.error('[AUTOMATION KERNEL] Stabilization Failure:', error);
     return { success: false, error: error.message };
   }
 }
