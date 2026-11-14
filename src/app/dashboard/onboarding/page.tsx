@@ -79,7 +79,7 @@ function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; cl
   return (
     <div className="space-y-3">
       {logs.map((log: any) => (
-        <div key={log.id} className="flex gap-4 p-4 bg-secondary/5 rounded-2xl border border-border/30 group hover:border-primary/20 transition-all">
+        <div className="flex gap-4 p-4 bg-secondary/5 rounded-2xl border border-border/30 group hover:border-primary/20 transition-all" key={log.id}>
           <div className="w-8 h-8 rounded-lg bg-background flex items-center justify-center border border-border/50 shrink-0">
              <Activity className="w-4 h-4 text-primary/60" />
           </div>
@@ -133,7 +133,7 @@ export default function OnboardingHub() {
   }, [isStaffMember, user?.uid, permissionsLoaded]);
 
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded);
-  const { data: clients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
+  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
 
   const stats = useMemo(() => {
     return {
@@ -182,7 +182,7 @@ export default function OnboardingHub() {
     }
   };
 
-  const isLoading = !permissionsLoaded || loadingProjects || (loadingClients && isStaffMember && !clients.length && !isStaffMember) || loadingRequirements;
+  const isLoading = !permissionsLoaded || loadingProjects || (isStaffMember && loadingClients) || loadingRequirements;
 
   if (isLoading) {
     return (
@@ -268,7 +268,7 @@ export default function OnboardingHub() {
               : `Awaiting: ${pendingNodes.slice(0, 2).join(', ')}${pendingNodes.length > 2 ? '...' : ''}`;
             
             return (
-              <Card key={project.id} className="border-none glass-card group hover:bg-primary/[0.02] transition-all duration-500 overflow-hidden">
+              <Card className="border-none glass-card group hover:bg-primary/[0.02] transition-all duration-500 overflow-hidden" key={project.id}>
                 <CardContent className="p-8">
                   <div className="flex flex-col lg:flex-row items-center justify-between gap-12">
                     <div className="flex items-center gap-8 flex-1 min-w-0">
@@ -302,11 +302,11 @@ export default function OnboardingHub() {
                     </div>
 
                     <div className="flex items-center gap-6">
-                       <StatusIndicator status={project.status} label={project.status} />
+                       <StatusIndicator label={project.status} status={project.status} />
                        <Button 
+                        className="h-12 px-6 rounded-2xl gap-3 font-black uppercase text-[10px] tracking-widest border border-border/50 hover:bg-primary/5 hover:text-primary transition-all"
                         onClick={() => handleOpenDetail(project)}
                         variant="ghost" 
-                        className="h-12 px-6 rounded-2xl gap-3 font-black uppercase text-[10px] tracking-widest border border-border/50 hover:bg-primary/5 hover:text-primary transition-all"
                        >
                           Details <Info className="w-4 h-4" />
                        </Button>
@@ -324,15 +324,15 @@ export default function OnboardingHub() {
         )}
       </div>
 
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
+      <Dialog onOpenChange={setIsDetailOpen} open={isDetailOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-0 overflow-hidden flex flex-col h-[90vh]">
           {selectedProject && (
             <>
               <header className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex justify-between items-start">
                  <div className="space-y-3 flex-1">
                     <div className="flex items-center gap-3">
-                       <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black">{selectedProject.displayId}</Badge>
-                       <StatusIndicator status={selectedProject.status} label={selectedProject.status} />
+                       <Badge className="text-primary border-primary/20 bg-primary/5 uppercase font-black" variant="outline">{selectedProject.displayId}</Badge>
+                       <StatusIndicator label={selectedProject.status} status={selectedProject.status} />
                     </div>
                     <DialogTitle className="text-4xl font-black tracking-tight leading-none">{selectedProject.title}</DialogTitle>
                     <div className="flex items-center gap-8 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
@@ -340,7 +340,7 @@ export default function OnboardingHub() {
                        <span className="flex items-center gap-2"><Mail className="w-3.5 h-3.5" /> {selectedProject.client?.email || 'Registry Node'}</span>
                     </div>
                  </div>
-                 <Button variant="ghost" size="icon" onClick={() => setIsDetailOpen(false)} className="rounded-xl h-12 w-12"><X className="w-6 h-6" /></Button>
+                 <Button className="rounded-xl h-12 w-12" onClick={() => setIsDetailOpen(false)} size="icon" variant="ghost"><X className="w-6 h-6" /></Button>
               </header>
 
               <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
@@ -355,7 +355,7 @@ export default function OnboardingHub() {
                                    {Math.round((requirementNodes.filter((r: any) => r.metadata?.isMandatory && selectedProject.onboardingChecklist?.[r.metadata?.onboardingKey] === 'COMPLETED').length / (requirementNodes.filter((r: any) => r.metadata?.isMandatory).length || 1)) * 100)}%
                                </span>
                            </div>
-                           <Progress value={(requirementNodes.filter((r: any) => r.metadata?.isMandatory && selectedProject.onboardingChecklist?.[r.metadata?.onboardingKey] === 'COMPLETED').length / (requirementNodes.filter((r: any) => r.metadata?.isMandatory).length || 1)) * 100} className="h-2" />
+                           <Progress className="h-2" value={(requirementNodes.filter((r: any) => r.metadata?.isMandatory && selectedProject.onboardingChecklist?.[r.metadata?.onboardingKey] === 'COMPLETED').length / (requirementNodes.filter((r: any) => r.metadata?.isMandatory).length || 1)) * 100} />
                        </div>
                     </div>
 
@@ -372,14 +372,14 @@ export default function OnboardingHub() {
 
                             return (
                               <button 
-                                key={req.id} 
-                                onClick={() => handleToggleNode(selectedProject.id, key, currentStatus)}
-                                disabled={isProcessingNode === key}
                                 className={cn(
                                   "flex items-center gap-4 p-5 rounded-2xl border-2 transition-all duration-300 text-left relative overflow-hidden group",
                                   isComplete ? "bg-green-500/5 border-green-500/20" : "bg-secondary/5 border-transparent hover:border-primary/20",
                                   isProcessingNode === key && "animate-pulse cursor-wait"
                                 )}
+                                disabled={isProcessingNode === key}
+                                key={req.id} 
+                                onClick={() => handleToggleNode(selectedProject.id, key, currentStatus)}
                               >
                                  <div className={cn(
                                    "w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 transition-transform duration-500 group-hover:scale-110 shadow-lg",
@@ -391,7 +391,7 @@ export default function OnboardingHub() {
                                    <span className="text-[10px] font-black uppercase tracking-widest leading-none block truncate">{req.title}</span>
                                    <p className={cn("text-[8px] font-black uppercase tracking-[0.2em]", isComplete ? "text-green-600" : "text-muted-foreground opacity-40")}>{currentStatus}</p>
                                  </div>
-                                 {req.metadata?.isMandatory && !isComplete && <Badge variant="outline" className="text-[6px] border-destructive/20 text-destructive uppercase px-1">MANDATORY</Badge>}
+                                 {req.metadata?.isMandatory && !isComplete && <Badge className="text-[6px] border-destructive/20 text-destructive uppercase px-1" variant="outline">MANDATORY</Badge>}
                               </button>
                             );
                           })}
@@ -415,8 +415,8 @@ export default function OnboardingHub() {
                     </header>
                     <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
                        <OnboardingActivityMesh 
-                         projectId={selectedProject.id} 
                          clientId={selectedProject.clientId} 
+                         projectId={selectedProject.id} 
                        />
                     </div>
                     <footer className="p-6 border-t border-border/30">
@@ -430,7 +430,7 @@ export default function OnboardingHub() {
               </div>
 
               <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5">
-                 <Button variant="ghost" onClick={() => setIsDetailOpen(false)} className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border-border/50">Close Viewport</Button>
+                 <Button className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border-border/50" onClick={() => setIsDetailOpen(false)} variant="ghost">Close Viewport</Button>
               </DialogFooter>
             </>
           )}
