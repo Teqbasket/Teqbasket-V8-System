@@ -9,11 +9,15 @@ import { createBookingCheckoutSession } from '@/services/billing';
 import { sendEmail } from '@/services/mail';
 import { resolvePackagePriceServer } from '@/services/pricing-service';
 import { getLegalFooterText } from '@/lib/legal-mesh';
+import { createProjectNode } from '@/app/actions/project-management';
+import { getVerifiedUid } from '@/core/security/server-auth';
+import { verifyPermission } from '@/core/security/server-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Booking Management - Simplified Language v1.1
- * Handles saving and processing service requests.
+ * APN Booking Management - STABILIZED v2.5
+ * Handles saving, processing, and transitioning service requests into project nodes.
  */
 
 export async function saveBookingRequest(data: any, actorUid?: string) {
@@ -133,6 +137,101 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
     return { success: true, id: docRef.id, displayId, checkoutUrl };
   } catch (error: any) {
     console.error('[BOOKING] Error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Authoritative Mission Transition Node
+ * Clinically converts an intake booking into an active project node.
+ */
+export async function acceptBookingMission(bookingId: string) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized Access: Permission node USERS_CREATE required.');
+
+    const bookingRef = adminDb.collection('bookings').doc(bookingId);
+    const bookingDoc = await bookingRef.get();
+    if (!bookingDoc.exists) throw new Error('Booking node not resolved in registry.');
+    const booking = bookingDoc.data()!;
+
+    if (booking.status === 'PROCESSED') {
+      throw new Error('This booking node has already been transitioned to a project.');
+    }
+
+    // 1. Resolve or Initialize Client Node
+    let clientId = booking.clientId;
+    if (!clientId) {
+      const clientSnap = await adminDb.collection('clients')
+        .where('email', '==', booking.email.toLowerCase())
+        .limit(1)
+        .get();
+      
+      if (!clientSnap.empty) {
+        clientId = clientSnap.docs[0].id;
+      } else {
+        // Create new client node from booking data
+        const clientRes = await adminDb.collection('clients').add({
+          name: booking.name,
+          company: booking.company,
+          email: booking.email.toLowerCase(),
+          phone: booking.phone || '',
+          status: 'PLANNED',
+          notes: `Initialized from booking ${booking.displayId}`,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          isDeleted: false,
+          displayId: generateAPNId('CL', Math.floor(Math.random() * 1000000))
+        });
+        clientId = clientRes.id;
+      }
+    }
+
+    // 2. Initialize Project Node
+    const projectResult = await createProjectNode({
+      title: `${booking.packageName || 'New Project'}: ${booking.company}`,
+      description: booking.requirements || `New project mission initiated from intake node ${booking.displayId}`,
+      clientId,
+      serviceId: booking.serviceId || '',
+      status: 'PLANNING',
+      budget: parseFloat(booking.budget) || 0,
+      cost: booking.authoritativeAmount || 0,
+      onboardingChecklist: {
+        business_info: 'COMPLETED', // We have this from the booking
+        branding_assets: 'PENDING',
+        infrastructure: 'PENDING',
+        required_access: 'PENDING',
+        content: 'PENDING',
+        requirements: 'COMPLETED'
+      }
+    });
+
+    if (!projectResult.success) throw new Error(projectResult.error);
+
+    // 3. Finalize Booking Node
+    await bookingRef.update({
+      status: 'PROCESSED',
+      projectId: projectResult.id,
+      clientId,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'BOOKING_MISSION_ACCEPTED',
+      resource: 'bookings',
+      resourceId: bookingId,
+      status: 'success',
+      metadata: { projectId: projectResult.id, displayId: booking.displayId }
+    });
+
+    return { success: true, projectId: projectResult.id };
+  } catch (error: any) {
+    console.error('[BOOKING KERNEL] Accept Failure:', error.message);
     return { success: false, error: error.message };
   }
 }

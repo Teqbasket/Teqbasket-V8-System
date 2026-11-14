@@ -53,6 +53,7 @@ import {
   DialogFooter
 } from '@/components/ui/dialog';
 import { where } from 'firebase/firestore';
+import { acceptBookingMission } from '@/app/actions/booking';
 
 /**
  * APN Administrative Intake Registry
@@ -62,6 +63,7 @@ export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isProcessingAction, setIsProcessingAction] = useState(false);
   
   const { user } = useUser();
   const { toast } = useToast();
@@ -94,6 +96,22 @@ export default function AdminBookingRegistry() {
     setIsDetailsOpen(true);
   };
 
+  const handleAcceptMission = async () => {
+    if (!selectedBooking) return;
+    setIsProcessingAction(true);
+    try {
+      const result = await acceptBookingMission(selectedBooking.id);
+      if (result.success) {
+        toast({ title: "Mission Synchronized", description: "The project has been initialized and added to the registry." });
+        setIsDetailsOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Transition Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
   return (
     <div className="space-y-12 pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -101,7 +119,7 @@ export default function AdminBookingRegistry() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Intake Registry
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Forensic management of incoming service requests and priority discovery nodes.
           </p>
         </div>
@@ -206,7 +224,7 @@ export default function AdminBookingRegistry() {
                     </td>
                     <td className="p-6">
                        <StatusIndicator 
-                        status={booking.status === 'ACCEPTED' ? 'success' : 'pending'} 
+                        status={booking.status === 'ACCEPTED' ? 'success' : booking.status === 'PROCESSED' ? 'info' : 'pending'} 
                         label={booking.status} 
                        />
                     </td>
@@ -222,7 +240,7 @@ export default function AdminBookingRegistry() {
                             <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
                                <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-3">Node Control</DropdownMenuLabel>
                                <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3"><Edit3 className="w-4 h-4" /> Review Narrative</DropdownMenuItem>
-                               <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-primary"><CheckCircle2 className="w-4 h-4" /> Accept Mission</DropdownMenuItem>
+                               <DropdownMenuItem onClick={() => handleOpenDetails(booking)} className="rounded-xl px-4 py-2 font-bold gap-3 text-primary"><CheckCircle2 className="w-4 h-4" /> Accept Mission</DropdownMenuItem>
                                <DropdownMenuSeparator className="bg-border/50" />
                                <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-destructive"><Trash2 className="w-4 h-4" /> Purge Node</DropdownMenuItem>
                             </DropdownMenuContent>
@@ -244,7 +262,7 @@ export default function AdminBookingRegistry() {
              <div className="space-y-2">
                 <div className="flex items-center gap-3">
                    <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black">{selectedBooking?.displayId}</Badge>
-                   <StatusIndicator status={selectedBooking?.status === 'ACCEPTED' ? 'success' : 'pending'} label={selectedBooking?.status} />
+                   <StatusIndicator status={selectedBooking?.status === 'ACCEPTED' ? 'success' : selectedBooking?.status === 'PROCESSED' ? 'info' : 'pending'} label={selectedBooking?.status} />
                 </div>
                 <DialogTitle className="text-3xl font-black tracking-tight">{selectedBooking?.company || selectedBooking?.name}</DialogTitle>
                 <div className="flex items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
@@ -316,10 +334,17 @@ export default function AdminBookingRegistry() {
           </div>
 
           <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5">
-             <Button variant="ghost" onClick={() => setIsDetailsOpen(false)}>Close Registry</Button>
-             <Button className="px-10 shadow-2xl bg-primary gap-2 h-12 rounded-2xl font-black uppercase text-xs tracking-widest">
-                <CheckCircle2 className="w-4 h-4" /> Accept & Initialize Project
-             </Button>
+             <Button variant="ghost" onClick={() => setIsDetailsOpen(false)} disabled={isProcessingAction}>Close Registry</Button>
+             {selectedBooking?.status !== 'PROCESSED' && (
+               <Button 
+                onClick={handleAcceptMission} 
+                disabled={isProcessingAction}
+                className="px-10 shadow-2xl bg-primary gap-2 h-12 rounded-2xl font-black uppercase text-xs tracking-widest"
+               >
+                  {isProcessingAction ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                  Accept & Initialize Project
+               </Button>
+             )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
