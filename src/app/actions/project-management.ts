@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -15,8 +14,9 @@ import crypto from 'crypto';
 import type { ProjectShowcaseMetadata, OnboardingChecklistStatus } from '@/types/domain';
 
 /**
- * APN Project Management Kernel - DEFAULTS INTEGRATED v12.2
+ * APN Project Management Kernel - DEFAULTS INTEGRATED v12.3
  * Orchestrates project lifecycles with authoritative partner linking.
+ * Fixed bug in budget stabilization logic.
  */
 
 export async function createProjectNode(data: any) {

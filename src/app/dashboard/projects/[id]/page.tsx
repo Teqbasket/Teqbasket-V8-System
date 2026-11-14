@@ -139,6 +139,10 @@ const lifecycleNodes = [
   { id: 'MAINTENANCE', label: 'Maintenance', icon: Settings },
 ];
 
+/**
+ * APN Project Detail Node - STABILIZED v2.3
+ * Resolved targetDate.toDate() type error with robust resolveDate helper.
+ */
 export default function ProjectDetailNode() {
   const { id } = useParams();
   const router = useRouter();
@@ -184,10 +188,17 @@ export default function ProjectDetailNode() {
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   const canSeeFinance = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
+  // --- TEMPORAL RESOLUTION MESH ---
+  const resolveDate = (val: any) => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    return new Date(val);
+  };
+
   const tasksConstraints = useMemo(() => {
     if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
     const base = [where('projectId', '==', id)];
-    // SECURE: Strictly enforce clientId filter for non-staff
     if (!isStaffMember) {
       base.push(where('clientId', '==', user.uid));
     }
@@ -428,7 +439,9 @@ export default function ProjectDetailNode() {
                     </div>
                     <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
                        <p className="text-[9px] font-black uppercase text-muted-foreground">Target Date</p>
-                       <p className="text-sm font-bold mt-1">{project.targetDate ? format(project.targetDate.toDate(), 'MMM dd, yyyy') : 'Not set'}</p>
+                       <p className="text-sm font-bold mt-1">
+                         {project.targetDate ? format(resolveDate(project.targetDate)!, 'MMM dd, yyyy') : 'Not set'}
+                       </p>
                     </div>
                  </div>
               </div>
@@ -473,7 +486,7 @@ export default function ProjectDetailNode() {
                          <div className="space-y-1">
                             <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Last Handshake</p>
                             <p className="text-[10px] font-bold opacity-60">
-                               {entitlement.lastSyncAt ? format(entitlement.lastSyncAt.toDate(), 'MMM dd, HH:mm') : '---'}
+                               {entitlement.lastSyncAt ? format(resolveDate(entitlement.lastSyncAt)!, 'MMM dd, HH:mm') : '---'}
                             </p>
                          </div>
                       </div>

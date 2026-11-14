@@ -100,6 +100,10 @@ const ICON_MAP: Record<string, any> = {
   MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase
 };
 
+/**
+ * APN Project Desk - STABILIZED v2.3
+ * Fixed Personnel Mesh rendering typo and date handling.
+ */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditProjectDialogOpen, setIsEditProjectDialogOpen] = useState(false);
@@ -123,10 +127,21 @@ export default function ProjectDesk() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
+  // --- TEMPORAL RESOLUTION MESH ---
+  const resolveDate = (val: any) => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    return new Date(val);
+  };
+
   const projectConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
-    if (!isStaffMember) base.push(where('clientId', '==', user.uid));
+    // SECURE: Strictly enforce clientId filter for non-staff users
+    if (!isStaffMember) {
+      base.push(where('clientId', '==', user.uid));
+    }
     return base;
   }, [isStaffMember, user?.uid, permissionsLoaded]);
 
@@ -372,7 +387,7 @@ export default function ProjectDesk() {
           { label: 'Active Cycle', value: projects.filter((p: any) => p.status === 'ACTIVE').length.toString(), icon: Zap, color: 'text-accent' },
           { label: 'Stabilized', value: projects.filter((p: any) => p.status === 'COMPLETED').length.toString(), icon: CheckCircle2, color: 'text-green-500' },
           { label: 'Terminal Risks', value: projects.filter((p: any) => {
-            const target = p.targetDate?.toDate ? p.targetDate.toDate() : (p.targetDate ? new Date(p.targetDate) : null);
+            const target = resolveDate(p.targetDate);
             return target && isBefore(target, startOfDay(new Date())) && !['COMPLETED', 'PUBLISHED'].includes(p.status);
           }).length.toString(), icon: AlertCircle, color: 'text-destructive' },
         ].map((stat) => (
@@ -416,7 +431,7 @@ export default function ProjectDesk() {
                 <div className="flex flex-wrap gap-6 mt-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground"><Briefcase className="w-4 h-4 text-primary" /> {project.clientName || 'Resolving...'}</div>
                   <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground"><Users className="w-4 h-4 text-accent" /> {project.team?.length || 0} Personnel</div>
-                  <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground"><Calendar className="w-4 h-4 text-orange-500" /> {project.targetDate ? format(project.targetDate.toDate ? project.targetDate.toDate() : new Date(project.targetDate), 'MMM dd, yyyy') : 'NO TARGET'}</div>
+                  <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground"><Calendar className="w-4 h-4 text-orange-500" /> {project.targetDate ? format(resolveDate(project.targetDate)!, 'MMM dd, yyyy') : 'NO TARGET'}</div>
                 </div>
               </CardHeader>
               <CardContent className="p-10 pt-6">
@@ -426,7 +441,7 @@ export default function ProjectDesk() {
                     <div className="flex -space-x-3">
                       {project.team?.slice(0, 3).map((uid: string) => {
                          const member = staff.find((s: any) => s.uid === uid || s.id === uid);
-                         return (<Avatar key={uid} className="h-10 w-10 border-2 border-background shadow-lg"><AvatarImage src={member?.photoURL} /><AvatarFallback className="text-[10px] font-bold bg-primary/5 text-primary">{member?.name?.charAt(0)}</AvatarFallback></Avatar>);
+                         return (<Avatar key={uid} className="h-10 w-10 border-2 border-background shadow-lg"><AvatarImage src={member?.photoURL} /><AvatarFallback className="text-[10px] font-bold bg-primary/10 text-primary">{member?.name?.charAt(0)}</AvatarFallback></Avatar>);
                       })}
                     </div>
                     {isStaffMember && (<div className="flex gap-1">
@@ -476,7 +491,10 @@ export default function ProjectDesk() {
                                   <AvatarImage src={member.photoURL} />
                                   <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
                                </Avatar>
-                               <span className="text-[10px] font-black uppercase truncate">{member.name}</span>
+                               <div className="min-w-0">
+                                  <p className="text-[10px] font-black uppercase truncate">{member.name}</p>
+                                  <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
+                               </div>
                             </div>
                             <Checkbox checked={isSelected} />
                           </div>
@@ -630,7 +648,19 @@ export default function ProjectDesk() {
               const uid = member.uid || member.id;
               const isSelected = editTeam.includes(uid);
               return (
-                <div key={uid} onClick={() => setEditTeam(prev => isSelected ? prev.filter(id => id !== uid) : [...prev, uid])} className={cn("flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer group", isSelected ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-primary/20")}><div className="flex items-center gap-4"><Avatar className="h-10 w-10 border-2 border-primary/10 rounded-xl"><AvatarImage src={member.photoURL} /><AvatarFallback className="font-black bg-primary/5 text-primary">{member.name?.charAt(0)}</AvatarFallback></Avatar><div><p className="text-sm font-bold group-hover:text-primary transition-colors">{member.name}</p><p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p></div></div><Checkbox checked={isSelected} /></div>
+                <div key={uid} onClick={() => setEditTeam(prev => isSelected ? prev.filter(id => id !== uid) : [...prev, uid])} className={cn("flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer group", isSelected ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-primary/20")}>
+                  <div className="flex items-center gap-4">
+                    <Avatar className="h-10 w-10 border-2 border-primary/10 rounded-xl">
+                      <AvatarImage src={member.photoURL} />
+                      <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm font-bold group-hover:text-primary transition-colors">{member.name}</p>
+                      <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
+                    </div>
+                  </div>
+                  <Checkbox checked={isSelected} />
+                </div>
               );
             })}
           </div>
