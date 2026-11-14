@@ -8,7 +8,6 @@ import {
   Search, 
   LayoutGrid, 
   List, 
-  Building2, 
   Home, 
   ShoppingCart, 
   Factory, 
@@ -36,18 +35,16 @@ import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
-import { GlassCard, GlassButton } from '@/components/shared/glass';
+import { GlassCard } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import type { ManagedContentNode } from '@/types/domain';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v15.1
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v15.2
  * 
  * Clinical viewport for sector-specific solutions. 
  * Synchronized with the industries-configuration and managed_content industry nodes.
@@ -109,7 +106,6 @@ export default function IndustriesPage() {
     );
   }, [industries, searchQuery]);
 
-  // --- DIAGNOSTIC UTILITIES ---
   const extractIndexUrl = (error: any): string | null => {
     if (!error?.message) return null;
     const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
@@ -121,12 +117,11 @@ export default function IndustriesPage() {
     const payload = JSON.stringify({
       code: error.code || 'UNKNOWN',
       message: error.message,
-      stack: error.stack,
       timestamp: new Date().toISOString()
     }, null, 2);
     
     navigator.clipboard.writeText(payload);
-    toast({ title: "Diagnostics Copied", description: "Error node saved to clipboard." });
+    toast({ title: "Diagnostics Copied" });
   };
 
   const renderDiagnosticPanel = (error: any) => {
@@ -371,6 +366,6 @@ export default function IndustriesPage() {
            <p className="text-[10px] font-black uppercase tracking-[0.6em] text-foreground">APN-INDUSTRIAL-REGISTRY • GLOBAL VERTICALS MESH</p>
         </div>
       </main>
-    </div>
+    </PublicLayoutShell>
   );
 }
