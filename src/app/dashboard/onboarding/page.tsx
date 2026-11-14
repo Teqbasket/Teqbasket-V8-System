@@ -35,7 +35,10 @@ import {
   Palette,
   ShoppingCart,
   Copy,
-  ListTodo
+  ListTodo,
+  Terminal,
+  ExternalLink,
+  RotateCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -113,7 +116,12 @@ export default function OnboardingHub() {
   // --- REGISTRY SYNC MESH ---
   const { data: requirementNodes, loading: loadingRequirements } = useQueryMesh<any>(
     'managed_content',
-    [where('category', '==', 'REQUIREMENT'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
+    [
+      where('category', '==', 'REQUIREMENT'), 
+      where('status', '==', 'published'), 
+      where('isDeleted', '==', false),
+      orderBy('displayOrder', 'asc')
+    ]
   );
 
   const onboardingConstraints = useMemo(() => {
@@ -132,7 +140,7 @@ export default function OnboardingHub() {
     return constraints;
   }, [isStaffMember, user?.uid, permissionsLoaded]);
 
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded);
+  const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded);
   const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
 
   const stats = useMemo(() => {
@@ -180,6 +188,35 @@ export default function OnboardingHub() {
     } finally {
       setIsProcessingNode(null);
     }
+  };
+
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
+           <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
   };
 
   const isLoading = !permissionsLoaded || loadingProjects || (isStaffMember && loadingClients) || loadingRequirements;
@@ -232,97 +269,113 @@ export default function OnboardingHub() {
         </Card>
       </div>
 
-      <Card className="border-none glass-card p-6">
-        <div className="relative w-full lg:max-w-lg">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input 
-            placeholder="Search setup list..." 
-            className="pl-12 h-12 rounded-2xl bg-background/50 border-border/50"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+      {projectError ? (
+        <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+          <div className="space-y-2">
+            <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+            <p className="text-xs font-medium text-muted-foreground">A technical anomaly is preventing onboarding discovery.</p>
+          </div>
+          {renderDiagnosticPanel(projectError)}
+          <Button variant="outline" className="rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}>
+            <RotateCcw className="w-4 h-4" /> Retry Handshake
+          </Button>
         </div>
-      </Card>
+      ) : (
+        <>
+          <Card className="border-none glass-card p-6">
+            <div className="relative w-full lg:max-w-lg">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search setup list..." 
+                className="pl-12 h-12 rounded-2xl bg-background/50 border-border/50"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+          </Card>
 
-      <div className="grid grid-cols-1 gap-6">
-        {filteredNodes.length === 0 ? (
-          <EmptyState 
-            icon={ClipboardList} 
-            title="Empty List" 
-            description="No projects currently in the setup phase." 
-          />
-        ) : (
-          filteredNodes.map((project) => {
-            const clientNode = clients.find(c => c.id === project.clientId);
-            const checklist = project.onboardingChecklist || {};
-            const mandatoryRequirementKeys = requirementNodes.filter((r: any) => r.metadata?.isMandatory).map((r: any) => r.metadata?.onboardingKey);
-            
-            const completedCount = mandatoryRequirementKeys.filter((key: string) => checklist[key] === 'COMPLETED').length;
-            const progressValue = mandatoryRequirementKeys.length > 0 ? Math.round((completedCount / mandatoryRequirementKeys.length) * 100) : 100;
-            
-            const pendingNodes = requirementNodes
-              .filter((r: any) => r.metadata?.isMandatory && checklist[r.metadata?.onboardingKey] !== 'COMPLETED')
-              .map((r: any) => r.title.split(' ')[0]);
-            const statusSummary = pendingNodes.length === 0 
-              ? 'Ready to Start' 
-              : `Awaiting: ${pendingNodes.slice(0, 2).join(', ')}${pendingNodes.length > 2 ? '...' : ''}`;
-            
-            return (
-              <Card className="border-none glass-card group hover:bg-primary/[0.02] transition-all duration-500 overflow-hidden" key={project.id}>
-                <CardContent className="p-8">
-                  <div className="flex flex-col lg:flex-row items-center justify-between gap-12">
-                    <div className="flex items-center gap-8 flex-1 min-w-0">
-                      <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0 group-hover:scale-110 transition-transform duration-500 shadow-inner">
-                         <Building2 className="w-8 h-8 text-primary" />
+          <div className="grid grid-cols-1 gap-6">
+            {filteredNodes.length === 0 ? (
+              <EmptyState 
+                icon={ClipboardList} 
+                title="Empty List" 
+                description="No projects currently in the setup phase." 
+              />
+            ) : (
+              filteredNodes.map((project) => {
+                const clientNode = clients.find(c => c.id === project.clientId);
+                const checklist = project.onboardingChecklist || {};
+                const mandatoryRequirementKeys = requirementNodes.filter((r: any) => r.metadata?.isMandatory).map((r: any) => r.metadata?.onboardingKey);
+                
+                const completedCount = mandatoryRequirementKeys.filter((key: string) => checklist[key] === 'COMPLETED').length;
+                const progressValue = mandatoryRequirementKeys.length > 0 ? Math.round((completedCount / mandatoryRequirementKeys.length) * 100) : 100;
+                
+                const pendingNodes = requirementNodes
+                  .filter((r: any) => r.metadata?.isMandatory && checklist[r.metadata?.onboardingKey] !== 'COMPLETED')
+                  .map((r: any) => r.title.split(' ')[0]);
+                const statusSummary = pendingNodes.length === 0 
+                  ? 'Ready to Start' 
+                  : `Awaiting: ${pendingNodes.slice(0, 2).join(', ')}${pendingNodes.length > 2 ? '...' : ''}`;
+                
+                return (
+                  <Card className="border-none glass-card group hover:bg-primary/[0.02] transition-all duration-500 overflow-hidden" key={project.id}>
+                    <CardContent className="p-8">
+                      <div className="flex flex-col lg:flex-row items-center justify-between gap-12">
+                        <div className="flex items-center gap-8 flex-1 min-w-0">
+                          <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0 group-hover:scale-110 transition-transform duration-500 shadow-inner">
+                             <Building2 className="w-8 h-8 text-primary" />
+                          </div>
+                          <div className="space-y-3 min-w-0 flex-1">
+                            <div className="flex items-center gap-3">
+                               <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors truncate uppercase leading-none">{project.title}</h3>
+                               <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{project.displayId}</Badge>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                               <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || project.clientName || 'Partner'}</span>
+                               <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Created: {project.createdAt ? format(project.createdAt.toDate ? project.createdAt.toDate() : new Date(project.createdAt), 'MMM dd, yyyy') : 'Recently'}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="w-full lg:w-72 space-y-3 shrink-0 px-8 border-x border-border/10 hidden xl:block">
+                            <div className="flex justify-between items-end mb-1">
+                                <span className="text-[10px] font-black uppercase text-primary tracking-widest">Setup Progress</span>
+                                <span className="text-xl font-black tracking-tighter text-foreground">{progressValue}%</span>
+                            </div>
+                            <Progress value={progressValue} className="h-1.5 bg-primary/10" />
+                            <p className={cn(
+                              "text-[9px] font-bold uppercase tracking-widest truncate transition-colors duration-500",
+                              progressValue === 100 ? "text-green-500" : "text-muted-foreground"
+                            )}>
+                               {statusSummary}
+                            </p>
+                        </div>
+
+                        <div className="flex items-center gap-6">
+                           <StatusIndicator label={project.status} status={project.status} />
+                           <Button 
+                            className="h-12 px-6 rounded-2xl gap-3 font-black uppercase text-[10px] tracking-widest border border-border/50 hover:bg-primary/5 hover:text-primary transition-all"
+                            onClick={() => handleOpenDetail(project)}
+                            variant="ghost" 
+                           >
+                              Details <Info className="w-4 h-4" />
+                           </Button>
+                           <Link href={`/dashboard/projects/${project.id}`}>
+                              <Button className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest">
+                                 Open Project <ArrowRight className="w-4 h-4" />
+                              </Button>
+                           </Link>
+                        </div>
                       </div>
-                      <div className="space-y-3 min-w-0 flex-1">
-                        <div className="flex items-center gap-3">
-                           <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors truncate uppercase leading-none">{project.title}</h3>
-                           <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{project.displayId}</Badge>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                           <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || project.clientName || 'Partner'}</span>
-                           <span className="flex items-center gap-2"><Calendar className="w-3.5 h-3.5" /> Created: {project.createdAt ? format(project.createdAt.toDate ? project.createdAt.toDate() : new Date(project.createdAt), 'MMM dd, yyyy') : 'Recently'}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="w-full lg:w-72 space-y-3 shrink-0 px-8 border-x border-border/10 hidden xl:block">
-                        <div className="flex justify-between items-end mb-1">
-                            <span className="text-[10px] font-black uppercase text-primary tracking-widest">Setup Progress</span>
-                            <span className="text-xl font-black tracking-tighter text-foreground">{progressValue}%</span>
-                        </div>
-                        <Progress value={progressValue} className="h-1.5 bg-primary/10" />
-                        <p className={cn(
-                          "text-[9px] font-bold uppercase tracking-widest truncate transition-colors duration-500",
-                          progressValue === 100 ? "text-green-500" : "text-muted-foreground"
-                        )}>
-                           {statusSummary}
-                        </p>
-                    </div>
-
-                    <div className="flex items-center gap-6">
-                       <StatusIndicator label={project.status} status={project.status} />
-                       <Button 
-                        className="h-12 px-6 rounded-2xl gap-3 font-black uppercase text-[10px] tracking-widest border border-border/50 hover:bg-primary/5 hover:text-primary transition-all"
-                        onClick={() => handleOpenDetail(project)}
-                        variant="ghost" 
-                       >
-                          Details <Info className="w-4 h-4" />
-                       </Button>
-                       <Link href={`/dashboard/projects/${project.id}`}>
-                          <Button className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest">
-                             Open Project <ArrowRight className="w-4 h-4" />
-                          </Button>
-                       </Link>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })
-        )}
-      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })
+            )}
+          </div>
+        </>
+      )}
 
       <Dialog onOpenChange={setIsDetailOpen} open={isDetailOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-0 overflow-hidden flex flex-col h-[90vh]">
@@ -430,7 +483,7 @@ export default function OnboardingHub() {
               </div>
 
               <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5">
-                 <Button className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border-border/50" onClick={() => setIsDetailOpen(false)} variant="ghost">Close Viewport</Button>
+                 <Button className="px-10 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border border-border/50" onClick={() => setIsDetailOpen(false)} variant="ghost">Close Viewport</Button>
               </DialogFooter>
             </>
           )}
