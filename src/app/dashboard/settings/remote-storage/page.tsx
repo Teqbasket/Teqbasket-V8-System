@@ -62,7 +62,7 @@ import { format } from 'date-fns';
 import { Slider } from '@/components/ui/slider';
 
 /**
- * APN Remote Storage Orchestration Node - SECURITY ENHANCED v3.8
+ * APN Remote Storage Orchestration Node - SECURITY ENHANCED v3.9
  * 
  * Clinical viewport for managing high-fidelity cPanel storage endpoints.
  * Features: Connection Handshake, Binary Propagation Testing, and Forensic Diagnostics.
@@ -162,6 +162,7 @@ export default function RemoteStoragePage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
     
+    // CLEAR OLD RESULTS
     setTestUploadResult(null);
     setUploadError(null);
     
@@ -181,8 +182,8 @@ export default function RemoteStoragePage() {
 
     try {
       const result = await uploadTestImage(formData);
-      setTestUploadResult(result);
       if (result.success) {
+        setTestUploadResult(result);
         toast({ title: "Mission Successful", description: "Binary node verified and reachable." });
       } else {
         setUploadError(result.error);
@@ -213,7 +214,10 @@ export default function RemoteStoragePage() {
   const handleRunDiagnostics = async () => {
     if (!user || isRunningDiag) return;
     setIsRunningDiag(true);
+    
+    // CLEAR OLD RESULTS
     setDiagResult(null);
+    
     try {
       const result = await runRemoteStorageDiagnostics();
       setDiagResult(result);
@@ -602,7 +606,7 @@ export default function RemoteStoragePage() {
                            {result.message}
                          </p>
                          <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-widest opacity-40">
-                            <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> {result.time}ms</span>
+                            <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {result.time}ms</span>
                             {result.httpStatus > 0 && <span className="flex items-center gap-1.5"><Terminal className="w-3 h-3" /> Status: {result.httpStatus}</span>}
                          </div>
                       </div>

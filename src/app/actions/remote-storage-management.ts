@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - CATEGORIZED v5.0
+ * APN Remote Storage Management Kernel - CATEGORIZED v5.1
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for categorised uploads and X-API-KEY security.
@@ -239,11 +239,25 @@ export async function uploadTestImage(formData: FormData) {
     const resData = await response.json();
     if (!resData.success) throw new Error(resData.message || resData.error || 'Remote registry report failure.');
     
+    // --- STAGE 3: PUBLIC REACHABILITY VERIFICATION ---
+    // User instruction: build resolved URL from Public Base URL + returned path
+    const resolvedUrl = constructRemoteUrl(config.publicBaseUrl, resData.path);
+    
+    const verifyRes = await fetch(resolvedUrl, { 
+      method: 'GET', 
+      cache: 'no-store',
+      headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
+    });
+
+    if (!verifyRes.ok) {
+      throw new Error(`Reachability Audit Failed: Node exists but returned status ${verifyRes.status} on retrieval.`);
+    }
+
     return { 
       success: true, 
-      message: 'Binary node stabilized.',
-      publicUrl: resData.url,
-      fileName: resData.filename || file.name,
+      message: 'Binary node stabilized and verified.',
+      publicUrl: resolvedUrl,
+      fileName: resData.stored_name || resData.filename || file.name,
       latency: `${Date.now() - startTime}ms`
     };
   } catch (error: any) {
@@ -292,6 +306,24 @@ export async function runRemoteStorageDiagnostics() {
       return results;
     }
 
+    // 1. Connectivity Handshake (HEAD)
+    const handshakeStart = Date.now();
+    const handshakeRes = await fetch(config.publicBaseUrl, { 
+      method: 'HEAD', 
+      cache: 'no-store',
+      headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
+    }).catch(() => null);
+
+    results.handshake = {
+      status: (handshakeRes?.ok || handshakeRes?.status === 405) ? 'PASSED' : 'FAILED',
+      message: handshakeRes ? `Connectivity verified (Status: ${handshakeRes.status}).` : 'Connection Refused.',
+      time: Date.now() - handshakeStart,
+      httpStatus: handshakeRes?.status || 0
+    };
+
+    if (results.handshake.status === 'FAILED') return results;
+
+    // 2. Binary Ingestion (POST)
     const uploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
     const pixelBase64 = 'UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
     const pixelBuffer = Buffer.from(pixelBase64, 'base64');
@@ -303,15 +335,16 @@ export async function runRemoteStorageDiagnostics() {
     diagFormData.append('sub_path', 'diagnostics');
     diagFormData.append('is_public', '1');
 
+    const uploadStart = Date.now();
     const uploadRes = await fetch(uploadUrl, {
       method: 'POST',
       body: diagFormData,
       headers: {
         'X-API-KEY': apiKey,
         'Authorization': `Bearer ${apiKey}`,
+        'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8',
         'User-Agent': 'APN-Registry-Sentinel/1.0',
-        'Accept': 'application/json',
-        'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8'
+        'Accept': 'application/json'
       },
       cache: 'no-store'
     });
@@ -319,23 +352,42 @@ export async function runRemoteStorageDiagnostics() {
     results.upload = {
       status: uploadRes.ok ? 'PASSED' : 'FAILED',
       message: uploadRes.ok ? 'Binary ingestion success.' : `Rejection (${uploadRes.status}).`,
-      time: Date.now() - startTime,
+      time: Date.now() - uploadStart,
       httpStatus: uploadRes.status
     };
 
     if (uploadRes.ok) {
        const resData = await uploadRes.json();
-       const verifyRes = await fetch(resData.url, { method: 'HEAD', cache: 'no-store' });
-       results.retrieval = {
-         status: verifyRes.ok ? 'PASSED' : 'FAILED',
-         message: verifyRes.ok ? 'Reachability confirmed.' : `Inaccessible (404).`,
-         time: Date.now() - startTime,
-         httpStatus: verifyRes.status
-       };
+       if (resData.success && resData.path) {
+         // 3. Public Reachability (GET)
+         const retrievalUrl = constructRemoteUrl(config.publicBaseUrl, resData.path);
+         const retrievalStart = Date.now();
+         
+         const verifyRes = await fetch(retrievalUrl, { 
+           method: 'GET', 
+           cache: 'no-store',
+           headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
+         });
+
+         results.retrieval = {
+           status: verifyRes.ok ? 'PASSED' : 'FAILED',
+           message: verifyRes.ok ? 'Reachability confirmed (HTTP 200).' : `Inaccessible (${verifyRes.status}).`,
+           time: Date.now() - retrievalStart,
+           httpStatus: verifyRes.status
+         };
+       } else {
+         results.retrieval = {
+           status: 'FAILED',
+           message: 'Registry anomaly: Server reports success but omitted path node.',
+           time: 0,
+           httpStatus: 0
+         };
+       }
     }
 
     return results;
   } catch (error: any) {
-    return { ...results, error: 'System Handshake Failure.' };
+    console.error(`[DIAGNOSTICS] Critical Failure [${diagId}]:`, error.message);
+    return { ...results, error: 'Internal Handshake Failure.' };
   }
 }
