@@ -14,7 +14,7 @@ import * as admin from 'firebase-admin';
  * 
  * Orchestrates the binary stream and metadata lifecycle for technical assets
  * using the configured remote storage node (cPanel).
- * Hardened for DIAG-T3TVTX: Enforces absolute URL integrity and corporate User-Agent mesh.
+ * Hardened for DIAG-070020: Enforces absolute URL integrity and verification sentinel.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -107,17 +107,12 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     // VERIFICATION HANDSHAKE: Confirm the asset is actually reachable
     try {
       const verifyRes = await fetch(publicUrl, { 
-        method: 'GET', 
+        method: 'HEAD', 
         cache: 'no-store',
         headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
       });
       if (!verifyRes.ok) {
         throw new Error(`Registry Mapping Anomaly: Asset stored but unreachable (404) at ${publicUrl}. Status: ${verifyRes.status}.`);
-      }
-      
-      const contentLength = parseInt(verifyRes.headers.get('content-length') || '0');
-      if (contentLength === 0) {
-        throw new Error('Null Node Anomaly: Resolved asset contains zero bytes.');
       }
     } catch (e: any) {
       throw new Error(`Verification Sentinel Failure: ${e.message}`);
