@@ -146,11 +146,12 @@ export default function ProjectDesk() {
   const projectConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
+    // SECURE: Strictly enforce clientEmail filter for non-staff users
     if (!isStaffMember) {
-      base.push(where('clientId', '==', user.uid));
+      base.push(where('clientEmail', '==', user.email));
     }
     return base;
-  }, [isStaffMember, user?.uid, permissionsLoaded]);
+  }, [isStaffMember, user?.email, permissionsLoaded]);
 
   // Real-time Registry Synchronization
   const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded);

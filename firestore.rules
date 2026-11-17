@@ -15,9 +15,9 @@ service cloud.firestore {
     function isStaff() {
       // High-performance token check followed by document fallback
       return isSignedIn() && (
-        (request.auth.token.role != null && request.auth.token.role != 'CLIENT') ||
+        (request.auth.token.role != null && request.auth.token.role != 'CLIENT' && request.auth.token.role != 'client') ||
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
-        exists(/databases/$(database)/documents/staff_members/$(request.auth.uid))
+        exists(/databases/(default)/documents/staff_members/$(request.auth.uid))
       );
     }
 
@@ -25,9 +25,9 @@ service cloud.firestore {
       // Administrative Authority Mesh: Email override + Token check + Document Fallback
       return isSignedIn() && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
-        (request.auth.token.role != null && request.auth.token.role.upper().replace(' ', '_') in ['OWNER', 'SUPER_ADMIN', 'ADMIN']) ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN', 'owner', 'super_admin', 'admin', 'Super Admin', 'Owner', 'Admin']))
+        (request.auth.token.role != null && request.auth.token.role in ['OWNER', 'SUPER_ADMIN', 'ADMIN']) ||
+        (exists(/databases/(default)/documents/users/$(request.auth.uid)) && 
+         get(/databases/(default)/documents/users/$(request.auth.uid)).data.roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN', 'owner', 'super_admin', 'admin', 'Super Admin', 'Owner', 'Admin']))
       );
     }
 
@@ -35,9 +35,9 @@ service cloud.firestore {
       // Executive Authority Mesh: Consulting CEO, CTO, COO, CFO nodes
       return isStaff() && (
         isAdmin() || 
-        (request.auth.token.role != null && request.auth.token.role.upper().replace(' ', '_') in ['CEO', 'CTO', 'COO', 'CFO']) ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'ceo', 'cto', 'coo', 'cfo', 'Chief Executive', 'Chief Technology']))
+        (request.auth.token.role != null && request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO']) ||
+        (exists(/databases/(default)/documents/users/$(request.auth.uid)) && 
+         get(/databases/(default)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'ceo', 'cto', 'coo', 'cfo']))
       );
     }
 
@@ -46,9 +46,9 @@ service cloud.firestore {
       return isStaff() && (
         isAdmin() ||
         isExecutive() ||
-        (request.auth.token.role != null && request.auth.token.role.upper() == 'MARKETING') ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['MARKETING', 'marketing', 'Marketing']))
+        (request.auth.token.role != null && request.auth.token.role == 'MARKETING') ||
+        (exists(/databases/(default)/documents/users/$(request.auth.uid)) && 
+         get(/databases/(default)/documents/users/$(request.auth.uid)).data.roles.hasAny(['MARKETING', 'marketing', 'Marketing']))
       );
     }
 
@@ -85,16 +85,16 @@ service cloud.firestore {
     // --- PROJECT & MISSION MESH ---
 
     match /projects/{projectId} {
-      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
+      allow read: if isStaff() || (isSignedIn() && (resource.data.clientId == request.auth.uid || resource.data.clientEmail == request.auth.token.email));
       allow write: if isStaff();
     }
 
     match /tasks/{taskId} {
-      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
+      allow read: if isStaff() || (isSignedIn() && (resource.data.clientId == request.auth.uid || resource.data.clientEmail == request.auth.token.email));
       allow write: if isStaff();
 
       match /comments/{commentId} {
-        allow read: if isStaff() || (resource.data.isInternal == false && get(/databases/$(database)/documents/tasks/$(taskId)).data.clientId == request.auth.uid);
+        allow read: if isStaff() || (resource.data.isInternal == false && (get(/databases/(default)/documents/tasks/$(taskId)).data.clientId == request.auth.uid || get(/databases/(default)/documents/tasks/$(taskId)).data.clientEmail == request.auth.token.email));
         allow write: if isStaff() || (isOwner(request.resource.data.authorUid) && request.resource.data.isInternal == false);
       }
     }
@@ -107,12 +107,12 @@ service cloud.firestore {
     // --- FINANCE & CAPITAL MESH ---
 
     match /invoices/{invoiceId} {
-      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
+      allow read: if isStaff() || (isSignedIn() && (resource.data.clientId == request.auth.uid || resource.data.clientEmail == request.auth.token.email));
       allow write: if isStaff();
     }
 
     match /income/{id=**} {
-      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
+      allow read: if isStaff() || (isSignedIn() && (resource.data.clientId == request.auth.uid || resource.data.clientEmail == request.auth.token.email));
       allow write: if false;
     }
 
@@ -124,7 +124,7 @@ service cloud.firestore {
     // --- CRM & INTAKE MESH ---
 
     match /clients/{id=**} {
-      allow read: if isStaff() || isOwner(id);
+      allow read: if isStaff() || isOwner(id) || (isSignedIn() && resource.data.email == request.auth.token.email);
       allow write: if isStaff();
     }
 
@@ -154,14 +154,14 @@ service cloud.firestore {
     // --- DEVOPS & INFRASTRUCTURE MESH ---
 
     match /domains/{id=**} {
-      allow read: if isStaff() || (isSignedIn() && resource.data.clientId == request.auth.uid);
+      allow read: if isStaff() || (isSignedIn() && (resource.data.clientId == request.auth.uid || resource.data.clientEmail == request.auth.token.email));
       allow write: if isStaff();
     }
 
     // --- COMMUNICATION & TEMPLATE MESH ---
 
     match /agreements/{id=**} {
-      allow read: if isStaff() || isOwner(resource.data.clientId);
+      allow read: if isStaff() || isOwner(resource.data.clientId) || (isSignedIn() && resource.data.clientEmail == request.auth.token.email);
       allow write: if isStaff();
     }
 
@@ -194,7 +194,7 @@ service cloud.firestore {
     }
 
     match /purchase_entitlements/{id=**} {
-      allow read: if isStaff() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow read: if isStaff() || (isSignedIn() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
       allow write: if isStaff();
     }
   }

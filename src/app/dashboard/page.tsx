@@ -488,7 +488,7 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
 }
 
 export default function DashboardHub() {
-  const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { user, loading: userLoading } = useUser();
   const { toast } = useToast();
   const [isSyncing, setIsSyncing] = useState(false);
@@ -498,19 +498,19 @@ export default function DashboardHub() {
   const projectConstraints = useMemo(() => {
     if (!user || !profile) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false)];
-    // SECURE: Strictly enforce clientId filter for non-staff users
+    // SECURE: Strictly enforce clientEmail filter for non-staff users
     if (!isStaffMember) {
-      base.push(where('clientId', '==', user.uid));
+      base.push(where('clientEmail', '==', user.email));
     }
     return base;
-  }, [isStaffMember, user?.uid, profile]);
+  }, [isStaffMember, user?.email, profile]);
 
   const taskConstraints = useMemo(() => {
     if (!user || !profile) return [where('isDeleted', '==', true)];
-    // SECURE: Staff can see all, Clients are restricted
+    // SECURE: Staff can see all, Clients are restricted by email
     if (isStaffMember) return [];
-    return [where('clientId', '==', user.uid)];
-  }, [isStaffMember, user?.uid, profile]);
+    return [where('clientEmail', '==', user.email)];
+  }, [isStaffMember, user?.email, profile]);
 
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded && !!profile);
   const { data: allTasks } = useQueryMesh<any>('tasks', taskConstraints, 50, permissionsLoaded && !!profile);
@@ -523,7 +523,7 @@ export default function DashboardHub() {
   const { data: staff } = useFetchMesh<any>('staff_members', [], 50, isStaffMember);
   const { data: income } = useFetchMesh<any>('income', [], 50, isStaffMember);
   const { data: expenses } = useFetchMesh<any>('expenses', [], 50, isStaffMember);
-  const { data: clientInvoices } = useFetchMesh<any>('invoices', !isStaffMember ? [where('clientId', '==', user?.uid || '')] : [], 10, !!user);
+  const { data: clientInvoices } = useFetchMesh<any>('invoices', !isStaffMember ? [where('clientEmail', '==', user?.email || '')] : [], 10, !!user);
 
   const handleSyncDeadlines = async () => {
     if (!user) return;

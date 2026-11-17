@@ -55,6 +55,7 @@ export async function createProjectNode(data: any) {
       ...data,
       displayId,
       clientName: clientData.company,
+      clientEmail: clientData.email,
       status: data.status || settings?.defaultProjectStatus || 'PLANNING',
       progress: 0,
       cost: parseFloat(data.cost) || 0,

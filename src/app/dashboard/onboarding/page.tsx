@@ -132,13 +132,13 @@ export default function OnboardingHub() {
       where('isDeleted', '==', false)
     ];
 
-    // SECURE: Strictly enforce clientId filter for non-staff users
+    // SECURE: Strictly enforce clientEmail filter for non-staff users
     if (!isStaffMember) {
-      constraints.push(where('clientId', '==', user.uid));
+      constraints.push(where('clientEmail', '==', user.email));
     }
 
     return constraints;
-  }, [isStaffMember, user?.uid, permissionsLoaded]);
+  }, [isStaffMember, user?.email, permissionsLoaded]);
 
   const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded);
   const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
@@ -297,11 +297,7 @@ export default function OnboardingHub() {
 
           <div className="grid grid-cols-1 gap-6">
             {filteredNodes.length === 0 ? (
-              <EmptyState 
-                icon={ClipboardList} 
-                title="Empty List" 
-                description="No projects currently in the setup phase." 
-              />
+              <EmptyState icon={ClipboardList} title="Empty List" description="No projects currently in the setup phase." />
             ) : (
               filteredNodes.map((project) => {
                 const clientNode = clients.find(c => c.id === project.clientId);

@@ -93,6 +93,9 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
     const settingsRes = await getSystemSettings();
     const settings = settingsRes.data;
 
+    const clientDoc = await adminDb.collection('clients').doc(data.clientId!).get();
+    const clientData = clientDoc.exists ? clientDoc.data() : { email: 'unknown@apn.com' };
+
     const discount = parseFloat(data.discount?.toString() || '0') || 0;
     const subtotal = parseFloat(data.amount?.toString() || '0') || 0;
     const baseForTax = subtotal - discount;
@@ -107,6 +110,7 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
     const payload = {
       ...data,
       displayId,
+      clientEmail: clientData?.email,
       issueDate: data.issueDate || format(new Date(), 'yyyy-MM-dd'),
       dueDate: data.dueDate || format(addDays(new Date(), 30), 'yyyy-MM-dd'),
       amount: subtotal,
@@ -186,6 +190,7 @@ export async function confirmManualInvoicePayment(id: string, reason: string = '
       displayId: incomeDisplayId,
       invoiceId: id,
       clientId: invoice.clientId,
+      clientEmail: (invoice as any).clientEmail || 'manual@customer.apn',
       projectId: invoice.projectId || null,
       amount: invoice.total,
       taxAmount: 0,
@@ -273,7 +278,7 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
       updatedAt: timestamp
     };
 
-    if (currentData.status !== 'DRAFT') {
+    if (currentData.status !== 'DRAFTS') {
       const editHistoryEntry: InvoiceEditHistory = {
         timestamp,
         actorUid: adminUid,
@@ -324,6 +329,7 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       displayId: incomeDisplayId,
       invoiceId,
       clientId: invoice.clientId,
+      clientEmail: (invoice as any).clientEmail || 'stripe@customer.apn',
       projectId: invoice.projectId || null,
       amount: paidNow,
       taxAmount: 0,
