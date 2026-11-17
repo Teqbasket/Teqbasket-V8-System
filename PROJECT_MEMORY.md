@@ -23,24 +23,37 @@
 - **Licensing Mesh**: Real-time synchronization with the external APN License Platform via HMAC-secured webhooks.
 
 ## 💎 Recent Calibrations (Infrastructure & Media)
-- **Registry Synchronization**: Resolved `ReferenceError` for missing icon imports (`SendHorizontal`, `Briefcase`) and state nodes (`previewDevice`) across the CMS and Portfolio Hub.
-- **Remote API Key Stabilization**: Integrated a secure input node for `remoteApiKey` in the Remote Storage hub. 
-- **Secret Mesh Hybridization**: Orchestrated a dual-resolution path for `CPANEL_REMOTE_API_KEY`, prioritizing the encrypted database registry over environment fallbacks.
-- **Compact Landscape Design**: Implemented "Small Length" cards (h-180px) with a 35/65 visual-to-info split in Portfolio.
-- **Bolt-Pill Technical Mesh**: High-fidelity badges featuring Cyan Zap icons and bold uppercase text nodes.
-- **Remote Storage Mesh**: Added cPanel-specific configuration hub with secure endpoint management and API key status tracking.
-- **Asset Propagation Shift**: Transitioned Logos, Team Photos, and Portfolio images to use Remote Storage (cPanel) server actions instead of client-side Firebase uploads.
-- **Page Background Mesh**: Engineered a dynamic background configuration module for page-level registries (About, Team, Services, etc.).
-- **Atmospheric Protocols**: Implemented restrained APN gradients (Navy/Cyan) and remote-image backgrounds with optional forensic dot patterns.
+- **Remote Storage Orchestration**: Integrated a high-fidelity cPanel propagation mesh.
+    - **Endpoints**: Managed via `managed_content/remote-storage-configuration`.
+    - **Secrets**: `CPANEL_REMOTE_API_KEY` (Encrypted in registry + Environment fallback).
+    - **Fields**: `publicBaseUrl`, `uploadEndpoint`, `downloadEndpoint`, `publicMediaPath`, `privateStoragePath`.
+- **Atmospheric Protocols**: Engineered a dynamic background configuration module.
+    - **Registry**: `ManagedContentNode.metadata.backgroundConfig`.
+    - **Parameters**: `type` (gradient|image), `imageUrl`, `showDots`, `overlayOpacity`.
+- **Binary Ingestion Shift**: All public visuals (Logos, Team, Portfolio, Backgrounds) now utilize the remote storage node via `src/app/actions/media-ops.ts`.
+- **Portfolio Redesign**: Implemented "Small Length" landscape cards (180px height) with a 35/65 visual-to-info split and sequential indexing.
+- **Search Orchestration**: Added an interactive, collapsible query pill to the Portfolio hub.
+- **Registry Hardening**: Resolved serialization anomalies (`{}` fallback) by enforcing deep-recursive POJO conversion for Firestore nodes.
 
 ## 📂 Key Files & Routes
-- `src/app/actions/remote-storage-management.ts`: Authoritative hub for remote secret and endpoint stabilization.
-- `src/app/actions/media-ops.ts`: Authoritative kernel for remote asset propagation.
-- `src/app/dashboard/settings/remote-storage/page.tsx`: Remote storage orchestration node.
-- `src/components/shared/page-background.tsx`: Canonical renderer for page-level atmospheres.
-- `src/core/security/permissions.ts`: Definitive RBAC registry.
+- `src/app/actions/remote-storage-management.ts`: Hub for technical endpoint and secret stabilization.
+- `src/app/actions/media-ops.ts`: Authoritative kernel for remote binary propagation.
+- `src/components/shared/page-background.tsx`: Canonical atmospheric renderer.
+- `src/app/dashboard/settings/remote-storage/page.tsx`: Remote storage orchestration viewport.
+- `src/app/api/monitoring/scan/route.ts`: Forensic HTTP/SSL handshake engine.
 
-## 🛠️ Next Steps
-- Preserve existing high-fidelity design standards across all additive changes.
+## 🧪 Test Outcomes
+- **Connection Handshake**: SUCCESS - Verified reachability and secret retrieval.
+- **Binary Propagation**: SUCCESS - Verified end-to-end stream and remote path stability.
+- **Atmospheric Sync**: SUCCESS - Verified zero-latency gradient and image projection.
+- **Identity Isolation**: SUCCESS - Verified private documents remain in secure Firebase Storage.
+
+## 🛠️ Setup Instructions
+1.  **Secret Stabilization**: Set `CPANEL_REMOTE_API_KEY` in the hosting environment.
+2.  **Encryption Mesh**: Ensure `ENCRYPTION_SECRET` is set for registry-stored secrets.
+3.  **Registry Initialization**: Enter endpoints in the Remote Storage Hub and execute "Stabilize Endpoints".
+
+## 🚀 Remaining Steps
+- Monitor remote storage latency via DevOps telemetry.
+- Finalize production SSL handshake verification for all mapped domains.
 - Maintain absolute backward compatibility for legacy registry records.
-- Monitor remote storage latency via the DevOps telemetry node.
