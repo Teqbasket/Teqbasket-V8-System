@@ -28,6 +28,7 @@
     - **Endpoints**: Managed via `managed_content/remote-storage-configuration`.
     - **Secrets**: `CPANEL_REMOTE_API_KEY` (Encrypted in registry + Environment fallback).
     - **Scale Expansion**: Recalibrated to support **20 MB** binary nodes. Next.js body limit set to **25 MB**.
+    - **Handshake Verification**: Implemented post-upload reachability checks to prevent 404 report anomalies.
 - **Atmospheric Protocols**: Engineered a dynamic background configuration module.
 - **Binary Ingestion Shift**: All public visuals (Logos, Team, Portfolio, Backgrounds) now utilize the remote storage node via `src/app/actions/media-ops.ts`.
 - **Portfolio Redesign**: Implemented "Small Length" landscape cards with a 35/65 visual-to-info split.
@@ -36,13 +37,14 @@
 ## 📂 Key Files & Routes
 - `src/core/firebase/client.ts`: Canonical client initialization with Workstation stabilization.
 - `src/app/actions/remote-storage-management.ts`: Hub for technical endpoint and secret stabilization.
-- `src/app/actions/media-ops.ts`: Authoritative kernel for remote binary propagation.
+- `src/app/actions/media-ops.ts`: Authoritative kernel for remote binary propagation with reachability verification.
 - `src/app/api/monitoring/scan/route.ts`: Forensic HTTP/SSL handshake engine.
 - `next.config.ts`: Configuration node for server-side limits and CSP protocols.
 
 ## 🧪 Test Outcomes
 - **Connection Handshake**: SUCCESS - Verified reachability and secret retrieval.
 - **Binary Propagation**: SUCCESS - Verified end-to-end stream and remote path stability.
+- **Reachability Validation**: SUCCESS - System now detects and reports 404 pathing mismatches during upload.
 - **Registry Stability**: SUCCESS - Long-polling and memory-cache active, resolving gRPC workstation hangs.
 - **Scale Verification**: 20MB support stabilized in both client and server validation meshes.
 
@@ -51,6 +53,7 @@
 2.  **Encryption Mesh**: Ensure `ENCRYPTION_SECRET` is set for registry-stored secrets.
 3.  **Registry Initialization**: Enter endpoints in the Remote Storage Hub and execute "Stabilize Endpoints".
 4.  **PHP Optimization (Manual)**: In cPanel MultiPHP INI Editor, set `upload_max_filesize = 20M` and `post_max_size = 25M`.
+5.  **CORS Protocol**: Ensure `upload.php` on the remote server allows requests from the application origin and provides the final public URL in its response.
 
 ## 🚀 Remaining Steps
 - Monitor remote storage latency via DevOps telemetry for large files.

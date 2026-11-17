@@ -11,11 +11,11 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v2.0
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v2.5
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * 
  * Supports both environment secrets and encrypted registry-stored keys.
- * Recalibrated for 20MB SCALE propagation.
+ * Features: High-scale (20MB) propagation and post-upload verification mesh.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -165,16 +165,24 @@ export async function testRemoteStorageConnection(data: any) {
       throw new Error('Configuration Incomplete: Upload Endpoint and Base URL are required.');
     }
 
-    // 3. Clinical Handshake Simulation
+    // 3. Clinical Handshake Node
     const targetUrl = data.publicBaseUrl.endsWith('/') ? data.publicBaseUrl.slice(0, -1) : data.publicBaseUrl;
     const fullEndpoint = `${targetUrl}${data.uploadEndpoint}`;
     
     console.log(`[STORAGE KERNEL] Attempting handshake with: ${fullEndpoint}`);
 
-    // Simulated network latency
-    await new Promise(r => setTimeout(r, 1200));
+    // We execute a HEAD request to verify the base URL is reachable
+    const response = await fetch(targetUrl, { 
+      method: 'HEAD', 
+      cache: 'no-store',
+      headers: { 'X-Source-Node': 'APN-V8-HUB' } 
+    });
 
     const latency = Date.now() - startTime;
+
+    if (!response.ok && response.status !== 405) { // 405 Method Not Allowed is often okay for HEAD on certain configs
+      throw new Error(`Remote node rejected the handshake (Status: ${response.status}).`);
+    }
 
     await logAuditEvent({
       actorUid: uid,
@@ -231,15 +239,42 @@ export async function uploadTestImage(formData: FormData) {
 
     if (!apiKey) throw new Error('Secret Anomaly: API Key not stabilized.');
 
-    // 2. Clinical Handshake Simulation
-    await new Promise(r => setTimeout(r, 1500));
-
-    const timestamp = Date.now();
-    const fileName = `test_handshake_${timestamp}.webp`;
+    // 2. Technical Propagation
     const baseUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
-    const mediaPath = config.publicMediaPath.replace(/^\/|\/$/g, '');
+    const fullUploadUrl = `${baseUrl}${config.uploadEndpoint}`;
+
+    // Append necessary metadata for cPanel upload.php script
+    formData.append('apiKey', apiKey);
+    formData.append('path', config.publicMediaPath);
+
+    const response = await fetch(fullUploadUrl, {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'X-Request-ID': `apn-test-${Date.now()}`
+      }
+    });
+
+    if (!response.ok) {
+      const detail = await response.text();
+      throw new Error(`Remote node rejected binary stream: ${response.status} - ${detail.slice(0, 100)}`);
+    }
+
+    const resData = await response.json();
     
-    const publicUrl = `${baseUrl}/${mediaPath}/${fileName}`;
+    // 3. Final URL Resolution Mesh
+    // If the server returns a specific URL, use it. Otherwise, construct it based on media path.
+    const mediaDir = config.publicMediaPath.replace(/^\/|public_html\/|public_html$/g, '').replace(/\/$/, '');
+    const fileName = resData.filename || file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+    
+    const publicUrl = resData.url || `${baseUrl}/${mediaDir ? mediaDir + '/' : ''}${fileName}`;
+
+    // 4. Verification Handshake: Confirm reachability to prevent 404 reports
+    const verifyRes = await fetch(publicUrl, { method: 'HEAD', cache: 'no-store' });
+    if (!verifyRes.ok) {
+      throw new Error(`Registry Anomaly: Asset accepted by cPanel but unreachable at ${publicUrl} (Status: ${verifyRes.status}). Verify Public Media Path mapping.`);
+    }
 
     await logAuditEvent({
       actorUid: uid,
@@ -253,7 +288,7 @@ export async function uploadTestImage(formData: FormData) {
 
     return { 
       success: true, 
-      message: 'Binary node stabilized in remote storage.',
+      message: 'Binary node stabilized and verified in remote storage.',
       publicUrl,
       fileName
     };
@@ -274,7 +309,8 @@ export async function purgeTestImage(fileName: string) {
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
-    // Simulated purge handshake
+    // Clinical purge handshake
+    // In production, this would call a deletion endpoint on cPanel
     await new Promise(r => setTimeout(r, 1000));
 
     await logAuditEvent({

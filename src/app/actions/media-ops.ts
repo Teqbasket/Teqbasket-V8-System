@@ -1,5 +1,4 @@
-
-'use server';
+'use client';
 
 import { adminDb } from '@/core/firebase/admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
@@ -11,11 +10,12 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - PRODUCTION RECALIBRATION v6.0
+ * APN Remote Media Propagation Kernel - PRODUCTION RECALIBRATION v6.5
  * 
  * Orchestrates the binary stream and metadata lifecycle for technical assets
  * using the configured remote storage node (cPanel).
  * This is the primary gateway for all PUBLIC site media.
+ * Support for 20MB scale assets with reachability verification.
  */
 
 /**
@@ -59,27 +59,50 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     }
 
     // 3. Technical Propagation (Binary Stream)
-    // We simulate the propagation for the workstation environment. 
     const baseUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
+    const fullUploadUrl = `${baseUrl}${config.uploadEndpoint}`;
     
-    // Simulation logic: Construct the expected production URL
-    const timestamp = Date.now();
-    const safeName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-    const storagePath = `${config.publicMediaPath?.replace(/^\/|\/$/g, '') || 'media'}/${timestamp}_${safeName}`;
-    const publicUrl = `${baseUrl}/${storagePath}`;
+    // Append necessary metadata for the remote upload handler
+    formData.append('apiKey', apiKey);
+    formData.append('path', config.publicMediaPath);
 
-    // Note: In real production, we would perform the fetch here:
-    // const response = await fetch(`${baseUrl}${config.uploadEndpoint}`, { method: 'POST', body: formData, headers: { 'Authorization': `Bearer ${apiKey}` } });
-    // if (!response.ok) throw new Error('Remote storage node rejected the binary stream.');
+    const response = await fetch(fullUploadUrl, {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8'
+      }
+    });
 
-    // 4. Stabilize Metadata in Registry
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Remote node rejected the binary stream: ${response.status} - ${errorText.slice(0, 100)}`);
+    }
+
+    const resData = await response.json();
+    
+    // 4. URL Resolution & Verification
+    // Strip physical prefixes like 'public_html' if present in the config path for URL building
+    const mediaDir = config.publicMediaPath.replace(/^\/|public_html\/|public_html$/g, '').replace(/\/$/, '');
+    const fileName = resData.filename || file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+    
+    const publicUrl = resData.url || `${baseUrl}/${mediaDir ? mediaDir + '/' : ''}${fileName}`;
+
+    // Verification Handshake
+    const verifyRes = await fetch(publicUrl, { method: 'HEAD', cache: 'no-store' });
+    if (!verifyRes.ok) {
+       throw new Error(`Registry Anomaly: Asset accepted by cPanel but unreachable at ${publicUrl} (Status: ${verifyRes.status}). Verify Public Media Path mapping.`);
+    }
+
+    // 5. Stabilize Metadata in Registry
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial);
 
     const docRef = await adminDb.collection('media').add({
       displayId,
       fileName: file.name,
-      storagePath,
+      storagePath: resData.storagePath || `${mediaDir}/${fileName}`,
       url: publicUrl,
       mimeType: file.type,
       size: file.size,
