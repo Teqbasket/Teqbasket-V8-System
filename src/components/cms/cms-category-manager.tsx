@@ -127,6 +127,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const [uploadProgressMesh, setUploadProgressMesh] = useState<Record<string, number>>({});
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
 
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
+
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   
@@ -416,7 +418,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
            </div>
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
-           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Required Index</Button>}
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index</Button>}
            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">Copy Error Details</Button>
         </div>
       </div>
@@ -517,7 +520,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                        </div>
                        <div className="space-y-6">
                           <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visit Project URL</Label><Input placeholder="https://..." value={form.metadata.visitUrl || ''} onChange={e => setForm({...form, metadata: {...form.metadata, visitUrl: e.target.value}})} /></div>
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category Label</Label><Input placeholder="e.g. TECHNICAL PROTOCOL" value={form.metadata.portfolioCategory || ''} onChange={e => setForm({...form, metadata: {...form.metadata, portfolioCategory: e.target.value}})} /></div>
+                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category Label</Label><Input placeholder="e.g. TECHNICAL PROTOCOL" value={form.metadata.portfolioCategory || ''} onChange={e => setForm({...form, metadata: {...form, metadata: {...form.metadata, portfolioCategory: e.target.value}}})} /></div>
                        </div>
                     </div>
 
@@ -556,7 +559,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                        </div>
                     </div>
 
-                    {/* Custom Tools (1, 2, 3...) Repeater Mesh */}
                     <div className="space-y-6 pt-6 border-t border-border/10">
                        <div className="flex justify-between items-center">
                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Custom Tool Nodes (Manual Add)</Label>
