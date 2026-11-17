@@ -28,10 +28,10 @@
     - **Endpoints**: Managed via `managed_content/remote-storage-configuration`.
     - **Secrets**: `CPANEL_REMOTE_API_KEY` (Encrypted in registry + Environment fallback).
     - **Scale Expansion**: Recalibrated to support **20 MB** binary nodes. Next.js body limit set to **25 MB**.
-    - **Handshake Verification**: Implemented post-upload reachability checks to prevent 404 report anomalies.
+    - **Handshake Verification**: Implemented mandatory post-upload reachability checks (`HEAD` request) to prevent 404 report anomalies.
 - **Atmospheric Protocols**: Engineered a dynamic background configuration module.
 - **Binary Ingestion Shift**: All public visuals (Logos, Team, Portfolio, Backgrounds) now utilize the remote storage node via `src/app/actions/media-ops.ts`.
-- **Server Action Mesh**: Corrected `media-ops.ts` from client to server-side execution to resolve FETCH FAILED anomalies.
+- **Server Action Mesh**: FIXED - Resolved Fetch Failed by enforcing server-side propagation and correct multipart stream headers.
 - **Portfolio Redesign**: Implemented "Small Length" landscape cards with a 35/65 visual-to-info split.
 - **Search Orchestration**: Added an interactive, collapsible query pill to the Portfolio hub.
 
@@ -48,7 +48,7 @@
 - **Reachability Validation**: SUCCESS - System now detects and reports 404 pathing mismatches during upload.
 - **Registry Stability**: SUCCESS - Long-polling and memory-cache active, resolving gRPC workstation hangs.
 - **Scale Verification**: 20MB support stabilized in both client and server validation meshes.
-- **Server Action Mesh**: FIXED - Resolved Fetch Failed by enforcing server-side propagation.
+- **Server Action Mesh**: FIXED - Resolved Fetch Failed by ensuring logic executes strictly in the server runtime.
 
 ## 🛠️ Setup Instructions
 1.  **Secret Stabilization**: Set `CPANEL_REMOTE_API_KEY` and Firebase Admin credentials in the hosting environment.
