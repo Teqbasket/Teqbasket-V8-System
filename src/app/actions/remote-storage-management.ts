@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v3.9
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.0
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for DIAG-070020: Enforces path integrity and synchronized authorization.
@@ -195,6 +195,7 @@ export async function uploadTestImage(formData: FormData) {
     const apiKey = await resolveActiveApiKey();
     if (!apiKey) throw new Error('Secret Anomaly: API Key missing or corrupted.');
 
+    // URL CONSTRUCTION HARDENING
     const baseUrl = config.publicBaseUrl.replace(/\/+$/, '');
     const cleanEndpoint = config.uploadEndpoint.startsWith('/') ? config.uploadEndpoint : `/${config.uploadEndpoint}`;
     const fullUploadUrl = `${baseUrl}${cleanEndpoint}`;
@@ -230,7 +231,7 @@ export async function uploadTestImage(formData: FormData) {
     const resData = await response.json();
     if (!resData.success) throw new Error(resData.message || 'Remote registry report failure.');
     
-    // URL Resolution
+    // URL Resolution logic to handle document root mapping
     let publicUrl = resData.url;
     if (!publicUrl) {
       const pathSuffix = config.publicMediaPath.replace(/^public_html\/?/, '').replace(/^\//, '');
@@ -333,6 +334,7 @@ export async function runRemoteStorageDiagnostics() {
       return results;
     }
 
+    // URL CONSTRUCTION HARDENING
     const cleanEndpoint = config.uploadEndpoint.startsWith('/') ? config.uploadEndpoint : `/${config.uploadEndpoint}`;
     const uploadUrl = `${targetUrl}${cleanEndpoint}`;
     
@@ -379,6 +381,7 @@ export async function runRemoteStorageDiagnostics() {
       const publicUrl = resData.url || `${targetUrl}${pathSuffix ? '/' + pathSuffix : ''}/${fileName}`;
       
       try {
+        console.log(`[DIAGNOSTICS][${diagId}] Verifying reachability at: ${publicUrl}`);
         const getRes = await fetch(publicUrl, { 
           method: 'GET', 
           cache: 'no-store',

@@ -10,7 +10,7 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v8.2
+ * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v8.3
  * 
  * Orchestrates the binary stream and metadata lifecycle for technical assets
  * using the configured remote storage node (cPanel).
@@ -59,6 +59,7 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     if (!apiKey) throw new Error('Secret Anomaly: Remote API Key not stabilized or corrupted.');
 
     // 2. Technical Propagation (Binary Stream Handshake)
+    // URL CONSTRUCTION HARDENING
     const baseUrl = config.publicBaseUrl.replace(/\/+$/, '');
     const cleanEndpoint = config.uploadEndpoint.startsWith('/') ? config.uploadEndpoint : `/${config.uploadEndpoint}`;
     const fullUploadUrl = `${baseUrl}${cleanEndpoint}`;
