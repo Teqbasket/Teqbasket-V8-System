@@ -46,6 +46,12 @@ const nextConfig: NextConfig = {
         hostname: '*.firebasestorage.app',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'storage.sunsca.ca',
+        port: '',
+        pathname: '/**',
       }
     ],
   },
@@ -56,7 +62,7 @@ const nextConfig: NextConfig = {
       default-src 'self';
       script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com https://apis.google.com https://www.gstatic.com;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-      img-src 'self' blob: data: https://picsum.photos https://images.unsplash.com https://placehold.co https://lh3.googleusercontent.com https://*.firebasestorage.app https://*.firebasestorage.googleapis.com;
+      img-src 'self' blob: data: https://picsum.photos https://images.unsplash.com https://placehold.co https://lh3.googleusercontent.com https://*.firebasestorage.app https://*.firebasestorage.googleapis.com https://storage.sunsca.ca;
       font-src 'self' data: https://fonts.gstatic.com;
       object-src 'none';
       base-uri 'self';

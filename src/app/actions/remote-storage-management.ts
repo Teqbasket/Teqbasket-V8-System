@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.5
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.6
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for categorised uploads and X-API-KEY security.
@@ -22,6 +22,7 @@ const CONFIG_DOC_ID = 'remote-storage-configuration';
 /**
  * Robustly joins a base URL and an endpoint path with clinical URL encoding.
  * Forensicially strips web root prefixes (public_html, etc.) from the path.
+ * Enforces single-encoding to handle special characters and spaces safely.
  */
 function constructRemoteUrl(base: string, path: string): string {
   if (!base || !path) return base || '';
@@ -30,13 +31,13 @@ function constructRemoteUrl(base: string, path: string): string {
   const baseUrl = base.replace(/\/+$/, '');
   
   // 1. Technical Node: Strip common web root prefixes (cPanel/Plesk/Nginx defaults)
-  // These directories are usually the document root and shouldn't appear in the URL
   let cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)(\/)?/i, '');
   cleanPath = cleanPath.startsWith('/') ? cleanPath.slice(1) : cleanPath;
   
   // 2. Logic Node: Encode each segment safely while preserving technical slashes
+  // Single-encoding enforcement: decode then re-encode
   const encodedPath = cleanPath.split('/')
-    .map(segment => encodeURIComponent(segment))
+    .map(segment => encodeURIComponent(decodeURIComponent(segment)))
     .join('/');
   
   return `${baseUrl}/${encodedPath}`;
