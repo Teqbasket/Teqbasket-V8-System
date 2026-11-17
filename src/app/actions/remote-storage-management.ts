@@ -11,13 +11,26 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.0
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.2
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
- * Hardened for DIAG-070020: Enforces path integrity and synchronized authorization.
+ * Hardened for DIAG-070020 & DIAG-4CX4AJ: Enforces absolute path integrity and synchronized authorization.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
+
+/**
+ * Robustly joins a base URL and an endpoint path.
+ */
+function constructRemoteUrl(base: string, endpoint: string): string {
+  if (!base) return '';
+  if (endpoint.startsWith('http')) return endpoint;
+  
+  const baseUrl = base.replace(/\/+$/, '');
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  
+  return `${baseUrl}${cleanEndpoint}`;
+}
 
 async function resolveActiveApiKey() {
   try {
@@ -196,9 +209,7 @@ export async function uploadTestImage(formData: FormData) {
     if (!apiKey) throw new Error('Secret Anomaly: API Key missing or corrupted.');
 
     // URL CONSTRUCTION HARDENING
-    const baseUrl = config.publicBaseUrl.replace(/\/+$/, '');
-    const cleanEndpoint = config.uploadEndpoint.startsWith('/') ? config.uploadEndpoint : `/${config.uploadEndpoint}`;
-    const fullUploadUrl = `${baseUrl}${cleanEndpoint}`;
+    const fullUploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
 
     // --- STAGE 2: INGESTION HANDSHAKE ---
     const uploadFormData = new FormData();
@@ -214,8 +225,7 @@ export async function uploadTestImage(formData: FormData) {
       headers: {
         'Authorization': `Bearer ${apiKey}`,
         'User-Agent': 'APN-Registry-Sentinel/1.0',
-        'Accept': 'application/json',
-        'X-Request-ID': `apn-test-${Date.now()}`
+        'Accept': 'application/json'
       },
       cache: 'no-store'
     }).catch(err => {
@@ -225,7 +235,7 @@ export async function uploadTestImage(formData: FormData) {
 
     if (!response.ok) {
       const detail = await response.text();
-      throw new Error(`Remote node rejected binary stream (Status: ${response.status}). Detail: ${detail.slice(0, 100)}`);
+      throw new Error(`Remote node rejected binary stream (Status: ${response.status}). ${response.status === 404 ? "Verify 'Upload Node' configuration." : detail.slice(0, 100)}`);
     }
 
     const resData = await response.json();
@@ -236,6 +246,7 @@ export async function uploadTestImage(formData: FormData) {
     if (!publicUrl) {
       const pathSuffix = config.publicMediaPath.replace(/^public_html\/?/, '').replace(/^\//, '');
       const fileName = resData.filename || file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+      const baseUrl = config.publicBaseUrl.replace(/\/+$/, '');
       publicUrl = `${baseUrl}${pathSuffix ? '/' + pathSuffix : ''}/${fileName}`;
     }
 
@@ -335,8 +346,7 @@ export async function runRemoteStorageDiagnostics() {
     }
 
     // URL CONSTRUCTION HARDENING
-    const cleanEndpoint = config.uploadEndpoint.startsWith('/') ? config.uploadEndpoint : `/${config.uploadEndpoint}`;
-    const uploadUrl = `${targetUrl}${cleanEndpoint}`;
+    const uploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
     
     // 1x1 Transparent WebP Pixel
     const pixelBase64 = 'UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
@@ -362,7 +372,12 @@ export async function runRemoteStorageDiagnostics() {
       });
 
       if (!uploadRes.ok) {
-        results.upload = { status: 'FAILED', message: `Remote node rejected stream (Status: ${uploadRes.status})`, time: Date.now() - step3Start, httpStatus: uploadRes.status };
+        results.upload = { 
+          status: 'FAILED', 
+          message: `Endpoint Error (${uploadRes.status}). Verify 'Upload Node' exists at ${targetUrl}.`, 
+          time: Date.now() - step3Start, 
+          httpStatus: uploadRes.status 
+        };
         return results;
       }
 

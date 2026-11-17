@@ -10,14 +10,27 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v8.3
+ * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v8.5
  * 
  * Orchestrates the binary stream and metadata lifecycle for technical assets
  * using the configured remote storage node (cPanel).
- * Hardened for DIAG-070020: Enforces absolute URL integrity and verification sentinel.
+ * Hardened for DIAG-070020 & DIAG-4CX4AJ: Enforces absolute URL integrity and verification sentinel.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
+
+/**
+ * Robustly joins a base URL and an endpoint path.
+ */
+function constructRemoteUrl(base: string, endpoint: string): string {
+  if (!base) return '';
+  if (endpoint.startsWith('http')) return endpoint;
+  
+  const baseUrl = base.replace(/\/+$/, '');
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  
+  return `${baseUrl}${cleanEndpoint}`;
+}
 
 async function resolveActiveApiKey() {
   try {
@@ -60,9 +73,7 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
 
     // 2. Technical Propagation (Binary Stream Handshake)
     // URL CONSTRUCTION HARDENING
-    const baseUrl = config.publicBaseUrl.replace(/\/+$/, '');
-    const cleanEndpoint = config.uploadEndpoint.startsWith('/') ? config.uploadEndpoint : `/${config.uploadEndpoint}`;
-    const fullUploadUrl = `${baseUrl}${cleanEndpoint}`;
+    const fullUploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
     
     // RE-CONSTRUCT FORM DATA: Ensures boundary integrity in server-to-server fetch
     const uploadFormData = new FormData();
@@ -89,7 +100,7 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Remote node rejected the binary stream (Status: ${response.status}). Error: ${errorText.slice(0, 100)}`);
+      throw new Error(`Remote node rejected the binary stream (Status: ${response.status}). ${response.status === 404 ? "Verify 'Upload Node' configuration." : errorText.slice(0, 100)}`);
     }
 
     const resData = await response.json();
@@ -102,6 +113,7 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     if (!publicUrl) {
       const pathSuffix = config.publicMediaPath.replace(/^public_html\/?/, '').replace(/^\//, '');
       const fileName = resData.filename || file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+      const baseUrl = config.publicBaseUrl.replace(/\/+$/, '');
       publicUrl = `${baseUrl}${pathSuffix ? '/' + pathSuffix : ''}/${fileName}`;
     }
 
