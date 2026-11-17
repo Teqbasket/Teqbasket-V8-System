@@ -1,6 +1,7 @@
+
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Cpu, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -12,12 +13,15 @@ import { useTheme } from 'next-themes';
  * APN High-Fidelity Brand Visual - IMAGE ONLY RECALIBRATION
  * 
  * Optimized for absolute logo clarity using the dynamic landscape asset node.
- * Text based branding has been removed to satisfy corporate identity protocols.
+ * Hardened with preloading and reveal protocols for above-the-fold stabilization.
  */
 export function BrandVisual() {
   const { theme } = useTheme();
-  const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
+  const { data: branding, loading } = useDocMesh<any>('managed_content', 'branding-configuration');
+  const [imgLoaded, setImgLoaded] = useState(false);
+  
   const logoUrl = (theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null);
+  const brandName = branding?.brandName || 'APN WebWorks';
 
   return (
     <div 
@@ -91,11 +95,25 @@ export function BrandVisual() {
           <div className="absolute inset-0 pointer-events-none motion-safe:animate-shine-pass bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full" aria-hidden="true" />
           
           <div className="relative flex flex-col items-center justify-center z-30 w-full h-full px-12">
-            {logoUrl ? (
-              <div className="relative w-full h-40 transition-all duration-1000 group-hover:scale-110">
-                 <Image src={logoUrl} alt="APN" fill className="object-contain" unoptimized />
+            {logoUrl && (
+              <div className={cn(
+                "relative w-full h-40 transition-opacity duration-1000 group-hover:scale-110",
+                imgLoaded ? "opacity-100" : "opacity-0"
+              )}>
+                 <Image 
+                   src={logoUrl} 
+                   alt={brandName} 
+                   fill 
+                   className="object-contain" 
+                   unoptimized 
+                   priority={true}
+                   onLoad={() => setImgLoaded(true)}
+                 />
               </div>
-            ) : (
+            )}
+            
+            {/* Fallback only if genuinely missing and not loading */}
+            {!loading && !logoUrl && (
               <div className="w-24 h-24 md:w-32 md:h-32 bg-primary rounded-full flex items-center justify-center shadow-3xl border-2 border-white/10 relative overflow-hidden">
                 <div className="absolute inset-0 bg-white dark:bg-slate-900 opacity-100" />
                 <Cpu className="w-12 h-12 md:w-16 md:h-16 text-primary dark:text-white relative z-10" aria-hidden="true" />
