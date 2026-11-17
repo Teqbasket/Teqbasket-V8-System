@@ -122,23 +122,23 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
         </div>
       </section>
 
-      {/* PHASE 2: FILTERS & COLLAPSIBLE SEARCH MESH */}
-      <section className="py-10 bg-[#0b111a] border-b border-white/5 sticky top-20 z-40 backdrop-blur-md">
-         <div className="max-w-7xl mx-auto px-6 space-y-8">
+      {/* PHASE 2: FILTERS & COLLAPSIBLE SEARCH MESH - ULTRA COMPACT RECALIBRATION */}
+      <section className="py-3 bg-[#0b111a] border-b border-white/5 sticky top-20 z-40 backdrop-blur-md">
+         <div className="max-w-7xl mx-auto px-6 space-y-4">
             
             {/* Category Menu: Horizontal Scroll */}
             <div className="w-full flex items-center justify-center relative group">
                <div className="w-full flex overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory">
-                  <div className="flex gap-x-4 md:gap-x-8 px-4 pb-2 mx-auto whitespace-nowrap items-center">
+                  <div className="flex gap-x-2 md:gap-x-6 px-4 py-1 mx-auto whitespace-nowrap items-center">
                      {CATEGORIES.map(cat => (
                         <button 
                           key={cat.id}
                           onClick={() => { setActiveCategory(cat.id); setDisplayLimit(6); }}
                           className={cn(
-                            "snap-center px-6 py-2.5 rounded-full text-[10px] md:text-[11px] font-black uppercase tracking-[0.1em] transition-all duration-500 min-w-fit",
+                            "snap-center px-4 py-1.5 rounded-full text-[9px] md:text-[10px] font-black uppercase tracking-[0.05em] transition-all duration-500 min-w-fit",
                             activeCategory === cat.id 
-                              ? "bg-[#3b82f6] text-white shadow-[0_15px_30px_rgba(59,130,246,0.3)] scale-105" 
-                              : "text-white/50 hover:text-white hover:bg-white/5"
+                              ? "bg-[#3b82f6] text-white shadow-[0_10px_20px_rgba(59,130,246,0.2)] scale-105" 
+                              : "text-white/40 hover:text-white hover:bg-white/5"
                           )}
                         >
                           {cat.label}
@@ -149,12 +149,12 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                      <button 
                         onClick={() => setIsSearchExpanded(!isSearchExpanded)}
                         className={cn(
-                          "p-2.5 rounded-full transition-all duration-500 shrink-0",
+                          "p-2 rounded-full transition-all duration-500 shrink-0",
                           isSearchExpanded ? "bg-[#3b82f6] text-white" : "bg-white/5 text-white/40 hover:text-white"
                         )}
                         aria-label="Toggle Search"
                      >
-                        {isSearchExpanded ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+                        {isSearchExpanded ? <X className="w-3.5 h-3.5" /> : <Search className="w-3.5 h-3.5" />}
                      </button>
                   </div>
                </div>
@@ -164,16 +164,16 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
             <AnimatePresence>
                {isSearchExpanded && (
                   <motion.div 
-                    initial={{ height: 0, opacity: 0, y: -10 }}
+                    initial={{ height: 0, opacity: 0, y: -5 }}
                     animate={{ height: 'auto', opacity: 1, y: 0 }}
-                    exit={{ height: 0, opacity: 0, y: -10 }}
+                    exit={{ height: 0, opacity: 0, y: -5 }}
                     className="overflow-hidden flex justify-center"
                   >
-                     <div className="relative w-full max-w-lg mb-4">
-                        <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                     <div className="relative w-full max-w-md mb-2">
+                        <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/30" />
                         <Input 
                           placeholder="Query Registry..." 
-                          className="pl-14 h-14 rounded-full bg-white/[0.03] border-white/10 text-white text-xs font-bold focus:border-[#3b82f6]/60 focus:bg-white/[0.05] transition-all shadow-inner placeholder:text-white/20" 
+                          className="pl-12 h-11 rounded-full bg-white/[0.03] border-white/10 text-white text-[10px] font-bold focus:border-[#3b82f6]/60 focus:bg-white/[0.05] transition-all shadow-inner placeholder:text-white/20" 
                           value={searchQuery} 
                           onChange={e => setSearchQuery(e.target.value)}
                           autoFocus 
@@ -197,7 +197,6 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                ) : visiblePortfolio.map((node: any, idx) => {
                  const baseProject = dbProjects.find(p => p.id === node.metadata?.showcaseProjectId);
                  
-                 // DEFENSIVE: Strictly ensure we have string sources for next/image
                  const displayImage = (typeof node.image === 'string' && node.image) 
                    ? node.image 
                    : (typeof baseProject?.image === 'string' && baseProject.image) 
@@ -217,7 +216,6 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                    >
                      <Card className="p-0 overflow-hidden flex flex-row h-[160px] md:h-[180px] border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] bg-card/60 shadow-xl group">
                         
-                        {/* 🖼️ Left Side: Visual Node */}
                         <div className="relative w-[30%] sm:w-[35%] h-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10">
                            <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-110">
                               {displayImage ? (
@@ -236,7 +234,6 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                            </div>
                         </div>
 
-                        {/* 📝 Right Side: Information Mesh (Compact High-Density) */}
                         <div className="flex-1 p-4 md:p-5 flex flex-col bg-card justify-between overflow-hidden">
                            <div className="space-y-2 md:space-y-3">
                               <div className="flex justify-between items-start">
@@ -258,7 +255,6 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                                 </p>
                               </div>
 
-                              {/* Technical Details Grid: Single Row Optimization */}
                               <div className="hidden sm:flex flex-col gap-1 pt-1.5 border-t border-border/10">
                                  {meta.projectType && (
                                    <div className="flex items-center gap-2">
@@ -276,7 +272,6 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                            </div>
 
                            <div className="pt-2 md:pt-3 border-t border-border/10 flex items-center justify-between">
-                              {/* Bolt Tag Ribbon */}
                               <div className="flex flex-wrap gap-1.5 md:gap-2 overflow-hidden max-h-6">
                                  {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 3).map((tag: string) => (
                                    <div key={tag} className="flex items-center gap-1.5 px-2 py-0.5 md:px-3 md:py-1 bg-secondary/30 rounded-full border border-transparent group-hover:border-primary/20 transition-all">
@@ -300,7 +295,6 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                })}
             </div>
 
-            {/* Infinity Discovery */}
             {filteredPortfolio.length > visiblePortfolio.length && (
               <div className="mt-16 flex justify-center">
                  <Button 
