@@ -69,9 +69,72 @@ import {
 } from 'recharts';
 
 /**
- * APN Main Dashboard - Simplified Language v1.1
+ * APN Main Dashboard - STABILIZED v1.2
  * Simplified terms: Registry -> Database, Mission -> Project, Propagation -> Updates.
+ * Fixed Activity panel to show real-time, identity-bound telemetry.
  */
+
+function ActivityPanel({ userId, isStaff }: { userId: string; isStaff: boolean }) {
+  const constraints = useMemo(() => {
+    // SECURE: Staff see all organization activity, Clients see their specific technical events.
+    if (!isStaff) {
+      return [where('metadata.clientId', '==', userId)];
+    }
+    return []; // Staff mesh defaults to global isDeleted filter
+  }, [userId, isStaff]);
+
+  const { data: logs, loading } = useQueryMesh<any>('auditLogs', constraints, 8);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="flex gap-4 items-center animate-pulse">
+            <Skeleton className="h-10 w-10 rounded-xl" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-3 w-3/4" />
+              <Skeleton className="h-2 w-1/2" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (logs.length === 0) {
+    return (
+      <div className="py-12 text-center space-y-4 opacity-40">
+        <History className="w-10 h-10 mx-auto" />
+        <p className="text-xs font-black uppercase tracking-widest">No activity yet</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {logs.map((log: any) => (
+        <div key={log.id} className="flex gap-4 group">
+          <div className="w-10 h-10 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:bg-primary/10 transition-all shadow-inner">
+            <Activity className="w-5 h-5 text-primary" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex justify-between items-start gap-2">
+              <p className="text-[11px] font-black uppercase text-foreground leading-none truncate group-hover:text-primary transition-colors">
+                {log.action?.replace(/_/g, ' ')}
+              </p>
+              <span className="text-[8px] font-bold text-muted-foreground uppercase opacity-40 whitespace-nowrap">
+                {log.createdAt ? format(log.createdAt.toDate(), 'HH:mm') : 'LIVE'}
+              </span>
+            </div>
+            <p className="text-[10px] font-medium text-muted-foreground leading-tight mt-1 line-clamp-1 opacity-70">
+              {log.actorEmail} • {log.resource?.replace(/_/g, ' ')}
+            </p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function RecentUpdatesBrief({ userId }: { userId: string }) {
   const [highlights, setHighlights] = useState<SyncHighlight[]>([]);
@@ -273,41 +336,12 @@ function PersonnelHub({
         <div className="space-y-10">
           <Card className="border-none glass-card h-full">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
-               <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><PieChartIcon className="w-6 h-6 text-primary" /> Progress</CardTitle>
+              <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase">
+                <Activity className="w-7 h-7 text-primary" /> Activity
+              </CardTitle>
             </CardHeader>
             <CardContent className="p-10">
-               <div className="h-[250px] w-full">
-                 {loading ? <Skeleton className="h-full w-full rounded-full" /> : workloadData.length > 0 ? (
-                   <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={workloadData}
-                          innerRadius={60}
-                          outerRadius={80}
-                          paddingAngle={5}
-                          dataKey="value"
-                        >
-                          {workloadData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <ChartTooltip 
-                           contentStyle={{ backgroundColor: 'hsl(var(--background))', borderRadius: '1rem', border: '1px solid hsl(var(--border))' }}
-                        />
-                      </PieChart>
-                   </ResponsiveContainer>
-                 ) : (
-                    <div className="h-full flex items-center justify-center text-[10px] font-black uppercase text-muted-foreground opacity-40">No work found</div>
-                 )}
-               </div>
-               <div className="grid grid-cols-2 gap-4 mt-8">
-                  {workloadData.map((d, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                       <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                       <span className="text-[9px] font-black uppercase truncate">{d.name}: {d.value}</span>
-                    </div>
-                  ))}
-               </div>
+              <ActivityPanel userId={user.uid} isStaff={true} />
             </CardContent>
           </Card>
         </div>
@@ -319,7 +353,7 @@ function PersonnelHub({
 function ExecutiveHub({ 
   projects, income, expenses, user, loading
 }: { 
-  projects: any[]; staff: any[]; income: any[]; expenses: any[]; invoices: any[]; security: any[]; activity: any[]; user: any; loading: boolean;
+  projects: any[]; staff: any[]; income: any[]; expenses: any[]; invoices: any[]; security: any[]; user: any; loading: boolean;
 }) {
   const revenue = income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
   const totalExpenses = expenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
@@ -394,11 +428,8 @@ function ExecutiveHub({
             <CardHeader className="p-10 pb-6 border-b border-border/10">
               <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><Activity className="w-7 h-7 text-primary" /> Activity</CardTitle>
             </CardHeader>
-            <CardContent className="p-10 space-y-10">
-               <div className="py-12 text-center space-y-4 opacity-40">
-                 <History className="w-10 h-10 mx-auto" />
-                 <p className="text-xs font-black uppercase tracking-widest">Database Updated</p>
-               </div>
+            <CardContent className="p-10">
+              <ActivityPanel userId={user.uid} isStaff={true} />
             </CardContent>
           </Card>
         </div>
@@ -407,7 +438,7 @@ function ExecutiveHub({
   );
 }
 
-function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[]; notifications: any[]; user: any; invoices: any[]; loading: boolean }) {
+function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[]; user: any; invoices: any[]; loading: boolean }) {
   const balanceDue = invoices.filter(i => i.status !== 'PAID').reduce((acc, curr) => acc + (curr.balance || 0), 0);
 
   if (!user) return null;
@@ -434,54 +465,67 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
         </Card>
       </div>
 
-      <div className="space-y-8">
-        <div className="flex items-center justify-between">
-           <h2 className="text-3xl font-black tracking-tight font-headline uppercase">Project Hub</h2>
-           <Link href="/dashboard/projects" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline">View All</Link>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+        <div className="lg:col-span-2 space-y-8">
+          <div className="flex items-center justify-between">
+             <h2 className="text-3xl font-black tracking-tight font-headline uppercase">Project Hub</h2>
+             <Link href="/dashboard/projects" className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline">View All</Link>
+          </div>
+
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <Skeleton className="h-64 w-full rounded-[3rem]" />
+              <Skeleton className="h-64 w-full rounded-[3rem]" />
+            </div>
+          ) : projects.length === 0 ? (
+            <EmptyState icon={Briefcase} title="No Projects" description="Your projects will appear here once they are started." />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {projects.map((p) => (
+                <Card key={p.id} className="border-none glass-card hover:scale-[1.01] transition-all duration-500 group overflow-hidden">
+                  <CardHeader className="p-10 pb-6 flex flex-row items-start justify-between">
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold font-mono text-primary/70 uppercase tracking-[0.2em]">{p.displayId}</p>
+                      <CardTitle className="text-3xl font-black tracking-tight group-hover:text-primary transition-colors">{p.title}</CardTitle>
+                    </div>
+                    <StatusIndicator status={p.status} label={p.status} />
+                  </CardHeader>
+                  <CardContent className="p-10 pt-0 space-y-8">
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-end">
+                        <span className="text-[10px] font-black uppercase text-muted-foreground">Progress</span>
+                        <span className="text-xl font-black">{p.progress}%</span>
+                      </div>
+                      <Progress value={p.progress} className="h-2" />
+                    </div>
+                    <div className="pt-6 border-t border-border/10 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                         <Clock className="w-4 h-4 text-primary opacity-60" />
+                         <span className="text-[10px] font-bold text-muted-foreground uppercase">Goal: {p.targetDate ? format(p.targetDate.toDate(), 'MMM dd, yyyy') : 'TBD'}</span>
+                      </div>
+                      <Link href={`/dashboard/projects/${p.id}`}>
+                         <Button variant="ghost" className="gap-2 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-white rounded-xl h-10">
+                            Details <ArrowUpRight className="w-4 h-4" />
+                         </Button>
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
 
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <Skeleton className="h-64 w-full rounded-[3rem]" />
-            <Skeleton className="h-64 w-full rounded-[3rem]" />
-          </div>
-        ) : projects.length === 0 ? (
-          <EmptyState icon={Briefcase} title="No Projects" description="Your projects will appear here once they are started." />
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {projects.map((p) => (
-              <Card key={p.id} className="border-none glass-card hover:scale-[1.01] transition-all duration-500 group overflow-hidden">
-                <CardHeader className="p-10 pb-6 flex flex-row items-start justify-between">
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-bold font-mono text-primary/70 uppercase tracking-[0.2em]">{p.displayId}</p>
-                    <CardTitle className="text-3xl font-black tracking-tight group-hover:text-primary transition-colors">{p.title}</CardTitle>
-                  </div>
-                  <StatusIndicator status={p.status} label={p.status} />
-                </CardHeader>
-                <CardContent className="p-10 pt-0 space-y-8">
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-end">
-                      <span className="text-[10px] font-black uppercase text-muted-foreground">Progress</span>
-                      <span className="text-xl font-black">{p.progress}%</span>
-                    </div>
-                    <Progress value={p.progress} className="h-2" />
-                  </div>
-                  <div className="pt-6 border-t border-border/10 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                       <Clock className="w-4 h-4 text-primary opacity-60" />
-                       <span className="text-[10px] font-bold text-muted-foreground uppercase">Goal: {p.targetDate ? format(p.targetDate.toDate(), 'MMM dd, yyyy') : 'TBD'}</span>
-                    </div>
-                    <Link href={`/dashboard/projects/${p.id}`}>
-                       <Button variant="ghost" className="gap-2 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-white rounded-xl h-10">
-                          Details <ArrowUpRight className="w-4 h-4" />
-                       </Button>
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
+        <div className="space-y-10">
+           <Card className="border-none glass-card h-full">
+              <CardHeader className="p-10 pb-6 border-b border-border/10">
+                <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><Activity className="w-7 h-7 text-primary" /> Activity</CardTitle>
+              </CardHeader>
+              <CardContent className="p-10">
+                 <ActivityPanel userId={user.uid} isStaff={false} />
+              </CardContent>
+           </Card>
+        </div>
       </div>
     </div>
   );
@@ -505,15 +549,7 @@ export default function DashboardHub() {
     return base;
   }, [isStaffMember, user?.email, profile]);
 
-  const taskConstraints = useMemo(() => {
-    if (!user || !profile) return [where('isDeleted', '==', true)];
-    // SECURE: Staff can see all, Clients are restricted by email
-    if (isStaffMember) return [];
-    return [where('clientEmail', '==', user.email)];
-  }, [isStaffMember, user?.email, profile]);
-
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded && !!profile);
-  const { data: allTasks } = useQueryMesh<any>('tasks', taskConstraints, 50, permissionsLoaded && !!profile);
   const { data: notifications, loading: loadingNotifs } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10, permissionsLoaded);
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
     where('userId', '==', user?.uid || ''),
@@ -579,13 +615,12 @@ export default function DashboardHub() {
         <ExecutiveHub 
           projects={projects} staff={staff} 
           income={income} expenses={expenses} invoices={[]}
-          security={[]} activity={[]} user={user}
+          security={[]} user={user}
           loading={isLoading}
         />
       ) : (
         <ClientPortalHub
           projects={projects}
-          notifications={notifications}
           user={user}
           invoices={clientInvoices}
           loading={isLoading}

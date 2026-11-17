@@ -178,7 +178,7 @@ service cloud.firestore {
     }
 
     match /auditLogs/{id=**} {
-      allow read: if isStaff();
+      allow read: if isStaff() || (isSignedIn() && (resource.data.metadata.clientId == request.auth.uid || resource.data.resourceId == request.auth.uid));
       allow write: if false;
     }
 
