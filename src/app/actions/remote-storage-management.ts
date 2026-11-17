@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v3.9
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.2
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for categorised uploads and X-API-KEY security.
@@ -21,15 +21,20 @@ const CONFIG_DOC_ID = 'remote-storage-configuration';
 
 /**
  * Robustly joins a base URL and an endpoint path with clinical URL encoding.
+ * Forensicially strips web root prefixes (public_html, etc.) from the path.
  */
 function constructRemoteUrl(base: string, path: string): string {
-  if (!base) return '';
+  if (!base || !path) return base || '';
   if (path.startsWith('http')) return path;
   
   const baseUrl = base.replace(/\/+$/, '');
-  const cleanPath = path.startsWith('/') ? path.slice(1) : path;
   
-  // Logic Node: Encode each segment safely while preserving technical slashes
+  // 1. Technical Node: Strip common web root prefixes (cPanel/Plesk/Nginx defaults)
+  // These directories are usually the document root and shouldn't appear in the URL
+  let cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)\//i, '');
+  cleanPath = cleanPath.startsWith('/') ? cleanPath.slice(1) : cleanPath;
+  
+  // 2. Logic Node: Encode each segment safely while preserving technical slashes
   const encodedPath = cleanPath.split('/')
     .map(segment => encodeURIComponent(segment))
     .join('/');
@@ -244,9 +249,12 @@ export async function uploadTestImage(formData: FormData) {
     const resData = await response.json();
     if (!resData.success) throw new Error(resData.message || resData.error || 'Remote registry report failure.');
     
+    // 3. Technical Path Resolution
+    const returnedPath = resData.path || resData.filepath || (resData.filename ? `test-uploads/${resData.filename}` : null);
+    if (!returnedPath) throw new Error('Registry Anomaly: Remote node succeeded but omitted the location path.');
+
     // --- STAGE 3: PUBLIC REACHABILITY VERIFICATION ---
-    // User instruction: build resolved URL from Public Base URL + returned path
-    const resolvedUrl = constructRemoteUrl(config.publicBaseUrl, resData.path);
+    const resolvedUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
     
     console.log(`[STORAGE KERNEL] Verifying reachability at: ${resolvedUrl}`);
 
@@ -365,9 +373,10 @@ export async function runRemoteStorageDiagnostics() {
 
     if (uploadRes.ok) {
        const resData = await uploadRes.json();
-       if (resData.success && resData.path) {
+       if (resData.success && (resData.path || resData.filepath || resData.filename)) {
          // 3. Public Reachability (GET)
-         const retrievalUrl = constructRemoteUrl(config.publicBaseUrl, resData.path);
+         const returnedPath = resData.path || resData.filepath || `diagnostics/${resData.filename}`;
+         const retrievalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
          const retrievalStart = Date.now();
          
          const verifyRes = await fetch(retrievalUrl, { 

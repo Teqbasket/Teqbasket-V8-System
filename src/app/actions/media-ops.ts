@@ -10,7 +10,7 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - CATEGORIZED v9.0
+ * APN Remote Media Propagation Kernel - CATEGORIZED v9.2
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Routes service images to public directories and documents to private registries.
@@ -34,16 +34,26 @@ const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
 };
 
 /**
- * Robustly joins a base URL and an endpoint path.
+ * Robustly joins a base URL and an endpoint path with clinical URL encoding.
+ * Forensicially strips web root prefixes (public_html, etc.) from the path.
  */
-function constructRemoteUrl(base: string, endpoint: string): string {
-  if (!base) return '';
-  if (endpoint.startsWith('http')) return endpoint;
+function constructRemoteUrl(base: string, path: string): string {
+  if (!base || !path) return base || '';
+  if (path.startsWith('http')) return path;
   
   const baseUrl = base.replace(/\/+$/, '');
-  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   
-  return `${baseUrl}${cleanEndpoint}`;
+  // 1. Technical Node: Strip common web root prefixes (cPanel/Plesk/Nginx defaults)
+  // These directories are usually the document root and shouldn't appear in the URL
+  let cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)\//i, '');
+  cleanPath = cleanPath.startsWith('/') ? cleanPath.slice(1) : cleanPath;
+  
+  // 2. Logic Node: Encode each segment safely while preserving technical slashes
+  const encodedPath = cleanPath.split('/')
+    .map(segment => encodeURIComponent(segment))
+    .join('/');
+  
+  return `${baseUrl}/${encodedPath}`;
 }
 
 async function resolveActiveApiKey() {
@@ -143,10 +153,9 @@ export async function propagateMediaToRemote(
       const downloadBase = constructRemoteUrl(config.publicBaseUrl, config.downloadEndpoint);
       finalUrl = `${downloadBase}?file=${encodeURIComponent(resData.filename || storedName)}`;
     } else if (!finalUrl) {
-      // Fallback for public images if URL not returned
-      const baseUrl = config.publicBaseUrl.replace(/\/+$/, '');
-      const cleanSubPath = catConfig.subPath.replace(/^public_html\/?/, '').replace(/^\//, '');
-      finalUrl = `${baseUrl}/${cleanSubPath}/${resData.filename || storedName}`;
+      // Build resolved URL from Public Base URL + returned path
+      const returnedPath = resData.path || resData.filepath || (resData.filename ? `${catConfig.subPath}/${resData.filename}` : `${catConfig.subPath}/${storedName}`);
+      finalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
     }
 
     // 5. Stabilize Metadata in Registry
