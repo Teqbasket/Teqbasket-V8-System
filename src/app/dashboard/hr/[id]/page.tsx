@@ -162,7 +162,16 @@ export default function EmployeeHRDetail() {
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
   const canAdjudicate = hasPermission(APN_PERMISSIONS.USERS_UPDATE);
 
-  // --- PERFORMANCE & RANKING INTELLIGENCE KERNEL ---
+  // --- TEMPORAL RESOLUTION MESH ---
+  const resolveDate = (val: any) => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    // Handle plain objects with _seconds if passed from server serialization
+    if (val._seconds !== undefined) return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    return new Date(val);
+  };
+
   const interval = useMemo(() => {
     const now = new Date();
     switch (period) {
@@ -205,9 +214,6 @@ export default function EmployeeHRDetail() {
     const end = startOfDay(new Date());
     const start = subDays(end, 13);
     const intervalDays = eachDayOfInterval({ start, end }).reverse();
-
-    // Universal Date Resolver node
-    const resolveDate = (val: any) => val?.toDate ? val.toDate() : (val ? new Date(val) : null);
 
     return intervalDays.map(day => {
       const dayStr = format(day, 'yyyy-MM-dd');
@@ -363,7 +369,7 @@ export default function EmployeeHRDetail() {
                            </div>
                            <div className="flex items-center gap-4 text-sm">
                               <Calendar className="w-4 h-4 text-muted-foreground" />
-                              <span className="font-bold">Joined: {hrProfile.startDate ? format(hrProfile.startDate.toDate ? hrProfile.startDate.toDate() : new Date(hrProfile.startDate), 'MMMM dd, yyyy') : 'N/A'}</span>
+                              <span className="font-bold">Joined: {hrProfile.startDate ? format(resolveDate(hrProfile.startDate)!, 'MMMM dd, yyyy') : 'N/A'}</span>
                            </div>
                         </div>
                      </div>
@@ -419,8 +425,8 @@ export default function EmployeeHRDetail() {
                       <EmptyState icon={Plane} title="No Requests Found" description="This identity node has no leave requests in the current registry." />
                     ) : (
                       userLeaves.map((req: any) => {
-                        const start = req.startDate?.toDate ? req.startDate.toDate() : (req.startDate ? new Date(req.startDate) : null);
-                        const end = req.endDate?.toDate ? req.endDate.toDate() : (req.endDate ? new Date(req.endDate) : null);
+                        const start = resolveDate(req.startDate);
+                        const end = resolveDate(req.endDate);
 
                         return (
                           <Card key={req.id} className="border-none glass-card p-6 group hover:border-primary/20 transition-all">
@@ -584,28 +590,31 @@ export default function EmployeeHRDetail() {
                 <EmptyState icon={Activity} title="No Activity Found" description="No activity records have been logged for this personnel node." />
               ) : (
                 <div className="grid grid-cols-1 gap-4">
-                   {userActivity.map((log: any) => (
-                     <Card key={log.id} className="border-none glass-card p-6 hover:border-primary/20 transition-all group">
-                        <div className="flex justify-between items-start">
-                           <div className="flex items-center gap-6">
-                              <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 group-hover:scale-110 transition-all">
-                                 <Activity className="w-6 h-6 text-primary" />
-                              </div>
-                              <div>
-                                 <p className="font-bold text-sm uppercase tracking-tight">{log.action?.replace(/_/g, ' ')}</p>
-                                 <div className="flex items-center gap-4 mt-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                                    <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {format(log.createdAt.toDate(), 'MMM dd, yyyy HH:mm:ss')}</span>
-                                    <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" /> {log.status}</span>
-                                 </div>
-                              </div>
-                           </div>
-                           <Badge variant="outline" className="text-[8px] font-mono opacity-40">{log.displayId}</Badge>
-                        </div>
-                        {log.metadata?.reason && (
-                           <p className="text-xs font-medium text-muted-foreground mt-4 italic border-l-2 border-primary/20 pl-4 py-1">{log.metadata.reason}</p>
-                        )}
-                     </Card>
-                   ))}
+                   {userActivity.map((log: any) => {
+                     const date = resolveDate(log.createdAt);
+                     return (
+                       <Card key={log.id} className="border-none glass-card p-6 hover:border-primary/20 transition-all group">
+                          <div className="flex justify-between items-start">
+                             <div className="flex items-center gap-6">
+                                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 group-hover:scale-110 transition-all">
+                                   <Activity className="w-6 h-6 text-primary" />
+                                </div>
+                                <div>
+                                   <p className="font-bold text-sm uppercase tracking-tight">{log.action?.replace(/_/g, ' ')}</p>
+                                   <div className="flex items-center gap-4 mt-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+                                      <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {date ? format(date, 'MMM dd, yyyy HH:mm:ss') : 'LIVE'}</span>
+                                      <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" /> {log.status}</span>
+                                   </div>
+                                </div>
+                             </div>
+                             <Badge variant="outline" className="text-[8px] font-mono opacity-40">{log.displayId}</Badge>
+                          </div>
+                          {log.metadata?.reason && (
+                             <p className="text-xs font-medium text-muted-foreground mt-4 italic border-l-2 border-primary/20 pl-4 py-1">{log.metadata.reason}</p>
+                          )}
+                       </Card>
+                     );
+                   })}
                 </div>
               )}
            </div>
@@ -637,8 +646,8 @@ export default function EmployeeHRDetail() {
                       <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Request Period</p>
                       <p className="text-sm font-bold">
                         {(() => {
-                           const start = selectedLeave.startDate?.toDate ? selectedLeave.startDate.toDate() : (selectedLeave.startDate ? new Date(selectedLeave.startDate) : null);
-                           const end = selectedLeave.endDate?.toDate ? selectedLeave.endDate.toDate() : (selectedLeave.endDate ? new Date(selectedLeave.endDate) : null);
+                           const start = resolveDate(selectedLeave.startDate);
+                           const end = resolveDate(selectedLeave.endDate);
                            return `${start ? format(start, 'MMM dd') : '---'} - ${end ? format(end, 'MMM dd') : '---'}`;
                         })()}
                       </p>
