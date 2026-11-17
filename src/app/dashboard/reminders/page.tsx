@@ -467,7 +467,7 @@ export default function ReminderControlCenter() {
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Frequency</Label>
                         <Select value={form.recurrence?.frequency} onValueChange={(v: RecurrenceFrequency) => setForm({...form, recurrence: { ...form.recurrence!, frequency: v }})}>
-                           <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                           <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
                            <SelectContent className="rounded-xl">
                               {FREQUENCIES.map(f => <SelectItem key={f.id} value={f.id}>{f.label}</SelectItem>)}
                            </SelectContent>

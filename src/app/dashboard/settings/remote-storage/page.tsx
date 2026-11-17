@@ -484,7 +484,7 @@ export default function RemoteStoragePage() {
               <div className="pt-10 border-t border-border/10 space-y-10 animate-fade-in-up">
                 <div className="flex flex-col md:flex-row gap-10 items-start">
                   <div className="relative group shrink-0">
-                    <div className="w-40 h-40 rounded-[2.5rem] border-4 border-background bg-secondary/10 overflow-hidden shadow-2xl relative group-hover:scale-105 transition-transform duration-700 flex items-center justify-center">
+                    <div className="w-40 h-40 rounded-[2.5rem] border-4 border-background bg-secondary/10 overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.2)] relative group-hover:scale-105 transition-transform duration-700 flex items-center justify-center">
                       {testUploadResult.publicUrl && !imageLoadError ? (
                         <Image 
                           src={testUploadResult.publicUrl} 
