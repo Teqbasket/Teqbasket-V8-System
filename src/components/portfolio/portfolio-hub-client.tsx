@@ -27,26 +27,15 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import images from '@/app/lib/placeholder-images.json';
 
-const ICON_MAP: Record<string, any> = {
-  Web: Layers,
-  Dashboard: LayoutGrid,
-  Management: Settings,
-  Technical: Zap,
-  Security: ShieldCheck,
-  Data: Cpu,
-  Development: Terminal,
-  Briefcase: Briefcase
-};
-
 const CATEGORIES = [
-  { id: 'all', label: 'All Projects' },
-  { id: 'WEBSITE', label: 'Websites' },
-  { id: 'ECOMMERCE', label: 'E-Commerce' },
-  { id: 'ERP', label: 'ERP Systems' },
+  { id: 'all', label: 'ALL PROJECTS' },
+  { id: 'WEBSITE', label: 'WEBSITES' },
+  { id: 'ECOMMERCE', label: 'E-COMMERCE' },
+  { id: 'ERP', label: 'ERP SYSTEMS' },
   { id: 'CRM', label: 'CRM' },
-  { id: 'MOBILE', label: 'Mobile Apps' },
-  { id: 'AI', label: 'AI & Automation' },
-  { id: 'CUSTOM', label: 'Custom Systems' }
+  { id: 'MOBILE', label: 'MOBILE APPS' },
+  { id: 'AI', label: 'AI & AUTOMATION' },
+  { id: 'CUSTOM', label: 'CUSTOM SYSTEMS' }
 ];
 
 interface PortfolioHubClientProps {
@@ -125,32 +114,40 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
         </div>
       </section>
 
-      {/* PHASE 2: FILTERS MESH */}
-      <section className="py-6 bg-background border-b border-border/30 sticky top-20 z-40 backdrop-blur-md">
-         <div className="max-w-7xl mx-auto px-6 flex flex-col lg:flex-row items-center justify-between gap-4">
-            <div className="flex flex-wrap gap-1.5 justify-center lg:justify-start">
+      {/* PHASE 2: FILTERS MESH - MATCHING IMAGE REFERENCE */}
+      <section className="py-10 bg-[#0b111a] border-b border-white/5 sticky top-20 z-40 backdrop-blur-md">
+         <div className="max-w-7xl mx-auto px-6 flex flex-col items-center gap-10">
+            <div className="flex flex-wrap gap-x-8 gap-y-4 justify-center">
                {CATEGORIES.map(cat => (
                   <button 
                     key={cat.id}
                     onClick={() => { setActiveCategory(cat.id); setDisplayLimit(6); }}
                     className={cn(
-                      "px-5 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all",
-                      activeCategory === cat.id ? "bg-primary text-white shadow-lg" : "bg-secondary/10 text-muted-foreground hover:bg-secondary/20"
+                      "px-8 py-3.5 rounded-full text-[10px] md:text-[11px] font-black uppercase tracking-[0.1em] transition-all duration-300",
+                      activeCategory === cat.id 
+                        ? "bg-[#3b82f6] text-white shadow-[0_10px_30px_rgba(59,130,246,0.4)]" 
+                        : "text-white/60 hover:text-white"
                     )}
                   >
                     {cat.label}
                   </button>
                ))}
             </div>
-            <div className="relative w-full lg:max-w-xs">
-               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/50" />
-               <Input placeholder="Search Registry..." className="pl-10 h-10 rounded-xl bg-background border-border/40 text-[10px] font-bold" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+            
+            <div className="relative w-full max-w-md">
+               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+               <Input 
+                placeholder="Query Registry..." 
+                className="pl-12 h-12 rounded-2xl bg-white/5 border-white/10 text-white text-xs font-bold focus:border-[#3b82f6]/50 transition-all" 
+                value={searchQuery} 
+                onChange={e => setSearchQuery(e.target.value)} 
+               />
             </div>
          </div>
       </section>
 
-      {/* PHASE 3: COMPACT LANDSCAPE GRID */}
-      <section className="py-12 px-6">
+      {/* PHASE 3: COMPACT LANDSCAPE GRID (SMALL LENGTH) */}
+      <section className="py-16 px-6">
          <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
                {visiblePortfolio.length === 0 ? (
@@ -172,81 +169,80 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                      whileInView={{ opacity: 1, y: 0 }} 
                      viewport={{ once: true }}
                    >
-                     <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[200px]">
+                     <Card className="p-0 overflow-hidden flex flex-row h-[160px] md:h-[200px] border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] bg-card/60 shadow-xl group">
                         
-                        {/* 🖼️ Left Side: Visual Node */}
-                        <div className="relative w-full sm:w-[35%] h-44 sm:h-auto overflow-hidden bg-secondary/10 shrink-0">
-                           <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-105">
+                        {/* 🖼️ Left Side: Visual Node (Full Cover) */}
+                        <div className="relative w-[30%] sm:w-[35%] h-full overflow-hidden bg-secondary/10 shrink-0">
+                           <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-110">
                               {displayImage ? (
                                 <Image src={displayImage} alt={displayTitle} fill className="object-cover" unoptimized />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
-                                   <Briefcase className="w-10 h-10" />
+                                   <Briefcase className="w-8 h-8" />
                                 </div>
                               )}
                            </div>
-                           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none" />
-                           <div className="absolute bottom-3 left-5 z-20">
-                              <span className="text-3xl font-black text-white/30 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors">
+                           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                           <div className="absolute bottom-3 left-4 z-20">
+                              <span className="text-2xl md:text-3xl font-black text-white/40 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors">
                                 {sequenceNumber}
                               </span>
                            </div>
                         </div>
 
-                        {/* 📝 Right Side: Information Mesh */}
-                        <div className="flex-1 p-5 md:p-6 flex flex-col bg-card justify-between">
-                           <div className="space-y-4">
-                              <div className="flex justify-start">
-                                 <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 text-[7px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded-full h-auto leading-none">
+                        {/* 📝 Right Side: Information Mesh (Compact) */}
+                        <div className="flex-1 p-3 md:p-6 flex flex-col bg-card justify-between overflow-hidden">
+                           <div className="space-y-2 md:space-y-4">
+                              <div className="flex justify-between items-start">
+                                 <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 text-[6px] md:text-[8px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded-full h-auto leading-none">
                                     {meta.portfolioCategory || 'TECHNICAL PROTOCOL'}
                                  </Badge>
+                                 <StatusIndicator status="STABILIZED" label="ACTIVE" className="h-4 px-2 text-[6px] md:text-[7px]" showDot={false} />
                               </div>
 
-                              <div className="space-y-1">
-                                <h3 className="text-lg md:text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-none font-headline truncate">
+                              <div className="space-y-0.5 md:space-y-1">
+                                <h3 className="text-sm md:text-lg lg:text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-none font-headline truncate">
                                   {displayTitle}
                                 </h3>
-                                <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-1 opacity-80">
+                                <p className="text-[8px] md:text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-1 opacity-70">
                                   {node.description}
                                 </p>
                               </div>
 
-                              {/* --- PROJECT DETAILS MESH --- */}
-                              <div className="space-y-2 pt-2 border-t border-border/10">
-                                <div className="space-y-1">
-                                   {meta.projectType && (
-                                     <div className="flex items-center gap-4">
-                                        <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Type</span>
-                                        <span className="text-[10px] font-bold text-foreground/80 truncate">{meta.projectType}</span>
-                                     </div>
-                                   )}
-                                   {meta.projectFocus && (
-                                     <div className="flex items-center gap-4">
-                                        <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Focus</span>
-                                        <span className="text-[10px] font-bold text-foreground/80 truncate">{meta.projectFocus}</span>
-                                     </div>
-                                   )}
-                                </div>
-
-                                {/* Bolt Tag Ribbon */}
-                                <div className="flex flex-wrap gap-2 pt-2">
-                                   {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 4).map((tag: string) => (
-                                     <div key={tag} className="flex items-center gap-2.5 px-3 py-1 bg-secondary/30 rounded-full border border-transparent group-hover:border-primary/20 transition-all">
-                                        <Zap className="w-3 h-3 text-[#0dafbe] fill-[#0dafbe]" />
-                                        <span className="text-[9px] font-black uppercase tracking-widest text-foreground">{tag}</span>
-                                     </div>
-                                   ))}
-                                </div>
+                              {/* Technical Details Grid */}
+                              <div className="hidden sm:flex flex-col gap-1 pt-1 border-t border-border/10">
+                                 {meta.projectType && (
+                                   <div className="flex items-center gap-3">
+                                      <span className="text-[7px] font-black uppercase text-muted-foreground/60 w-10">Type</span>
+                                      <span className="text-[8px] font-bold text-foreground/80 truncate">{meta.projectType}</span>
+                                   </div>
+                                 )}
+                                 {meta.projectFocus && (
+                                   <div className="flex items-center gap-3">
+                                      <span className="text-[7px] font-black uppercase text-muted-foreground/60 w-10">Focus</span>
+                                      <span className="text-[8px] font-bold text-foreground/80 truncate">{meta.projectFocus}</span>
+                                   </div>
+                                 )}
                               </div>
                            </div>
 
-                           <div className="pt-4 border-t border-border/10 flex items-center justify-between">
+                           <div className="pt-2 md:pt-4 border-t border-border/10 flex items-center justify-between">
+                              {/* Pill Ribbon */}
+                              <div className="flex flex-wrap gap-1 md:gap-2">
+                                 {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 3).map((tag: string) => (
+                                   <div key={tag} className="flex items-center gap-1.5 px-2 py-0.5 md:px-3 md:py-1 bg-secondary/30 rounded-full border border-transparent group-hover:border-primary/20 transition-all">
+                                      <Zap className="w-2 h-2 md:w-2.5 md:h-2.5 text-[#0dafbe] fill-[#0dafbe]" />
+                                      <span className="text-[7px] md:text-[8px] font-black uppercase tracking-widest text-foreground">{tag}</span>
+                                   </div>
+                                 ))}
+                              </div>
+                              
                               <a 
                                 href={meta.liveUrl || baseProject?.productionUrl || '#'} 
                                 target="_blank"
-                                className="inline-flex items-center gap-1.5 text-primary text-[8px] font-black uppercase tracking-widest hover:gap-2 transition-all group/btn"
+                                className="hidden sm:inline-flex items-center gap-1.5 text-primary text-[8px] font-black uppercase tracking-widest hover:gap-2 transition-all group/btn shrink-0"
                               >
-                                 View Mission <ArrowUpRight className="w-3 h-3 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                                 <ArrowUpRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
                               </a>
                            </div>
                         </div>
@@ -258,12 +254,12 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
 
             {/* Infinity Discovery */}
             {filteredPortfolio.length > visiblePortfolio.length && (
-              <div className="mt-12 flex justify-center">
+              <div className="mt-16 flex justify-center">
                  <Button 
                    onClick={handleLoadMore} 
                    disabled={isMoreLoading}
                    variant="outline"
-                   className="h-12 px-10 rounded-2xl border-border/50 bg-secondary/5 font-black uppercase text-[10px] tracking-[0.2em] gap-3 group shadow-xl"
+                   className="h-12 px-12 rounded-2xl border-border/50 bg-secondary/5 font-black uppercase text-[10px] tracking-[0.2em] gap-3 group shadow-2xl"
                  >
                     {isMoreLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin text-primary" />
@@ -283,5 +279,17 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
          <p className="text-[9px] font-black uppercase tracking-[0.6em]">APN-PORTFOLIO-MESH • REGISTRY NODE SECURE</p>
       </div>
     </main>
+  );
+}
+
+function StatusIndicator({ status, label, className, showDot = true }: { status: string, label: string, className?: string, showDot?: boolean }) {
+  return (
+    <Badge 
+      variant="success" 
+      className={cn("gap-1.5 px-2 py-0.5 font-black text-[7px] uppercase tracking-tighter", className)}
+    >
+      {showDot && <span className="h-1 w-1 rounded-full bg-green-500 animate-pulse" />}
+      {label}
+    </Badge>
   );
 }
