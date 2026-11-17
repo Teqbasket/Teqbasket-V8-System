@@ -19,6 +19,7 @@ import {
   FileSearch,
   ChevronRight
 } from 'lucide-react';
+import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useQueryMesh } from '@/hooks/use-db-client';
@@ -35,10 +36,10 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Identity Verification Review Hub - STABILIZED v2.0
+ * APN Identity Verification Review Hub - STABILIZED v2.1
  * 
  * Orchestrates clinical review of submitted identity nodes.
- * Hardened with diagnostic reporting for Administrators.
+ * Hardened with diagnostic reporting and authoritative Image imports.
  */
 export default function VerificationReviewHub() {
   const { user: currentUser } = useUser();
@@ -47,13 +48,14 @@ export default function VerificationReviewHub() {
   
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [imageLoadError, setImageLoadError] = useState(false);
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- REGISTRY HANDSHAKE MESH ---
   const { data: verifications, loading, error } = useQueryMesh<any>(
     'identityVerifications',
-    [], // Defaulting to isDeleted: false and createdAt: desc
+    [], 
     50,
     permissionsLoaded && hasPermission(APN_PERMISSIONS.IDENTITY_VERIFY_REVIEW)
   );
@@ -142,7 +144,7 @@ export default function VerificationReviewHub() {
 
       {error ? (
         <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
-          <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
           <div className="space-y-2">
             <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
             <p className="text-xs font-medium text-muted-foreground">A technical anomaly is preventing verification resolution.</p>

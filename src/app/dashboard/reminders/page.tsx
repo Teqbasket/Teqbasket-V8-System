@@ -610,7 +610,7 @@ export default function ReminderControlCenter() {
                 </div>
              </div>
 
-             <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/10 flex gap-4">
+             <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
                 <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                 <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                   Stabilizing a recurring reminder node automatically generates future occurrences in the temporal registry. Idempotency is maintained via the lastDispatchedAt node.
