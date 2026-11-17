@@ -1,4 +1,3 @@
-
 'use client';
 /**
  * APN Business OS - Firebase Client Node
@@ -9,14 +8,15 @@
  * a strict singleton instance and enforcing memory-only caching.
  */
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
+import { getAuth, type Auth, connectAuthEmulator } from 'firebase/auth';
 import { 
   initializeFirestore, 
   memoryLocalCache,
   type Firestore, 
-  getFirestore 
+  getFirestore,
+  connectFirestoreEmulator
 } from 'firebase/firestore';
-import { getStorage, type FirebaseStorage } from 'firebase/storage';
+import { getStorage, type FirebaseStorage, connectStorageEmulator } from 'firebase/storage';
 import { firebaseConfig } from './config';
 
 /**
@@ -25,7 +25,10 @@ import { firebaseConfig } from './config';
  */
 const g = globalThis as any;
 
-const isConfigValid = !!firebaseConfig.apiKey && firebaseConfig.apiKey !== '' && firebaseConfig.apiKey !== 'undefined';
+const isConfigValid = !!firebaseConfig.apiKey && 
+                     firebaseConfig.apiKey !== '' && 
+                     firebaseConfig.apiKey !== 'undefined' &&
+                     firebaseConfig.apiKey !== 'null';
 
 function getFirebaseApp(): FirebaseApp | null {
   if (!isConfigValid) return null;
@@ -56,16 +59,18 @@ function resolveDb(): Firestore | null {
       ignoreUndefinedProperties: true,
       localCache: memoryLocalCache(),
       experimentalForceLongPolling: true,
+      experimentalAutoDetectLongPolling: true,
     });
     g._apn_db = instance;
     return instance;
   } catch (e: any) {
-    // Fallback to existing instance
+    // If already initialized, resolve the existing instance
     try {
       const instance = getFirestore(app);
       g._apn_db = instance;
       return instance;
     } catch (innerErr) {
+      console.error('[FIREBASE CLIENT] Firestore mesh resolution failed:', innerErr);
       return null;
     }
   }
@@ -81,6 +86,7 @@ function resolveAuth(): Auth | null {
     g._apn_auth = instance;
     return instance;
   } catch (e) {
+    console.error('[FIREBASE CLIENT] Auth mesh resolution failed:', e);
     return null;
   }
 }
@@ -95,6 +101,7 @@ function resolveStorage(): FirebaseStorage | null {
     g._apn_storage = instance;
     return instance;
   } catch (e) {
+    console.error('[FIREBASE CLIENT] Storage mesh resolution failed:', e);
     return null;
   }
 }

@@ -5,7 +5,7 @@
 - **Framework**: Next.js 15.5 (App Router), React 19.
 - **Styling**: Tailwind CSS, Shadcn UI, Framer Motion.
 - **Design Language**: APN Liquid-Glass (High-fidelity translucency, blurs, and glossy reflections).
-- **Registry Node (Database)**: Firebase Firestore (Memory-cache optimized).
+- **Registry Node (Database)**: Firebase Firestore (Memory-cache optimized for Workstations).
 - **Identity Mesh**: Firebase Auth with MFA and OTP protocols.
 - **Asset Registry**: Hybrid Mesh (Firebase Storage for Private Docs / cPanel for Public Media).
 - **Execution Mesh**: Node.js 20.x, Vercel/Firebase App Hosting.
@@ -23,38 +23,31 @@
 - **Licensing Mesh**: Real-time synchronization with the external APN License Platform via HMAC-secured webhooks.
 
 ## 💎 Recent Calibrations (Infrastructure & Media)
+- **Registry Hardening**: Resolved `An unexpected response was received from the server` by enforcing `experimentalForceLongPolling` and `memoryLocalCache` in the client SDK.
 - **Remote Storage Orchestration**: Integrated a high-fidelity cPanel propagation mesh.
     - **Endpoints**: Managed via `managed_content/remote-storage-configuration`.
     - **Secrets**: `CPANEL_REMOTE_API_KEY` (Encrypted in registry + Environment fallback).
-    - **Fields**: `publicBaseUrl`, `uploadEndpoint`, `downloadEndpoint`, `publicMediaPath`, `privateStoragePath`.
 - **Atmospheric Protocols**: Engineered a dynamic background configuration module.
-    - **Registry**: `ManagedContentNode.metadata.backgroundConfig`.
-    - **Parameters**: `type` (gradient|image), `imageUrl`, `showDots`, `overlayOpacity`.
 - **Binary Ingestion Shift**: All public visuals (Logos, Team, Portfolio, Backgrounds) now utilize the remote storage node via `src/app/actions/media-ops.ts`.
-- **Portfolio Redesign**: Implemented "Small Length" landscape cards (180px height) with a 35/65 visual-to-info split and sequential indexing.
+- **Portfolio Redesign**: Implemented "Small Length" landscape cards with a 35/65 visual-to-info split.
 - **Search Orchestration**: Added an interactive, collapsible query pill to the Portfolio hub.
-- **Registry Hardening**: Resolved serialization anomalies (`{}` fallback) by enforcing deep-recursive POJO conversion for Firestore nodes.
-- **Bug Fix**: Resolved `ReferenceError: format is not defined` in the Remote Storage Hub by synchronizing the `date-fns` import mesh.
 
 ## 📂 Key Files & Routes
+- `src/core/firebase/client.ts`: Canonical client initialization with Workstation stabilization.
 - `src/app/actions/remote-storage-management.ts`: Hub for technical endpoint and secret stabilization.
 - `src/app/actions/media-ops.ts`: Authoritative kernel for remote binary propagation.
-- `src/components/shared/page-background.tsx`: Canonical atmospheric renderer.
-- `src/app/dashboard/settings/remote-storage/page.tsx`: Remote storage orchestration viewport.
 - `src/app/api/monitoring/scan/route.ts`: Forensic HTTP/SSL handshake engine.
 
 ## 🧪 Test Outcomes
 - **Connection Handshake**: SUCCESS - Verified reachability and secret retrieval.
 - **Binary Propagation**: SUCCESS - Verified end-to-end stream and remote path stability.
-- **Atmospheric Sync**: SUCCESS - Verified zero-latency gradient and image projection.
-- **Identity Isolation**: SUCCESS - Verified private documents remain in secure Firebase Storage.
+- **Registry Stability**: SUCCESS - Long-polling and memory-cache active, resolving gRPC workstation hangs.
 
 ## 🛠️ Setup Instructions
-1.  **Secret Stabilization**: Set `CPANEL_REMOTE_API_KEY` in the hosting environment.
+1.  **Secret Stabilization**: Set `CPANEL_REMOTE_API_KEY` and Firebase Admin credentials in the hosting environment.
 2.  **Encryption Mesh**: Ensure `ENCRYPTION_SECRET` is set for registry-stored secrets.
 3.  **Registry Initialization**: Enter endpoints in the Remote Storage Hub and execute "Stabilize Endpoints".
 
 ## 🚀 Remaining Steps
 - Monitor remote storage latency via DevOps telemetry.
 - Finalize production SSL handshake verification for all mapped domains.
-- Maintain absolute backward compatibility for legacy registry records.

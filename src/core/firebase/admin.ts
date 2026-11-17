@@ -64,7 +64,8 @@ function initializeAdminMesh() {
       return admin.app();
     }
     console.error('❌ APN Admin Kernel: Critical Initialization failure.', error.message);
-    throw error;
+    // Do not throw here to allow partial system availability if only Admin SDK fails
+    return null;
   }
 }
 
@@ -74,8 +75,8 @@ initializeAdminMesh();
 /**
  * AUTHORITATIVE REGISTRY EXPORTS
  */
-export const adminDb = admin.firestore();
-export const adminAuth = admin.auth();
-export const adminStorage = admin.storage();
+export const adminDb = admin.apps.length > 0 ? admin.firestore() : null as unknown as admin.firestore.Firestore;
+export const adminAuth = admin.apps.length > 0 ? admin.auth() : null as unknown as admin.auth.Auth;
+export const adminStorage = admin.apps.length > 0 ? admin.storage() : null as unknown as admin.storage.Storage;
 
 export default admin;

@@ -51,7 +51,6 @@ export function useQueryMesh<T>(
     setLoading(true);
 
     // --- CONSTRICED AUTO-INJECTION PROTOCOL ---
-    // We strictly apply defaults only when the constraints array is empty to prevent duplication.
     const queryConstraints = [...constraints];
     
     if (queryConstraints.length === 0) {
@@ -104,11 +103,12 @@ export function useQueryMesh<T>(
         );
       } catch (subErr: any) {
         if (isMounted) {
+          console.error(`[QUERY MESH] Handshake failed for ${collectionName}:`, subErr.message);
           setError(subErr);
           setLoading(false);
         }
       }
-    }, 100); // Increased debounce for higher stability
+    }, 150); 
 
     return () => {
       isMounted = false;
@@ -219,6 +219,7 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
           },
           (err) => {
             if (!isMounted) return;
+            console.warn(`[DOC MESH] Handshake rejected for ${collectionName}/${docId}:`, err.message);
             if (err.code === 'permission-denied') {
               errorEmitter.emit('permission-error', new FirestorePermissionError({ path: `${collectionName}/${docId}`, operation: 'get' }));
             }
@@ -226,8 +227,10 @@ export function useDocMesh<T>(collectionName: string, docId: string) {
             setLoading(false);
           }
         );
-      } catch (e) {}
-    }, 60);
+      } catch (e) {
+        if (isMounted) setLoading(false);
+      }
+    }, 100);
 
     return () => {
       isMounted = false;
