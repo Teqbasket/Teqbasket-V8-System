@@ -11,10 +11,10 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.2
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.5
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
- * Hardened for DIAG-070020 & DIAG-4CX4AJ: Enforces absolute path integrity and synchronized authorization.
+ * Hardened for DIAG-070020 & 400 Rejections: Enforces synchronized headers and forensic error extraction.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -225,7 +225,8 @@ export async function uploadTestImage(formData: FormData) {
       headers: {
         'Authorization': `Bearer ${apiKey}`,
         'User-Agent': 'APN-Registry-Sentinel/1.0',
-        'Accept': 'application/json'
+        'Accept': 'application/json',
+        'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8'
       },
       cache: 'no-store'
     }).catch(err => {
@@ -366,15 +367,24 @@ export async function runRemoteStorageDiagnostics() {
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'User-Agent': 'APN-Registry-Sentinel/1.0',
-          'Accept': 'application/json'
+          'Accept': 'application/json',
+          'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8'
         },
         cache: 'no-store'
       });
 
       if (!uploadRes.ok) {
+        let errorHint = '';
+        try {
+          const errBody = await uploadRes.json();
+          errorHint = errBody.message || errBody.error || '';
+        } catch(e) {
+          errorHint = await uploadRes.text().catch(() => '');
+        }
+
         results.upload = { 
           status: 'FAILED', 
-          message: `Endpoint Error (${uploadRes.status}). Verify 'Upload Node' exists at ${targetUrl}.`, 
+          message: `Bad Request (${uploadRes.status})${errorHint ? ': ' + errorHint.slice(0, 50) : '. Verify endpoint existence and headers.'}`, 
           time: Date.now() - step3Start, 
           httpStatus: uploadRes.status 
         };
