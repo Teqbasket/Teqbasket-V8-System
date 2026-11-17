@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v2.7
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v2.8
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  */
 
@@ -23,7 +23,10 @@ async function resolveActiveApiKey() {
     if (doc.exists) {
       const encryptedKey = doc.data()?.remoteApiKey;
       if (encryptedKey && encryptedKey !== '') {
-        return decryptSecret(encryptedKey);
+        const decrypted = decryptSecret(encryptedKey);
+        if (decrypted && decrypted !== '[CORRUPTED_NODE]' && decrypted !== '[DECRYPTION_ERROR]') {
+          return decrypted;
+        }
       }
     }
     return env.CPANEL_REMOTE_API_KEY || null;
@@ -128,31 +131,37 @@ export async function testRemoteStorageConnection(data: any) {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
 
-    let apiKey = data.remoteApiKey;
-    if (apiKey === '••••••••') {
-      apiKey = await resolveActiveApiKey();
-    } else if (!apiKey) {
-      apiKey = env.CPANEL_REMOTE_API_KEY;
+    if (!data.publicBaseUrl) {
+      throw new Error('Configuration Incomplete: Base URL required.');
     }
 
-    if (!apiKey) throw new Error('Secret Anomaly: API Key not stabilized.');
-
-    if (!data.uploadEndpoint || !data.publicBaseUrl) {
-      throw new Error('Configuration Incomplete: Endpoints required.');
+    // Validate URL protocol
+    try {
+      new URL(data.publicBaseUrl);
+    } catch (e) {
+      throw new Error('Malformed URL Node: Ensure protocol (https://) is included.');
     }
 
     const targetUrl = data.publicBaseUrl.endsWith('/') ? data.publicBaseUrl.slice(0, -1) : data.publicBaseUrl;
     
+    console.log(`[STORAGE KERNEL] Initializing connection handshake with: ${targetUrl}`);
+
     const response = await fetch(targetUrl, { 
       method: 'HEAD', 
       cache: 'no-store',
-      headers: { 'X-Source-Node': 'APN-V8-HUB' } 
+      headers: { 
+        'X-Source-Node': 'APN-V8-HUB',
+        'User-Agent': 'APN-Registry-Sentinel/1.0'
+      } 
+    }).catch(err => {
+      console.error('[STORAGE KERNEL] Fetch cycle failure:', err.message);
+      throw new Error(`Network Mesh Rejection: ${err.message || 'Node unreachable'}`);
     });
 
     const latency = Date.now() - startTime;
 
     if (!response.ok && response.status !== 405) {
-      throw new Error(`Remote node unreachable (Status: ${response.status}).`);
+      throw new Error(`Remote node refused handshake (Status: ${response.status}).`);
     }
 
     return { 
@@ -163,6 +172,7 @@ export async function testRemoteStorageConnection(data: any) {
     };
 
   } catch (error: any) {
+    console.error('[STORAGE KERNEL] Handshake Anomaly:', error.message);
     return { 
       success: false, 
       error: error.message,
@@ -172,6 +182,7 @@ export async function testRemoteStorageConnection(data: any) {
 }
 
 export async function uploadTestImage(formData: FormData) {
+  const startTime = Date.now();
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
@@ -186,10 +197,17 @@ export async function uploadTestImage(formData: FormData) {
     
     const config = configRes.data!;
     const apiKey = await resolveActiveApiKey();
-    if (!apiKey) throw new Error('Secret Anomaly: API Key missing.');
+    if (!apiKey) throw new Error('Secret Anomaly: API Key missing or corrupted.');
 
     const baseUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
     const fullUploadUrl = `${baseUrl}${config.uploadEndpoint}`;
+
+    // Validate URL protocol
+    try {
+      new URL(fullUploadUrl);
+    } catch (e) {
+      throw new Error('Endpoint Paradox: Constructed upload URL is malformed.');
+    }
 
     // RE-CONSTRUCT FORM DATA
     const uploadFormData = new FormData();
@@ -208,7 +226,8 @@ export async function uploadTestImage(formData: FormData) {
       },
       cache: 'no-store'
     }).catch(err => {
-      throw new Error(`Handshake Interrupted: ${err.message}`);
+      console.error('[REMOTE STORAGE] Binary dispatch failure:', err.message);
+      throw new Error(`Propagation Mesh Interrupted: ${err.message}`);
     });
 
     if (!response.ok) {
@@ -231,7 +250,7 @@ export async function uploadTestImage(formData: FormData) {
     try {
       const verifyRes = await fetch(publicUrl, { method: 'HEAD', cache: 'no-store' });
       if (!verifyRes.ok) {
-        throw new Error(`Registry Anomaly: Asset reachable failure (Status: ${verifyRes.status}). Verify Path Mapping.`);
+        throw new Error(`Registry Anomaly: Asset stored but unreachable (Status: ${verifyRes.status}). Verify Path Mapping.`);
       }
     } catch (e: any) {
       throw new Error(`Verification Anomaly: ${e.message}`);
@@ -241,7 +260,8 @@ export async function uploadTestImage(formData: FormData) {
       success: true, 
       message: 'Binary node stabilized and verified.',
       publicUrl,
-      fileName: resData.filename || file.name
+      fileName: resData.filename || file.name,
+      latency: `${Date.now() - startTime}ms`
     };
   } catch (error: any) {
     console.error('[REMOTE STORAGE] Test Upload Failure:', error.message);
@@ -254,6 +274,7 @@ export async function purgeTestImage(fileName: string) {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
 
+    // Simulate purge delay
     await new Promise(r => setTimeout(r, 800));
 
     return { success: true, message: 'Test artifact clinically removed.' };

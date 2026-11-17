@@ -10,19 +10,24 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v7.2
+ * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v7.3
  * 
  * Orchestrates the binary stream and metadata lifecycle for technical assets
  * using the configured remote storage node (cPanel).
  */
 
+const CONFIG_DOC_ID = 'remote-storage-configuration';
+
 async function resolveActiveApiKey() {
   try {
-    const doc = await adminDb.collection('managed_content').doc('remote-storage-configuration').get();
+    const doc = await adminDb.collection('managed_content').doc(CONFIG_DOC_ID).get();
     if (doc.exists) {
       const encryptedKey = doc.data()?.remoteApiKey;
       if (encryptedKey && encryptedKey !== '') {
-        return decryptSecret(encryptedKey);
+        const decrypted = decryptSecret(encryptedKey);
+        if (decrypted && decrypted !== '[CORRUPTED_NODE]' && decrypted !== '[DECRYPTION_ERROR]') {
+          return decrypted;
+        }
       }
     }
     return env.CPANEL_REMOTE_API_KEY || null;
@@ -47,7 +52,7 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     const config = configRes.data;
 
     const apiKey = await resolveActiveApiKey();
-    if (!apiKey) throw new Error('Secret Anomaly: Remote API Key not stabilized.');
+    if (!apiKey) throw new Error('Secret Anomaly: Remote API Key not stabilized or corrupted.');
 
     // 2. Technical Propagation (Binary Stream)
     const baseUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
@@ -70,7 +75,8 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
       },
       cache: 'no-store'
     }).catch(err => {
-      throw new Error(`Network Mesh Rejection: ${err.message}`);
+      console.error('[MEDIA OPS] Fetch failure:', err.message);
+      throw new Error(`Network Mesh Rejection: ${err.message || 'Remote endpoint unreachable'}`);
     });
 
     if (!response.ok) {
