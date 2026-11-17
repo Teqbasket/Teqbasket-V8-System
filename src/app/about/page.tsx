@@ -28,6 +28,7 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, limit } from 'firebase/firestore';
 import images from '@/app/lib/placeholder-images.json';
 import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
+import { PageBackground } from '@/components/shared/page-background';
 
 const ICON_MAP: Record<string, any> = {
   Briefcase, Users, Trophy, ShieldCheck, Target, Eye, Heart, Zap, Globe
@@ -122,29 +123,16 @@ export default function AboutPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: HERO SECTION - STABILIZED LIGHT MODE CONTRAST */}
+        {/* PHASE 1: HERO SECTION - DYNAMIC BACKGROUND */}
         <section className="relative h-[650px] flex items-center justify-center overflow-hidden">
-          <div className="absolute inset-0">
-            <Image 
-              src={images['about-hero-bg'].url} 
-              alt="" 
-              fill 
-              className="object-cover brightness-[0.4]"
-              priority
-              data-ai-hint="night city"
-              unoptimized
-            />
-            {/* STRENGTHENED OVERLAY: Ensures white text visibility in Light Mode */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-transparent" />
-            <div className="absolute inset-0 bg-black/20" />
-          </div>
+          <PageBackground config={meta.backgroundConfig} />
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 flex flex-col md:flex-row justify-between items-end pb-20">
             <div className="max-w-2xl space-y-6 text-left">
               <Badge variant="outline" className="bg-primary/10 text-apn-lime border-apn-lime/40 text-[10px] uppercase font-black tracking-widest px-4 h-8 backdrop-blur-md">
                 {hero.badge}
               </Badge>
-              <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-none whitespace-pre-wrap drop-shadow-2xl">
+              <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-none whitespace-pre-wrap drop-shadow-2xl font-headline">
                 {hero.title}
               </h1>
               <p className="text-lg text-white/90 font-medium max-xl leading-relaxed drop-shadow-md">
@@ -199,10 +187,10 @@ export default function AboutPage() {
         <section className="py-24 px-6 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
           <div className="relative group">
              <div className="relative aspect-[4/5] w-full rounded-[3rem] overflow-hidden shadow-2xl border-8 border-background z-10">
-                <Image src={who.imageMain || images['about-office'].url} alt="" fill className="object-cover" data-ai-hint="office interior" unoptimized />
+                <Image src={who.imageMain || images['about-office'].url} alt="" fill className="object-cover" unoptimized />
              </div>
              <div className="absolute -bottom-10 -right-10 aspect-square w-2/3 rounded-[3rem] overflow-hidden shadow-3xl border-8 border-background z-20 hidden md:block">
-                <Image src={who.imageSecondary || images['about-team-work'].url} alt="" fill className="object-cover" data-ai-hint="team collaborating" unoptimized />
+                <Image src={who.imageSecondary || images['about-team-work'].url} alt="" fill className="object-cover" unoptimized />
              </div>
              <div className="absolute bottom-6 left-6 z-30 bg-background/90 backdrop-blur-xl p-6 rounded-3xl border border-border/50 shadow-2xl flex items-center gap-4">
                 <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
@@ -262,7 +250,7 @@ export default function AboutPage() {
                    <p className="text-white/60 font-medium text-sm">A continuous cycle of innovation and technical growth.</p>
                 </div>
                 <Link href="/portfolio">
-                  <GlassButton className="bg-white/5 border-white/10 text-white rounded-full h-12 px-8 gap-4 group">
+                  <GlassButton className="bg-white/5 border-white/10 text-white rounded-full h-12 px-8 gap-4 group text-[10px] font-black">
                     Our Full Story
                     <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
                   </GlassButton>

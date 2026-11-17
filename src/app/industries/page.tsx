@@ -42,6 +42,7 @@ import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import type { ManagedContentNode } from '@/types/domain';
+import { PageBackground } from '@/components/shared/page-background';
 
 /**
  * APN Industries Directory - REGISTRY SYNCHRONIZED v15.2
@@ -185,19 +186,9 @@ export default function IndustriesPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: DYNAMIC HERO */}
+        {/* PHASE 1: DYNAMIC HERO - DYNAMIC BACKGROUND */}
         <section className="relative h-[380px] md:h-[450px] flex items-center overflow-hidden">
-          <div className="absolute inset-0">
-            <Image 
-              src={hero.bgImage} 
-              alt="" 
-              fill 
-              className="object-cover brightness-[0.4] dark:brightness-[0.25]"
-              priority
-              unoptimized
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#051426] via-[#051426]/60 to-transparent" />
-          </div>
+          <PageBackground config={config?.backgroundConfig} />
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 flex flex-col md:flex-row justify-between items-center gap-12">
             <div className="space-y-6 max-w-2xl animate-fade-in-up text-center lg:text-left">
@@ -236,7 +227,7 @@ export default function IndustriesPage() {
                   </p>
                </div>
                <div className="flex flex-col items-end gap-2 text-[9px] font-black uppercase tracking-[0.6em] text-white/20 select-none">
-                  <p>PEOPLE</p><p>TECHNOLOGY</p><p>SOLUTIONS</p><p>GROWTH</p>
+                  <p>IDEAS</p><p>TECHNOLOGY</p><p>SOLUTIONS</p><p>GROWTH</p>
                </div>
             </div>
           </div>

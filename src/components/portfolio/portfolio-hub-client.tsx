@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import images from '@/app/lib/placeholder-images.json';
+import { PageBackground } from '@/components/shared/page-background';
 
 const CATEGORIES = [
   { id: 'all', label: 'ALL PROJECTS' },
@@ -87,9 +88,11 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
 
   return (
     <main className="flex flex-col bg-background">
-      {/* PHASE 1: COMPACT HERO */}
+      {/* PHASE 1: COMPACT HERO - DYNAMIC BACKGROUND */}
       <section className="relative pt-32 pb-12 overflow-hidden bg-[#051426] dark:bg-black">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <PageBackground config={config.backgroundConfig} />
+        
+        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
           <div className="lg:col-span-7 space-y-6 animate-fade-in-up">
             <Badge variant="outline" className="text-apn-lime border-apn-lime/30 bg-apn-lime/5 text-[9px] font-black uppercase tracking-[0.4em] px-4 py-1">
                {hero.badge}
@@ -273,13 +276,12 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                                  ))}
                               </div>
                               
-                              <a 
-                                href={meta.liveUrl || baseProject?.productionUrl || '#'} 
-                                target="_blank"
+                              <Link 
+                                href={`/portfolio/${node.slug}`}
                                 className="inline-flex items-center justify-center p-2 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all group/btn shrink-0"
                               >
                                  <ArrowUpRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
-                              </a>
+                              </Link>
                            </div>
                         </div>
                      </Card>

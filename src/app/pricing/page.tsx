@@ -80,6 +80,7 @@ import { BookingModal } from '@/components/modals/booking-modal';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import images from '@/app/lib/placeholder-images.json';
+import { PageBackground } from '@/components/shared/page-background';
 
 /**
  * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.1
@@ -227,19 +228,9 @@ export default function PricingPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: HIGH-FIDELITY HERO */}
+        {/* PHASE 1: HIGH-FIDELITY HERO - DYNAMIC BACKGROUND */}
         <section className="relative h-[380px] md:h-[450px] flex items-center overflow-hidden">
-          <div className="absolute inset-0">
-            <Image 
-              src={hero.bgImage || images['services-hero'].url} 
-              alt="" 
-              fill 
-              className="object-cover brightness-[0.4] dark:brightness-[0.25]"
-              priority
-              unoptimized
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 to-transparent" />
-          </div>
+          <PageBackground config={config?.backgroundConfig} />
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-16">
             <div className="lg:col-span-7 space-y-4 animate-fade-in-up text-center lg:text-left">

@@ -43,6 +43,7 @@ import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import images from '@/app/lib/placeholder-images.json';
+import { PageBackground } from '@/components/shared/page-background';
 
 /**
  * APN Services Hub - DYNAMIC REGISTRY SYNC v3.0
@@ -115,19 +116,9 @@ export default function ServicesPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: COMPACT HIGH-FIDELITY HERO */}
+        {/* PHASE 1: COMPACT HIGH-FIDELITY HERO - DYNAMIC BACKGROUND */}
         <section className="relative min-h-[450px] lg:h-[620px] flex items-center overflow-hidden">
-          <div className="absolute inset-0">
-            <Image 
-              src={hero.bgImage || images['services-hero'].url} 
-              alt="" 
-              fill 
-              className="object-cover brightness-[0.35]"
-              priority
-              unoptimized
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 to-transparent" />
-          </div>
+          <PageBackground config={config?.backgroundConfig} />
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-24 pb-10">
             <div className="lg:col-span-7 space-y-5 animate-fade-in-up text-center lg:text-left">
@@ -298,4 +289,3 @@ export default function ServicesPage() {
     </PublicLayoutShell>
   );
 }
-

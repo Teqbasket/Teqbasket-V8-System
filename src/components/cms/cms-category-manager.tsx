@@ -58,6 +58,7 @@ import { cn } from '@/lib/utils';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory, BillingAvailability } from '@/types/domain';
 import { where, orderBy } from 'firebase/firestore';
+import { Slider } from '@/components/ui/slider';
 
 const SERVICE_ICONS = [
   { id: 'Globe', icon: Globe },
@@ -146,7 +147,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       onboardingKey: '', instructionalNarrative: '', isMandatory: true,
       projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: [], customTools: [],
       shortIntro: '', visitUrl: '', overview: '', challenge: '', solution: '', liveHtml: '',
-      keyFeatures: [], ctaHeading: '', ctaDesc: '', ctaButtonLabel: '', ctaUrl: ''
+      keyFeatures: [], ctaHeading: '', ctaDesc: '', ctaButtonLabel: '', ctaUrl: '',
+      backgroundConfig: {
+        type: 'gradient',
+        imageUrl: '',
+        showDots: true,
+        overlayOpacity: 0.4
+      }
     }
   });
 
@@ -185,6 +192,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       if (result.success && result.url) {
         setUploadProgressMesh(prev => ({ ...prev, [path]: 0 }));
         if (path === 'image') setForm((prev: any) => ({ ...prev, image: result.url }));
+        else if (path === 'background.image') setForm((prev: any) => ({ ...prev, metadata: { ...prev.metadata, backgroundConfig: { ...prev.metadata.backgroundConfig, imageUrl: result.url } } }));
         else if (path.startsWith('seo.')) setForm((prev: any) => ({ ...prev, seo: { ...prev.seo, [path.split('.')[1]]: result.url } }));
         toast({ title: 'Media Stabilized', description: 'Asset propagated to remote storage.' });
       } else {
@@ -283,7 +291,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           ctaHeading: node.metadata?.ctaHeading || 'Have a similar project in mind?',
           ctaDesc: node.metadata?.ctaDesc || "Let's discuss your requirements and build a solution tailored to your needs.",
           ctaButtonLabel: node.metadata?.ctaButtonLabel || 'Contact Us',
-          ctaUrl: node.metadata?.ctaUrl || '/bookings/new'
+          ctaUrl: node.metadata?.ctaUrl || '/bookings/new',
+          backgroundConfig: node.metadata?.backgroundConfig || {
+            type: 'gradient',
+            imageUrl: '',
+            showDots: true,
+            overlayOpacity: 0.4
+          }
         }, 
         seo: {
           title: node.seo?.title || '',
@@ -311,7 +325,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           onboardingKey: '', instructionalNarrative: '', isMandatory: true,
           projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: [], customTools: [],
           shortIntro: '', visitUrl: '', overview: '', challenge: '', solution: '', liveHtml: '',
-          keyFeatures: [], ctaHeading: '', ctaDesc: '', ctaButtonLabel: '', ctaUrl: ''
+          keyFeatures: [], ctaHeading: '', ctaDesc: '', ctaButtonLabel: '', ctaUrl: '',
+          backgroundConfig: {
+            type: 'gradient',
+            imageUrl: '',
+            showDots: true,
+            overlayOpacity: 0.4
+          }
         }
       });
     }
@@ -417,7 +437,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
            
            <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
-              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
            </div>
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
@@ -428,6 +448,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       </div>
     );
   };
+
+  const isPageCategory = ['ABOUT', 'TEAM', 'SERVICES_PAGE', 'INDUSTRIES_PAGE', 'PRICING_PAGE', 'PORTFOLIO_PAGE', 'CUSTOM'].includes(activeTab === 'HERO' ? 'SYSTEM' : activeTab);
 
   return (
     <div className="space-y-12 pb-32">
@@ -497,6 +519,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   <TabsTrigger value="narrative" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Narrative</TabsTrigger>
                   <TabsTrigger value="features" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Key Features</TabsTrigger>
                 </>
+              )}
+              {isPageCategory && (
+                <TabsTrigger value="background" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Background</TabsTrigger>
               )}
               <TabsTrigger value="content" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Content</TabsTrigger>
               <TabsTrigger value="seo" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">SEO</TabsTrigger>
@@ -693,6 +718,107 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
                   </TabsContent>
                 </>
+              )}
+
+              {isPageCategory && (
+                <TabsContent value="background" className="space-y-10 mt-0 animate-fade-in-up">
+                  <div className="space-y-8">
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                      <div className="space-y-2">
+                        <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> Page Atmosphere</h3>
+                        <p className="text-sm font-medium text-muted-foreground">Define the base visual protocol for this discovery node.</p>
+                      </div>
+                      <div className="flex bg-secondary/10 p-1.5 rounded-2xl border border-border/50">
+                        <Button 
+                          variant="ghost" 
+                          onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'gradient'}}})}
+                          className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'gradient' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}
+                        >
+                          <Zap className="w-3.5 h-3.5 mr-2" /> Gradient
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'image'}}})}
+                          className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'image' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}
+                        >
+                          <ImageIcon className="w-3.5 h-3.5 mr-2" /> Image
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                      <div className="space-y-8">
+                        {form.metadata.backgroundConfig.type === 'image' && (
+                          <div className="space-y-4 animate-fade-in-up">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Remote Background Visual</Label>
+                            <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50">
+                                <div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">
+                                  {form.metadata.backgroundConfig.imageUrl ? (
+                                    <Image src={form.metadata.backgroundConfig.imageUrl} alt="" fill className="object-cover" unoptimized />
+                                  ) : (
+                                    <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                                  )}
+                                  {uploadProgressMesh['background.image'] > 0 && (
+                                    <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
+                                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex-1 space-y-4">
+                                   <Button variant="outline" size="sm" onClick={() => document.getElementById('bg-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2">
+                                      <Upload className="w-3.5 h-3.5" /> Select Image
+                                   </Button>
+                                   <input id="bg-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'background.image')} />
+                                </div>
+                            </div>
+                            
+                            <div className="space-y-4 pt-4">
+                              <div className="flex justify-between items-center">
+                                <Label className="text-[10px] font-black uppercase opacity-60">Obsidian Overlay Opacity</Label>
+                                <span className="text-[10px] font-black text-primary">{Math.round(form.metadata.backgroundConfig.overlayOpacity * 100)}%</span>
+                              </div>
+                              <Slider 
+                                value={[form.metadata.backgroundConfig.overlayOpacity * 100]} 
+                                onValueChange={([v]) => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, overlayOpacity: v / 100}}})} 
+                                max={100} 
+                                step={1} 
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="p-6 bg-background/50 border border-border/40 rounded-2xl flex items-center justify-between">
+                           <div className="space-y-0.5">
+                              <Label className="text-[10px] font-black uppercase tracking-widest">Forensic Dot Pattern</Label>
+                              <p className="text-[8px] font-bold text-muted-foreground uppercase">Apply a low-intensity geometric grid layer.</p>
+                           </div>
+                           <Switch 
+                            checked={form.metadata.backgroundConfig.showDots} 
+                            onCheckedChange={c => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, showDots: c}}})} 
+                           />
+                        </div>
+                      </div>
+
+                      <div className="space-y-6">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Defaults</Label>
+                        <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 space-y-4 text-center">
+                           <Info className="w-8 h-8 text-primary mx-auto opacity-40" />
+                           <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+                              You can clinically reset the background protocol to the baseline APN Navy/Cyan gradient node.
+                           </p>
+                           <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {type: 'gradient', imageUrl: '', showDots: true, overlayOpacity: 0.4}}})}
+                            className="rounded-xl h-10 px-6 font-black uppercase text-[9px] tracking-widest"
+                           >
+                             <RotateCcw className="w-3.5 h-3.5 mr-2" /> Reset to Default
+                           </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </TabsContent>
               )}
 
               <TabsContent value="content" className="h-full mt-0 animate-fade-in-up">

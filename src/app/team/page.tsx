@@ -43,6 +43,8 @@ import { Button } from '@/components/ui/button';
 import images from '@/app/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
 import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
+import { PageBackground } from '@/components/shared/page-background';
+import { FoundersSection } from '@/components/sections/founders';
 
 /**
  * APN Team Registry - DYNAMIC v10.7
@@ -80,7 +82,8 @@ export default function TeamPage() {
     return [...rawStaff].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
   }, [rawStaff]);
 
-  const config = configNodes[0]?.metadata || {};
+  const node = configNodes[0];
+  const config = node?.metadata || {};
 
   const hero = config.teamHero || {
     badge: "OUR PEOPLE. OUR STRENGTH.",
@@ -181,19 +184,9 @@ export default function TeamPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: HERO SECTION */}
+        {/* PHASE 1: HERO SECTION - DYNAMIC BACKGROUND */}
         <section className="relative min-h-[450px] md:h-[550px] flex items-center overflow-hidden">
-          <div className="absolute inset-0">
-            <Image 
-              src={hero.bgImage || images['team-hero'].url} 
-              alt="" 
-              fill 
-              className="object-cover brightness-[0.4] dark:brightness-[0.25]"
-              priority
-              unoptimized
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/60 to-transparent" />
-          </div>
+          <PageBackground config={config.backgroundConfig} />
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-24 pb-10">
             <div className="lg:col-span-7 space-y-6 animate-fade-in-up text-center lg:text-left">
@@ -214,7 +207,7 @@ export default function TeamPage() {
               <p className="text-sm md:text-base text-muted-foreground font-medium max-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0">
                 {hero.subtitle}
               </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 md:gap-6 pt-4">
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 md:gap-6 pt-4 md:pt-2">
                 <Link href="/bookings/new" className="w-full sm:w-auto">
                    <button className="w-full sm:w-auto px-8 md:px-12 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-4 shadow-[0_20px_50px_rgba(var(--apn-navy),0.4)] hover:-translate-y-1.5 transition-all duration-500 group relative overflow-hidden">
                       <div className="absolute inset-0 bg-white/15 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out" />
@@ -274,32 +267,7 @@ export default function TeamPage() {
                    <p className="text-sm font-black uppercase tracking-widest">Founders Node Quiescent</p>
                 </div>
              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {founders.map((founder: any, i: number) => (
-                    <GlassCard key={i} className="p-0 border-border/40 hover:border-primary/30 transition-all duration-500 overflow-hidden flex flex-col group rounded-[2rem] bg-card/60 shadow-xl">
-                      <div className="relative aspect-[4/5] w-full overflow-hidden bg-secondary/20">
-                          <Avatar className="h-full w-full rounded-none">
-                            <AvatarImage src={founder.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-1000 group-hover:scale-105" />
-                            <AvatarFallback className="text-6xl font-black bg-primary/10 text-primary">{founder.name?.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-80" />
-                      </div>
-                      <div className="p-8 space-y-4 -mt-16 relative z-10 bg-background/90 backdrop-blur-xl mx-4 mb-4 rounded-3xl border border-white/10 shadow-2xl">
-                          <div className="space-y-1">
-                            <h3 className="text-xl font-black tracking-tight uppercase leading-none">{founder.name}</h3>
-                            <p className="text-[10px] font-black text-apn-cyan uppercase tracking-widest">{founder.designation}</p>
-                          </div>
-                          <p className="text-xs font-medium text-muted-foreground italic leading-relaxed line-clamp-3">"{founder.bio}"</p>
-                          <div className="flex gap-2.5 pt-2">
-                            {founder.socialMesh?.linkedin?.url && (
-                              <Link href={founder.socialMesh.linkedin.url} target="_blank" className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Linkedin className="w-4 h-4" /></Link>
-                            )}
-                            <button className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all"><Mail className="w-4 h-4" /></button>
-                          </div>
-                      </div>
-                    </GlassCard>
-                  ))}
-                </div>
+                <FoundersSection founders={founders} />
              )}
           </div>
         </section>
