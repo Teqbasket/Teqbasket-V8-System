@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.2
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.5
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for robust cPanel path resolution.
@@ -30,11 +30,11 @@ function constructRemoteUrl(base: string, path: string): string {
   const baseUrl = base.replace(/\/+$/, '');
   
   // 1. Technical Node: Normalize slashes and extract public path
-  const webRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
+  const webRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs', 'public'];
   let cleanPath = path.replace(/\\/g, '/'); 
   
   for (const marker of webRootMarkers) {
-    const markerPattern = new RegExp(`/${marker}/|${marker}/`, 'i');
+    const markerPattern = new RegExp(`(^|/)${marker}/`, 'i');
     const parts = cleanPath.split(markerPattern);
     if (parts.length > 1) {
       cleanPath = parts[parts.length - 1];

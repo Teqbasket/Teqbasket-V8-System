@@ -10,7 +10,7 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - CATEGORIZED v10.2
+ * APN Remote Media Propagation Kernel - CATEGORIZED v10.5
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Hardened with robust URL resolution for cPanel pathing.
@@ -46,12 +46,12 @@ function constructRemoteUrl(base: string, path: string): string {
   const baseUrl = base.replace(/\/+$/, '');
   
   // 1. Technical Node: Normalize slashes and extract public path
-  // Standard cPanel/Nginx markers
-  const webRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
+  // Standard cPanel/Nginx markers - including 'public' as it's often the relative root
+  const webRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs', 'public'];
   let cleanPath = path.replace(/\\/g, '/'); 
   
   for (const marker of webRootMarkers) {
-    const markerPattern = new RegExp(`/${marker}/|${marker}/`, 'i');
+    const markerPattern = new RegExp(`(^|/)${marker}/`, 'i');
     const parts = cleanPath.split(markerPattern);
     if (parts.length > 1) {
       // Take everything after the last occurrence of the root marker

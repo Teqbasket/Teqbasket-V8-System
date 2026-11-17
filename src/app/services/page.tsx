@@ -131,7 +131,7 @@ export default function ServicesPage() {
                   </React.Fragment>
                 ))}
               </h1>
-              <p className="text-sm font-medium text-muted-foreground max-w-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90">
+              <p className="text-sm font-medium text-muted-foreground max-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90">
                 {hero.subtitle}
               </p>
 

@@ -189,19 +189,26 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       const formData = new FormData();
       formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
       setUploadProgressMesh(prev => ({ ...prev, [path]: 50 }));
-      const result = await propagateMediaToRemote(formData);
+      
+      const uploadCategory = (activeTab === 'SERVICE' ? 'SERVICE' : (activeTab === 'PORTFOLIO' ? 'PORTFOLIO' : 'MEDIA')) as any;
+      const result = await propagateMediaToRemote(formData, uploadCategory);
+      
       if (result.success && result.url) {
         setUploadProgressMesh(prev => ({ ...prev, [path]: 0 }));
-        // Clear local preview as we now have a permanent remote one
-        setLocalPreviewMesh(prev => {
-            const next = { ...prev };
-            delete next[path];
-            return next;
-        });
-
+        
         if (path === 'image') setForm((prev: any) => ({ ...prev, image: result.url }));
         else if (path === 'background.image') setForm((prev: any) => ({ ...prev, metadata: { ...prev.metadata, backgroundConfig: { ...prev.metadata.backgroundConfig, imageUrl: result.url } } }));
         else if (path.startsWith('seo.')) setForm((prev: any) => ({ ...prev, seo: { ...prev.seo, [path.split('.')[1]]: result.url } }));
+        
+        // Wait a small bit before clearing local preview to avoid flicker
+        setTimeout(() => {
+          setLocalPreviewMesh(prev => {
+              const next = { ...prev };
+              delete next[path];
+              return next;
+          });
+        }, 500);
+        
         toast({ title: 'Media Stabilized', description: 'Asset propagated to remote storage.' });
       } else {
         throw new Error(result.error || 'Remote propagation refused.');
@@ -209,6 +216,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     } catch (err: any) {
       setUploadErrors(prev => ({ ...prev, [path]: err.message }));
       setUploadProgressMesh(prev => ({ ...prev, [path]: 0 }));
+      setLocalPreviewMesh(prev => {
+          const next = { ...prev };
+          delete next[path];
+          return next;
+      });
       toast({ variant: 'destructive', title: 'Upload Failed', description: err.message });
     }
   };

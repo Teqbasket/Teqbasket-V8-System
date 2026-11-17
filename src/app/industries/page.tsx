@@ -29,7 +29,8 @@ import {
   AlertCircle,
   Terminal,
   ExternalLink,
-  Copy
+  Copy,
+  Box
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -45,7 +46,7 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v15.2
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v15.5
  * 
  * Clinical viewport for sector-specific solutions. 
  * Synchronized with the industries-configuration and managed_content industry nodes.
