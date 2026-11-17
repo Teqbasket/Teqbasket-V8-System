@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
@@ -114,31 +114,38 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
         </div>
       </section>
 
-      {/* PHASE 2: FILTERS MESH - MATCHING IMAGE REFERENCE */}
-      <section className="py-10 bg-[#0b111a] border-b border-white/5 sticky top-20 z-40 backdrop-blur-md">
+      {/* PHASE 2: FILTERS MESH - RECALIBRATED FOR HORIZONTAL SCROLL */}
+      <section className="py-12 bg-[#0b111a] border-b border-white/5 sticky top-20 z-40 backdrop-blur-md">
          <div className="max-w-7xl mx-auto px-6 flex flex-col items-center gap-10">
-            <div className="flex flex-wrap gap-x-8 gap-y-4 justify-center">
-               {CATEGORIES.map(cat => (
-                  <button 
-                    key={cat.id}
-                    onClick={() => { setActiveCategory(cat.id); setDisplayLimit(6); }}
-                    className={cn(
-                      "px-8 py-3.5 rounded-full text-[10px] md:text-[11px] font-black uppercase tracking-[0.1em] transition-all duration-300",
-                      activeCategory === cat.id 
-                        ? "bg-[#3b82f6] text-white shadow-[0_10px_30px_rgba(59,130,246,0.4)]" 
-                        : "text-white/60 hover:text-white"
-                    )}
-                  >
-                    {cat.label}
-                  </button>
-               ))}
+            
+            {/* Horizontal Scroll Menu Container */}
+            <div className="w-full flex items-center justify-center relative group">
+               <div className="w-full flex overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory">
+                  <div className="flex gap-x-6 md:gap-x-12 px-4 pb-2 mx-auto whitespace-nowrap">
+                     {CATEGORIES.map(cat => (
+                        <button 
+                          key={cat.id}
+                          onClick={() => { setActiveCategory(cat.id); setDisplayLimit(6); }}
+                          className={cn(
+                            "snap-center px-8 py-3.5 rounded-full text-[10px] md:text-[11px] font-black uppercase tracking-[0.1em] transition-all duration-500 min-w-fit",
+                            activeCategory === cat.id 
+                              ? "bg-[#3b82f6] text-white shadow-[0_15px_30px_rgba(59,130,246,0.3)] scale-105" 
+                              : "text-white/50 hover:text-white hover:bg-white/5"
+                          )}
+                        >
+                          {cat.label}
+                        </button>
+                     ))}
+                  </div>
+               </div>
             </div>
             
-            <div className="relative w-full max-w-md">
-               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+            {/* High-Fidelity Query Pill */}
+            <div className="relative w-full max-w-lg animate-fade-in-up">
+               <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
                <Input 
                 placeholder="Query Registry..." 
-                className="pl-12 h-12 rounded-2xl bg-white/5 border-white/10 text-white text-xs font-bold focus:border-[#3b82f6]/50 transition-all" 
+                className="pl-14 h-14 rounded-full bg-white/[0.03] border-white/10 text-white text-xs font-bold focus:border-[#3b82f6]/60 focus:bg-white/[0.05] transition-all shadow-inner placeholder:text-white/20" 
                 value={searchQuery} 
                 onChange={e => setSearchQuery(e.target.value)} 
                />
@@ -172,7 +179,7 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                      <Card className="p-0 overflow-hidden flex flex-row h-[160px] md:h-[200px] border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] bg-card/60 shadow-xl group">
                         
                         {/* 🖼️ Left Side: Visual Node (Full Cover) */}
-                        <div className="relative w-[30%] sm:w-[35%] h-full overflow-hidden bg-secondary/10 shrink-0">
+                        <div className="relative w-[30%] sm:w-[35%] h-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10">
                            <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-110">
                               {displayImage ? (
                                 <Image src={displayImage} alt={displayTitle} fill className="object-cover" unoptimized />
@@ -190,9 +197,9 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                            </div>
                         </div>
 
-                        {/* 📝 Right Side: Information Mesh (Compact) */}
-                        <div className="flex-1 p-3 md:p-6 flex flex-col bg-card justify-between overflow-hidden">
-                           <div className="space-y-2 md:space-y-4">
+                        {/* 📝 Right Side: Information Mesh (Small Length Optimization) */}
+                        <div className="flex-1 p-3 md:p-5 lg:p-6 flex flex-col bg-card justify-between overflow-hidden">
+                           <div className="space-y-1.5 md:space-y-3">
                               <div className="flex justify-between items-start">
                                  <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 text-[6px] md:text-[8px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded-full h-auto leading-none">
                                     {meta.portfolioCategory || 'TECHNICAL PROTOCOL'}
@@ -210,28 +217,28 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                               </div>
 
                               {/* Technical Details Grid */}
-                              <div className="hidden sm:flex flex-col gap-1 pt-1 border-t border-border/10">
+                              <div className="hidden sm:flex flex-col gap-1.5 pt-2 border-t border-border/10">
                                  {meta.projectType && (
                                    <div className="flex items-center gap-3">
-                                      <span className="text-[7px] font-black uppercase text-muted-foreground/60 w-10">Type</span>
-                                      <span className="text-[8px] font-bold text-foreground/80 truncate">{meta.projectType}</span>
+                                      <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Type</span>
+                                      <span className="text-[9px] font-bold text-foreground/80 truncate">{meta.projectType}</span>
                                    </div>
                                  )}
                                  {meta.projectFocus && (
                                    <div className="flex items-center gap-3">
-                                      <span className="text-[7px] font-black uppercase text-muted-foreground/60 w-10">Focus</span>
-                                      <span className="text-[8px] font-bold text-foreground/80 truncate">{meta.projectFocus}</span>
+                                      <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Focus</span>
+                                      <span className="text-[9px] font-bold text-foreground/80 truncate">{meta.projectFocus}</span>
                                    </div>
                                  )}
                               </div>
                            </div>
 
                            <div className="pt-2 md:pt-4 border-t border-border/10 flex items-center justify-between">
-                              {/* Pill Ribbon */}
-                              <div className="flex flex-wrap gap-1 md:gap-2">
+                              {/* Pill Ribbon - APN Design */}
+                              <div className="flex flex-wrap gap-1.5 md:gap-2">
                                  {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 3).map((tag: string) => (
                                    <div key={tag} className="flex items-center gap-1.5 px-2 py-0.5 md:px-3 md:py-1 bg-secondary/30 rounded-full border border-transparent group-hover:border-primary/20 transition-all">
-                                      <Zap className="w-2 h-2 md:w-2.5 md:h-2.5 text-[#0dafbe] fill-[#0dafbe]" />
+                                      <Zap className="w-2 h-2 md:w-3 md:h-3 text-[#0dafbe] fill-[#0dafbe]" />
                                       <span className="text-[7px] md:text-[8px] font-black uppercase tracking-widest text-foreground">{tag}</span>
                                    </div>
                                  ))}
@@ -240,9 +247,9 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                               <a 
                                 href={meta.liveUrl || baseProject?.productionUrl || '#'} 
                                 target="_blank"
-                                className="hidden sm:inline-flex items-center gap-1.5 text-primary text-[8px] font-black uppercase tracking-widest hover:gap-2 transition-all group/btn shrink-0"
+                                className="inline-flex items-center justify-center p-2 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all group/btn shrink-0"
                               >
-                                 <ArrowUpRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                                 <ArrowUpRight className="w-4 h-4 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
                               </a>
                            </div>
                         </div>
@@ -278,6 +285,16 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
          <ShieldCheck className="w-5 h-5 text-primary mx-auto mb-3" />
          <p className="text-[9px] font-black uppercase tracking-[0.6em]">APN-PORTFOLIO-MESH • REGISTRY NODE SECURE</p>
       </div>
+
+      <style jsx global>{`
+        .no-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .no-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}</style>
     </main>
   );
 }
