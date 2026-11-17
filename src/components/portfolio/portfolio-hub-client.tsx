@@ -15,7 +15,26 @@ import {
   LayoutGrid,
   ShieldCheck,
   Cpu,
-  Box
+  Box,
+  Target,
+  Zap,
+  Layout,
+  MessageSquare,
+  Smartphone,
+  BarChart3,
+  Monitor,
+  Cloud,
+  ShoppingCart,
+  Palette,
+  RefreshCcw,
+  Megaphone,
+  Layers,
+  FileText,
+  Code,
+  Binary,
+  Settings,
+  Settings2,
+  Database
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassCard } from '@/components/shared/glass';
@@ -26,7 +45,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import images from '@/app/lib/placeholder-images.json';
 
 const ICON_MAP: Record<string, any> = {
-  Briefcase, Users: Star, Star, Globe, Zap: Star, Target: Star, ShieldCheck
+  Briefcase, Users: Star, Star, Globe, Zap, Target, ShieldCheck, 
+  Web: Globe, Dashboard: LayoutGrid, Management: Settings2,
+  Code, Binary, Cpu, Layers, Database, Monitor, Smartphone,
+  BarChart3, Cloud, ShoppingCart, Palette, RefreshCcw, Megaphone,
+  MessageSquare, FileText, Layout, Box
 };
 
 const CATEGORIES = [
@@ -171,9 +194,9 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
          </div>
       </section>
 
-      {/* PHASE 4: GRID */}
+      {/* PHASE 4: HIGH-FIDELITY PROJECT GRID */}
       <section className="py-12 px-6">
-         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
+         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12">
             {filteredPortfolio.length === 0 ? (
               <div className="col-span-full py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
                  <Box className="w-12 h-12 mx-auto mb-4" />
@@ -184,25 +207,74 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
               const displayImage = node.image || baseProject?.image;
               const displayTitle = node.title || baseProject?.title || 'Mission Node';
               const displayDesc = node.description || baseProject?.description;
+              const meta = node.metadata || {};
 
               return (
                 <motion.div key={node.id} initial={{ opacity: 0, y: 15 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-                  <GlassCard className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2rem] bg-card/60 shadow-xl group">
-                     <div className="relative w-full sm:w-[35%] h-48 sm:h-auto bg-secondary/50 overflow-hidden shrink-0 border-r border-border/10">
-                        {displayImage ? <Image src={displayImage} alt={displayTitle} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized /> : <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5"><Briefcase className="w-12 h-12" /></div>}
-                     </div>
-                     <div className="p-8 flex-1 flex flex-col justify-between">
-                        <div className="space-y-4">
-                           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[8px] font-black uppercase">{node.metadata?.tagline || 'Technical Protocol'}</Badge>
-                           <h3 className="text-2xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-tight font-headline">{displayTitle}</h3>
-                           <p className="text-xs font-medium text-muted-foreground leading-relaxed line-clamp-2">{displayDesc}</p>
+                  <GlassCard className="p-0 overflow-hidden flex flex-col h-full border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[3rem] bg-card/60 shadow-xl group">
+                     
+                     <div className="grid grid-cols-1 lg:grid-cols-2 h-full">
+                        {/* 🖼️ Visual Node: Item Focus */}
+                        <div className="relative w-full aspect-video lg:aspect-auto h-full overflow-hidden bg-secondary/10 flex items-center justify-center p-8 lg:p-12">
+                           <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary/10 to-transparent" />
+                           <div className="relative w-full h-full shadow-2xl transition-transform duration-700 group-hover:scale-105 rounded-xl overflow-hidden border border-border/30">
+                              {displayImage ? (
+                                <Image src={displayImage} alt={displayTitle} fill className="object-cover" unoptimized />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
+                                   <Briefcase className="w-20 h-20" />
+                                </div>
+                              )}
+                           </div>
                         </div>
-                        <div className="pt-6 mt-6 border-t border-border/10 flex items-center justify-between">
-                           <div className="flex gap-3">
-                              {(node.metadata?.liveUrl || baseProject?.productionUrl) && (
-                                <a href={node.metadata?.liveUrl || baseProject?.productionUrl} target="_blank">
-                                  <Button variant="ghost" size="sm" className="h-10 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white">
-                                     Live <ArrowUpRight className="w-3.5 h-3.5" />
+
+                        {/* 📝 Information Mesh */}
+                        <div className="p-8 lg:p-12 flex flex-col h-full bg-background/40 backdrop-blur-xl border-l border-border/10">
+                           <div className="flex-1 space-y-6">
+                              <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 text-[9px] font-black uppercase tracking-[0.2em] px-4 py-1 h-7">
+                                {meta.tagline || 'TECHNICAL PROTOCOL'}
+                              </Badge>
+
+                              <h3 className="text-3xl lg:text-4xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-[0.9] font-headline">
+                                {displayTitle}
+                              </h3>
+
+                              <p className="text-sm font-medium text-muted-foreground leading-relaxed line-clamp-3 opacity-90">
+                                {displayDesc}
+                              </p>
+
+                              {/* PROJECT DETAILS TABLE */}
+                              <div className="pt-6 border-t border-border/10 space-y-4">
+                                 <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/60 mb-4">Project Details</h4>
+                                 
+                                 <div className="space-y-3">
+                                    <div className="flex items-center gap-6">
+                                       <span className="text-[10px] font-black uppercase text-muted-foreground w-16 bg-secondary/20 px-2 py-1 rounded-md text-center">Type</span>
+                                       <span className="text-xs font-bold text-foreground/80">{meta.projectType || 'Software Mesh'}</span>
+                                    </div>
+                                    <div className="flex items-center gap-6">
+                                       <span className="text-[10px] font-black uppercase text-muted-foreground w-16 bg-secondary/20 px-2 py-1 rounded-md text-center">Focus</span>
+                                       <span className="text-xs font-bold text-foreground/80">{meta.projectFocus || 'Enterprise OS'}</span>
+                                    </div>
+                                 </div>
+                              </div>
+
+                              {/* TAG RIBBON with Icons */}
+                              <div className="pt-6 flex flex-wrap gap-2">
+                                 {(meta.tags || []).map((tag: string) => (
+                                    <Badge key={tag} variant="secondary" className="bg-secondary/10 text-foreground border border-border/40 text-[8px] font-black uppercase tracking-widest gap-2 h-7 px-3">
+                                       {ICON_MAP[tag] && React.createElement(ICON_MAP[tag], { className: "w-3 h-3 text-primary/60" })}
+                                       {tag}
+                                    </Badge>
+                                 ))}
+                              </div>
+                           </div>
+
+                           <div className="pt-10 mt-auto">
+                              {(meta.liveUrl || baseProject?.productionUrl) && (
+                                <a href={meta.liveUrl || baseProject?.productionUrl} target="_blank" className="block w-full">
+                                  <Button className="w-full h-14 rounded-2xl gap-3 font-black uppercase text-[10px] tracking-[0.2em] shadow-xl bg-transparent border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all group/btn">
+                                     View Project <ArrowUpRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1" />
                                   </Button>
                                 </a>
                               )}
