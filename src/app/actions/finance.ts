@@ -10,12 +10,13 @@ import { createInvoiceCheckoutSession } from '@/services/billing';
 import { calculateInvoiceTotals } from '@/lib/finance-utils';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { sendEmail } from '@/services/mail';
-import { getInvoiceLink } from '@/lib/portal-urls';
+import { getAbsolutePortalUrl, getInvoiceLink } from '@/lib/portal-urls';
 import { getLegalFooterText } from '@/lib/legal-mesh';
 import { getSystemSettings } from './system-settings';
 import { processManualLicenseEntitlement, promoteEntitlementToReady, handleFailedRenewal } from '@/services/license-kernel';
 import * as admin from 'firebase-admin';
 import { format, addDays } from 'date-fns';
+import crypto from 'crypto';
 import type { Invoice, InvoiceStatus, InvoiceEditHistory, InvoiceSendHistory } from '@/types/domain';
 
 /**
@@ -106,10 +107,12 @@ export async function createInvoiceNode(data: Partial<Invoice>) {
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('INV', serial);
+    const viewToken = crypto.randomBytes(32).toString('hex');
 
     const payload = {
       ...data,
       displayId,
+      viewToken,
       clientEmail: clientData?.email,
       issueDate: data.issueDate || format(new Date(), 'yyyy-MM-dd'),
       dueDate: data.dueDate || format(addDays(new Date(), 30), 'yyyy-MM-dd'),
@@ -179,7 +182,7 @@ export async function confirmManualInvoicePayment(id: string, reason: string = '
       manualConfirmation: {
         confirmedByUid: adminUid,
         confirmedByEmail: actorEmail,
-        confirmedAt: timestamp,
+        confirmedAt: admin.firestore.Timestamp.now(),
         reason
       }
     });
@@ -200,8 +203,8 @@ export async function confirmManualInvoicePayment(id: string, reason: string = '
       transactionRef: `MANUAL-${id}`,
       paymentMethod: 'Other',
       date: format(new Date(), 'yyyy-MM-dd'),
-      createdAt: timestamp,
-      updatedAt: timestamp,
+      createdAt: admin.firestore.Timestamp.now(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       isDeleted: false
     });
 
@@ -279,7 +282,7 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
       updatedAt: timestamp
     };
 
-    if (currentData.status !== 'DRAFTS') {
+    if (currentData.status !== 'DRAFT') {
       const editHistoryEntry: InvoiceEditHistory = {
         timestamp: now,
         actorUid: adminUid,
@@ -340,8 +343,8 @@ export async function finalizeInvoicePayment(invoiceId: string, stripeSessionId:
       transactionRef: paymentIntentId,
       paymentMethod: 'Stripe',
       date: format(new Date(), 'yyyy-MM-dd'),
-      createdAt: timestamp,
-      updatedAt: timestamp,
+      createdAt: admin.firestore.Timestamp.now(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       isDeleted: false
     });
 
@@ -416,7 +419,8 @@ export async function sendInvoiceToClient(invoiceId: string) {
       recipient: client.email
     };
 
-    const payLink = getInvoiceLink(invoiceId, true);
+    // GENERATE SECURE TOKENIZED LINK
+    const payLink = getAbsolutePortalUrl('ROOT', `/public/invoices/${invoiceId}?token=${invoice.viewToken}`);
     const legalFooter = await getLegalFooterText();
 
     const isReceipt = invoice.status === 'PAID';
@@ -427,10 +431,10 @@ export async function sendInvoiceToClient(invoiceId: string) {
     else if (isPartial) subject = `APN WebWorks: Partial Payment for ${invoice.displayId}`;
 
     const body = isReceipt
-      ? `Greetings ${client.name},\n\nYour payment for Invoice ${invoice.displayId} has been verified.\n\nStatus: PAID\nAccess Node: ${payLink}${legalFooter}`
+      ? `Greetings ${client.name},\n\nYour payment for Invoice ${invoice.displayId} has been verified.\n\nStatus: PAID\nAccess Node (View/Download): ${payLink}${legalFooter}`
       : isPartial
-      ? `Greetings ${client.name},\n\nWe have received a partial payment for Invoice ${invoice.displayId}.\n\nBalance: ${invoice.currency} ${invoice.balance.toLocaleString()}\nAccess Node: ${payLink}${legalFooter}`
-      : `Greetings ${client.name},\n\nA new invoice (${invoice.displayId}) has been initialized for ${client.company}.\n\nTotal: ${invoice.currency} ${invoice.total.toLocaleString()}\nDue: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nAccess Node: ${payLink}${legalFooter}`;
+      ? `Greetings ${client.name},\n\nWe have received a partial payment for Invoice ${invoice.displayId}.\n\nBalance: ${invoice.currency} ${invoice.balance.toLocaleString()}\nAccess Node (View/Pay): ${payLink}${legalFooter}`
+      : `Greetings ${client.name},\n\nA new invoice (${invoice.displayId}) has been initialized for ${client.company}.\n\nTotal: ${invoice.currency} ${invoice.total.toLocaleString()}\nDue: ${format(new Date(invoice.dueDate), 'MMM dd, yyyy')}\n\nAccess Node (View/Pay): ${payLink}${legalFooter}`;
 
     await sendEmail(client.email, subject, body);
 
@@ -499,9 +503,11 @@ export async function initializeRenewalInvoice(params: {
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('INV', serial);
+    const viewToken = crypto.randomBytes(32).toString('hex');
 
     const payload = {
       displayId,
+      viewToken,
       clientId: params.clientId,
       projectId: params.projectId || null,
       domainId: params.domainId || null,

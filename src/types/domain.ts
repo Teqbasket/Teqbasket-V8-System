@@ -435,6 +435,7 @@ export interface Invoice extends BaseEntity {
   stripeSessionId?: string;
   paymentIntentId?: string;
   manualConfirmation?: ManualConfirmationNode;
+  viewToken?: string; // High-entropy secure access token
 }
 
 export interface FinancialAttachment {
@@ -988,3 +989,4 @@ export interface PurchaseEntitlement extends BaseEntity {
   lastSyncAt?: any;
   lastSyncError?: string | null;
 }
+

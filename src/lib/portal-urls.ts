@@ -4,13 +4,25 @@ import { PORTALS, PortalType } from '@/core/config/portals';
 /**
  * APN Business OS - Portal URL Intelligence
  * 
- * Standardized on path-based routing. Returns relative paths exclusively 
- * to ensure stability on localhost without subdomain complexity.
+ * Orchestrates absolute and relative URL resolution. 
+ * Standardized on path-based routing while providing full HTTPS prefixes for email dispatches.
  */
 
+/**
+ * Returns the authoritative domain prefix for the current environment.
+ */
+export function getDomainPrefix(): string {
+  const isProd = process.env.NODE_ENV === 'production';
+  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN || 'apnwebworks.ca';
+  const protocol = isProd ? 'https:' : 'http:';
+  const host = isProd ? rootDomain : 'localhost:3000';
+  return `${protocol}//${host}`;
+}
+
 export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): string {
-  // We ignore the PortalType config's subdomain mapping to enforce path-based routing.
-  return path.startsWith('/') ? path : `/${path}`;
+  const prefix = getDomainPrefix();
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  return `${prefix}${cleanPath}`;
 }
 
 /**
@@ -94,3 +106,4 @@ export function getBookingUrl(params: { canceled?: boolean; success?: boolean; i
   if (params.canceled) return '/bookings/new?canceled=true';
   return '/bookings/new';
 }
+
