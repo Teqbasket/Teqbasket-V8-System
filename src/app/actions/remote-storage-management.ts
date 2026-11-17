@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - CATEGORIZED v5.1
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v3.9
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for categorised uploads and X-API-KEY security.
@@ -20,16 +20,21 @@ import { format } from 'date-fns';
 const CONFIG_DOC_ID = 'remote-storage-configuration';
 
 /**
- * Robustly joins a base URL and an endpoint path.
+ * Robustly joins a base URL and an endpoint path with clinical URL encoding.
  */
-function constructRemoteUrl(base: string, endpoint: string): string {
+function constructRemoteUrl(base: string, path: string): string {
   if (!base) return '';
-  if (endpoint.startsWith('http')) return endpoint;
+  if (path.startsWith('http')) return path;
   
   const baseUrl = base.replace(/\/+$/, '');
-  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const cleanPath = path.startsWith('/') ? path.slice(1) : path;
   
-  return `${baseUrl}${cleanEndpoint}`;
+  // Logic Node: Encode each segment safely while preserving technical slashes
+  const encodedPath = cleanPath.split('/')
+    .map(segment => encodeURIComponent(segment))
+    .join('/');
+  
+  return `${baseUrl}/${encodedPath}`;
 }
 
 async function resolveActiveApiKey() {
@@ -243,6 +248,8 @@ export async function uploadTestImage(formData: FormData) {
     // User instruction: build resolved URL from Public Base URL + returned path
     const resolvedUrl = constructRemoteUrl(config.publicBaseUrl, resData.path);
     
+    console.log(`[STORAGE KERNEL] Verifying reachability at: ${resolvedUrl}`);
+
     const verifyRes = await fetch(resolvedUrl, { 
       method: 'GET', 
       cache: 'no-store',

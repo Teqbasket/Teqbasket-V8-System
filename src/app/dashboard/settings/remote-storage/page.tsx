@@ -62,10 +62,11 @@ import { format } from 'date-fns';
 import { Slider } from '@/components/ui/slider';
 
 /**
- * APN Remote Storage Orchestration Node - SECURITY ENHANCED v3.9
+ * APN Remote Storage Orchestration Node - SECURITY ENHANCED v4.0
  * 
  * Clinical viewport for managing high-fidelity cPanel storage endpoints.
  * Features: Connection Handshake, Binary Propagation Testing, and Forensic Diagnostics.
+ * Hardened for 20MB scale and retrieval-based verification.
  */
 export default function RemoteStoragePage() {
   const router = useRouter();
@@ -85,6 +86,7 @@ export default function RemoteStoragePage() {
   const [testResult, setTestResult] = useState<any>(null);
   const [testUploadResult, setTestUploadResult] = useState<any>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [imageLoadError, setImageLoadError] = useState(false);
   const [diagResult, setDiagResult] = useState<any>(null);
   
   const testFileInputRef = useRef<HTMLInputElement>(null);
@@ -165,6 +167,7 @@ export default function RemoteStoragePage() {
     // CLEAR OLD RESULTS
     setTestUploadResult(null);
     setUploadError(null);
+    setImageLoadError(false);
     
     if (!file.type.startsWith('image/')) {
       toast({ variant: "destructive", title: "Invalid File", description: "Please select an image node." });
@@ -481,24 +484,28 @@ export default function RemoteStoragePage() {
               <div className="pt-10 border-t border-border/10 space-y-10 animate-fade-in-up">
                 <div className="flex flex-col md:flex-row gap-10 items-start">
                   <div className="relative group shrink-0">
-                    <div className="w-40 h-40 rounded-[2.5rem] border-4 border-background bg-secondary/10 overflow-hidden shadow-2xl relative group-hover:scale-105 transition-transform duration-700">
-                      {testUploadResult.publicUrl ? (
+                    <div className="w-40 h-40 rounded-[2.5rem] border-4 border-background bg-secondary/10 overflow-hidden shadow-2xl relative group-hover:scale-105 transition-transform duration-700 flex items-center justify-center">
+                      {testUploadResult.publicUrl && !imageLoadError ? (
                         <Image 
                           src={testUploadResult.publicUrl} 
                           alt="Test Handshake Visual" 
                           fill 
                           className="object-cover" 
                           unoptimized 
+                          onError={() => setImageLoadError(true)}
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center">
+                        <div className="flex flex-col items-center gap-2 opacity-40 text-center px-4">
                           <ImageIcon className="w-12 h-12 text-muted-foreground/20" />
+                          <p className="text-[8px] font-black uppercase leading-tight">Preview Handshake Failed</p>
                         </div>
                       )}
                     </div>
-                    <Badge variant="success" className="absolute -top-3 -right-3 px-4 py-1 font-black text-[8px] uppercase tracking-widest shadow-2xl border-white/20">
-                      <CheckCircle2 className="w-2.5 h-2.5 mr-1.5" /> STABILIZED
-                    </Badge>
+                    {!imageLoadError && (
+                       <Badge variant="success" className="absolute -top-3 -right-3 px-4 py-1 font-black text-[8px] uppercase tracking-widest shadow-2xl border-white/20">
+                          <CheckCircle2 className="w-2.5 h-2.5 mr-1.5" /> STABILIZED
+                       </Badge>
+                    )}
                   </div>
 
                   <div className="flex-1 space-y-6">
