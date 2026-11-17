@@ -491,6 +491,33 @@ export interface ContentPayload {
   jsConfig?: string; // Sanitized JSON config for component behavior
 }
 
+export interface FeatureNode {
+  title: string;
+  desc: string;
+  icon: string;
+}
+
+export interface PortfolioMetadata {
+  shortIntro?: string;
+  visitUrl?: string;
+  overview?: string;
+  projectType?: string;
+  projectFocus?: string;
+  portfolioCategory?: string; // Detailed Category Label
+  challenge?: string;
+  solution?: string;
+  liveHtml?: string;
+  keyFeatures?: FeatureNode[];
+  ctaHeading?: string;
+  ctaDesc?: string;
+  ctaButtonLabel?: string;
+  ctaUrl?: string;
+  tags?: string[];
+  tools?: string[];
+  customTools?: string[];
+  showcaseProjectId?: string;
+}
+
 export interface PackageMetadata {
   serviceCategoryId?: string;
   packageCategoryIds?: string[];
@@ -535,7 +562,7 @@ export interface ManagedContentNode extends BaseEntity {
   approvedBy?: string;
   approvedByEmail?: string;
   approvedAt?: any;
-  metadata: PackageMetadata & RequirementMetadata & Record<string, any>;
+  metadata: PackageMetadata & RequirementMetadata & PortfolioMetadata & Record<string, any>;
 }
 
 export interface ContentVersion extends BaseEntity {
@@ -989,4 +1016,3 @@ export interface PurchaseEntitlement extends BaseEntity {
   lastSyncAt?: any;
   lastSyncError?: string | null;
 }
-
