@@ -33,7 +33,8 @@ import {
   SearchCode,
   ShieldX,
   Gauge,
-  Database
+  Database,
+  Binary
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -58,6 +59,7 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
+import { Slider } from '@/components/ui/slider';
 
 /**
  * APN Remote Storage Orchestration Node - SECURITY ENHANCED v3.8
