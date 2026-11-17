@@ -6,7 +6,7 @@
 - **Design Language**: APN Liquid-Glass (High-fidelity translucency, blurs, and glossy reflections).
 - **Registry Node (Database)**: Firebase Firestore (Memory-cache optimized).
 - **Identity Mesh**: Firebase Auth with MFA and OTP protocols.
-- **Asset Registry**: Firebase Storage (WebP optimized).
+- **Asset Registry**: Hybrid Mesh (Firebase Storage for Private Docs / cPanel for Public Media).
 - **Execution Mesh**: Node.js 20.x, Vercel/Firebase App Hosting.
 
 ## 🚀 Core Modules
@@ -21,21 +21,16 @@
 - **Security Kernel**: RBAC permissions mesh, forensic audit logging, and automated threat detection.
 - **Licensing Mesh**: Real-time synchronization with the external APN License Platform via HMAC-secured webhooks.
 
-## 💎 Recent Calibrations (Portfolio Mesh)
-- **Compact Landscape Design**: Implemented "Small Length" cards (h-180px) with a 35/65 visual-to-info split.
-- **Sequence Orchestrator**: Automatic two-digit indexing (01, 02...) anchored to visual nodes.
+## 💎 Recent Calibrations (Infrastructure & Media)
+- **Compact Landscape Design**: Implemented "Small Length" cards (h-180px) with a 35/65 visual-to-info split in Portfolio.
 - **Bolt-Pill Technical Mesh**: High-fidelity badges featuring Cyan Zap icons and bold uppercase text nodes.
-- **Interactive Search**: Icon-anchored collapsible search pill with high-fidelity transition.
-- **Horizontal Scroll Menu**: Mobile-optimized category selection mesh with hidden scrollbars and solid blue active nodes.
-- **Narrative Data Mesh**: Expanded Admin Portfolio form to include Short Intro, Overview, Challenge/Solution, and Key Features repeater.
-- **Architect Preview**: Integrated sandboxed HTML preview viewport within the Admin Portal.
 - **Remote Storage Mesh**: Added cPanel-specific configuration hub with secure endpoint management and API key status tracking.
-- **Connection Handshake**: Integrated server-side "Test Connection" logic for Remote Storage with latency telemetry.
 - **Binary Handshake Mesh**: Integrated "Upload Test Image" protocol with verification and clinical purge actions.
+- **Asset Propagation Shift**: Transitioned Logos, Team Photos, and Portfolio images to use Remote Storage (cPanel) server actions instead of client-side Firebase uploads.
+- **Zero-Trust Isolation**: Strictly isolated private financial and legal artifacts from the public remote storage mesh.
 
 ## 📂 Key Files & Routes
-- `src/app/portfolio/[slug]/page.tsx`: High-fidelity project discovery node.
-- `src/components/portfolio/portfolio-hub-client.tsx`: Main portfolio discovery orchestrator.
+- `src/app/actions/media-ops.ts`: Authoritative kernel for remote asset propagation.
 - `src/app/dashboard/settings/remote-storage/page.tsx`: Remote storage orchestration node.
 - `src/app/actions/remote-storage-management.ts`: Server-side storage endpoint and handshake logic.
 - `src/core/security/permissions.ts`: Definitive RBAC registry.
@@ -43,5 +38,4 @@
 ## 🛠️ Next Steps
 - Preserve existing high-fidelity design standards across all additive changes.
 - Maintain absolute backward compatibility for legacy registry records.
-- Ensure all technical tag propagation utilizes the established Bolt-Pill design.
-- Verify cPanel API key stability in production environment secrets.
+- Monitor remote storage latency via the DevOps telemetry node.

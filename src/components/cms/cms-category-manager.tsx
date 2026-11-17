@@ -51,11 +51,10 @@ import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode, purgeManagedNode } from '@/app/actions/cms-management';
+import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
-import { storage } from '@/core/firebase/client';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory, BillingAvailability } from '@/types/domain';
 import { where, orderBy } from 'firebase/firestore';
@@ -169,29 +168,33 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
   const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>, path: string) => {
     const file = e.target.files?.[0];
-    if (!file || !user || !storage) return;
+    if (!file || !user) return;
 
     setUploadProgressMesh(prev => ({ ...prev, [path]: 1 }));
     try {
+      // 1. Optimize Binary Node
       const optimizedBlob = await optimizeImageToWebP(file);
-      const timestamp = Date.now();
-      const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-      const storagePath = `cms/${activeTab}/${timestamp}_${baseName}.webp`;
-      const storageRef = ref(storage, storagePath);
-      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
+      const formData = new FormData();
+      formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
+      
+      setUploadProgressMesh(prev => ({ ...prev, [path]: 50 }));
 
-      uploadTask.on('state_changed', 
-        (snap) => setUploadProgressMesh(prev => ({ ...prev, [path]: (snap.bytesTransferred / snap.totalBytes) * 100 })),
-        (err) => { setUploadErrors(prev => ({ ...prev, [path]: err.message })); setUploadProgressMesh(prev => ({ ...prev, [path]: 0 })); },
-        async () => {
-          const url = await getDownloadURL(uploadTask.snapshot.ref);
-          setUploadProgressMesh(prev => ({ ...prev, [path]: 0 }));
-          if (path === 'image') setForm((prev: any) => ({ ...prev, image: url }));
-          else if (path.startsWith('seo.')) setForm((prev: any) => ({ ...prev, seo: { ...prev.seo, [path.split('.')[1]]: url } }));
-          toast({ title: 'Media Stabilized' });
-        }
-      );
-    } catch (err: any) { setUploadErrors(prev => ({ ...prev, [path]: err.message })); }
+      // 2. Propagate to Remote Storage (cPanel)
+      const result = await propagateMediaToRemote(formData);
+      
+      if (result.success && result.url) {
+        setUploadProgressMesh(prev => ({ ...prev, [path]: 0 }));
+        if (path === 'image') setForm((prev: any) => ({ ...prev, image: result.url }));
+        else if (path.startsWith('seo.')) setForm((prev: any) => ({ ...prev, seo: { ...prev.seo, [path.split('.')[1]]: result.url } }));
+        toast({ title: 'Media Stabilized', description: 'Asset propagated to remote storage.' });
+      } else {
+        throw new Error(result.error || 'Remote propagation refused.');
+      }
+    } catch (err: any) {
+      setUploadErrors(prev => ({ ...prev, [path]: err.message }));
+      setUploadProgressMesh(prev => ({ ...prev, [path]: 0 }));
+      toast({ variant: 'destructive', title: 'Upload Failed', description: err.message });
+    }
   };
 
   const handleSaveNode = async () => {
@@ -520,7 +523,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                        </div>
                        <div className="space-y-6">
                           <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visit Project URL</Label><Input placeholder="https://..." value={form.metadata.visitUrl || ''} onChange={e => setForm({...form, metadata: {...form.metadata, visitUrl: e.target.value}})} /></div>
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category Label</Label><Input placeholder="e.g. TECHNICAL PROTOCOL" value={form.metadata.portfolioCategory || ''} onChange={e => setForm({...form, metadata: {...form, metadata: {...form.metadata, portfolioCategory: e.target.value}}})} /></div>
+                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category Label</Label><Input placeholder="e.g. TECHNICAL PROTOCOL" value={form.metadata.portfolioCategory || ''} onChange={e => setForm({...form, metadata: {...form.metadata, portfolioCategory: e.target.value}})} /></div>
                        </div>
                     </div>
 

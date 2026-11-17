@@ -82,13 +82,12 @@ import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createProjectNode, updateProjectNode } from '@/app/actions/project-management';
+import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { format, isBefore, startOfToday } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { where, orderBy } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { storage } from '@/core/firebase/client';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { Switch } from '@/components/ui/switch';
 
@@ -111,7 +110,7 @@ const PROJECT_STATUSES = [
  * 
  * High-fidelity mission hub featuring a Technical Stack Mesh, Personnel Selection, 
  * and dynamic Internal Budgeting. 
- * Orchestrated for zero-latency database synchronization.
+ * Updated to use Remote Storage for project visuals.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -146,14 +145,12 @@ export default function ProjectDesk() {
   const projectConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
-    // SECURE: Strictly enforce clientEmail filter for non-staff users
     if (!isStaffMember) {
       base.push(where('clientEmail', '==', user.email));
     }
     return base;
   }, [isStaffMember, user?.email, permissionsLoaded]);
 
-  // Real-time Registry Synchronization
   const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded);
   const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
   const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
@@ -220,7 +217,7 @@ export default function ProjectDesk() {
   };
 
   const performUpload = async (file: File, type: 'DESKTOP' | 'MOBILE') => {
-    if (!storage) return;
+    if (!user) return;
     setUploadError(null);
     setUploadProgress(1);
     const previewUrl = URL.createObjectURL(file);
@@ -229,23 +226,30 @@ export default function ProjectDesk() {
 
     try {
       const optimizedBlob = await optimizeImageToWebP(file);
-      const timestamp = Date.now();
-      const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-      const storagePath = `projects/visuals/${timestamp}_${type.toLowerCase()}.webp`;
-      const storageRef = ref(storage, storagePath);
-      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
-
-      uploadTask.on('state_changed',
-        (snap) => setUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
-        (err) => { setUploadError(err.message); setUploadProgress(0); setUploadState(null); },
-        async () => {
-          const url = await getDownloadURL(uploadTask.snapshot.ref);
-          setForm(prev => ({ ...prev, [type === 'DESKTOP' ? 'image' : 'mobileImage']: url }));
-          setUploadProgress(0);
-          setUploadState(null);
-        }
-      );
-    } catch (err: any) { setUploadError(err.message); setUploadProgress(0); }
+      const formData = new FormData();
+      formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
+      
+      setUploadProgress(50);
+      const result = await propagateMediaToRemote(formData);
+      
+      if (result.success && result.url) {
+        setForm(prev => ({ ...prev, [type === 'DESKTOP' ? 'image' : 'mobileImage']: result.url }));
+        setUploadProgress(0);
+        setUploadState(null);
+        toast({ title: 'Visual Stabilized', description: `Handshake complete for ${type} node.` });
+      } else {
+        throw new Error(result.error || 'Remote propagation rejected.');
+      }
+    } catch (err: any) {
+      setUploadError(err.message);
+      setUploadProgress(0);
+      setUploadState(null);
+      if (type === 'DESKTOP') setLocalPreview(null);
+      else setMobilePreview(null);
+      toast({ variant: 'destructive', title: 'Upload Failed', description: err.message });
+    } finally {
+      URL.revokeObjectURL(previewUrl);
+    }
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'DESKTOP' | 'MOBILE') => {
@@ -369,7 +373,7 @@ export default function ProjectDesk() {
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
         <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
-           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
            {indexUrl && (
@@ -377,7 +381,7 @@ export default function ProjectDesk() {
                 <ExternalLink className="w-4 h-4" /> Create Required Index
              </Button>
            )}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
               <Copy className="w-4 h-4" /> Copy Error Details
            </Button>
         </div>

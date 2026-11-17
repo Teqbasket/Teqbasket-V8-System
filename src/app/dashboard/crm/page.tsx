@@ -63,6 +63,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { promoteClientToActive, stabilizeClientNode } from '@/app/actions/client-management';
+import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { where, orderBy } from 'firebase/firestore';
 import { 
   Table, 
@@ -74,8 +75,6 @@ import {
 } from '@/components/ui/table';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { storage } from '@/core/firebase/client';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 
 const MAX_LOGO_SIZE = 2 * 1024 * 1024; // 2MB
@@ -92,7 +91,6 @@ export default function CRMPage() {
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [lastFile, setLastFile] = useState<File | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   const canRead = hasPermission(APN_PERMISSIONS.CLIENTS_READ);
@@ -150,7 +148,6 @@ export default function CRMPage() {
     setemailError(null);
     setUploadProgress(0);
     setUploadError(null);
-    setLastFile(null);
     setLocalPreview(null);
     if (client) {
       setSelectedClient(client);
@@ -181,7 +178,7 @@ export default function CRMPage() {
   };
 
   const performUpload = async (file: File) => {
-    if (!storage) return;
+    if (!user) return;
     setUploadError(null);
     setUploadProgress(1);
     
@@ -189,37 +186,32 @@ export default function CRMPage() {
     setLocalPreview(previewUrl);
 
     try {
+      // 1. Optimize Binary Node
       const optimizedBlob = await optimizeImageToWebP(file);
-      const timestamp = Date.now();
-      const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-z0-9.]/gi, '_').toLowerCase();
-      const storagePath = `clients/logos/${timestamp}_${baseName}.webp`;
-      const storageRef = ref(storage, storagePath);
+      const formData = new FormData();
+      formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
       
-      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
-
-      uploadTask.on('state_changed',
-        (snapshot) => {
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setUploadProgress(Math.max(progress, 1));
-        },
-        (error) => {
-          setUploadError(error.message);
-          setUploadProgress(0);
-          toast({ variant: "destructive", title: "Upload Failed", description: error.message });
-        },
-        async () => {
-          const url = await getDownloadURL(uploadTask.snapshot.ref);
-          setClientForm(prev => ({ ...prev, logo: url }));
-          setUploadProgress(0);
-          setUploadError(null);
-          setLocalPreview(null);
-          toast({ title: "Logo Synchronized" });
-          URL.revokeObjectURL(previewUrl);
-        }
-      );
+      setUploadProgress(50);
+      
+      // 2. Propagate to Remote Storage (cPanel)
+      const result = await propagateMediaToRemote(formData);
+      
+      if (result.success && result.url) {
+        setClientForm(prev => ({ ...prev, logo: result.url }));
+        setUploadProgress(0);
+        setUploadError(null);
+        setLocalPreview(null);
+        toast({ title: "Logo Stabilized", description: "Identity node updated with remote visual." });
+      } else {
+        throw new Error(result.error || 'Remote propagation rejected.');
+      }
     } catch (err: any) {
       setUploadError(err.message);
       setUploadProgress(0);
+      setLocalPreview(null);
+      toast({ variant: 'destructive', title: 'Propagation Failed', description: err.message });
+    } finally {
+      URL.revokeObjectURL(previewUrl);
     }
   };
 
@@ -230,14 +222,13 @@ export default function CRMPage() {
       toast({ variant: "destructive", title: "File too large", description: "Logo must be under 2MB." });
       return;
     }
-    setLastFile(file);
     performUpload(file);
   };
 
   const handleSaveClient = async () => {
     if (!user) return;
     if (uploadProgress > 0) {
-      toast({ variant: 'warning', title: 'Upload Active' });
+      toast({ variant: 'warning', title: 'Propagation in Progress' });
       return;
     }
     if (!validateEmail(clientForm.email)) return;
@@ -418,7 +409,7 @@ export default function CRMPage() {
 
         <TabsContent value="leads" className="animate-fade-in-up">
           {errorLeads ? (
-            <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl">
+            <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-4">
               <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
               <div className="space-y-2">
                 <p className="text-sm font-black uppercase tracking-widest text-destructive">Leads Synchronization Failure</p>
@@ -497,7 +488,7 @@ export default function CRMPage() {
                    </div>
                    <div className="flex-1 space-y-4">
                       <div className="space-y-1"><Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Public Name</Label><Input value={clientForm.publicName} onChange={e => setClientForm(prev => ({ ...prev, publicName: e.target.value }))} className="h-10 text-xs" /></div>
-                      <div className="space-y-1"><Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Logo URL</Label><Input value={clientForm.logo} onChange={e => setClientForm(prev => ({ ...prev, logo: e.target.value }))} className="h-10 text-[10px]" /></div>
+                      <div className="space-y-1"><Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Logo URL</Label><Input value={clientForm.logo} onChange={e => setClientForm(prev => ({ ...prev, logo: e.target.value }))} className="h-10 text-[10px]" disabled /></div>
                    </div>
                 </div>
             </div>

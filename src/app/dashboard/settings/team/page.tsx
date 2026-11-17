@@ -67,6 +67,7 @@ import {
   purgeInvitation
 } from '@/app/actions/user-management';
 import { updateHRParameters } from '@/app/actions/hr-management';
+import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -93,8 +94,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { storage } from '@/core/firebase/client';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -116,7 +115,7 @@ const SOCIAL_TYPES = [
  * Team Management Viewport - STABILIZED v2.3
  * 
  * Orchestrates clinical team discovery and invitation monitoring.
- * Added Category management to stabilize Founders/Core Team synchronization.
+ * Updated to use Remote Storage for personnel visual nodes.
  */
 export default function TeamManagementPage() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -135,6 +134,7 @@ export default function TeamManagementPage() {
   const [overrides, setOverrides] = useState<string[]>([]);
   const [userRoles, setUserRoles] = useState<string[]>([]);
   const [photoURL, setPhotoURL] = useState('');
+  const [localPhotoPreview, setLocalPhotoPreview] = useState('');
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
   
@@ -249,6 +249,7 @@ export default function TeamManagementPage() {
     setOverrides(member.permissions || []);
     setUserRoles(member.roles || []);
     setPhotoURL(member.photoURL || '');
+    setLocalPhotoPreview('');
     setUploadError(null);
     setProfileForm({
       firstName: hr?.firstName || '',
@@ -273,45 +274,40 @@ export default function TeamManagementPage() {
     }
 
     setUploadError(null);
-    setUploadProgress(1);
-    const localPreview = URL.createObjectURL(file);
-    setPhotoURL(localPreview);
+    setUploadProgress(50); // Indicating processing started
+    const previewUrl = URL.createObjectURL(file);
+    setLocalPhotoPreview(previewUrl);
 
-    const storagePath = `profile/${selectedUser.id}/avatar_${Date.now()}.webp`;
-    const storageRef = ref(storage, storagePath);
-    
     try {
+      // 1. Optimize Binary Node
       const optimizedBlob = await optimizeImageToWebP(file);
-      const uploadTask = uploadBytesResumable(storageRef, optimizedBlob);
-
-      uploadTask.on('state_changed',
-        (snapshot) => {
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setUploadProgress(Math.max(progress, 1));
-        },
-        (error) => {
-          setUploadError("Upload failed.");
-          toast({ variant: "destructive", title: "Upload Failed" });
-          setUploadProgress(0);
-          setPhotoURL(selectedUser.photoURL || '');
-        },
-        async () => {
-          const url = await getDownloadURL(uploadTask.snapshot.ref);
-          setPhotoURL(url);
-          setUploadProgress(0);
-          setUploadError(null);
-          toast({ title: "Photo Ready" });
-          URL.revokeObjectURL(localPreview);
-        }
-      );
+      const formData = new FormData();
+      formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
+      
+      // 2. Propagate to Remote Storage (cPanel)
+      const result = await propagateMediaToRemote(formData);
+      
+      if (result.success && result.url) {
+        setPhotoURL(result.url);
+        setUploadProgress(0);
+        setUploadError(null);
+        toast({ title: "Photo Ready", description: "Identity visual node stabilized in remote storage." });
+      } else {
+        throw new Error(result.error || 'Remote propagation refused.');
+      }
     } catch (err: any) {
-      setUploadError("Processing error.");
+      setUploadError(err.message);
+      toast({ variant: "destructive", title: "Handshake Failed", description: err.message });
       setUploadProgress(0);
+      setLocalPhotoPreview('');
+    } finally {
+      URL.revokeObjectURL(previewUrl);
     }
   };
 
   const handleRemovePhoto = () => {
     setPhotoURL('');
+    setLocalPhotoPreview('');
     setUploadError(null);
   };
 
@@ -478,7 +474,7 @@ export default function TeamManagementPage() {
                       )}>
                         <div className="flex items-center gap-6">
                           <Avatar className="h-14 w-14 border-2 rounded-xl">
-                            <AvatarImage src={member.photoURL} className="object-cover" />
+                            <AvatarImage src={member.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
                             <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0) || 'U'}</AvatarFallback>
                           </Avatar>
                           <div>
@@ -607,7 +603,6 @@ export default function TeamManagementPage() {
                             <SelectItem value="advisory">Advisory Node</SelectItem>
                          </SelectContent>
                       </Select>
-                      <p className="text-[8px] font-bold text-muted-foreground uppercase mt-1 ml-1">Controls which section of the public website this identity appears in.</p>
                    </div>
                 </div>
              </div>
@@ -617,7 +612,7 @@ export default function TeamManagementPage() {
                 <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                    <div className="relative group/photo shrink-0">
                       <Avatar className="h-32 w-32 rounded-[2rem] border-4 border-background shadow-2xl">
-                         <AvatarImage src={photoURL} className="object-cover" />
+                         <AvatarImage src={localPhotoPreview || photoURL} className="object-cover" />
                          <AvatarFallback className="text-4xl font-black bg-primary/10 text-primary">{selectedUser?.name?.charAt(0)}</AvatarFallback>
                       </Avatar>
                       {uploadProgress > 0 && (
@@ -636,6 +631,7 @@ export default function TeamManagementPage() {
                          <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="h-8 px-4 rounded-lg text-[9px] uppercase font-black">Sync New Node</Button>
                          <Button variant="ghost" size="sm" onClick={handleRemovePhoto} className="h-8 px-4 rounded-lg text-destructive text-[9px] uppercase font-black hover:bg-destructive/5">Purge</Button>
                       </div>
+                      {uploadError && <p className="text-[9px] font-bold text-destructive uppercase mt-1">{uploadError}</p>}
                    </div>
                 </div>
              </div>
