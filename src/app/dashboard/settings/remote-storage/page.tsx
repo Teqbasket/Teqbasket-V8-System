@@ -565,7 +565,7 @@ export default function RemoteStoragePage() {
                 disabled={isRunningDiag || !form.publicBaseUrl}
                 className="h-14 px-12 rounded-[2rem] gap-3 shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest"
               >
-                {isRunningDiag ? <Loader2 className="w-5 h-5 animate-spin" /> : <Gauge className="w-5 h-5" />}
+                {isRunningDiag ? <Loader2 className="w-4 h-4 animate-spin" /> : <Gauge className="w-5 h-5" />}
                 Run Full Audit
               </Button>
             </div>
