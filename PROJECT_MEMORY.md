@@ -29,12 +29,13 @@
 - **Horizontal Scroll Menu**: Mobile-optimized category selection mesh with hidden scrollbars and solid blue active nodes.
 - **Narrative Data Mesh**: Expanded Admin Portfolio form to include Short Intro, Overview, Challenge/Solution, and Key Features repeater.
 - **Architect Preview**: Integrated sandboxed HTML preview viewport within the Admin Portal.
+- **Remote Storage Mesh**: Added cPanel-specific configuration hub with secure endpoint management and API key status tracking.
 
 ## 📂 Key Files & Routes
 - `src/app/portfolio/[slug]/page.tsx`: High-fidelity project discovery node.
 - `src/components/portfolio/portfolio-hub-client.tsx`: Main portfolio discovery orchestrator.
-- `src/components/cms/cms-category-manager.tsx`: Unified CMS management hub.
-- `src/services/license-kernel.ts`: Strategic platform synchronization logic.
+- `src/app/dashboard/settings/remote-storage/page.tsx`: Remote storage orchestration node.
+- `src/app/actions/remote-storage-management.ts`: Server-side storage endpoint logic.
 - `src/core/security/permissions.ts`: Definitive RBAC registry.
 
 ## 🛠️ Next Steps

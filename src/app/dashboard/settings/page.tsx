@@ -23,7 +23,8 @@ import {
   Loader2,
   Mail,
   FlaskConical,
-  RefreshCcw
+  RefreshCcw,
+  HardDrive
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -95,6 +96,7 @@ export default function SettingsHub() {
       items: [
         { label: 'System Status', href: '/dashboard/settings/health', icon: HeartPulse, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
         { label: 'App Connections', href: '/dashboard/settings/integrations', icon: Puzzle, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
+        { label: 'Remote Storage', href: '/dashboard/settings/remote-storage', icon: HardDrive, permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
         { label: 'Storage Servers', href: '/dashboard/settings/storage', icon: Database, permission: APN_PERMISSIONS.DEVOPS_READ },
         { label: 'Data Backups', href: '/dashboard/settings/backup', icon: ShieldCheck, permission: APN_PERMISSIONS.SECURITY_AUDIT_READ },
       ]

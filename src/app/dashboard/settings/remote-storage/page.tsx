@@ -1,0 +1,275 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { 
+  HardDrive, 
+  ShieldCheck, 
+  Loader2, 
+  Save, 
+  Server, 
+  Lock, 
+  Globe, 
+  ArrowRight, 
+  Settings2, 
+  AlertCircle, 
+  ShieldAlert,
+  Terminal,
+  Zap,
+  RefreshCcw,
+  Cloud,
+  ExternalLink,
+  ChevronLeft
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { useUser } from '@/hooks/use-user';
+import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { getRemoteStorageConfig, updateRemoteStorageConfig } from '@/app/actions/remote-storage-management';
+import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/shared/empty-state';
+import { StatusIndicator } from '@/components/shared/status-indicator';
+
+/**
+ * APN Remote Storage Orchestration Node
+ * 
+ * Clinical viewport for managing high-fidelity cPanel storage endpoints.
+ * Protects secrets and monitors environment configuration status.
+ */
+export default function RemoteStoragePage() {
+  const router = useRouter();
+  const { user } = useUser();
+  const { toast } = useToast();
+  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  
+  const [loading, setLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  
+  const [form, setForm] = useState({
+    provider: 'cPanel',
+    publicBaseUrl: '',
+    uploadEndpoint: '',
+    downloadEndpoint: '',
+    publicMediaPath: '',
+    privateStoragePath: '',
+    isApiKeySet: false
+  });
+
+  const canManage = hasPermission(APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE);
+
+  const loadConfig = async (silent = false) => {
+    if (!silent) setLoading(true);
+    else setIsSyncing(true);
+    
+    try {
+      const res = await getRemoteStorageConfig();
+      if (res.success && res.data) {
+        setForm(res.data);
+      }
+    } finally {
+      setLoading(false);
+      setIsSyncing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (permissionsLoaded && canManage) {
+      loadConfig();
+    } else if (permissionsLoaded && !canManage) {
+      setLoading(false);
+    }
+  }, [permissionsLoaded, canManage]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setIsSaving(true);
+    try {
+      const result = await updateRemoteStorageConfig(form);
+      if (result.success) {
+        toast({ title: "Endpoints Stabilized", description: "Remote storage configuration updated in registry." });
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center p-24 space-y-4">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Checking storage endpoints...</p>
+      </div>
+    );
+  }
+
+  if (!canManage) {
+    return (
+      <EmptyState 
+        icon={Lock}
+        title="Access Denied"
+        description="Your identity node lacks permission to manage remote storage endpoints."
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-12 pb-32 animate-fade-in-up">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="space-y-4">
+          <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group">
+            <ChevronLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Back
+          </button>
+          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
+            Remote Storage
+          </h1>
+          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+            Orchestrate technical endpoints for high-fidelity binary asset propagation via cPanel.
+          </p>
+        </div>
+        <Button onClick={() => loadConfig(true)} disabled={isSyncing} variant="outline" className="gap-2 h-12 rounded-2xl">
+           {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
+           Refresh Node
+        </Button>
+      </div>
+
+      <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+          <Card className="border-none glass-card p-10 space-y-10">
+            <div className="space-y-8">
+              <div className="flex justify-between items-center">
+                 <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3">
+                    <Server className="w-6 h-6 text-primary" /> Endpoint Registry
+                 </h3>
+                 <Badge variant="outline" className="font-black text-[9px] uppercase tracking-widest border-primary/20 bg-primary/5 text-primary">Provider: {form.provider}</Badge>
+              </div>
+              
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Base URL</Label>
+                  <Input 
+                    placeholder="https://cdn.apnwebworks.ca" 
+                    value={form.publicBaseUrl} 
+                    onChange={e => setForm({...form, publicBaseUrl: e.target.value})}
+                    className="h-12 rounded-xl font-bold"
+                  />
+                  <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">The authoritative root for all public asset resolution.</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Upload Node (Endpoint)</Label>
+                      <Input 
+                        placeholder="/api/v1/propagate" 
+                        value={form.uploadEndpoint} 
+                        onChange={e => setForm({...form, uploadEndpoint: e.target.value})}
+                        className="h-11 rounded-xl font-mono text-xs"
+                      />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Download Node (Endpoint)</Label>
+                      <Input 
+                        placeholder="/api/v1/resolve" 
+                        value={form.downloadEndpoint} 
+                        onChange={e => setForm({...form, downloadEndpoint: e.target.value})}
+                        className="h-11 rounded-xl font-mono text-xs"
+                      />
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Media Registry Path</Label>
+                      <Input 
+                        placeholder="public_html/mesh/media" 
+                        value={form.publicMediaPath} 
+                        onChange={e => setForm({...form, publicMediaPath: e.target.value})}
+                        className="h-11 rounded-xl font-mono text-xs"
+                      />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Private Storage Registry Path</Label>
+                      <Input 
+                        placeholder="storage/restricted/mesh" 
+                        value={form.privateStoragePath} 
+                        onChange={e => setForm({...form, privateStoragePath: e.target.value})}
+                        className="h-11 rounded-xl font-mono text-xs"
+                      />
+                   </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-8 border-t border-border/20 flex justify-end">
+              <Button type="submit" disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
+                {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
+                Stabilize Endpoints
+              </Button>
+            </div>
+          </Card>
+        </div>
+
+        <div className="space-y-8">
+          <Card className="border-none glass-card p-8 space-y-8 overflow-hidden relative">
+            <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none">
+               <ShieldCheck className="w-32 h-32 text-primary" />
+            </div>
+            
+            <h4 className="text-lg font-black tracking-tight uppercase flex items-center gap-3">
+              <Lock className="w-6 h-6 text-primary" /> Security Mesh
+            </h4>
+            
+            <div className="space-y-6 relative z-10">
+               <div className="p-6 bg-background/50 border border-border/50 rounded-2xl space-y-4">
+                  <div className="flex justify-between items-center">
+                     <span className="text-[10px] font-black uppercase tracking-widest opacity-60">API Secret Status</span>
+                     {form.isApiKeySet ? (
+                        <Badge variant="success" className="gap-1.5 px-3 h-6 font-black uppercase">
+                           <CheckCircle2 className="w-3 h-3" /> Stabilized
+                        </Badge>
+                     ) : (
+                        <Badge variant="destructive" className="gap-1.5 px-3 h-6 font-black uppercase">
+                           <AlertCircle className="w-3 h-3" /> Not Found
+                        </Badge>
+                     )}
+                  </div>
+                  <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
+                     The technical handshake key <code className="text-primary bg-primary/5 px-1 rounded">CPANEL_REMOTE_API_KEY</code> must be stabilized within your production hosting environment.
+                  </p>
+               </div>
+
+               <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
+                  <Terminal className="w-5 h-5 text-primary shrink-0" />
+                  <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
+                    Zero-Trust Enforcement: Credentials are strictly server-side. Private registry paths are clinically isolated from public discovery.
+                  </p>
+               </div>
+            </div>
+          </Card>
+
+          <Card className="border-none glass-card p-8">
+             <h4 className="text-sm font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
+                <Zap className="w-4 h-4" /> Live Telemetry
+             </h4>
+             <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                   <span className="text-[10px] font-black uppercase opacity-60">Handshake Status</span>
+                   <StatusIndicator status={form.isApiKeySet ? 'success' : 'error'} label={form.isApiKeySet ? 'READY' : 'OFFLINE'} />
+                </div>
+                <div className="flex justify-between items-center">
+                   <span className="text-[10px] font-black uppercase opacity-60">Encryption Layer</span>
+                   <Badge variant="outline" className="text-[8px] font-black uppercase">AES-256-GCM</Badge>
+                </div>
+             </div>
+          </Card>
+        </div>
+      </form>
+    </div>
+  );
+}
