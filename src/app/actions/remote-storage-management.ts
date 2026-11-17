@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.6
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.8
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for categorised uploads and X-API-KEY security.
@@ -31,11 +31,28 @@ function constructRemoteUrl(base: string, path: string): string {
   const baseUrl = base.replace(/\/+$/, '');
   
   // 1. Technical Node: Strip common web root prefixes (cPanel/Plesk/Nginx defaults)
-  let cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)(\/)?/i, '');
+  const webRoots = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
+  let cleanPath = path;
+  
+  for (const root of webRoots) {
+    const lowerPath = path.toLowerCase();
+    const index = lowerPath.indexOf(`${root}/`);
+    if (index !== -1) {
+      cleanPath = path.substring(index + root.length + 1);
+      break;
+    } else if (lowerPath === root) {
+      cleanPath = '';
+      break;
+    }
+  }
+  
+  if (cleanPath === path) {
+    cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)(\/)?/i, '');
+  }
+  
   cleanPath = cleanPath.startsWith('/') ? cleanPath.slice(1) : cleanPath;
   
   // 2. Logic Node: Encode each segment safely while preserving technical slashes
-  // Single-encoding enforcement: decode then re-encode
   const encodedPath = cleanPath.split('/')
     .map(segment => encodeURIComponent(decodeURIComponent(segment)))
     .join('/');
@@ -251,7 +268,7 @@ export async function uploadTestImage(formData: FormData) {
     if (!resData.success) throw new Error(resData.message || resData.error || 'Remote registry report failure.');
     
     // 3. Technical Path Resolution
-    const returnedPath = resData.path || resData.filepath || (resData.filename ? `test-uploads/${resData.filename}` : null);
+    const returnedPath = resData.url || resData.path || resData.filepath || (resData.filename ? `test-uploads/${resData.filename}` : null);
     if (!returnedPath) throw new Error('Registry Anomaly: Remote node succeeded but omitted the location path.');
 
     // --- STAGE 3: PUBLIC REACHABILITY VERIFICATION ---
@@ -375,9 +392,9 @@ export async function runRemoteStorageDiagnostics() {
 
     if (uploadRes.ok) {
        const resData = await uploadRes.json();
-       if (resData.success && (resData.path || resData.filepath || resData.filename)) {
+       if (resData.success && (resData.url || resData.path || resData.filepath || resData.filename)) {
          // 3. Public Reachability (GET)
-         const returnedPath = resData.path || resData.filepath || `diagnostics/${resData.filename}`;
+         const returnedPath = resData.url || resData.path || resData.filepath || `diagnostics/${resData.filename}`;
          const retrievalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
          const retrievalStart = Date.now();
          

@@ -10,7 +10,7 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - CATEGORIZED v9.6
+ * APN Remote Media Propagation Kernel - CATEGORIZED v9.8
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Routes service images to public directories and documents to private registries.
@@ -45,11 +45,30 @@ function constructRemoteUrl(base: string, path: string): string {
   const baseUrl = base.replace(/\/+$/, '');
   
   // 1. Technical Node: Strip common web root prefixes (cPanel/Plesk/Nginx defaults)
-  let cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)(\/)?/i, '');
+  // We search for the pattern and take everything after it
+  const webRoots = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
+  let cleanPath = path;
+  
+  for (const root of webRoots) {
+    const lowerPath = path.toLowerCase();
+    const index = lowerPath.indexOf(`${root}/`);
+    if (index !== -1) {
+      cleanPath = path.substring(index + root.length + 1);
+      break;
+    } else if (lowerPath === root) {
+      cleanPath = '';
+      break;
+    }
+  }
+  
+  // Fallback regex for start-of-string stripping if index match failed
+  if (cleanPath === path) {
+    cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)(\/)?/i, '');
+  }
+  
   cleanPath = cleanPath.startsWith('/') ? cleanPath.slice(1) : cleanPath;
   
   // 2. Logic Node: Encode each segment safely while preserving technical slashes
-  // Single-encoding enforcement: decode then re-encode
   const encodedPath = cleanPath.split('/')
     .map(segment => encodeURIComponent(decodeURIComponent(segment)))
     .join('/');
@@ -153,9 +172,9 @@ export async function propagateMediaToRemote(
     if (catConfig.isPublic === 0 && config.downloadEndpoint) {
       const downloadBase = constructRemoteUrl(config.publicBaseUrl, config.downloadEndpoint);
       finalUrl = `${downloadBase}?file=${encodeURIComponent(resData.filename || storedName)}`;
-    } else if (!finalUrl) {
-      // Build resolved URL from Public Base URL + returned path
-      const returnedPath = resData.path || resData.filepath || (resData.filename ? `${catConfig.subPath}/${resData.filename}` : `${catConfig.subPath}/${storedName}`);
+    } else {
+      // Build resolved URL from Public Base URL + returned path/url
+      const returnedPath = resData.url || resData.path || resData.filepath || (resData.filename ? `${catConfig.subPath}/${resData.filename}` : `${catConfig.subPath}/${storedName}`);
       finalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
     }
 
