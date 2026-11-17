@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -170,10 +169,11 @@ export async function updateTimeManual(
     if (!entryDoc.exists) throw new Error('Time entry node not found.');
 
     const oldData = entryDoc.data()!;
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const serverTimestamp = admin.firestore.FieldValue.serverTimestamp();
+    const now = admin.firestore.Timestamp.now();
 
     const auditEntry = {
-      timestamp,
+      timestamp: now,
       actorUid: adminUid,
       oldSeconds: oldData.totalSeconds,
       newSeconds,
@@ -185,7 +185,7 @@ export async function updateTimeManual(
       isManual: true,
       isOvertime: newSeconds > 28800,
       editHistory: admin.firestore.FieldValue.arrayUnion(auditEntry),
-      updatedAt: timestamp
+      updatedAt: serverTimestamp
     });
 
     // Adjust Task total

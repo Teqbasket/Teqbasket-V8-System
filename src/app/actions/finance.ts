@@ -267,6 +267,7 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
     
     const totals = calculateInvoiceTotals(baseForTax, taxRate);
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const now = admin.firestore.Timestamp.now();
 
     const updatePayload: any = {
       ...data,
@@ -280,7 +281,7 @@ export async function updateInvoiceNode(id: string, data: Partial<Invoice>) {
 
     if (currentData.status !== 'DRAFTS') {
       const editHistoryEntry: InvoiceEditHistory = {
-        timestamp,
+        timestamp: now,
         actorUid: adminUid,
         actorEmail,
         summary: `Registry override. Fields shifted: ${Object.keys(data).join(', ')}.`
@@ -361,11 +362,12 @@ export async function markInvoiceAsFailed(invoiceId: string, reason: string) {
   if (!adminDb) return;
 
   const timestamp = admin.firestore.FieldValue.serverTimestamp();
+  const now = admin.firestore.Timestamp.now();
   const invoiceRef = adminDb.collection('invoices').doc(invoiceId);
   const invoiceDoc = await invoiceRef.get();
   
   const editHistoryEntry: InvoiceEditHistory = {
-    timestamp,
+    timestamp: now,
     actorUid: 'system-billing',
     actorEmail: 'stripe-handshake',
     summary: `Payment failed: ${reason}`
@@ -406,8 +408,9 @@ export async function sendInvoiceToClient(invoiceId: string) {
     const senderEmail = adminUser.data()?.email || 'finance@apn.com';
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const now = admin.firestore.Timestamp.now();
     const sendRecord: InvoiceSendHistory = {
-      sentAt: timestamp,
+      sentAt: now,
       sentBy: adminUid,
       sentByEmail: senderEmail,
       recipient: client.email

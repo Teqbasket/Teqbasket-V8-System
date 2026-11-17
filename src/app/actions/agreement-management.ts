@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -101,7 +100,8 @@ export async function recordAgreementView(agreementId: string, uid?: string) {
   try {
     const headerList = await headers();
     const ip = headerList.get('x-forwarded-for') || 'unknown';
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const serverTimestamp = admin.firestore.FieldValue.serverTimestamp();
+    const now = admin.firestore.Timestamp.now();
 
     const agrRef = adminDb.collection('agreements').doc(agreementId);
     const agrDoc = await agrRef.get();
@@ -113,9 +113,9 @@ export async function recordAgreementView(agreementId: string, uid?: string) {
     if (data.status === 'SENT') {
       await agrRef.update({
         status: 'VIEWED',
-        updatedAt: timestamp,
+        updatedAt: serverTimestamp,
         viewLog: admin.firestore.FieldValue.arrayUnion({
-          timestamp,
+          timestamp: now,
           ip,
           uid: uid || null
         })
@@ -123,7 +123,7 @@ export async function recordAgreementView(agreementId: string, uid?: string) {
     } else {
       await agrRef.update({
         viewLog: admin.firestore.FieldValue.arrayUnion({
-          timestamp,
+          timestamp: now,
           ip,
           uid: uid || null
         })
@@ -144,7 +144,8 @@ export async function executeAgreementSignature(
     const headerList = await headers();
     const ip = headerList.get('x-forwarded-for') || 'unknown';
     const userAgent = headerList.get('user-agent') || 'unknown';
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const serverTimestamp = admin.firestore.FieldValue.serverTimestamp();
+    const now = admin.firestore.Timestamp.now();
     const signatureToken = crypto.randomUUID();
 
     const agrRef = adminDb.collection('agreements').doc(agreementId);
@@ -156,7 +157,7 @@ export async function executeAgreementSignature(
     const signaturePayload = {
       name: signerName,
       email,
-      timestamp,
+      timestamp: now,
       ip,
       userAgent,
       signatureToken
@@ -168,7 +169,7 @@ export async function executeAgreementSignature(
       await agrRef.update({
         'signatures.client': signaturePayload,
         status: agrData.signatures?.apn ? 'COMPLETED' : 'SIGNED',
-        updatedAt: timestamp
+        updatedAt: serverTimestamp
       });
     } else {
       const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.AGREEMENTS_CREATE);
@@ -177,7 +178,7 @@ export async function executeAgreementSignature(
       await agrRef.update({
         'signatures.apn': { ...signaturePayload, uid },
         status: agrData.signatures?.client ? 'COMPLETED' : 'SIGNED',
-        updatedAt: timestamp
+        updatedAt: serverTimestamp
       });
     }
 
