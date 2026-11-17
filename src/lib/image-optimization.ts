@@ -20,7 +20,8 @@ export async function optimizeImageToWebP(
     const reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = (e) => {
-      const img = new Image();
+      // TECHNICAL RESOLUTION: Use document.createElement to avoid shadowing/constructor collisions
+      const img = document.createElement('img');
       img.src = e.target?.result as string;
       img.onload = () => {
         const canvas = document.createElement('canvas');
