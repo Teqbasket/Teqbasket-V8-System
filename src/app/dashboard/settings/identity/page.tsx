@@ -97,7 +97,7 @@ export default function IdentityVerificationPage() {
 
       uploadTask.on('state_changed',
         (snap) => {
-          const progress = (snap.bytesTransferred / snap.totalBytes) * 100;
+          const progress = (snap.bytesTransferred / snapshot.totalBytes) * 100;
           setUploadProgress(prev => ({ ...prev, [field]: Math.max(progress, 1) }));
         },
         (error) => {
@@ -175,7 +175,7 @@ export default function IdentityVerificationPage() {
                 verification.status === 'rejected' ? "text-destructive" : "text-primary"
               )}>{verification.status}</span>
             </h2>
-            <p className="text-muted-foreground font-medium text-lg max-w-md mx-auto leading-relaxed">
+            <p className="text-muted-foreground font-medium text-lg max-md mx-auto leading-relaxed">
               {verification.status === 'approved' 
                 ? 'Your identity has been forensicially verified. Access to restricted registry nodes is now active.' 
                 : verification.status === 'rejected'

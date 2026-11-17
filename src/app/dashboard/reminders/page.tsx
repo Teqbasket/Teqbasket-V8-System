@@ -422,12 +422,12 @@ export default function ReminderControlCenter() {
       </Tabs>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
           <DialogHeader className="space-y-4 text-center">
             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                <Bell className="w-10 h-10 text-primary" />
             </div>
-            <DialogTitle className="text-3xl font-black tracking-tight text-center">Initialize Reminder</DialogTitle>
+            <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Initialize Reminder</DialogTitle>
             <DialogDescription className="text-lg font-medium text-center">Orchestrate a new temporal alert for the ecosystem mesh.</DialogDescription>
           </DialogHeader>
 
@@ -545,6 +545,7 @@ export default function ReminderControlCenter() {
                         )}
                        >
                           <Avatar className="h-8 w-8 border border-primary/10">
+                             <AvatarImage src={member.photoURL} />
                              <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
                           </Avatar>
                           <span className="text-[10px] font-bold truncate flex-1">{member.name}</span>

@@ -377,12 +377,8 @@ export default function ProjectDesk() {
         <div className="p-4 bg-background/5 rounded-xl border border-border/50">
            <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
         </div>
-        <div className="flex flex-wrap gap-4 pt-2">
-           {indexUrl && (
-             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
-                <ExternalLink className="w-4 h-4" /> Create Required Index
-             </Button>
-           )}
+        <div className="flex gap-4">
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
               <Copy className="w-4 h-4" /> Copy Error Details
            </Button>
