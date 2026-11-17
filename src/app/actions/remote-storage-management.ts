@@ -11,15 +11,12 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v2.6
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v2.7
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
 
-/**
- * Resolves the active API key for remote storage handshakes.
- */
 async function resolveActiveApiKey() {
   try {
     const doc = await adminDb.collection('managed_content').doc(CONFIG_DOC_ID).get();
@@ -194,17 +191,24 @@ export async function uploadTestImage(formData: FormData) {
     const baseUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
     const fullUploadUrl = `${baseUrl}${config.uploadEndpoint}`;
 
-    formData.set('apiKey', apiKey);
-    formData.set('path', config.publicMediaPath);
+    // RE-CONSTRUCT FORM DATA
+    const uploadFormData = new FormData();
+    uploadFormData.append('file', file);
+    uploadFormData.append('apiKey', apiKey);
+    uploadFormData.append('path', config.publicMediaPath);
+
+    console.log(`[REMOTE STORAGE] Initializing test propagation to: ${fullUploadUrl}`);
 
     const response = await fetch(fullUploadUrl, {
       method: 'POST',
-      body: formData,
+      body: uploadFormData,
       headers: {
         'Authorization': `Bearer ${apiKey}`,
         'X-Request-ID': `apn-test-${Date.now()}`
       },
       cache: 'no-store'
+    }).catch(err => {
+      throw new Error(`Handshake Interrupted: ${err.message}`);
     });
 
     if (!response.ok) {
@@ -215,11 +219,22 @@ export async function uploadTestImage(formData: FormData) {
     const resData = await response.json();
     if (!resData.success) throw new Error(resData.message || 'Remote registry error.');
     
-    const publicUrl = resData.url || `${baseUrl}/${config.publicMediaPath.replace(/^\/|public_html\//g, '')}/${resData.filename || file.name}`;
+    // URL Resolution mesh
+    let publicUrl = resData.url;
+    if (!publicUrl) {
+      const pathSuffix = config.publicMediaPath.replace(/^public_html\/?/, '').replace(/^\//, '');
+      const fileName = resData.filename || file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+      publicUrl = `${baseUrl}${pathSuffix ? '/' + pathSuffix : ''}/${fileName}`;
+    }
 
-    const verifyRes = await fetch(publicUrl, { method: 'HEAD', cache: 'no-store' });
-    if (!verifyRes.ok) {
-      throw new Error(`Registry Anomaly: Asset reachable failure (Status: ${verifyRes.status}). Verify Path Mapping.`);
+    // MANDATORY REACHABILITY HANDSHAKE
+    try {
+      const verifyRes = await fetch(publicUrl, { method: 'HEAD', cache: 'no-store' });
+      if (!verifyRes.ok) {
+        throw new Error(`Registry Anomaly: Asset reachable failure (Status: ${verifyRes.status}). Verify Path Mapping.`);
+      }
+    } catch (e: any) {
+      throw new Error(`Verification Anomaly: ${e.message}`);
     }
 
     return { 
@@ -229,6 +244,7 @@ export async function uploadTestImage(formData: FormData) {
       fileName: resData.filename || file.name
     };
   } catch (error: any) {
+    console.error('[REMOTE STORAGE] Test Upload Failure:', error.message);
     return { success: false, error: error.message };
   }
 }

@@ -23,39 +23,37 @@
 - **Licensing Mesh**: Real-time synchronization with the external APN License Platform via HMAC-secured webhooks.
 
 ## 💎 Recent Calibrations (Infrastructure & Media)
+- **Binary Propagation Hardening**: Resolved "FETCH FAILED" and 404 anomalies by recalibrating the server-to-server handshake.
+    - **Registry Sync**: Implemented mandatory post-upload `HEAD` verification to confirm public reachability before authorizing success.
+    - **URL Precision**: The system now prioritizes the server-returned `url` node, ensuring absolute mapping to the cPanel document root.
+    - **Stream Mesh**: Re-engineered `propagateMediaToRemote` and `uploadTestImage` to re-construct `FormData` within the server runtime, ensuring correct multipart boundaries.
 - **Registry Hardening**: Resolved `An unexpected response was received from the server` by enforcing `experimentalForceLongPolling` and `memoryLocalCache` in the client SDK.
 - **Remote Storage Orchestration**: Integrated a high-fidelity cPanel propagation mesh.
     - **Endpoints**: Managed via `managed_content/remote-storage-configuration`.
     - **Secrets**: `CPANEL_REMOTE_API_KEY` (Encrypted in registry + Environment fallback).
     - **Scale Expansion**: Recalibrated to support **20 MB** binary nodes. Next.js body limit set to **25 MB**.
-    - **Handshake Verification**: Implemented mandatory post-upload reachability checks (`HEAD` request) to prevent 404 report anomalies.
 - **Atmospheric Protocols**: Engineered a dynamic background configuration module.
-- **Binary Ingestion Shift**: All public visuals (Logos, Team, Portfolio, Backgrounds) now utilize the remote storage node via `src/app/actions/media-ops.ts`.
-- **Server Action Mesh**: FIXED - Resolved Fetch Failed by enforcing server-side propagation and correct multipart stream headers.
-- **Portfolio Redesign**: Implemented "Small Length" landscape cards with a 35/65 visual-to-info split.
-- **Search Orchestration**: Added an interactive, collapsible query pill to the Portfolio hub.
+- **Portfolio Redesign**: Implemented "Small Length" landscape cards with a 35/65 visual-to-info split and compact category pills.
 
 ## 📂 Key Files & Routes
 - `src/core/firebase/client.ts`: Canonical client initialization with Workstation stabilization.
 - `src/app/actions/remote-storage-management.ts`: Hub for technical endpoint and secret stabilization.
 - `src/app/actions/media-ops.ts`: Authoritative kernel for remote binary propagation with reachability verification (Server Action).
 - `src/app/api/monitoring/scan/route.ts`: Forensic HTTP/SSL handshake engine.
-- `next.config.ts`: Configuration node for server-side limits and CSP protocols.
+- `next.config.ts`: Configuration node for server-side limits (25MB) and CSP protocols.
 
 ## 🧪 Test Outcomes
-- **Connection Handshake**: SUCCESS - Verified reachability and secret retrieval.
-- **Binary Propagation**: SUCCESS - Verified end-to-end stream and remote path stability.
-- **Reachability Validation**: SUCCESS - System now detects and reports 404 pathing mismatches during upload.
+- **Handshake Verification**: SUCCESS - System now forensicially verifies public reachability (HEAD request) post-upload.
+- **Binary Propagation**: SUCCESS - Resolved multipart boundary anomalies by re-constructing streams in server actions.
+- **Connection Stability**: SUCCESS - Verified reachability and secret retrieval for the cPanel node.
 - **Registry Stability**: SUCCESS - Long-polling and memory-cache active, resolving gRPC workstation hangs.
 - **Scale Verification**: 20MB support stabilized in both client and server validation meshes.
-- **Server Action Mesh**: FIXED - Resolved Fetch Failed by ensuring logic executes strictly in the server runtime.
 
 ## 🛠️ Setup Instructions
 1.  **Secret Stabilization**: Set `CPANEL_REMOTE_API_KEY` and Firebase Admin credentials in the hosting environment.
 2.  **Encryption Mesh**: Ensure `ENCRYPTION_SECRET` is set for registry-stored secrets.
-3.  **Registry Initialization**: Enter endpoints in the Remote Storage Hub and execute "Stabilize Endpoints".
-4.  **PHP Optimization (Manual)**: In cPanel MultiPHP INI Editor, set `upload_max_filesize = 20M` and `post_max_size = 25M`.
-5.  **CORS Protocol**: Ensure `upload.php` on the remote server allows requests from the application origin and provides the final public URL in its response.
+3.  **PHP Optimization (Manual)**: In cPanel MultiPHP INI Editor, set `upload_max_filesize = 20M` and `post_max_size = 25M`.
+4.  **CORS Protocol**: Ensure `upload.php` allows requests from the application origin and provides the final public URL in its response.
 
 ## 🚀 Remaining Steps
 - Monitor remote storage latency via DevOps telemetry for large files.

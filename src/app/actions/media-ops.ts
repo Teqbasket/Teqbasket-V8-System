@@ -10,19 +10,12 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - PRODUCTION RECALIBRATION v6.8
+ * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v7.2
  * 
  * Orchestrates the binary stream and metadata lifecycle for technical assets
  * using the configured remote storage node (cPanel).
- * This is the primary gateway for all PUBLIC site media.
- * 
- * SECURITY: Marked as 'use server' to ensure all technical handshakes occur 
- * within the protected server runtime, keeping API keys isolated from the browser.
  */
 
-/**
- * Resolves the active API key for remote storage handshakes.
- */
 async function resolveActiveApiKey() {
   try {
     const doc = await adminDb.collection('managed_content').doc('remote-storage-configuration').get();
@@ -46,35 +39,38 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     const file = formData.get('file') as File;
     if (!file) throw new Error('Binary node missing from payload.');
 
-    // 1. Resolve Remote Storage Configuration from Registry
+    // 1. Resolve Remote Storage Configuration
     const configRes = await getRemoteStorageConfig();
     if (!configRes.success || !configRes.data?.publicBaseUrl || !configRes.data?.uploadEndpoint) {
-      throw new Error('Infrastructure Anomaly: Remote storage endpoints are not clinically stabilized.');
+      throw new Error('Infrastructure Anomaly: Remote storage endpoints not stabilized.');
     }
     const config = configRes.data;
 
-    // 2. Secret Registry Check
     const apiKey = await resolveActiveApiKey();
-    if (!apiKey) {
-      throw new Error('Secret Anomaly: Remote API Key is not stabilized.');
-    }
+    if (!apiKey) throw new Error('Secret Anomaly: Remote API Key not stabilized.');
 
-    // 3. Technical Propagation (Binary Stream)
+    // 2. Technical Propagation (Binary Stream)
     const baseUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
     const fullUploadUrl = `${baseUrl}${config.uploadEndpoint}`;
     
-    // Ensure the apiKey is in the formData for the PHP script
-    formData.set('apiKey', apiKey);
-    formData.set('path', config.publicMediaPath);
+    // RE-CONSTRUCT FORM DATA: Ensures boundary integrity in server-to-server fetch
+    const uploadFormData = new FormData();
+    uploadFormData.append('file', file);
+    uploadFormData.append('apiKey', apiKey);
+    uploadFormData.append('path', config.publicMediaPath);
+
+    console.log(`[MEDIA OPS] Initializing propagation to: ${fullUploadUrl}`);
 
     const response = await fetch(fullUploadUrl, {
       method: 'POST',
-      body: formData,
+      body: uploadFormData,
       headers: {
         'Authorization': `Bearer ${apiKey}`,
         'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8'
       },
       cache: 'no-store'
+    }).catch(err => {
+      throw new Error(`Network Mesh Rejection: ${err.message}`);
     });
 
     if (!response.ok) {
@@ -83,32 +79,41 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     }
 
     const resData = await response.json();
-    
     if (!resData.success) {
       throw new Error(`Remote node error: ${resData.message || 'Unknown Registry Error'}`);
     }
 
-    // 4. URL Resolution & Reachability Verification
-    // Use the URL returned by the server if available, otherwise construct it.
-    const publicUrl = resData.url || `${baseUrl}/${config.publicMediaPath.replace(/^\/|public_html\//g, '')}/${resData.filename || file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}`;
+    // 3. URL Resolution & Reachability Verification
+    // Use the URL returned by the server as primary source of truth
+    let publicUrl = resData.url;
+    
+    if (!publicUrl) {
+      // Fallback: Construct URL by stripping root prefixes from path
+      const pathSuffix = config.publicMediaPath
+        .replace(/^public_html\/?/, '')
+        .replace(/^\//, '');
+      
+      const fileName = resData.filename || file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+      publicUrl = `${baseUrl}${pathSuffix ? '/' + pathSuffix : ''}/${fileName}`;
+    }
 
-    // Verification Handshake
+    // VERIFICATION HANDSHAKE: Confirm the asset is actually reachable
     try {
       const verifyRes = await fetch(publicUrl, { method: 'HEAD', cache: 'no-store' });
       if (!verifyRes.ok) {
         throw new Error(`Registry Anomaly: Asset stored but unreachable at ${publicUrl} (Status: ${verifyRes.status}). Verify Path Mapping.`);
       }
     } catch (e: any) {
-      throw new Error(`Verification Anomaly: ${e.message}`);
+      throw new Error(`Reachability Anomaly: ${e.message}`);
     }
 
-    // 5. Stabilize Metadata in Registry
+    // 4. Stabilize Metadata in Registry
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial);
 
     const docRef = await adminDb.collection('media').add({
       displayId,
-      fileName: file.name,
+      fileName: resData.filename || file.name,
       storagePath: resData.storagePath || resData.path || `${config.publicMediaPath}/${resData.filename || file.name}`,
       url: publicUrl,
       mimeType: file.type,
