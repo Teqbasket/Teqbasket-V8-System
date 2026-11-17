@@ -10,14 +10,28 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v8.6
+ * APN Remote Media Propagation Kernel - CATEGORIZED v9.0
  * 
- * Orchestrates the binary stream and metadata lifecycle for technical assets
- * using the configured remote storage node (cPanel).
- * Hardened for DIAG-070020 & 400 Rejections: Enforces 'action' protocol and header sync.
+ * Orchestrates categorized binary streams with public/private isolation.
+ * Routes service images to public directories and documents to private registries.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
+
+export type MediaCategory = 'SERVICE' | 'INVOICE' | 'AGREEMENT' | 'DOCUMENT' | 'MEDIA';
+
+interface CategoryConfig {
+  subPath: string;
+  isPublic: number;
+}
+
+const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
+  SERVICE: { subPath: 'public/uploads/service-images', isPublic: 1 },
+  INVOICE: { subPath: 'invoices', isPublic: 0 },
+  AGREEMENT: { subPath: 'agreements', isPublic: 0 },
+  DOCUMENT: { subPath: 'documents', isPublic: 0 },
+  MEDIA: { subPath: 'media', isPublic: 0 }
+};
 
 /**
  * Robustly joins a base URL and an endpoint path.
@@ -50,16 +64,17 @@ async function resolveActiveApiKey() {
   }
 }
 
-export async function propagateMediaToRemote(formData: FormData, folderId: string | null = null) {
+export async function propagateMediaToRemote(
+  formData: FormData, 
+  category: MediaCategory = 'MEDIA',
+  folderId: string | null = null
+) {
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
 
     const file = formData.get('file') as File;
     if (!file) throw new Error('Binary node missing from payload.');
-
-    // SCALE BOUNDARY ENFORCEMENT: 20MB
-    if (file.size > 20 * 1024 * 1024) throw new Error('Scale Violation: Asset exceeds 20MB technical boundary.');
 
     // 1. Resolve Remote Storage Configuration
     const configRes = await getRemoteStorageConfig();
@@ -69,24 +84,30 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     const config = configRes.data;
 
     const apiKey = await resolveActiveApiKey();
-    if (!apiKey) throw new Error('Secret Anomaly: Remote API Key not stabilized or corrupted.');
+    if (!apiKey) throw new Error('Secret Anomaly: Remote API Key not stabilized.');
 
-    // 2. Technical Propagation (Binary Stream Handshake)
+    // 2. Technical Category Mapping
+    const catConfig = CATEGORY_MAP[category] || CATEGORY_MAP.MEDIA;
+    const storedName = `${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}`;
+
+    // 3. Technical Propagation (Binary Stream Handshake)
     const fullUploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
     
-    // RE-CONSTRUCT FORM DATA: Ensures boundary integrity and mandatory 'action' protocol
     const uploadFormData = new FormData();
-    uploadFormData.append('action', 'upload'); // MANDATORY for cPanel API stabilization
+    uploadFormData.append('action', 'upload');
     uploadFormData.append('file', file);
-    uploadFormData.append('apiKey', apiKey);
-    uploadFormData.append('path', config.publicMediaPath);
+    uploadFormData.append('apiKey', apiKey); // Legacy support
+    uploadFormData.append('sub_path', catConfig.subPath);
+    uploadFormData.append('is_public', catConfig.isPublic.toString());
+    uploadFormData.append('stored_name', storedName);
 
-    console.log(`[MEDIA OPS] Initializing propagation to: ${fullUploadUrl}`);
+    console.log(`[MEDIA OPS] Initializing ${category} propagation to: ${fullUploadUrl}`);
 
     const response = await fetch(fullUploadUrl, {
       method: 'POST',
       body: uploadFormData,
       headers: {
+        'X-API-KEY': apiKey,
         'Authorization': `Bearer ${apiKey}`,
         'User-Agent': 'APN-Registry-Sentinel/1.0',
         'Accept': 'application/json',
@@ -94,13 +115,19 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
       },
       cache: 'no-store'
     }).catch(err => {
-      console.error('[MEDIA OPS] Fetch failure:', err.message);
       throw new Error(`Network Mesh Rejection: ${err.message || 'Remote endpoint unreachable'}`);
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Remote node rejected the binary stream (Status: ${response.status}). ${response.status === 404 ? "Verify 'Upload Node' configuration." : errorText.slice(0, 100)}`);
+      let errorMsg = `Remote node rejected the binary stream (Status: ${response.status}).`;
+      try {
+        const parsed = JSON.parse(errorText);
+        if (parsed.error) errorMsg += ` Message: ${parsed.error}`;
+      } catch (e) {
+        if (errorText) errorMsg += ` Body: ${errorText.slice(0, 100)}`;
+      }
+      throw new Error(errorMsg);
     }
 
     const resData = await response.json();
@@ -108,40 +135,34 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
       throw new Error(`Remote node error: ${resData.message || resData.error || 'Unknown Registry Error'}`);
     }
 
-    // 3. URL Resolution & Reachability Verification
-    let publicUrl = resData.url;
-    if (!publicUrl) {
-      const pathSuffix = config.publicMediaPath.replace(/^public_html\/?/, '').replace(/^\//, '');
-      const fileName = resData.filename || file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+    // 4. URL Resolution Mesh
+    let finalUrl = resData.url;
+    
+    // If private, point to the download endpoint with the filename/path
+    if (catConfig.isPublic === 0 && config.downloadEndpoint) {
+      const downloadBase = constructRemoteUrl(config.publicBaseUrl, config.downloadEndpoint);
+      finalUrl = `${downloadBase}?file=${encodeURIComponent(resData.filename || storedName)}`;
+    } else if (!finalUrl) {
+      // Fallback for public images if URL not returned
       const baseUrl = config.publicBaseUrl.replace(/\/+$/, '');
-      publicUrl = `${baseUrl}${pathSuffix ? '/' + pathSuffix : ''}/${fileName}`;
+      const cleanSubPath = catConfig.subPath.replace(/^public_html\/?/, '').replace(/^\//, '');
+      finalUrl = `${baseUrl}/${cleanSubPath}/${resData.filename || storedName}`;
     }
 
-    // VERIFICATION HANDSHAKE: Confirm the asset is actually reachable
-    try {
-      const verifyRes = await fetch(publicUrl, { 
-        method: 'HEAD', 
-        cache: 'no-store',
-        headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
-      });
-      if (!verifyRes.ok) {
-        throw new Error(`Registry Mapping Anomaly: Asset stored but unreachable (404) at ${publicUrl}. Status: ${verifyRes.status}.`);
-      }
-    } catch (e: any) {
-      throw new Error(`Verification Sentinel Failure: ${e.message}`);
-    }
-
-    // 4. Stabilize Metadata in Registry
+    // 5. Stabilize Metadata in Registry
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial);
 
     const docRef = await adminDb.collection('media').add({
       displayId,
-      fileName: resData.filename || file.name,
-      storagePath: resData.storagePath || resData.path || `${config.publicMediaPath}/${resData.filename || file.name}`,
-      url: publicUrl,
+      fileName: file.name,
+      storedName: resData.filename || storedName,
+      storagePath: resData.path || `${catConfig.subPath}/${storedName}`,
+      url: finalUrl,
       mimeType: file.type,
       size: file.size,
+      category,
+      isPublic: !!catConfig.isPublic,
       provider: config.provider || 'cPanel',
       uploadedBy: uid,
       ownerId: uid,
@@ -158,10 +179,10 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
       resource: 'media',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { fileName: file.name, publicUrl }
+      metadata: { fileName: file.name, category, isPublic: !!catConfig.isPublic }
     });
 
-    return { success: true, id: docRef.id, url: publicUrl };
+    return { success: true, id: docRef.id, url: finalUrl };
   } catch (error: any) {
     console.error('[MEDIA OPS] Propagation Failure:', error.message);
     return { success: false, error: error.message };
