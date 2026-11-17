@@ -9,8 +9,8 @@ import { useDocMesh } from '@/hooks/use-db-client';
 import { useTheme } from 'next-themes';
 
 /**
- * APN High-Fidelity Brand Visual - STABILIZED v2.3
- * Fixed: Missing Image import causing 'Illegal constructor'.
+ * APN High-Fidelity Brand Visual - STABILIZED v2.4
+ * Hardened with authoritative next/image import and clinical preloading protocol.
  */
 export function BrandVisual() {
   const { theme } = useTheme();

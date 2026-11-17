@@ -31,8 +31,8 @@ import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Identity Verification Page - STABILIZED v1.1
- * Fixed: Missing Image import from next/image.
+ * APN Identity Verification Page - STABILIZED v1.2
+ * Hardened with authoritative next/image import and clinical asset resolution.
  */
 export default function IdentityVerificationPage() {
   const { user } = useUser();

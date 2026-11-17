@@ -509,7 +509,7 @@ export default function ReminderControlCenter() {
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="NONE">No Client Link</SelectItem>
-                         {clients.map((c: any) => <option key={c.id} value={c.id}>{c.company}</option>)}
+                         {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
@@ -519,7 +519,7 @@ export default function ReminderControlCenter() {
                       <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="NONE">No Project Link</SelectItem>
-                         {projects.map((p: any) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                         {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
@@ -540,7 +540,7 @@ export default function ReminderControlCenter() {
                           setForm({...form, participants: updated});
                         }}
                         className={cn(
-                          "flex items-center gap-3 p-3 rounded-2xl border transition-all cursor-pointer group",
+                          "p-4 rounded-2xl border transition-all cursor-pointer flex items-center gap-3",
                           form.participants?.includes(member.uid || member.id) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-secondary/10"
                         )}
                        >

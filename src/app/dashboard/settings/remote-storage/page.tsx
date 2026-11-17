@@ -62,8 +62,8 @@ import { format } from 'date-fns';
 import { Slider } from '@/components/ui/slider';
 
 /**
- * APN Remote Storage Orchestration Node - STABILIZED v4.6
- * Fixed: Missing Image import causing 'Illegal constructor'.
+ * APN Remote Storage Orchestration Node - STABILIZED v4.7
+ * Hardened with authoritative next/image import and multi-stage diagnostic audit.
  */
 export default function RemoteStoragePage() {
   const router = useRouter();

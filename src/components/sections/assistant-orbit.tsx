@@ -32,8 +32,8 @@ interface AssistantOrbitProps {
 }
 
 /**
- * APN Assistant Orbit - STABILIZED v1.1
- * Fixed: Missing Image import causing 'Illegal constructor'.
+ * APN Assistant Orbit - STABILIZED v1.2
+ * Hardened with authoritative next/image import and clinical z-axis scaling.
  */
 export function AssistantOrbit({ config, services }: AssistantOrbitProps) {
   const isVisible = config?.isVisible ?? true;

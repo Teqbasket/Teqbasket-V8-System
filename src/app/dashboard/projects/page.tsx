@@ -107,8 +107,8 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Desk - REAL-TIME SYNC v3.1
- * Fixed: Missing Image import and duplicate Briefcase identifier.
+ * APN Project Desk - REAL-TIME SYNC v3.2
+ * Hardened with defensive image source checking and authoritative next/image import.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -286,7 +286,7 @@ export default function ProjectDesk() {
         toast({ title: "Mission Initialized", description: `Project ${result.displayId} stabilized.` });
         setIsDialogOpen(false);
       } else {
-        toast({ variant: "destructive", title: "Error", description: result.error });
+        toast({ variant: "destructive", title: "Error", description: result.error || "Registry synchronization failure." });
       }
     } finally { setIsProcessing(false); }
   };
@@ -368,6 +368,8 @@ export default function ProjectDesk() {
     if (!error || !isStaffMember) return null;
     const msg = error.message || '';
     const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+
     return (
       <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
         <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
@@ -378,8 +380,8 @@ export default function ProjectDesk() {
            <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
         </div>
         <div className="flex gap-4">
-           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Required Index</Button>}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(JSON.stringify({ code: errorCode, message: error.message }, null, 2)); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
               <Copy className="w-4 h-4" /> Copy Error Details
            </Button>
         </div>
