@@ -1,4 +1,4 @@
-'use client';
+'use server';
 
 import { adminDb } from '@/core/firebase/admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
@@ -10,12 +10,15 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - PRODUCTION RECALIBRATION v6.5
+ * APN Remote Media Propagation Kernel - PRODUCTION RECALIBRATION v6.6
  * 
  * Orchestrates the binary stream and metadata lifecycle for technical assets
  * using the configured remote storage node (cPanel).
  * This is the primary gateway for all PUBLIC site media.
  * Support for 20MB scale assets with reachability verification.
+ * 
+ * SECURITY: Marked as 'use server' to ensure all technical handshakes occur 
+ * within the protected server runtime, keeping API keys isolated from the browser.
  */
 
 /**
