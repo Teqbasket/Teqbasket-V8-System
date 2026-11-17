@@ -11,8 +11,10 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v3.6
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v3.9
+ * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
+ * Hardened for DIAG-T3TVTX: Enforces absolute URL integrity and corporate User-Agent mesh.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -142,7 +144,7 @@ export async function testRemoteStorageConnection(data: any) {
       throw new Error('Malformed URL Node: Ensure protocol (https://) is included.');
     }
 
-    const targetUrl = data.publicBaseUrl.endsWith('/') ? data.publicBaseUrl.slice(0, -1) : data.publicBaseUrl;
+    const targetUrl = data.publicBaseUrl.replace(/\/+$/, '');
     
     console.log(`[STORAGE KERNEL] Initializing connection handshake with: ${targetUrl}`);
 
@@ -200,8 +202,9 @@ export async function uploadTestImage(formData: FormData) {
     const apiKey = await resolveActiveApiKey();
     if (!apiKey) throw new Error('Secret Anomaly: API Key missing or corrupted.');
 
-    const baseUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
-    const fullUploadUrl = `${baseUrl}${config.uploadEndpoint}`;
+    const baseUrl = config.publicBaseUrl.replace(/\/+$/, '');
+    const cleanEndpoint = config.uploadEndpoint.startsWith('/') ? config.uploadEndpoint : `/${config.uploadEndpoint}`;
+    const fullUploadUrl = `${baseUrl}${cleanEndpoint}`;
 
     // Validate URL protocol
     try {
@@ -211,7 +214,6 @@ export async function uploadTestImage(formData: FormData) {
     }
 
     // --- STAGE 2: INGESTION HANDSHAKE ---
-    // Re-construct FormData to ensure boundary integrity in Node fetch
     const uploadFormData = new FormData();
     uploadFormData.append('file', file);
     uploadFormData.append('apiKey', apiKey);
@@ -224,6 +226,8 @@ export async function uploadTestImage(formData: FormData) {
       body: uploadFormData,
       headers: {
         'Authorization': `Bearer ${apiKey}`,
+        'User-Agent': 'APN-Registry-Sentinel/1.0',
+        'Accept': 'application/json',
         'X-Request-ID': `apn-test-${Date.now()}`
       },
       cache: 'no-store'
@@ -249,9 +253,13 @@ export async function uploadTestImage(formData: FormData) {
     }
 
     // --- STAGE 3: REACHABILITY VERIFICATION ---
-    // Mandatory handshake to verify the asset is live and of correct type
     try {
-      const verifyRes = await fetch(publicUrl, { method: 'GET', cache: 'no-store' });
+      const verifyRes = await fetch(publicUrl, { 
+        method: 'GET', 
+        cache: 'no-store',
+        headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
+      });
+      
       if (!verifyRes.ok) {
         throw new Error(`Registry Mapping Anomaly: Asset stored but unreachable (404) at generated URL. Status: ${verifyRes.status}`);
       }
@@ -327,10 +335,14 @@ export async function runRemoteStorageDiagnostics() {
 
     // --- STAGE 2: CONNECTION HANDSHAKE ---
     const step2Start = Date.now();
-    const targetUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
+    const targetUrl = config.publicBaseUrl.replace(/\/+$/, '');
     
     try {
-      const ping = await fetch(targetUrl, { method: 'HEAD', cache: 'no-store' });
+      const ping = await fetch(targetUrl, { 
+        method: 'HEAD', 
+        cache: 'no-store',
+        headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
+      });
       results.handshake = { 
         status: (ping.ok || ping.status === 405) ? 'PASSED' : 'FAILED', 
         message: ping.ok ? 'Server responsive.' : `Refused (Status: ${ping.status})`,
@@ -351,26 +363,32 @@ export async function runRemoteStorageDiagnostics() {
       return results;
     }
 
-    const uploadUrl = `${targetUrl}${config.uploadEndpoint}`;
+    const cleanEndpoint = config.uploadEndpoint.startsWith('/') ? config.uploadEndpoint : `/${config.uploadEndpoint}`;
+    const uploadUrl = `${targetUrl}${cleanEndpoint}`;
+    
     // 1x1 Transparent WebP Pixel
     const pixelBase64 = 'UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
     const pixelBuffer = Buffer.from(pixelBase64, 'base64');
     
-    const formData = new FormData();
-    const blob = new Blob([pixelBuffer], { type: 'image/webp' });
-    formData.append('file', blob, 'diag_pixel.webp');
-    formData.append('apiKey', apiKey);
-    formData.append('path', config.publicMediaPath);
+    const diagFormData = new FormData();
+    const diagFile = new File([pixelBuffer], 'diag_pixel.webp', { type: 'image/webp' });
+    diagFormData.append('file', diagFile);
+    diagFormData.append('apiKey', apiKey);
+    diagFormData.append('path', config.publicMediaPath);
 
     try {
       const uploadRes = await fetch(uploadUrl, {
         method: 'POST',
-        body: formData,
+        body: diagFormData,
+        headers: {
+          'User-Agent': 'APN-Registry-Sentinel/1.0',
+          'Accept': 'application/json'
+        },
         cache: 'no-store'
       });
 
       if (!uploadRes.ok) {
-        results.upload = { status: 'FAILED', message: `Remote node rejected stream.`, time: Date.now() - step3Start, httpStatus: uploadRes.status };
+        results.upload = { status: 'FAILED', message: `Remote node rejected stream (Status: ${uploadRes.status})`, time: Date.now() - step3Start, httpStatus: uploadRes.status };
         return results;
       }
 
@@ -387,7 +405,11 @@ export async function runRemoteStorageDiagnostics() {
       const publicUrl = resData.url || `${targetUrl}/${resData.filename || 'diag_pixel.webp'}`;
       
       try {
-        const getRes = await fetch(publicUrl, { method: 'GET', cache: 'no-store' });
+        const getRes = await fetch(publicUrl, { 
+          method: 'GET', 
+          cache: 'no-store',
+          headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
+        });
         results.retrieval = {
           status: getRes.ok ? 'PASSED' : 'FAILED',
           message: getRes.ok ? 'Public reachability confirmed.' : `Inaccessible (404) at ${publicUrl.substring(0, 30)}...`,

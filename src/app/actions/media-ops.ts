@@ -10,11 +10,11 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v8.0
+ * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v8.2
  * 
  * Orchestrates the binary stream and metadata lifecycle for technical assets
  * using the configured remote storage node (cPanel).
- * Features: Multi-stage Handshake and Reachability Verification.
+ * Hardened for DIAG-T3TVTX: Enforces absolute URL integrity and corporate User-Agent mesh.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -59,8 +59,9 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     if (!apiKey) throw new Error('Secret Anomaly: Remote API Key not stabilized or corrupted.');
 
     // 2. Technical Propagation (Binary Stream Handshake)
-    const baseUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
-    const fullUploadUrl = `${baseUrl}${config.uploadEndpoint}`;
+    const baseUrl = config.publicBaseUrl.replace(/\/+$/, '');
+    const cleanEndpoint = config.uploadEndpoint.startsWith('/') ? config.uploadEndpoint : `/${config.uploadEndpoint}`;
+    const fullUploadUrl = `${baseUrl}${cleanEndpoint}`;
     
     // RE-CONSTRUCT FORM DATA: Ensures boundary integrity in server-to-server fetch
     const uploadFormData = new FormData();
@@ -75,6 +76,8 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
       body: uploadFormData,
       headers: {
         'Authorization': `Bearer ${apiKey}`,
+        'User-Agent': 'APN-Registry-Sentinel/1.0',
+        'Accept': 'application/json',
         'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8'
       },
       cache: 'no-store'
@@ -94,22 +97,20 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     }
 
     // 3. URL Resolution & Reachability Verification
-    // Use the URL returned by the server as primary source of truth
     let publicUrl = resData.url;
-    
     if (!publicUrl) {
-      // Fallback: Construct URL by stripping root prefixes from path
-      const pathSuffix = config.publicMediaPath
-        .replace(/^public_html\/?/, '')
-        .replace(/^\//, '');
-      
+      const pathSuffix = config.publicMediaPath.replace(/^public_html\/?/, '').replace(/^\//, '');
       const fileName = resData.filename || file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
       publicUrl = `${baseUrl}${pathSuffix ? '/' + pathSuffix : ''}/${fileName}`;
     }
 
-    // VERIFICATION HANDSHAKE: Confirm the asset is actually reachable and non-empty
+    // VERIFICATION HANDSHAKE: Confirm the asset is actually reachable
     try {
-      const verifyRes = await fetch(publicUrl, { method: 'GET', cache: 'no-store' });
+      const verifyRes = await fetch(publicUrl, { 
+        method: 'GET', 
+        cache: 'no-store',
+        headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
+      });
       if (!verifyRes.ok) {
         throw new Error(`Registry Mapping Anomaly: Asset stored but unreachable (404) at ${publicUrl}. Status: ${verifyRes.status}.`);
       }
