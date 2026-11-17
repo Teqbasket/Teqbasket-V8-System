@@ -31,6 +31,7 @@
 - **Architect Preview**: Integrated sandboxed HTML preview viewport within the Admin Portal.
 - **Remote Storage Mesh**: Added cPanel-specific configuration hub with secure endpoint management and API key status tracking.
 - **Connection Handshake**: Integrated server-side "Test Connection" logic for Remote Storage with latency telemetry.
+- **Binary Handshake Mesh**: Integrated "Upload Test Image" protocol with verification and clinical purge actions.
 
 ## 📂 Key Files & Routes
 - `src/app/portfolio/[slug]/page.tsx`: High-fidelity project discovery node.

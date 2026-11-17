@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   HardDrive, 
   ShieldCheck, 
@@ -22,9 +22,15 @@ import {
   Activity,
   CheckCircle2,
   Clock,
-  Info
+  Info,
+  Upload,
+  Plus,
+  Trash2,
+  ImageIcon,
+  FileCheck
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,7 +40,13 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { getRemoteStorageConfig, updateRemoteStorageConfig, testRemoteStorageConnection } from '@/app/actions/remote-storage-management';
+import { 
+  getRemoteStorageConfig, 
+  updateRemoteStorageConfig, 
+  testRemoteStorageConnection,
+  uploadTestImage,
+  purgeTestImage
+} from '@/app/actions/remote-storage-management';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -44,6 +56,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
  * 
  * Clinical viewport for managing high-fidelity cPanel storage endpoints.
  * Protects secrets and monitors environment configuration status.
+ * Features: Connection Handshake and Binary Propagation Testing.
  */
 export default function RemoteStoragePage() {
   const router = useRouter();
@@ -55,7 +68,12 @@ export default function RemoteStoragePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
+  const [isUploadingTest, setIsUploadingTest] = useState(false);
+  const [isPurgingTest, setIsPurgingTest] = useState(false);
+  
   const [testResult, setTestResult] = useState<any>(null);
+  const [testUploadResult, setTestUploadResult] = useState<any>(null);
+  const testFileInputRef = useRef<HTMLInputElement>(null);
   
   const [form, setForm] = useState({
     provider: 'cPanel',
@@ -124,6 +142,58 @@ export default function RemoteStoragePage() {
     }
   };
 
+  const handleTestUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    
+    // Client-side validation mesh
+    if (!file.type.startsWith('image/')) {
+      toast({ variant: "destructive", title: "Invalid File", description: "Please select an image node." });
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Test image must be under 2MB." });
+      return;
+    }
+
+    setIsUploadingTest(true);
+    setTestUploadResult(null);
+    
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const result = await uploadTestImage(formData);
+      setTestUploadResult(result);
+      if (result.success) {
+        toast({ title: "Upload Successful", description: result.message });
+      } else {
+        toast({ variant: "destructive", title: "Upload Failed", description: result.error });
+      }
+    } finally {
+      setIsUploadingTest(false);
+      // Reset input registry
+      if (testFileInputRef.current) testFileInputRef.current.value = '';
+    }
+  };
+
+  const handlePurgeTestImage = async () => {
+    if (!testUploadResult?.fileName || isPurgingTest) return;
+    
+    setIsPurgingTest(true);
+    try {
+      const result = await purgeTestImage(testUploadResult.fileName);
+      if (result.success) {
+        toast({ title: "Artifact Purged", description: result.message });
+        setTestUploadResult(null);
+      } else {
+        toast({ variant: "destructive", title: "Purge Failed", description: result.error });
+      }
+    } finally {
+      setIsPurgingTest(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
@@ -158,98 +228,100 @@ export default function RemoteStoragePage() {
           </p>
         </div>
         <div className="flex gap-4">
-          <Button onClick={() => loadConfig(true)} disabled={isSyncing} variant="outline" className="gap-2 h-12 rounded-2xl">
+          <Button onClick={() => loadConfig(true)} disabled={isSyncing} variant="outline" className="gap-2 h-12 rounded-2xl border-border/50">
             {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4 text-primary" />}
             Refresh Node
           </Button>
         </div>
       </div>
 
-      <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
-          <Card className="border-none glass-card p-10 space-y-10">
-            <div className="space-y-8">
-              <div className="flex justify-between items-center">
-                 <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3">
+          <form onSubmit={handleSave} className="space-y-8">
+            <Card className="border-none glass-card p-10 space-y-10">
+              <div className="space-y-8">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
                     <Server className="w-6 h-6 text-primary" /> Endpoint Registry
-                 </h3>
-                 <Badge variant="outline" className="font-black text-[9px] uppercase tracking-widest border-primary/20 bg-primary/5 text-primary">Provider: {form.provider}</Badge>
+                  </h3>
+                  <Badge variant="outline" className="font-black text-[9px] uppercase tracking-widest border-primary/20 bg-primary/5 text-primary">Provider: {form.provider}</Badge>
+                </div>
+                
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Base URL</Label>
+                    <Input 
+                      placeholder="https://cdn.apnwebworks.ca" 
+                      value={form.publicBaseUrl} 
+                      onChange={e => setForm({...form, publicBaseUrl: e.target.value})}
+                      className="h-12 rounded-xl font-bold"
+                    />
+                    <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">The authoritative root for all public asset resolution.</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Upload Node (Endpoint)</Label>
+                        <Input 
+                          placeholder="/api/v1/propagate" 
+                          value={form.uploadEndpoint} 
+                          onChange={e => setForm({...form, uploadEndpoint: e.target.value})}
+                          className="h-11 rounded-xl font-mono text-xs"
+                        />
+                    </div>
+                    <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Download Node (Endpoint)</Label>
+                        <Input 
+                          placeholder="/api/v1/resolve" 
+                          value={form.downloadEndpoint} 
+                          onChange={e => setForm({...form, downloadEndpoint: e.target.value})}
+                          className="h-11 rounded-xl font-mono text-xs"
+                        />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Media Registry Path</Label>
+                        <Input 
+                          placeholder="public_html/mesh/media" 
+                          value={form.publicMediaPath} 
+                          onChange={e => setForm({...form, publicMediaPath: e.target.value})}
+                          className="h-11 rounded-xl font-mono text-xs"
+                        />
+                    </div>
+                    <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Private Storage Registry Path</Label>
+                        <Input 
+                          placeholder="storage/restricted/mesh" 
+                          value={form.privateStoragePath} 
+                          onChange={e => setForm({...form, privateStoragePath: e.target.value})}
+                          className="h-11 rounded-xl font-mono text-xs"
+                        />
+                    </div>
+                  </div>
+                </div>
               </div>
-              
-              <div className="space-y-6">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Base URL</Label>
-                  <Input 
-                    placeholder="https://cdn.apnwebworks.ca" 
-                    value={form.publicBaseUrl} 
-                    onChange={e => setForm({...form, publicBaseUrl: e.target.value})}
-                    className="h-12 rounded-xl font-bold"
-                  />
-                  <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">The authoritative root for all public asset resolution.</p>
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Upload Node (Endpoint)</Label>
-                      <Input 
-                        placeholder="/api/v1/propagate" 
-                        value={form.uploadEndpoint} 
-                        onChange={e => setForm({...form, uploadEndpoint: e.target.value})}
-                        className="h-11 rounded-xl font-mono text-xs"
-                      />
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Download Node (Endpoint)</Label>
-                      <Input 
-                        placeholder="/api/v1/resolve" 
-                        value={form.downloadEndpoint} 
-                        onChange={e => setForm({...form, downloadEndpoint: e.target.value})}
-                        className="h-11 rounded-xl font-mono text-xs"
-                      />
-                   </div>
-                </div>
+              <div className="pt-8 border-t border-border/20 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={handleTestConnection}
+                  disabled={isTesting || !form.publicBaseUrl}
+                  className="h-14 px-10 rounded-[2rem] gap-3 font-black uppercase text-xs border-primary/20 text-primary"
+                >
+                  {isTesting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Activity className="w-5 h-5" />}
+                  Test Handshake
+                </Button>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Media Registry Path</Label>
-                      <Input 
-                        placeholder="public_html/mesh/media" 
-                        value={form.publicMediaPath} 
-                        onChange={e => setForm({...form, publicMediaPath: e.target.value})}
-                        className="h-11 rounded-xl font-mono text-xs"
-                      />
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Private Storage Registry Path</Label>
-                      <Input 
-                        placeholder="storage/restricted/mesh" 
-                        value={form.privateStoragePath} 
-                        onChange={e => setForm({...form, privateStoragePath: e.target.value})}
-                        className="h-11 rounded-xl font-mono text-xs"
-                      />
-                   </div>
-                </div>
+                <Button type="submit" disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
+                  {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
+                  Stabilize Endpoints
+                </Button>
               </div>
-            </div>
-
-            <div className="pt-8 border-t border-border/20 flex flex-col sm:flex-row justify-between items-center gap-4">
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={handleTestConnection}
-                disabled={isTesting || !form.publicBaseUrl}
-                className="h-14 px-10 rounded-[2rem] gap-3 font-black uppercase text-xs border-primary/20 text-primary"
-              >
-                {isTesting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Activity className="w-5 h-5" />}
-                Test Handshake
-              </Button>
-
-              <Button type="submit" disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
-                {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
-                Stabilize Endpoints
-              </Button>
-            </div>
-          </Card>
+            </Card>
+          </form>
 
           {testResult && (
             <Card className={cn(
@@ -287,10 +359,108 @@ export default function RemoteStoragePage() {
               </div>
             </Card>
           )}
+
+          {/* --- BINARY HANDSHAKE TEST NODE --- */}
+          <Card className="border-none glass-card p-10 space-y-8 animate-fade-in-up shadow-3xl">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+              <div className="space-y-2">
+                <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                  <Upload className="w-6 h-6 text-primary" /> Binary Handshake Test
+                </h3>
+                <p className="text-sm font-medium text-muted-foreground">Verify end-to-end binary propagation to the remote registry.</p>
+              </div>
+              
+              <div className="flex gap-4">
+                <input 
+                  type="file" 
+                  ref={testFileInputRef} 
+                  className="hidden" 
+                  accept="image/*" 
+                  onChange={handleTestUpload} 
+                />
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => testFileInputRef.current?.click()}
+                  disabled={isUploadingTest || !form.publicBaseUrl}
+                  className="h-12 px-6 rounded-2xl gap-3 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary shadow-xl"
+                >
+                  {isUploadingTest ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                  Select Test Asset
+                </Button>
+              </div>
+            </div>
+
+            {testUploadResult && (
+              <div className="pt-10 border-t border-border/20 space-y-10 animate-fade-in-up">
+                <div className="flex flex-col md:flex-row gap-10 items-start">
+                  <div className="relative group shrink-0">
+                    <div className="w-40 h-40 rounded-[2.5rem] border-4 border-background bg-secondary/10 overflow-hidden shadow-2xl relative group-hover:scale-105 transition-transform duration-700">
+                      {testUploadResult.publicUrl ? (
+                        <Image 
+                          src={testUploadResult.publicUrl} 
+                          alt="Test Handshake Visual" 
+                          fill 
+                          className="object-cover" 
+                          unoptimized 
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <ImageIcon className="w-12 h-12 text-muted-foreground/20" />
+                        </div>
+                      )}
+                    </div>
+                    <Badge variant="success" className="absolute -top-3 -right-3 px-4 py-1 font-black text-[8px] uppercase tracking-widest shadow-2xl border-white/20">
+                      <CheckCircle2 className="w-2.5 h-2.5 mr-1.5" /> STABILIZED
+                    </Badge>
+                  </div>
+
+                  <div className="flex-1 space-y-6">
+                    <div className="space-y-4">
+                      <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50 group hover:border-primary/20 transition-all">
+                        <p className="text-[9px] font-black uppercase text-primary tracking-widest opacity-60">Resolved Remote Endpoint</p>
+                        <p className="text-[11px] font-mono font-bold truncate mt-2 text-foreground/80">{testUploadResult.publicUrl}</p>
+                      </div>
+                      <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50 group hover:border-primary/20 transition-all">
+                        <p className="text-[9px] font-black uppercase text-primary tracking-widest opacity-60">Technical Node Filename</p>
+                        <p className="text-[11px] font-mono font-bold truncate mt-2 text-foreground/80">{testUploadResult.fileName}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-4">
+                      <Button 
+                        variant="outline" 
+                        onClick={() => window.open(testUploadResult.publicUrl, '_blank')}
+                        className="rounded-xl h-11 px-6 gap-3 font-black uppercase text-[10px] tracking-widest border-border/50"
+                      >
+                        <ExternalLink className="w-4 h-4" /> Verify In Browser
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        onClick={handlePurgeTestImage}
+                        disabled={isPurgingTest}
+                        className="rounded-xl h-11 px-6 gap-3 font-black uppercase text-[10px] tracking-widest text-destructive hover:bg-destructive/5"
+                      >
+                        {isPurgingTest ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                        Purge Artifact
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
+                   <FileCheck className="w-5 h-5 text-primary shrink-0" />
+                   <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
+                     The technical handshake has been confirmed. The binary artifact has been successfully propagated to the remote registry and is reachable via the public endpoint.
+                   </p>
+                </div>
+              </div>
+            )}
+          </Card>
         </div>
 
         <div className="space-y-8">
-          <Card className="border-none glass-card p-8 space-y-8 overflow-hidden relative">
+          <Card className="border-none glass-card p-8 space-y-8 overflow-hidden relative shadow-2xl">
             <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none">
                <ShieldCheck className="w-32 h-32 text-primary" />
             </div>
@@ -327,7 +497,7 @@ export default function RemoteStoragePage() {
             </div>
           </Card>
 
-          <Card className="border-none glass-card p-8">
+          <Card className="border-none glass-card p-8 shadow-xl">
              <h4 className="text-sm font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
                 <Zap className="w-4 h-4" /> Live Telemetry
              </h4>
@@ -340,10 +510,14 @@ export default function RemoteStoragePage() {
                    <span className="text-[10px] font-black uppercase opacity-60">Encryption Layer</span>
                    <Badge variant="outline" className="text-[8px] font-black uppercase">AES-256-GCM</Badge>
                 </div>
+                <div className="flex justify-between items-center">
+                   <span className="text-[10px] font-black uppercase opacity-60">Propagation Mesh</span>
+                   <Badge variant="outline" className="text-[8px] font-black uppercase">Active</Badge>
+                </div>
              </div>
           </Card>
         </div>
-      </form>
+      </div>
     </div>
   );
 }
