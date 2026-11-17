@@ -55,7 +55,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Orchestration Node - SECURITY ENHANCED v3.0
+ * APN Remote Storage Orchestration Node - SECURITY ENHANCED v3.1
  * 
  * Clinical viewport for managing high-fidelity cPanel storage endpoints.
  * Features: Connection Handshake, Binary Propagation Testing, and Encrypted Key Stabilization.
@@ -77,6 +77,7 @@ export default function RemoteStoragePage() {
   
   const [testResult, setTestResult] = useState<any>(null);
   const [testUploadResult, setTestUploadResult] = useState<any>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const testFileInputRef = useRef<HTMLInputElement>(null);
   
   const [form, setForm] = useState({
@@ -347,7 +348,7 @@ export default function RemoteStoragePage() {
                   disabled={isTesting || !form.publicBaseUrl}
                   className="h-14 px-10 rounded-[2rem] gap-3 font-black uppercase text-xs border-primary/20 text-primary"
                 >
-                  {isTesting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Activity className="w-5 h-5" />}
+                  {isTesting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Activity className="w-5 h-5 text-primary" />}
                   Test Connection
                 </Button>
 
@@ -452,7 +453,7 @@ export default function RemoteStoragePage() {
 
             {/* --- SUCCESS MESH --- */}
             {!isUploadingTest && testUploadResult?.success && (
-              <div className="pt-10 border-t border-border/20 space-y-10 animate-fade-in-up">
+              <div className="pt-10 border-t border-border/10 space-y-10 animate-fade-in-up">
                 <div className="flex flex-col md:flex-row gap-10 items-start">
                   <div className="relative group shrink-0">
                     <div className="w-40 h-40 rounded-[2.5rem] border-4 border-background bg-secondary/10 overflow-hidden shadow-2xl relative group-hover:scale-105 transition-transform duration-700">
