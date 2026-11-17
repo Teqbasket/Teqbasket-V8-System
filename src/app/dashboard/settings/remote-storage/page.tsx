@@ -29,7 +29,10 @@ import {
   ImageIcon,
   FileCheck,
   Eye,
-  EyeOff
+  EyeOff,
+  SearchCode,
+  ShieldX,
+  Gauge
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -47,7 +50,8 @@ import {
   updateRemoteStorageConfig, 
   testRemoteStorageConnection,
   uploadTestImage,
-  purgeTestImage
+  purgeTestImage,
+  runRemoteStorageDiagnostics
 } from '@/app/actions/remote-storage-management';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -55,11 +59,10 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Orchestration Node - SECURITY ENHANCED v3.1
+ * APN Remote Storage Orchestration Node - SECURITY ENHANCED v3.7
  * 
  * Clinical viewport for managing high-fidelity cPanel storage endpoints.
- * Features: Connection Handshake, Binary Propagation Testing, and Encrypted Key Stabilization.
- * Support for 20MB scale assets.
+ * Features: Connection Handshake, Binary Propagation Testing, and Forensic Diagnostics.
  */
 export default function RemoteStoragePage() {
   const router = useRouter();
@@ -73,11 +76,14 @@ export default function RemoteStoragePage() {
   const [isTesting, setIsTesting] = useState(false);
   const [isUploadingTest, setIsUploadingTest] = useState(false);
   const [isPurgingTest, setIsPurgingTest] = useState(false);
+  const [isRunningDiag, setIsRunningDiag] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
   
   const [testResult, setTestResult] = useState<any>(null);
   const [testUploadResult, setTestUploadResult] = useState<any>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [diagResult, setDiagResult] = useState<any>(null);
+  
   const testFileInputRef = useRef<HTMLInputElement>(null);
   
   const [form, setForm] = useState({
@@ -153,7 +159,6 @@ export default function RemoteStoragePage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
     
-    // --- RESET STATE PROTOCOL ---
     setTestUploadResult(null);
     setUploadError(null);
     
@@ -162,14 +167,12 @@ export default function RemoteStoragePage() {
       return;
     }
 
-    // SCALE BOUNDARY ENFORCEMENT: 20MB
     if (file.size > 20 * 1024 * 1024) {
       toast({ variant: "destructive", title: "Scale Violation", description: "Test image must be under 20MB." });
       return;
     }
 
     setIsUploadingTest(true);
-    
     const formData = new FormData();
     formData.append('file', file);
 
@@ -190,7 +193,6 @@ export default function RemoteStoragePage() {
 
   const handlePurgeTestImage = async () => {
     if (!testUploadResult?.fileName || isPurgingTest) return;
-    
     setIsPurgingTest(true);
     try {
       const result = await purgeTestImage(testUploadResult.fileName);
@@ -202,6 +204,25 @@ export default function RemoteStoragePage() {
       }
     } finally {
       setIsPurgingTest(false);
+    }
+  };
+
+  const handleRunDiagnostics = async () => {
+    if (!user || isRunningDiag) return;
+    setIsRunningDiag(true);
+    setDiagResult(null);
+    try {
+      const result = await runRemoteStorageDiagnostics();
+      setDiagResult(result);
+      if (result.retrieval?.status === 'PASSED') {
+        toast({ title: "Mesh Verified", description: "All propagation stages passed clinical audit." });
+      } else {
+        toast({ variant: "destructive", title: "Audit Failed", description: "The technical diagnostics encountered an anomaly." });
+      }
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Audit Interrupted", description: e.message });
+    } finally {
+      setIsRunningDiag(false);
     }
   };
 
@@ -427,7 +448,6 @@ export default function RemoteStoragePage() {
               </div>
             </div>
 
-            {/* --- LOADING MESH --- */}
             {isUploadingTest && (
               <div className="py-12 border-t border-border/10 flex flex-col items-center justify-center gap-4 animate-pulse">
                 <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -435,7 +455,6 @@ export default function RemoteStoragePage() {
               </div>
             )}
 
-            {/* --- ERROR MESH --- */}
             {!isUploadingTest && uploadError && (
               <div className="pt-10 border-t border-border/10">
                 <div className="p-8 bg-destructive/5 rounded-[2rem] border-2 border-destructive/20 flex flex-col items-center text-center gap-4">
@@ -451,7 +470,6 @@ export default function RemoteStoragePage() {
               </div>
             )}
 
-            {/* --- SUCCESS MESH --- */}
             {!isUploadingTest && testUploadResult?.success && (
               <div className="pt-10 border-t border-border/10 space-y-10 animate-fade-in-up">
                 <div className="flex flex-col md:flex-row gap-10 items-start">
@@ -515,6 +533,96 @@ export default function RemoteStoragePage() {
                      The technical handshake has been confirmed. The binary artifact has been successfully propagated to the remote registry and is reachable via the public endpoint.
                    </p>
                 </div>
+              </div>
+            )}
+          </Card>
+
+          {/* --- REMOTE STORAGE DIAGNOSTICS PANEL --- */}
+          <Card className="border-none glass-card p-10 space-y-8 animate-fade-in-up shadow-3xl">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+              <div className="space-y-2">
+                <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                  <SearchCode className="w-6 h-6 text-primary" /> Technical Diagnostics
+                </h3>
+                <p className="text-sm font-medium text-muted-foreground">Forensic multi-stage audit of the propagation mesh.</p>
+              </div>
+              <Button 
+                onClick={handleRunDiagnostics} 
+                disabled={isRunningDiag || !form.publicBaseUrl}
+                className="h-14 px-12 rounded-[2rem] gap-3 shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest"
+              >
+                {isRunningDiag ? <Loader2 className="w-5 h-5 animate-spin" /> : <Gauge className="w-5 h-5" />}
+                Run Full Audit
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-border/10">
+              {[
+                { key: 'config', label: 'Configuration Registry', icon: Database },
+                { key: 'handshake', label: 'Connectivity Handshake', icon: Activity },
+                { key: 'upload', label: 'Binary Ingestion', icon: Zap },
+                { key: 'retrieval', label: 'Public Reachability', icon: Globe }
+              ].map((step) => {
+                const result = diagResult?.[step.key];
+                const status = result?.status || 'NOT RUN';
+                const isPassed = status === 'PASSED';
+                const isFailed = status === 'FAILED';
+
+                return (
+                  <div key={step.key} className="p-6 bg-secondary/5 rounded-3xl border border-border/50 group hover:border-primary/20 transition-all flex flex-col gap-4">
+                    <div className="flex justify-between items-start">
+                       <div className="flex items-center gap-4">
+                          <div className={cn(
+                            "w-10 h-10 rounded-xl flex items-center justify-center border transition-all duration-500",
+                            isPassed ? "bg-green-500/10 border-green-500/20 text-green-600" :
+                            isFailed ? "bg-destructive/10 border-destructive/20 text-destructive" :
+                            "bg-background/50 border-border/50 text-muted-foreground/40"
+                          )}>
+                             <step.icon className="w-5 h-5" />
+                          </div>
+                          <div>
+                             <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Stage Audit</p>
+                             <h4 className="font-bold text-sm uppercase">{step.label}</h4>
+                          </div>
+                       </div>
+                       <Badge 
+                        variant={isPassed ? 'success' : isFailed ? 'destructive' : 'outline'}
+                        className="font-black text-[8px] uppercase px-3 h-6"
+                       >
+                         {status}
+                       </Badge>
+                    </div>
+
+                    {result && (
+                      <div className="space-y-3 animate-fade-in-up">
+                         <p className={cn("text-[10px] font-bold leading-relaxed uppercase", isFailed ? "text-destructive" : "text-muted-foreground")}>
+                           {result.message}
+                         </p>
+                         <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-widest opacity-40">
+                            <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> {result.time}ms</span>
+                            {result.httpStatus > 0 && <span className="flex items-center gap-1.5"><Terminal className="w-3 h-3" /> Status: {result.httpStatus}</span>}
+                         </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {diagResult && (
+              <div className="p-6 bg-primary/5 rounded-[2.5rem] border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20 shadow-inner">
+                     <Binary className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-black uppercase text-primary tracking-widest opacity-60">Audit ID Reference</p>
+                    <p className="text-xs font-black uppercase font-mono">{diagResult.id}</p>
+                  </div>
+                </div>
+                <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase text-center sm:text-right max-w-md">
+                   This ID can be used to correlate this audit node with the protected Next.js server logs for detailed technical discovery.
+                </p>
               </div>
             )}
           </Card>

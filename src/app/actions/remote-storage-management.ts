@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v3.5
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v3.6
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  */
 
@@ -293,5 +293,119 @@ export async function purgeTestImage(fileName: string) {
     return { success: true, message: 'Test artifact clinically removed.' };
   } catch (error: any) {
     return { success: false, error: error.message };
+  }
+}
+
+export async function runRemoteStorageDiagnostics() {
+  const diagId = `DIAG-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+  const startTime = Date.now();
+  const results = {
+    id: diagId,
+    config: { status: 'PENDING', message: '', time: 0 },
+    handshake: { status: 'PENDING', message: '', time: 0, httpStatus: 0 },
+    upload: { status: 'PENDING', message: '', time: 0, httpStatus: 0 },
+    retrieval: { status: 'PENDING', message: '', time: 0, httpStatus: 0 }
+  };
+
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    // --- STAGE 1: CONFIGURATION AUDIT ---
+    const step1Start = Date.now();
+    const configRes = await getRemoteStorageConfig();
+    const config = configRes.data;
+    
+    if (!config?.publicBaseUrl || !config?.uploadEndpoint) {
+      results.config = { status: 'FAILED', message: 'Incomplete endpoint node configuration.', time: Date.now() - step1Start };
+      return results;
+    }
+    results.config = { status: 'PASSED', message: 'Registry parameters stabilized.', time: Date.now() - step1Start };
+
+    // --- STAGE 2: CONNECTION HANDSHAKE ---
+    const step2Start = Date.now();
+    const targetUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
+    
+    try {
+      const ping = await fetch(targetUrl, { method: 'HEAD', cache: 'no-store' });
+      results.handshake = { 
+        status: (ping.ok || ping.status === 405) ? 'PASSED' : 'FAILED', 
+        message: ping.ok ? 'Server responsive.' : `Refused (Status: ${ping.status})`,
+        time: Date.now() - step2Start,
+        httpStatus: ping.status
+      };
+      if (results.handshake.status === 'FAILED') return results;
+    } catch (e: any) {
+      results.handshake = { status: 'FAILED', message: `Fetch Error: ${e.message}`, time: Date.now() - step2Start, httpStatus: 0 };
+      return results;
+    }
+
+    // --- STAGE 3: BINARY INGESTION TEST ---
+    const step3Start = Date.now();
+    const apiKey = await resolveActiveApiKey();
+    if (!apiKey) {
+      results.upload = { status: 'FAILED', message: 'Secret Anomaly: API Key missing.', time: 0, httpStatus: 0 };
+      return results;
+    }
+
+    const uploadUrl = `${targetUrl}${config.uploadEndpoint}`;
+    // 1x1 Transparent WebP Pixel
+    const pixelBase64 = 'UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
+    const pixelBuffer = Buffer.from(pixelBase64, 'base64');
+    
+    const formData = new FormData();
+    const blob = new Blob([pixelBuffer], { type: 'image/webp' });
+    formData.append('file', blob, 'diag_pixel.webp');
+    formData.append('apiKey', apiKey);
+    formData.append('path', config.publicMediaPath);
+
+    try {
+      const uploadRes = await fetch(uploadUrl, {
+        method: 'POST',
+        body: formData,
+        cache: 'no-store'
+      });
+
+      if (!uploadRes.ok) {
+        results.upload = { status: 'FAILED', message: `Remote node rejected stream.`, time: Date.now() - step3Start, httpStatus: uploadRes.status };
+        return results;
+      }
+
+      const resData = await uploadRes.json();
+      if (!resData.success) {
+        results.upload = { status: 'FAILED', message: resData.message || 'Logic Error.', time: Date.now() - step3Start, httpStatus: uploadRes.status };
+        return results;
+      }
+
+      results.upload = { status: 'PASSED', message: 'Binary node stabilized.', time: Date.now() - step3Start, httpStatus: uploadRes.status };
+
+      // --- STAGE 4: PUBLIC RETRIEVAL ---
+      const step4Start = Date.now();
+      const publicUrl = resData.url || `${targetUrl}/${resData.filename || 'diag_pixel.webp'}`;
+      
+      try {
+        const getRes = await fetch(publicUrl, { method: 'GET', cache: 'no-store' });
+        results.retrieval = {
+          status: getRes.ok ? 'PASSED' : 'FAILED',
+          message: getRes.ok ? 'Public reachability confirmed.' : `Inaccessible (404) at ${publicUrl.substring(0, 30)}...`,
+          time: Date.now() - step4Start,
+          httpStatus: getRes.status
+        };
+      } catch (e: any) {
+        results.retrieval = { status: 'FAILED', message: `Fetch Error: ${e.message}`, time: Date.now() - step4Start, httpStatus: 0 };
+      }
+
+    } catch (e: any) {
+      results.upload = { status: 'FAILED', message: `Critical Failure: ${e.message}`, time: Date.now() - step3Start, httpStatus: 0 };
+    }
+
+    return results;
+
+  } catch (error: any) {
+    console.error(`[DIAGNOSTICS][${diagId}] Error:`, error.message);
+    return { ...results, error: 'System Handshake Failure.' };
   }
 }
