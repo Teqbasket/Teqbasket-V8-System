@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -9,12 +8,14 @@ import * as admin from 'firebase-admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { env } from '@/core/config/env';
 import { encryptSecret, decryptSecret } from '@/lib/encryption';
+import { format } from 'date-fns';
 
 /**
  * APN Remote Storage Management Kernel - SECURITY ENHANCED v2.0
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * 
  * Supports both environment secrets and encrypted registry-stored keys.
+ * Recalibrated for 20MB SCALE propagation.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -129,7 +130,7 @@ export async function updateRemoteStorageConfig(data: any) {
     return { success: true };
   } catch (error: any) {
     console.error('[REMOTE STORAGE] Save Error:', error.message);
-    return { success: false, error: error.message };
+    return { false: false, error: error.message };
   }
 }
 
@@ -205,6 +206,7 @@ export async function testRemoteStorageConnection(data: any) {
 /**
  * Executes a clinical test upload to the remote storage node.
  * Forensicially verifies binary propagation and path stability.
+ * Recalibrated for 20MB SCALE.
  */
 export async function uploadTestImage(formData: FormData) {
   try {
@@ -217,9 +219,9 @@ export async function uploadTestImage(formData: FormData) {
     const file = formData.get('file') as File;
     if (!file) throw new Error('Binary node missing.');
 
-    // 1. Validation Mesh
+    // 1. Validation Mesh (Recalibrated to 20MB)
     if (!file.type.startsWith('image/')) throw new Error('Format Violation: File must be an image.');
-    if (file.size > 2 * 1024 * 1024) throw new Error('Scale Violation: Test file must be under 2MB.');
+    if (file.size > 20 * 1024 * 1024) throw new Error('Scale Violation: Test file must be under 20MB.');
 
     const configRes = await getRemoteStorageConfig();
     if (!configRes.success) throw new Error('Registry resolution failure.');

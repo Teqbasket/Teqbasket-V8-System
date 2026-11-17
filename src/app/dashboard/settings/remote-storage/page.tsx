@@ -59,6 +59,7 @@ import { format } from 'date-fns';
  * 
  * Clinical viewport for managing high-fidelity cPanel storage endpoints.
  * Features: Connection Handshake, Binary Propagation Testing, and Encrypted Key Stabilization.
+ * Support for 20MB scale assets.
  */
 export default function RemoteStoragePage() {
   const router = useRouter();
@@ -155,8 +156,8 @@ export default function RemoteStoragePage() {
       toast({ variant: "destructive", title: "Invalid File", description: "Please select an image node." });
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      toast({ variant: "destructive", title: "Scale Violation", description: "Test image must be under 2MB." });
+    if (file.size > 20 * 1024 * 1024) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Test image must be under 20MB." });
       return;
     }
 
@@ -227,12 +228,12 @@ export default function RemoteStoragePage() {
             Remote Storage
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-xl">
-            Orchestrate technical endpoints and encrypted keys for high-fidelity propagation via cPanel.
+            Orchestrate technical endpoints and encrypted keys for high-fidelity propagation via cPanel. Support up to 20MB.
           </p>
         </div>
         <div className="flex gap-4">
           <Button onClick={() => loadConfig(true)} disabled={isSyncing} variant="outline" className="gap-2 h-12 rounded-2xl border-border/50">
-            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4 text-primary" />}
+            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <RefreshCcw className="w-4 h-4 text-primary" />}
             Refresh Node
           </Button>
         </div>
@@ -396,7 +397,7 @@ export default function RemoteStoragePage() {
                 <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
                   <Upload className="w-6 h-6 text-primary" /> Binary Handshake Test
                 </h3>
-                <p className="text-sm font-medium text-muted-foreground">Verify end-to-end binary propagation to the remote registry.</p>
+                <p className="text-sm font-medium text-muted-foreground">Verify end-to-end binary propagation to the remote registry (Max 20MB).</p>
               </div>
               
               <div className="flex gap-4">

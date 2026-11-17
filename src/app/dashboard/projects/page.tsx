@@ -91,7 +91,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { Switch } from '@/components/ui/switch';
 
-const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2MB
+// Recalibrated for 20MB scale
+const MAX_IMAGE_SIZE = 20 * 1024 * 1024;
 
 const ICON_MAP: Record<string, any> = {
   Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
@@ -111,6 +112,7 @@ const PROJECT_STATUSES = [
  * High-fidelity mission hub featuring a Technical Stack Mesh, Personnel Selection, 
  * and dynamic Internal Budgeting. 
  * Updated to use Remote Storage for project visuals.
+ * Support for 20MB scale assets.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -255,6 +257,10 @@ export default function ProjectDesk() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'DESKTOP' | 'MOBILE') => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Project visual must be under 20MB." });
+      return;
+    }
     setUploadState(type.toLowerCase() as any);
     performUpload(file, type);
   };
@@ -372,7 +378,7 @@ export default function ProjectDesk() {
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
+        <div className="p-4 bg-background/5 rounded-xl border border-border/50">
            <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
         </div>
         <div className="flex flex-wrap gap-4 pt-2">

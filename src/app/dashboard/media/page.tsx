@@ -77,7 +77,8 @@ import { Label } from '@/components/ui/label';
 import { where } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+// Recalibrated for 20MB scale
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 interface QueuedFile {
   id: string;
@@ -164,7 +165,10 @@ export default function MediaExplorer() {
     const newItems: QueuedFile[] = [];
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      if (file.size > MAX_FILE_SIZE) continue;
+      if (file.size > MAX_FILE_SIZE) {
+        toast({ variant: "destructive", title: "File too large", description: `${file.name} exceeds the 20MB limit.` });
+        continue;
+      }
       const id = Math.random().toString(36).slice(2);
       const item: QueuedFile = { id, file, previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : '', name: file.name, size: file.size, type: file.type, progress: 0, status: 'pending' };
       newItems.push(item);
@@ -222,7 +226,7 @@ export default function MediaExplorer() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] font-headline uppercase">Media Hub</h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">Technical asset management mesh.</p>
+          <p className="text-muted-foreground text-lg font-medium max-w-xl">Technical asset management mesh. Max scale: 20MB.</p>
         </div>
         <div className="flex gap-4">
            <Button onClick={() => setIsFolderDialogOpen(true)} variant="outline" className="gap-2 h-14 px-6 rounded-2xl border-border/50"><FolderPlus className="w-5 h-5 text-primary" /> Create Folder</Button>
@@ -263,11 +267,13 @@ export default function MediaExplorer() {
                     <div className={cn("flex items-center justify-center shrink-0 transition-transform duration-500 group-hover:scale-110", viewMode === 'grid' ? "w-16 h-16 bg-primary/5 rounded-2xl mb-3" : "w-10 h-10")}><Folder className="w-8 h-8 text-primary fill-primary/20" /></div>
                     <div className="min-w-0 flex-1 text-center sm:text-left"><p className="text-xs font-black uppercase truncate group-hover:text-primary transition-colors">{folder.name}</p></div>
                     <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                       <DropdownMenu><DropdownMenuTrigger asChild onClick={e => e.stopPropagation()}><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
+                       <DropdownMenu><DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><MoreVertical className="w-4 h-4" /></Button>
+                       </DropdownMenuTrigger>
                        <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
                           <DropdownMenuItem className="rounded-xl gap-3 font-bold text-xs" onClick={() => { setNewName(folder.name); setRenamingNode({ id: folder.id, type: 'FOLDER', name: folder.name }); setIsRenameDialogOpen(true); }}><Edit3 className="w-4 h-4" /> Rename Folder</DropdownMenuItem>
                           <DropdownMenuItem className="rounded-xl gap-3 font-bold text-xs" onClick={() => { setMovingNode({ id: folder.id, type: 'FOLDER' }); setIsMoveDialogOpen(true); }}><Move className="w-4 h-4" /> Relocate Folder</DropdownMenuItem>
-                          <DropdownMenuItem className="rounded-xl gap-3 font-bold text-xs" onClick={() => { setSharingNode({ id: folder.id, type: 'FOLDER', data: folder }); setIsShareDialogOpen(true); }}><Share2 className="w-4 h-4" /> Share Protocol</DropdownMenuItem>
+                          <DropdownMenuItem className="rounded-xl gap-3 font-bold text-xs" onClick={() => { setSharingNode({ id: folder.id, type: 'FILE', data: folder }); setIsShareDialogOpen(true); }}><Share2 className="w-4 h-4" /> Share Protocol</DropdownMenuItem>
                           <DropdownMenuSeparator className="bg-border/30" />
                           <DropdownMenuItem className="rounded-xl gap-3 font-bold text-xs text-destructive" onClick={() => handlePurge(folder, 'FOLDER')}><Trash2 className="w-4 h-4" /> Purge Folder</DropdownMenuItem>
                        </DropdownMenuContent></DropdownMenu>
@@ -341,7 +347,7 @@ export default function MediaExplorer() {
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
         <DialogContent className="glass-card border-none rounded-[3rem] p-12 max-w-lg">
           <DialogHeader className="text-center space-y-4"><div className="w-20 h-20 bg-primary/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-primary/20"><Upload className="w-10 h-10 text-primary" /></div><DialogTitle className="text-3xl font-black tracking-tight uppercase">Remote Intake</DialogTitle></DialogHeader>
-          <div className="py-8"><label className="group relative flex flex-col items-center justify-center w-full h-56 border-2 border-dashed border-border/50 rounded-[3rem] bg-secondary/5 hover:bg-secondary/10 hover:border-primary/30 transition-all cursor-pointer"><Plus className="w-10 h-10 text-muted-foreground mb-4 group-hover:scale-110 group-hover:text-primary transition-all duration-500" /><p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Select Managed Resource</p><input type="file" className="hidden" multiple onChange={handleFileSelection} /></label></div>
+          <div className="py-8"><label className="group relative flex flex-col items-center justify-center w-full h-56 border-2 border-dashed border-border/50 rounded-[3rem] bg-secondary/5 hover:bg-secondary/10 hover:border-primary/30 transition-all cursor-pointer"><Plus className="w-10 h-10 text-muted-foreground mb-4 group-hover:scale-110 group-hover:text-primary transition-all duration-500" /><p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Select Managed Resource (Max 20MB)</p><input type="file" className="hidden" multiple onChange={handleFileSelection} /></label></div>
         </DialogContent>
       </Dialog>
 
@@ -355,7 +361,7 @@ export default function MediaExplorer() {
 
       <Dialog open={isShareDialogOpen} onOpenChange={setIsShareDialogOpen}>
         <DialogContent className="glass-card border-none rounded-[2.5rem] p-10 max-w-xl">
-           <DialogHeader className="space-y-4"><div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto border border-primary/20"><Share2 className="w-8 h-8 text-primary" /></div><DialogTitle className="text-3xl font-black uppercase tracking-tight text-center">Share Protocol</DialogTitle></DialogHeader>
+           <DialogHeader className="space-y-4"><div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto"><Share2 className="w-8 h-8 text-primary" /></div><DialogTitle className="text-3xl font-black uppercase tracking-tight text-center">Share Protocol</DialogTitle></DialogHeader>
            <div className="py-8 space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <div className="space-y-2"><Label className="text-[9px] font-black uppercase tracking-widest text-primary ml-1">Identity Access</Label><Select value={shareConfig.uid} onValueChange={v => setShareConfig({ ...shareConfig, uid: v, role: '' })}><SelectTrigger className="rounded-xl h-11"><SelectValue placeholder="Select Personnel" /></SelectTrigger><SelectContent className="rounded-xl">{staffMembers.filter(s => s.uid !== user?.uid).map(s => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}</SelectContent></Select></div>
@@ -368,4 +374,3 @@ export default function MediaExplorer() {
     </div>
   );
 }
-

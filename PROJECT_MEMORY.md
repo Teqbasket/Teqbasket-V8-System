@@ -27,6 +27,7 @@
 - **Remote Storage Orchestration**: Integrated a high-fidelity cPanel propagation mesh.
     - **Endpoints**: Managed via `managed_content/remote-storage-configuration`.
     - **Secrets**: `CPANEL_REMOTE_API_KEY` (Encrypted in registry + Environment fallback).
+    - **Scale Expansion**: Recalibrated to support **20 MB** binary nodes. Next.js body limit set to **25 MB**.
 - **Atmospheric Protocols**: Engineered a dynamic background configuration module.
 - **Binary Ingestion Shift**: All public visuals (Logos, Team, Portfolio, Backgrounds) now utilize the remote storage node via `src/app/actions/media-ops.ts`.
 - **Portfolio Redesign**: Implemented "Small Length" landscape cards with a 35/65 visual-to-info split.
@@ -37,17 +38,20 @@
 - `src/app/actions/remote-storage-management.ts`: Hub for technical endpoint and secret stabilization.
 - `src/app/actions/media-ops.ts`: Authoritative kernel for remote binary propagation.
 - `src/app/api/monitoring/scan/route.ts`: Forensic HTTP/SSL handshake engine.
+- `next.config.ts`: Configuration node for server-side limits and CSP protocols.
 
 ## 🧪 Test Outcomes
 - **Connection Handshake**: SUCCESS - Verified reachability and secret retrieval.
 - **Binary Propagation**: SUCCESS - Verified end-to-end stream and remote path stability.
 - **Registry Stability**: SUCCESS - Long-polling and memory-cache active, resolving gRPC workstation hangs.
+- **Scale Verification**: 20MB support stabilized in both client and server validation meshes.
 
 ## 🛠️ Setup Instructions
 1.  **Secret Stabilization**: Set `CPANEL_REMOTE_API_KEY` and Firebase Admin credentials in the hosting environment.
 2.  **Encryption Mesh**: Ensure `ENCRYPTION_SECRET` is set for registry-stored secrets.
 3.  **Registry Initialization**: Enter endpoints in the Remote Storage Hub and execute "Stabilize Endpoints".
+4.  **PHP Optimization (Manual)**: In cPanel MultiPHP INI Editor, set `upload_max_filesize = 20M` and `post_max_size = 25M`.
 
 ## 🚀 Remaining Steps
-- Monitor remote storage latency via DevOps telemetry.
+- Monitor remote storage latency via DevOps telemetry for large files.
 - Finalize production SSL handshake verification for all mapped domains.

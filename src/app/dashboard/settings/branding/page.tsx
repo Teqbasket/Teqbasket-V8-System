@@ -40,7 +40,12 @@ import { EmptyState } from '@/components/shared/empty-state';
 /**
  * APN Branding Hub - LANDSCAPE OPTIMIZED v2.2
  * Manage visual assets and business identity. Updated for wide landscape logos and image-only priority.
+ * Support for 20MB scale assets.
  */
+
+// Recalibrated for 20MB scale
+const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
+
 export default function BrandingSettingsPage() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -90,6 +95,11 @@ export default function BrandingSettingsPage() {
   const handleUpload = async (file: File, field: keyof typeof form) => {
     if (!user) return;
     
+    if (file.size > MAX_PHOTO_SIZE) {
+       toast({ variant: "destructive", title: "File too large", description: "Identity assets must be under 20MB." });
+       return;
+    }
+
     setUploadState({ id: field, progress: 1, error: null });
     const localUrl = URL.createObjectURL(file);
     setPreviews(prev => ({ ...prev, [field]: localUrl }));
@@ -219,7 +229,7 @@ export default function BrandingSettingsPage() {
           Global Identity
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-xl">
-          Upload your technical landscape logos and synchronize the business OS.
+          Upload your technical landscape logos (Max 20MB) and synchronize the business OS.
         </p>
       </div>
 
