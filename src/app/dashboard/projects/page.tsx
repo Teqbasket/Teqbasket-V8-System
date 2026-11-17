@@ -46,7 +46,6 @@ import {
   Calculator,
   Code,
   Binary,
-  BarChart3,
   LayoutGrid,
   Cloud,
   ShoppingCart,

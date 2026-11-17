@@ -509,25 +509,25 @@ export default function ReminderControlCenter() {
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client Entity (Link)</Label>
-                   <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
+                   <Select value={form.clientId || ''} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
                       <SelectTrigger className="rounded-2xl h-12">
                          <SelectValue placeholder="Select Client" />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="NONE">No Client Link</SelectItem>
-                         {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
+                         {clients.map((c: any) => <SelectItem key={c.id || 'CLIENT'} value={c.id || 'CLIENT'}>{c.company}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Node (Link)</Label>
-                   <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
+                   <Select value={form.projectId || ''} onValueChange={v => setForm({...form, projectId: v})}>
                       <SelectTrigger className="rounded-2xl h-12">
                          <SelectValue placeholder="Select Project" />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="NONE">No Project Link</SelectItem>
-                         {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                         {projects.map((p: any) => <SelectItem key={p.id || 'PROJECT'} value={p.id || 'PROJECT'}>{p.title}</SelectItem>)}
                       </SelectContent>
                    </Select>
                 </div>
@@ -539,27 +539,30 @@ export default function ReminderControlCenter() {
                      <Users className="w-3.5 h-3.5" /> Personnel Mesh
                   </Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                     {staff.map((member: any) => (
-                       <div 
-                        key={member.uid || member.id} 
-                        onClick={() => {
-                          const current = form.participants || [];
-                          const updated = current.includes(member.uid || member.id) ? current.filter(id => id !== (member.uid || member.id)) : [...current, (member.uid || member.id)];
-                          setForm({...form, participants: updated});
-                        }}
-                        className={cn(
-                          "p-4 rounded-2xl border transition-all cursor-pointer flex items-center gap-3",
-                          form.participants?.includes(member.uid || member.id) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-secondary/10"
-                        )}
-                       >
-                          <Avatar className="h-8 w-8 border border-primary/10">
-                             <AvatarImage src={member.photoURL} />
-                             <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <span className="text-[10px] font-bold truncate flex-1">{member.name}</span>
-                          {form.participants?.includes(member.uid || member.id) && <CheckCircle2 className="w-3 h-3 text-primary" />}
-                       </div>
-                     ))}
+                     {staff.map((member: any) => {
+                       const mid = member.uid || member.id;
+                       return (
+                        <div 
+                          key={mid} 
+                          onClick={() => {
+                            const current = form.participants || [];
+                            const updated = current.includes(mid) ? current.filter(id => id !== mid) : [...current, mid];
+                            setForm({...form, participants: updated});
+                          }}
+                          className={cn(
+                            "p-4 rounded-2xl border transition-all cursor-pointer flex items-center gap-3",
+                            form.participants?.includes(mid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-secondary/10"
+                          )}
+                        >
+                            <Avatar className="h-8 w-8 border border-primary/10">
+                              <AvatarImage src={member.photoURL} />
+                              <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <span className="text-[10px] font-bold truncate flex-1">{member.name}</span>
+                            {form.participants?.includes(mid) && <CheckCircle2 className="w-3 h-3 text-primary" />}
+                        </div>
+                       );
+                     })}
                   </div>
                </div>
              )}

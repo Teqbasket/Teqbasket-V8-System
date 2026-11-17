@@ -34,7 +34,8 @@ import {
   ShieldX,
   Gauge,
   Database,
-  Binary
+  Binary,
+  Monitor
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
