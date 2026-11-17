@@ -11,10 +11,10 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.5
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.6
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
- * Hardened for DIAG-070020 & 400 Rejections: Enforces synchronized headers and forensic error extraction.
+ * Hardened for DIAG-070020 & 400 Rejections: Enforces 'action' protocol and header sync.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -213,6 +213,7 @@ export async function uploadTestImage(formData: FormData) {
 
     // --- STAGE 2: INGESTION HANDSHAKE ---
     const uploadFormData = new FormData();
+    uploadFormData.append('action', 'upload'); // MANDATORY for cPanel API stabilization
     uploadFormData.append('file', file);
     uploadFormData.append('apiKey', apiKey);
     uploadFormData.append('path', config.publicMediaPath);
@@ -240,7 +241,7 @@ export async function uploadTestImage(formData: FormData) {
     }
 
     const resData = await response.json();
-    if (!resData.success) throw new Error(resData.message || 'Remote registry report failure.');
+    if (!resData.success) throw new Error(resData.message || resData.error || 'Remote registry report failure.');
     
     // URL Resolution logic to handle document root mapping
     let publicUrl = resData.url;
@@ -355,6 +356,7 @@ export async function runRemoteStorageDiagnostics() {
     
     const diagFormData = new FormData();
     const diagFile = new File([pixelBuffer], 'diag_pixel.webp', { type: 'image/webp' });
+    diagFormData.append('action', 'upload'); // MANDATORY for cPanel API stabilization
     diagFormData.append('file', diagFile);
     diagFormData.append('apiKey', apiKey);
     diagFormData.append('path', config.publicMediaPath);
@@ -393,7 +395,7 @@ export async function runRemoteStorageDiagnostics() {
 
       const resData = await uploadRes.json();
       if (!resData.success) {
-        results.upload = { status: 'FAILED', message: resData.message || 'Logic Error.', time: Date.now() - step3Start, httpStatus: uploadRes.status };
+        results.upload = { status: 'FAILED', message: resData.message || resData.error || 'Logic Error.', time: Date.now() - step3Start, httpStatus: uploadRes.status };
         return results;
       }
 

@@ -10,11 +10,11 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v8.5
+ * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v8.6
  * 
  * Orchestrates the binary stream and metadata lifecycle for technical assets
  * using the configured remote storage node (cPanel).
- * Hardened for DIAG-070020 & DIAG-4CX4AJ: Enforces absolute URL integrity and verification sentinel.
+ * Hardened for DIAG-070020 & 400 Rejections: Enforces 'action' protocol and header sync.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -72,11 +72,11 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     if (!apiKey) throw new Error('Secret Anomaly: Remote API Key not stabilized or corrupted.');
 
     // 2. Technical Propagation (Binary Stream Handshake)
-    // URL CONSTRUCTION HARDENING
     const fullUploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
     
-    // RE-CONSTRUCT FORM DATA: Ensures boundary integrity in server-to-server fetch
+    // RE-CONSTRUCT FORM DATA: Ensures boundary integrity and mandatory 'action' protocol
     const uploadFormData = new FormData();
+    uploadFormData.append('action', 'upload'); // MANDATORY for cPanel API stabilization
     uploadFormData.append('file', file);
     uploadFormData.append('apiKey', apiKey);
     uploadFormData.append('path', config.publicMediaPath);
@@ -105,7 +105,7 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
 
     const resData = await response.json();
     if (!resData.success) {
-      throw new Error(`Remote node error: ${resData.message || 'Unknown Registry Error'}`);
+      throw new Error(`Remote node error: ${resData.message || resData.error || 'Unknown Registry Error'}`);
     }
 
     // 3. URL Resolution & Reachability Verification
