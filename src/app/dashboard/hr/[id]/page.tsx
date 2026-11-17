@@ -68,6 +68,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useUser } from '@/hooks/use-user';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -136,6 +137,7 @@ export default function EmployeeHRDetail() {
   const { id } = useParams();
   const router = useRouter();
   const { toast } = useToast();
+  const { user } = useUser();
   const { hasPermission } = usePermissions();
   const [activeTab, setActiveTab] = useState('overview');
   const [period, setPeriod] = useState<Period>('month');
