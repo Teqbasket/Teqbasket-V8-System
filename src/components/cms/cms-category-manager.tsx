@@ -143,7 +143,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       showInComparison: false, ctaText: 'Initialize Discovery',
       pageAssignment: 'NONE', blockType: 'HERO',
       onboardingKey: '', instructionalNarrative: '', isMandatory: true,
-      projectType: '', projectFocus: '', liveUrl: '', tools: []
+      projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: []
     }
   });
 
@@ -229,20 +229,51 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     if (node) {
       setSelectedNode(node);
       setForm({ 
-        ...node, 
+        title: node.title || '',
+        slug: node.slug || '',
+        description: node.description || '',
+        category: node.category || (activeTab === 'HERO' ? 'SYSTEM' : activeTab),
+        status: node.status || 'draft',
+        displayOrder: node.displayOrder || 0,
+        icon: node.icon || 'Zap',
+        image: node.image || '',
+        websiteUrl: node.websiteUrl || '',
+        isPublic: node.isPublic ?? true,
         body: node.body || { html: '', css: '' }, 
         metadata: {
-          tags: [], serviceCategoryId: '', packageCategoryIds: [],
-          basePrice: '', features: [], billingAvailability: 'both',
-          pricingMode: 'AUTO_CONVERSION', monthlyPrice: '', yearlyPrice: '',
-          monthlyDiscount: '', yearlyDiscount: '', baseCurrency: 'USD',
-          showInComparison: false, ctaText: 'Initialize Discovery',
-          pageAssignment: 'NONE', blockType: 'HERO',
-          onboardingKey: '', instructionalNarrative: '', isMandatory: true,
-          projectType: '', projectFocus: '', liveUrl: '', tools: [],
-          ...node.metadata 
+          tags: node.metadata?.tags || [],
+          serviceCategoryId: node.metadata?.serviceCategoryId || '',
+          packageCategoryIds: node.metadata?.packageCategoryIds || [],
+          basePrice: node.metadata?.basePrice?.toString() || '',
+          features: node.metadata?.features || [],
+          billingAvailability: node.metadata?.billingAvailability || 'both',
+          pricingMode: node.metadata?.pricingMode || 'AUTO_CONVERSION',
+          monthlyPrice: node.metadata?.monthlyPrice?.toString() || '',
+          yearlyPrice: node.metadata?.yearlyPrice?.toString() || '',
+          monthlyDiscount: node.metadata?.monthlyDiscount?.toString() || '',
+          yearlyDiscount: node.metadata?.yearlyDiscount?.toString() || '',
+          baseCurrency: node.metadata?.baseCurrency || 'USD',
+          showInComparison: node.metadata?.showInComparison || false,
+          ctaText: node.metadata?.ctaText || 'Initialize Discovery',
+          pageAssignment: node.metadata?.pageAssignment || 'NONE',
+          blockType: node.metadata?.blockType || 'HERO',
+          onboardingKey: node.metadata?.onboardingKey || '',
+          instructionalNarrative: node.metadata?.instructionalNarrative || '',
+          isMandatory: node.metadata?.isMandatory ?? true,
+          projectType: node.metadata?.projectType || '',
+          projectFocus: node.metadata?.projectFocus || '',
+          liveUrl: node.metadata?.liveUrl || '',
+          tagline: node.metadata?.tagline || '',
+          tools: node.metadata?.tools || []
         }, 
-        seo: node.seo || { title: '', description: '', keywords: [] as string[], canonicalUrl: '', ogImage: '', robotsIndex: true } 
+        seo: {
+          title: node.seo?.title || '',
+          description: node.seo?.description || '',
+          keywords: node.seo?.keywords || [],
+          canonicalUrl: node.seo?.canonicalUrl || '',
+          ogImage: node.seo?.ogImage || '',
+          robotsIndex: node.seo?.robotsIndex ?? true
+        }
       });
     } else {
       setSelectedNode(null);
@@ -259,7 +290,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           showInComparison: false, ctaText: 'Initialize Discovery',
           pageAssignment: 'NONE', blockType: 'HERO',
           onboardingKey: '', instructionalNarrative: '', isMandatory: true,
-          projectType: '', projectFocus: '', liveUrl: '', tools: []
+          projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: []
         }
       });
     }
@@ -334,7 +365,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
            </div>
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
-           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white text-[10px] font-black uppercase rounded-xl h-11 px-6">Create Required Index</Button>}
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Required Index</Button>}
            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">Copy Error Details</Button>
         </div>
       </div>
@@ -411,8 +442,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             <div className="flex-1 overflow-y-auto p-10 custom-scrollbar">
               <TabsContent value="general" className="space-y-8 mt-0 animate-fade-in-up">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label><Input value={form.title} onChange={e => handleTitleChange(e.target.value)} /></div>
-                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label><Input value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" /></div>
+                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label><Input value={form.title || ''} onChange={e => handleTitleChange(e.target.value)} /></div>
+                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label><Input value={form.slug || ''} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" /></div>
                 </div>
 
                 {form.category === 'PORTFOLIO' && (
@@ -421,12 +452,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                        <div className="space-y-6">
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Type</Label><Input placeholder="e.g. Web Application" value={form.metadata.projectType} onChange={e => setForm({...form, metadata: {...form.metadata, projectType: e.target.value}})} /></div>
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Focus</Label><Input placeholder="e.g. Admin Dashboard" value={form.metadata.projectFocus} onChange={e => setForm({...form, metadata: {...form.metadata, projectFocus: e.target.value}})} /></div>
+                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Type</Label><Input placeholder="e.g. Web Application" value={form.metadata.projectType || ''} onChange={e => setForm({...form, metadata: {...form.metadata, projectType: e.target.value}})} /></div>
+                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Focus</Label><Input placeholder="e.g. Admin Dashboard" value={form.metadata.projectFocus || ''} onChange={e => setForm({...form, metadata: {...form.metadata, projectFocus: e.target.value}})} /></div>
                        </div>
                        <div className="space-y-6">
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">View Project URL</Label><Input placeholder="https://..." value={form.metadata.liveUrl} onChange={e => setForm({...form, metadata: {...form.metadata, liveUrl: e.target.value}})} /></div>
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Card Tagline</Label><Input placeholder="e.g. TECHNICAL PROTOCOL" value={form.metadata.tagline} onChange={e => setForm({...form, metadata: {...form.metadata, tagline: e.target.value}})} /></div>
+                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">View Project URL</Label><Input placeholder="https://..." value={form.metadata.liveUrl || ''} onChange={e => setForm({...form, metadata: {...form.metadata, liveUrl: e.target.value}})} /></div>
+                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Card Tagline</Label><Input placeholder="e.g. TECHNICAL PROTOCOL" value={form.metadata.tagline || ''} onChange={e => setForm({...form, metadata: {...form.metadata, tagline: e.target.value}})} /></div>
                        </div>
                     </div>
 
@@ -458,7 +489,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                 form.metadata.tools?.includes(tech.id) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/50"
                               )}
                             >
-                               <Checkbox checked={form.metadata.tools?.includes(tech.id)} />
+                               <Checkbox checked={form.metadata.tools?.includes(tech.id) || false} />
                                <span className="text-[8px] font-black uppercase tracking-widest">{tech.title}</span>
                             </div>
                           ))}
@@ -473,12 +504,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                        <div className="space-y-6">
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Price (Registry Value)</Label><Input type="number" placeholder="0.00" value={form.metadata.basePrice} onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} className="h-12 text-2xl font-black rounded-xl" /></div>
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Standard Currency</Label><Select value={form.metadata.baseCurrency} onValueChange={v => setForm({...form, metadata: {...form.metadata, baseCurrency: v}})}><SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>)}</SelectContent></Select></div>
+                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Base Price (Registry Value)</Label><Input type="number" placeholder="0.00" value={form.metadata.basePrice || ''} onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} className="h-12 text-2xl font-black rounded-xl" /></div>
+                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Standard Currency</Label><Select value={form.metadata.baseCurrency || 'USD'} onValueChange={v => setForm({...form, metadata: {...form.metadata, baseCurrency: v}})}><SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue placeholder="Select Currency" /></SelectTrigger><SelectContent className="rounded-xl">{CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.label}</SelectItem>)}</SelectContent></Select></div>
                        </div>
                        <div className="space-y-4">
                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Availability Protocol</Label>
-                          <Select value={form.metadata.billingAvailability} onValueChange={v => setForm({...form, metadata: {...form.metadata, billingAvailability: v}})}><SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="monthly">Monthly Cycle Only</SelectItem><SelectItem value="yearly">Yearly Cycle Only</SelectItem><SelectItem value="both">Both Cycles Active</SelectItem><SelectItem value="one_time">Single Settlement</SelectItem><SelectItem value="lifetime">Permanent Access</SelectItem></SelectContent></Select>
+                          <Select value={form.metadata.billingAvailability || 'both'} onValueChange={v => setForm({...form, metadata: {...form.metadata, billingAvailability: v}})}><SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="monthly">Monthly Cycle Only</SelectItem><SelectItem value="yearly">Yearly Cycle Only</SelectItem><SelectItem value="both">Both Cycles Active</SelectItem><SelectItem value="one_time">Single Settlement</SelectItem><SelectItem value="lifetime">Permanent Access</SelectItem></SelectContent></Select>
                        </div>
                     </div>
 
@@ -486,15 +517,15 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                        <div className="space-y-6">
                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><Zap className="w-4 h-4" /> Monthly Offer Node</h4>
                           <div className="grid grid-cols-2 gap-4">
-                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Monthly Rate</Label><Input type="number" value={form.metadata.monthlyPrice} onChange={e => setForm({...form, metadata: {...form.metadata, monthlyPrice: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
-                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Discount (%)</Label><Input type="number" value={form.metadata.monthlyDiscount} onChange={e => setForm({...form, metadata: {...form.metadata, monthlyDiscount: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
+                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Monthly Rate</Label><Input type="number" value={form.metadata.monthlyPrice || ''} onChange={e => setForm({...form, metadata: {...form.metadata, monthlyPrice: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
+                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Discount (%)</Label><Input type="number" value={form.metadata.monthlyDiscount || ''} onChange={e => setForm({...form, metadata: {...form.metadata, monthlyDiscount: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
                           </div>
                        </div>
                        <div className="space-y-6">
                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-accent flex items-center gap-2"><TrendingUp className="w-4 h-4" /> Yearly Offer Node</h4>
                           <div className="grid grid-cols-2 gap-4">
-                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Yearly Rate</Label><Input type="number" value={form.metadata.yearlyPrice} onChange={e => setForm({...form, metadata: {...form.metadata, yearlyPrice: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
-                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Discount (%)</Label><Input type="number" value={form.metadata.yearlyDiscount} onChange={e => setForm({...form, metadata: {...form.metadata, yearlyDiscount: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
+                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Yearly Rate</Label><Input type="number" value={form.metadata.yearlyPrice || ''} onChange={e => setForm({...form, metadata: {...form.metadata, yearlyPrice: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
+                             <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Discount (%)</Label><Input type="number" value={form.metadata.yearlyDiscount || ''} onChange={e => setForm({...form, metadata: {...form.metadata, yearlyDiscount: e.target.value}})} className="h-11 rounded-xl bg-background" /></div>
                           </div>
                        </div>
                     </div>
@@ -505,7 +536,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                           {(form.metadata.features || []).map((feat: string, idx: number) => (
                             <div key={idx} className="flex items-center gap-4 bg-background p-3 rounded-2xl border border-border/40 group animate-fade-in-up">
                                <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center border border-primary/10 shrink-0"><CheckCircle2 className="w-4 h-4 text-primary" /></div>
-                               <Input value={feat} onChange={e => updateFeature(idx, e.target.value)} placeholder="Technical deliverable..." className="h-10 border-none bg-transparent shadow-none font-bold text-xs focus-visible:ring-0" />
+                               <Input value={feat || ''} onChange={e => updateFeature(idx, e.target.value)} placeholder="Technical deliverable..." className="h-10 border-none bg-transparent shadow-none font-bold text-xs focus-visible:ring-0" />
                                <Button variant="ghost" size="icon" onClick={() => removeFeature(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-4 h-4" /></Button>
                             </div>
                           ))}
@@ -514,7 +545,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   </div>
                 )}
                 
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px]" /></div>
+                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Description</Label><Textarea value={form.description || ''} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[100px]" /></div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-4">
@@ -544,8 +575,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   </div>
 
                   <div className="space-y-6">
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Lifecycle Status</Label><Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="draft">DRAFT</SelectItem><SelectItem value="published">PUBLISHED</SelectItem><SelectItem value="archived">ARCHIVED</SelectItem></SelectContent></Select></div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Rank</Label><Input type="number" value={form.displayOrder} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Lifecycle Status</Label><Select value={form.status || 'draft'} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="draft">DRAFT</SelectItem><SelectItem value="published">PUBLISHED</SelectItem><SelectItem value="archived">ARCHIVED</SelectItem></SelectContent></Select></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Rank</Label><Input type="number" value={form.displayOrder || 0} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} /></div>
                   </div>
                 </div>
 
@@ -563,15 +594,15 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
               <TabsContent value="content" className="h-full mt-0 animate-fade-in-up">
                 <div className="flex flex-col h-full border-2 rounded-[2.5rem] overflow-hidden bg-gray-950">
                   <header className="p-4 bg-white/5 border-b border-white/10 flex justify-between items-center shrink-0"><span className="text-[10px] font-black uppercase text-white/40">HTML Payload Mesh</span></header>
-                  <div className="flex-1 overflow-y-auto p-8"><Editor value={form.body.html} onValueChange={code => setForm({...form, body: {...form.body, html: code}})} highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')} padding={0} className="font-mono text-sm text-gray-300 h-full" textareaClassName="focus:outline-none" style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }} /></div>
+                  <div className="flex-1 overflow-y-auto p-8"><Editor value={form.body.html || ''} onValueChange={code => setForm({...form, body: {...form.body, html: code}})} highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')} padding={0} className="font-mono text-sm text-gray-300 h-full" textareaClassName="focus:outline-none" style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }} /></div>
                 </div>
               </TabsContent>
 
               <TabsContent value="seo" className="space-y-8 mt-0 animate-fade-in-up">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                   <div className="space-y-6">
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label><Input value={form.seo.title} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} /></div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label><Textarea value={form.seo.description} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label><Input value={form.seo.title || ''} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label><Textarea value={form.seo.description || ''} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} /></div>
                   </div>
                 </div>
               </TabsContent>

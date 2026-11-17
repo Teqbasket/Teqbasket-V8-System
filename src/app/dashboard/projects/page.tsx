@@ -288,14 +288,25 @@ export default function ProjectDesk() {
   const handleOpenEditDialog = (project: any) => {
     setSelectedProject(project);
     setForm({
-      ...project,
+      title: project.title || '',
+      description: project.description || '',
+      clientId: project.clientId || '',
+      serviceId: project.serviceId || '',
+      image: project.image || '',
+      mobileImage: project.mobileImage || '',
+      liveApplicationUrl: project.liveApplicationUrl || '',
+      caseStudyUrl: project.caseStudyUrl || '',
       cost: project.cost?.toString() || '0',
       budget: project.budget?.toString() || '0',
       startDate: project.startDate ? (project.startDate.toDate ? format(project.startDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.startDate), 'yyyy-MM-dd')) : '',
       targetDate: project.targetDate ? (project.targetDate.toDate ? format(project.targetDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.targetDate), 'yyyy-MM-dd')) : '',
-      internalBudgetItems: project.internalBudgetItems || [],
+      priority: project.priority || 'NORMAL',
+      status: project.status || 'PLANNING',
+      team: project.team || [],
       technologies: project.technologies || [],
-      team: project.team || []
+      internalBudgetItems: project.internalBudgetItems || [],
+      internalEstimatedCost: project.internalEstimatedCost || 0,
+      categoryBudgets: project.categoryBudgets || {}
     });
     setLocalPreview(null);
     setMobilePreview(null);
@@ -492,13 +503,13 @@ export default function ProjectDesk() {
              <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                 <div className="space-y-8">
                   <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2"><Briefcase className="w-4 h-4" /> Identity & Protocol</h3>
-                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Title</Label><Input value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 text-lg font-bold rounded-xl" /></div>
-                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Entity (Client)</Label><Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v})}><SelectTrigger className="rounded-xl h-12"><SelectValue placeholder="Select Identity" /></SelectTrigger><SelectContent className="rounded-xl">{clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}</SelectContent></Select></div>
+                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Title</Label><Input value={form.title || ''} onChange={e => handleTitleChange(e.target.value)} className="h-12 text-lg font-bold rounded-xl" /></div>
+                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Entity (Client)</Label><Select value={form.clientId || ''} onValueChange={v => setForm({...form, clientId: v})}><SelectTrigger className="rounded-xl h-12"><SelectValue placeholder="Select Identity" /></SelectTrigger><SelectContent className="rounded-xl">{clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}</SelectContent></Select></div>
                   
                   <div className="grid grid-cols-2 gap-6">
                     <div className="space-y-2">
                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Initial Status</Label>
-                       <Select value={form.status} onValueChange={v => setForm({...form, status: v})}>
+                       <Select value={form.status || 'PLANNING'} onValueChange={v => setForm({...form, status: v})}>
                           <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                           <SelectContent className="rounded-xl">
                              {PROJECT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -507,7 +518,7 @@ export default function ProjectDesk() {
                     </div>
                     <div className="space-y-2">
                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority</Label>
-                       <Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}>
+                       <Select value={form.priority || 'NORMAL'} onValueChange={v => setForm({...form, priority: v})}>
                           <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                           <SelectContent className="rounded-xl">
                              <SelectItem value="LOW">LOW</SelectItem>
@@ -521,7 +532,7 @@ export default function ProjectDesk() {
 
                   <div className="space-y-2">
                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Service Module (Category)</Label>
-                     <Select value={form.serviceId} onValueChange={v => setForm({...form, serviceId: v})}>
+                     <Select value={form.serviceId || ''} onValueChange={v => setForm({...form, serviceId: v})}>
                         <SelectTrigger className="h-11 rounded-xl"><SelectValue placeholder="Select Category" /></SelectTrigger>
                         <SelectContent className="rounded-xl">
                            {services.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>)}
@@ -554,7 +565,7 @@ export default function ProjectDesk() {
                                   <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
                                </div>
                             </div>
-                            <Checkbox checked={isSelected} onCheckedChange={() => toggleStaffMember(uid)} />
+                            <Checkbox checked={isSelected || false} onCheckedChange={() => toggleStaffMember(uid)} />
                           </div>
                          );
                        })}
@@ -584,7 +595,7 @@ export default function ProjectDesk() {
                                </div>
                                <span className="text-[10px] font-black uppercase truncate">{tech.title}</span>
                             </div>
-                            <Checkbox checked={isSelected} onCheckedChange={() => toggleTechnology(tech.id)} />
+                            <Checkbox checked={isSelected || false} onCheckedChange={() => toggleTechnology(tech.id)} />
                           </div>
                          );
                        })}
@@ -605,8 +616,8 @@ export default function ProjectDesk() {
 
                   <div className="space-y-4">
                     <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2"><Zap className="w-4 h-4" /> Discovery Protocol</h3>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Live Application URL</Label><Input value={form.liveApplicationUrl} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} placeholder="https://..." className="h-11 rounded-xl" /></div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Case Study URL</Label><Input value={form.caseStudyUrl} onChange={e => setForm({...form, caseStudyUrl: e.target.value})} placeholder="https://..." className="h-11 rounded-xl" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Live Application URL</Label><Input value={form.liveApplicationUrl || ''} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} placeholder="https://..." className="h-11 rounded-xl" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Case Study URL</Label><Input value={form.caseStudyUrl || ''} onChange={e => setForm({...form, caseStudyUrl: e.target.value})} placeholder="https://..." className="h-11 rounded-xl" /></div>
                   </div>
                 </div>
              </div>
@@ -618,7 +629,7 @@ export default function ProjectDesk() {
                       <div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase text-muted-foreground ml-1">Cost Breakdown</Label><Button variant="ghost" size="sm" onClick={handleAddBudgetItem} className="text-[9px] font-black uppercase gap-1.5 h-8"><PlusCircle className="w-3 h-3" /> Add Item</Button></div>
                       <div className="space-y-3">
                          {form.internalBudgetItems.map((item) => (
-                           <div key={item.id} className="flex gap-2 items-center"><Input placeholder="e.g. Contractor" value={item.label} onChange={e => updateBudgetItem(item.id, 'label', e.target.value)} className="h-9 text-xs" /><Input type="number" placeholder="0.00" value={item.amount} onChange={e => updateBudgetItem(item.id, 'amount', e.target.value)} className="h-9 text-xs w-24" /><Button variant="ghost" size="icon" onClick={() => removeBudgetItem(item.id)} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button></div>
+                           <div key={item.id} className="flex gap-2 items-center"><Input placeholder="e.g. Contractor" value={item.label || ''} onChange={e => updateBudgetItem(item.id, 'label', e.target.value)} className="h-9 text-xs" /><Input type="number" placeholder="0.00" value={item.amount || ''} onChange={e => updateBudgetItem(item.id, 'amount', e.target.value)} className="h-9 text-xs w-24" /><Button variant="ghost" size="icon" onClick={() => removeBudgetItem(item.id)} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button></div>
                          ))}
                       </div>
                    </div>
@@ -647,9 +658,9 @@ export default function ProjectDesk() {
           <div className="flex-1 py-6 space-y-10 overflow-y-auto custom-scrollbar pr-4">
              <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                 <div className="space-y-6">
-                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Title</Label><Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
-                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
-                   <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Start Date</Label><Input type="date" value={form.startDate} onChange={e => setForm({...form, startDate: e.target.value})} /></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Target Date</Label><Input type="date" value={form.targetDate} onChange={e => setForm({...form, targetDate: e.target.value})} /></div></div>
+                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Title</Label><Input value={form.title || ''} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
+                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description</Label><Textarea value={form.description || ''} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
+                   <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Start Date</Label><Input type="date" value={form.startDate || ''} onChange={e => setForm({...form, startDate: e.target.value})} /></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Target Date</Label><Input type="date" value={form.targetDate || ''} onChange={e => setForm({...form, targetDate: e.target.value})} /></div></div>
                    
                    <div className="space-y-4 pt-6">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
@@ -674,7 +685,7 @@ export default function ProjectDesk() {
                                </div>
                                <span className="text-[10px] font-black uppercase truncate">{tech.title}</span>
                             </div>
-                            <Checkbox checked={isSelected} onCheckedChange={() => toggleTechnology(tech.id)} />
+                            <Checkbox checked={isSelected || false} onCheckedChange={() => toggleTechnology(tech.id)} />
                           </div>
                          );
                        })}
@@ -706,7 +717,7 @@ export default function ProjectDesk() {
                                   <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
                                </div>
                             </div>
-                            <Checkbox checked={isSelected} onCheckedChange={() => toggleStaffMember(uid)} />
+                            <Checkbox checked={isSelected || false} onCheckedChange={() => toggleStaffMember(uid)} />
                           </div>
                          );
                        })}
@@ -717,19 +728,19 @@ export default function ProjectDesk() {
                    <div className="space-y-4">
                       <Label className="text-[10px] font-black uppercase text-primary ml-1">Live Metadata</Label>
                       <div className="space-y-4 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
-                        <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Application URL</Label><Input value={form.liveApplicationUrl} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} /></div>
-                        <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Case Study</Label><Input value={form.caseStudyUrl} onChange={e => setForm({...form, caseStudyUrl: e.target.value})} /></div>
+                        <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Application URL</Label><Input value={form.liveApplicationUrl || ''} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} /></div>
+                        <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Case Study</Label><Input value={form.caseStudyUrl || ''} onChange={e => setForm({...form, caseStudyUrl: e.target.value})} /></div>
                       </div>
                    </div>
-                   <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Status Protocol</Label><Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{PROJECT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
-                   <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label><Select value={form.priority} onValueChange={(v: any) => setForm({...form, priority: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem><SelectItem value="URGENT">URGENT</SelectItem></SelectContent></Select></div>
+                   <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Status Protocol</Label><Select value={form.status || 'PLANNING'} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{PROJECT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
+                   <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label><Select value={form.priority || 'NORMAL'} onValueChange={(v: any) => setForm({...form, priority: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem><SelectItem value="URGENT">URGENT</SelectItem></SelectContent></Select></div>
                    
                    <div className="space-y-4 pt-6 border-t border-border/20">
                       <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><Calculator className="w-4 h-4" /> Internal Budget Mesh</h3>
                       <div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase text-muted-foreground ml-1">Cost Breakdown</Label><Button variant="ghost" size="sm" onClick={handleAddBudgetItem} className="text-[9px] font-black uppercase gap-1.5 h-8"><PlusCircle className="w-3 h-3" /> Add Item</Button></div>
                       <div className="space-y-3 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
                          {form.internalBudgetItems.map((item) => (
-                           <div key={item.id} className="flex gap-2 items-center"><Input placeholder="e.g. Contractor" value={item.label} onChange={e => updateBudgetItem(item.id, 'label', e.target.value)} className="h-9 text-xs" /><Input type="number" placeholder="0.00" value={item.amount} onChange={e => updateBudgetItem(item.id, 'amount', e.target.value)} className="h-9 text-xs w-24" /><Button variant="ghost" size="icon" onClick={() => removeBudgetItem(item.id)} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button></div>
+                           <div key={item.id} className="flex gap-2 items-center"><Input placeholder="e.g. Contractor" value={item.label || ''} onChange={e => updateBudgetItem(item.id, 'label', e.target.value)} className="h-9 text-xs" /><Input type="number" placeholder="0.00" value={item.amount || ''} onChange={e => updateBudgetItem(item.id, 'amount', e.target.value)} className="h-9 text-xs w-24" /><Button variant="ghost" size="icon" onClick={() => removeBudgetItem(item.id)} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button></div>
                          ))}
                       </div>
                       <div className="p-6 bg-primary/5 rounded-2xl border border-primary/10 flex justify-between items-center">
