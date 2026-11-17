@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Briefcase, 
   ArrowRight, 
@@ -35,7 +35,9 @@ import {
   Settings,
   Settings2,
   Database,
-  Terminal
+  Terminal,
+  Loader2,
+  Plus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassCard } from '@/components/shared/glass';
@@ -50,7 +52,10 @@ const ICON_MAP: Record<string, any> = {
   Web: Globe, Dashboard: LayoutGrid, Management: Settings2,
   Code, Binary, Cpu, Layers, Database, Monitor, Smartphone,
   BarChart3, Cloud, ShoppingCart, Palette, RefreshCcw, Megaphone,
-  MessageSquare, FileText, Layout, Box, Terminal
+  MessageSquare, FileText, Layout, Box, Terminal,
+  React: () => <Code className="w-3.5 h-3.5" />,
+  Nodejs: () => <Database className="w-3.5 h-3.5" />,
+  Firebase: () => <Cloud className="w-3.5 h-3.5" />,
 };
 
 const CATEGORIES = [
@@ -73,6 +78,8 @@ interface PortfolioHubClientProps {
 export function PortfolioHubClient({ initialConfig, initialNodes, initialProjects }: PortfolioHubClientProps) {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [displayLimit, setDisplayLimit] = useState(6);
+  const [isMoreLoading, setIsMoreLoading] = useState(false);
 
   const config = initialConfig || {};
   const portfolioNodes = initialNodes || [];
@@ -86,30 +93,6 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
     bgImage: images['dashboard-preview'].url
   };
 
-  const stats = config.portfolioStats || [
-    { label: 'Projects Completed', value: '100+', icon: 'Briefcase', color: 'text-blue-600' },
-    { label: 'Happy Clients', value: '50+', icon: 'Star', color: 'text-primary' },
-    { label: 'Industries Served', value: '15+', icon: 'Star', color: 'text-green-500' },
-    { label: 'Client Satisfaction', value: '98%', icon: 'Globe', color: 'text-apn-cyan' },
-  ];
-
-  const caseStudy = config.featuredCaseStudy || {
-    title: 'Transforming Business Tiers',
-    subtitle: 'See how we project technical solutions for global brands.',
-    image: images['partner-ganesha'].url,
-    stats: [
-      { label: 'Growth', value: '+280%' },
-      { label: 'Traffic', value: '3.5x' },
-      { label: 'Retention', value: '60%' }
-    ],
-    testimonial: {
-      quote: "The technical mesh established by APN WebWorks changed our business trajectory.",
-      name: 'Executive Partner',
-      role: 'Founder',
-      photo: 'https://picsum.photos/seed/person/200/200'
-    }
-  };
-
   const filteredPortfolio = useMemo(() => {
     return portfolioNodes.filter(node => {
       const project = dbProjects.find(p => p.id === node.metadata?.showcaseProjectId);
@@ -119,6 +102,19 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
       return matchesSearch && matchesCategory;
     });
   }, [portfolioNodes, dbProjects, searchQuery, activeCategory]);
+
+  const visiblePortfolio = useMemo(() => {
+    return filteredPortfolio.slice(0, displayLimit);
+  }, [filteredPortfolio, displayLimit]);
+
+  const handleLoadMore = () => {
+    setIsMoreLoading(true);
+    // Simulate registry sync delay
+    setTimeout(() => {
+      setDisplayLimit(prev => prev + 6);
+      setIsMoreLoading(false);
+    }, 800);
+  };
 
   return (
     <main className="flex flex-col bg-background">
@@ -151,34 +147,14 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
         </div>
       </section>
 
-      {/* PHASE 2: STATS */}
-      <section className="bg-background py-8 border-b border-border/40 relative z-20">
-         <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {stats.map((stat: any, i: number) => {
-              const Icon = ICON_MAP[stat.icon] || Briefcase;
-              return (
-                <div key={i} className="flex items-center gap-4 group justify-center lg:justify-start">
-                  <div className="w-12 h-12 rounded-2xl bg-secondary/5 border border-border/50 flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform">
-                      <Icon className={cn("w-6 h-6", stat.color)} />
-                  </div>
-                  <div className="space-y-0.5">
-                      <p className="text-2xl font-black tracking-tighter leading-none">{stat.value}</p>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">{stat.label}</p>
-                  </div>
-                </div>
-              );
-            })}
-         </div>
-      </section>
-
-      {/* PHASE 3: FILTERS */}
-      <section className="py-8 bg-secondary/5 border-b border-border/30 sticky top-20 z-40 backdrop-blur-md">
+      {/* PHASE 2: FILTERS */}
+      <section className="py-8 bg-background border-b border-border/30 sticky top-20 z-40 backdrop-blur-md">
          <div className="max-w-7xl mx-auto px-6 flex flex-col lg:flex-row items-center justify-between gap-6">
             <div className="flex flex-wrap gap-2 justify-center lg:justify-start">
                {CATEGORIES.map(cat => (
                   <button 
                     key={cat.id}
-                    onClick={() => setActiveCategory(cat.id)}
+                    onClick={() => { setActiveCategory(cat.id); setDisplayLimit(6); }}
                     className={cn(
                       "px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
                       activeCategory === cat.id ? "bg-primary text-white shadow-xl" : "bg-white/50 dark:bg-white/5 border border-border/40 text-muted-foreground hover:bg-secondary/50"
@@ -195,148 +171,135 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
          </div>
       </section>
 
-      {/* PHASE 4: COMPACT TWO-COLUMN PROJECT GRID */}
-      <section className="py-12 px-6">
-         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-            {filteredPortfolio.length === 0 ? (
-              <div className="col-span-full py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
-                 <Box className="w-12 h-12 mx-auto mb-4" />
-                 <p className="text-sm font-black uppercase tracking-widest">No showcase nodes resolved</p>
-              </div>
-            ) : filteredPortfolio.map((node: any, idx) => {
-              const baseProject = dbProjects.find(p => p.id === node.metadata?.showcaseProjectId);
-              const displayImage = node.image || baseProject?.image;
-              const displayTitle = node.title || baseProject?.title || 'Mission Node';
-              const displayDesc = node.description || baseProject?.description;
-              const meta = node.metadata || {};
-              const sequenceNumber = (idx + 1).toString().padStart(2, '0');
-
-              return (
-                <motion.div key={node.id} initial={{ opacity: 0, y: 15 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-                  <GlassCard className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group relative min-h-[220px]">
-                     
-                    {/* Sequence Number Node */}
-                    <div className="absolute top-6 left-6 z-30 pointer-events-none">
-                       <span className="text-4xl font-black text-primary/10 group-hover:text-primary/20 transition-colors uppercase font-headline">
-                         {sequenceNumber}
-                       </span>
-                    </div>
-
-                    {/* 🖼️ Visual Node: Landscape Focus */}
-                    <div className="relative w-full sm:w-[35%] aspect-video sm:aspect-auto h-full overflow-hidden bg-secondary/10 shrink-0">
-                       <div className="relative w-full h-full transition-transform duration-700 group-hover:scale-105">
-                          {displayImage ? (
-                            <Image src={displayImage} alt={displayTitle} fill className="object-cover" unoptimized />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
-                               <Briefcase className="w-12 h-12" />
-                            </div>
-                          )}
-                       </div>
-                       <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
-                    </div>
-
-                    {/* 📝 Information Mesh */}
-                    <div className="flex-1 p-6 md:p-8 flex flex-col justify-between bg-background/40 backdrop-blur-xl border-l border-border/10">
-                       <div className="space-y-4">
-                          <div className="flex justify-between items-start">
-                             <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 text-[8px] font-black uppercase tracking-[0.2em] px-3 py-0.5 h-6">
-                                {meta.portfolioCategory || node.category}
-                             </Badge>
-                          </div>
-
-                          <h3 className="text-xl lg:text-2xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-[1.1] font-headline">
-                            {displayTitle}
-                          </h3>
-
-                          <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-90">
-                            {displayDesc}
-                          </p>
-
-                          {/* Technology Mesh (Registry + Custom) */}
-                          <div className="flex flex-wrap gap-1.5 pt-2">
-                             {meta.tools?.map((toolId: string) => {
-                                const tech = initialNodes.find(n => n.id === toolId);
-                                if (!tech) return null;
-                                const IconComp = ICON_MAP[tech.icon] || Cpu;
-                                return (
-                                  <Badge key={toolId} variant="secondary" className="bg-primary/5 text-primary border-primary/10 text-[7px] font-black uppercase py-0.5 px-2">
-                                     <IconComp className="w-2.5 h-2.5 mr-1" /> {tech.title}
-                                  </Badge>
-                                );
-                             })}
-                             {meta.customTools?.map((tool: string, i: number) => tool && (
-                                <Badge key={`custom-${i}`} variant="secondary" className="bg-accent/5 text-accent border-accent/10 text-[7px] font-black uppercase py-0.5 px-2">
-                                   <Terminal className="w-2.5 h-2.5 mr-1" /> {tool}
-                                </Badge>
-                             ))}
-                          </div>
-                       </div>
-
-                       <div className="pt-6 mt-auto border-t border-border/10 flex items-center justify-between">
-                          {(meta.liveUrl || baseProject?.productionUrl) ? (
-                            <a href={meta.liveUrl || baseProject?.productionUrl} target="_blank" className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-primary hover:gap-3 transition-all">
-                               View Project <ArrowUpRight className="w-3.5 h-3.5" />
-                            </a>
-                          ) : (
-                            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/40">Details Synchronizing</span>
-                          )}
-                          <ShieldCheck className="w-4 h-4 text-primary/10 group-hover:text-primary transition-all duration-500" />
-                       </div>
-                    </div>
-                  </GlassCard>
-                </motion.div>
-              );
-            })}
-         </div>
-      </section>
-
-      {/* PHASE 5: FEATURED CASE STUDY */}
-      <section className="py-8 px-6">
+      {/* PHASE 3: COMPACT 2-COLUMN GRID (MATCHING REFERENCE) */}
+      <section className="py-16 px-6">
          <div className="max-w-7xl mx-auto">
-            <Card className="bg-[#051426] border-none rounded-[2.5rem] overflow-hidden shadow-3xl relative">
-               <div className="grid grid-cols-1 lg:grid-cols-2 items-center relative z-10">
-                  <div className="p-8 md:p-16 space-y-8">
-                     <div className="space-y-4">
-                        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-apn-lime">FEATURED CASE STUDY</p>
-                        <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter uppercase leading-none font-headline">{caseStudy.title}</h2>
-                        <p className="text-white/60 font-medium text-lg leading-relaxed max-w-lg">{caseStudy.subtitle}</p>
-                     </div>
-                     <div className="grid grid-cols-3 gap-8 pt-8 border-t border-white/10">
-                        {caseStudy.stats.map((s: any, i: number) => (
-                          <div key={i}>
-                             <p className="text-3xl font-black text-apn-lime tracking-tighter">{s.value}</p>
-                             <p className="text-[10px] font-black uppercase text-white/40 tracking-widest mt-1 leading-tight">{s.label}</p>
-                          </div>
-                        ))}
-                     </div>
-                  </div>
-                  <div className="relative h-full min-h-[400px] overflow-hidden hidden lg:block">
-                     {caseStudy.image && <Image src={caseStudy.image} alt="" fill className="object-cover opacity-80" unoptimized />}
-                     <div className="absolute bottom-12 right-12 p-8 glass-card border-white/20 rounded-[2.5rem] max-w-sm backdrop-blur-3xl shadow-3xl">
-                        <CaseStudyQuote className="w-10 h-10 text-apn-lime mb-4 opacity-50" />
-                        <p className="text-white font-bold italic leading-relaxed text-sm">"{caseStudy.testimonial.quote}"</p>
-                        <p className="text-[10px] font-black text-white uppercase tracking-widest mt-4">{caseStudy.testimonial.name}</p>
-                     </div>
-                  </div>
-               </div>
-            </Card>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-10">
+               {visiblePortfolio.length === 0 ? (
+                 <div className="col-span-full py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
+                    <Box className="w-12 h-12 mx-auto mb-4" />
+                    <p className="text-sm font-black uppercase tracking-widest">No showcase nodes resolved</p>
+                 </div>
+               ) : visiblePortfolio.map((node: any, idx) => {
+                 const baseProject = dbProjects.find(p => p.id === node.metadata?.showcaseProjectId);
+                 const displayImage = node.image || baseProject?.image;
+                 const displayTitle = node.title || baseProject?.title || 'Mission Node';
+                 const displayDesc = node.description || baseProject?.description;
+                 const meta = node.metadata || {};
+                 const sequenceNumber = (idx + 1).toString().padStart(2, '0');
+
+                 return (
+                   <motion.div 
+                     key={node.id} 
+                     initial={{ opacity: 0, y: 20 }} 
+                     whileInView={{ opacity: 1, y: 0 }} 
+                     viewport={{ once: true }}
+                     className="relative"
+                   >
+                     <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group relative">
+                        
+                        {/* 🖼️ Left Side: Image Visual */}
+                        <div className="relative w-full sm:w-[45%] aspect-[16/10] sm:aspect-auto h-full overflow-hidden bg-secondary/10 shrink-0">
+                           <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-105">
+                              {displayImage ? (
+                                <Image src={displayImage} alt={displayTitle} fill className="object-cover" unoptimized />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
+                                   <Briefcase className="w-12 h-12" />
+                                </div>
+                              )}
+                           </div>
+                           <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
+                        </div>
+
+                        {/* 📝 Right Side: Information Mesh */}
+                        <div className="flex-1 p-8 md:p-10 flex flex-col justify-between bg-card relative">
+                           {/* Sequence Number Indicator */}
+                           <div className="absolute top-8 left-8 opacity-0 group-hover:opacity-10 pointer-events-none transition-opacity duration-500">
+                              <span className="text-6xl font-black font-headline">{sequenceNumber}</span>
+                           </div>
+
+                           <div className="space-y-6">
+                              <div className="flex justify-between items-start">
+                                 <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 text-[9px] font-black uppercase tracking-[0.2em] px-4 py-1.5 h-auto rounded-full">
+                                    TECHNICAL PROTOCOL
+                                 </Badge>
+                              </div>
+
+                              <h3 className="text-3xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-[0.95] font-headline">
+                                {displayTitle}
+                              </h3>
+
+                              <p className="text-sm font-medium text-muted-foreground leading-relaxed line-clamp-2">
+                                {displayDesc}
+                              </p>
+
+                              <div className="h-px w-full bg-border/20" />
+
+                              {/* Technology Mesh */}
+                              <div className="flex flex-wrap gap-2 pt-2">
+                                 {meta.customTools?.map((tool: string, i: number) => tool && (
+                                    <div key={`tool-${i}`} className="flex items-center gap-2.5 px-4 py-2 bg-secondary/10 border border-border/50 rounded-full group-hover:border-primary/20 transition-all">
+                                       <Terminal className="w-3.5 h-3.5 text-primary/60" />
+                                       <span className="text-[10px] font-black uppercase tracking-widest">{tool}</span>
+                                    </div>
+                                 ))}
+                                 {(!meta.customTools || meta.customTools.length === 0) && meta.tools?.map((toolId: string) => {
+                                    const tech = initialNodes.find(n => n.id === toolId);
+                                    if (!tech) return null;
+                                    const IconComp = ICON_MAP[tech.icon] || Cpu;
+                                    return (
+                                      <div key={toolId} className="flex items-center gap-2.5 px-4 py-2 bg-secondary/10 border border-border/50 rounded-full">
+                                         <IconComp className="w-3.5 h-3.5 text-primary/60" />
+                                         <span className="text-[10px] font-black uppercase tracking-widest">{tech.title}</span>
+                                      </div>
+                                    );
+                                 })}
+                              </div>
+                           </div>
+
+                           <div className="pt-10 mt-auto">
+                              <a 
+                                href={meta.liveUrl || baseProject?.productionUrl || '#'} 
+                                target="_blank"
+                                className="inline-flex items-center justify-center gap-3 px-8 h-12 rounded-2xl border-2 border-primary/40 text-primary hover:bg-primary hover:text-white transition-all font-black uppercase text-[11px] tracking-widest group/btn shadow-xl hover:shadow-primary/20"
+                              >
+                                 View Project <ArrowUpRight className="w-4 h-4 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                              </a>
+                           </div>
+                        </div>
+                     </Card>
+                   </motion.div>
+                 );
+               })}
+            </div>
+
+            {/* Infinity Discovery Control */}
+            {filteredPortfolio.length > visiblePortfolio.length && (
+              <div className="mt-20 flex justify-center">
+                 <Button 
+                   onClick={handleLoadMore} 
+                   disabled={isMoreLoading}
+                   variant="outline"
+                   className="h-16 px-16 rounded-[2rem] border-border/50 bg-secondary/5 font-black uppercase text-xs tracking-[0.2em] gap-4 group shadow-xl"
+                 >
+                    {isMoreLoading ? (
+                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                    ) : (
+                      <>
+                        Load More Projects <Plus className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />
+                      </>
+                    )}
+                 </Button>
+              </div>
+            )}
          </div>
       </section>
 
       <div className="py-20 text-center opacity-30 select-none border-t border-border/20">
          <ShieldCheck className="w-8 h-8 text-primary mx-auto mb-6" />
-         <p className="text-[10px] font-black uppercase tracking-[0.6em]">APN-PORTFOLIO-STABILIZED • GLOBAL DELIVERY MESH</p>
+         <p className="text-[10px] font-black uppercase tracking-[0.6em]">APN-PORTFOLIO-STABILIZED • INFINITE DISCOVERY MESH</p>
       </div>
     </main>
-  );
-}
-
-function CaseStudyQuote({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M3 21c3 0 7-1 7-8V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h4c0 5-2 8-5 8" />
-      <path d="M15 21c3 0 7-1 7-8V5c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h4c0 5-2 8-5 8" />
-    </svg>
   );
 }
