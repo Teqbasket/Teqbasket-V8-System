@@ -32,7 +32,8 @@ import {
   EyeOff,
   SearchCode,
   ShieldX,
-  Gauge
+  Gauge,
+  Database
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -59,7 +60,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Orchestration Node - SECURITY ENHANCED v3.7
+ * APN Remote Storage Orchestration Node - SECURITY ENHANCED v3.8
  * 
  * Clinical viewport for managing high-fidelity cPanel storage endpoints.
  * Features: Connection Handshake, Binary Propagation Testing, and Forensic Diagnostics.
@@ -652,7 +653,7 @@ export default function RemoteStoragePage() {
                         </Badge>
                      )}
                   </div>
-                  <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
+                  <p className="text-[10px] font-medium text-muted-foreground text-[10px] font-medium leading-relaxed uppercase tracking-wider">
                      The token <code className="text-primary bg-primary/5 px-1 rounded">CPANEL_REMOTE_API_KEY</code> is required for all binary propagation cycles. It is prioritized from the registry if available.
                   </p>
                </div>
