@@ -23,6 +23,7 @@
 - **Licensing Mesh**: Real-time synchronization with the external APN License Platform via HMAC-secured webhooks.
 
 ## 💎 Recent Calibrations (Infrastructure & Media)
+- **Registry Synchronization**: Resolved `ReferenceError` for missing icon imports (`SendHorizontal`, `Briefcase`) and state nodes (`previewDevice`) across the CMS and Portfolio Hub.
 - **Remote API Key Stabilization**: Integrated a secure input node for `remoteApiKey` in the Remote Storage hub. 
 - **Secret Mesh Hybridization**: Orchestrated a dual-resolution path for `CPANEL_REMOTE_API_KEY`, prioritizing the encrypted database registry over environment fallbacks.
 - **Compact Landscape Design**: Implemented "Small Length" cards (h-180px) with a 35/65 visual-to-info split in Portfolio.

@@ -24,7 +24,8 @@ import {
   History,
   CheckCircle2,
   Lightbulb,
-  FileText
+  FileText,
+  Briefcase
 } from 'lucide-react';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, limit, orderBy } from 'firebase/firestore';
@@ -44,9 +45,9 @@ const ICON_MAP: Record<string, any> = {
   Technical: Zap,
   Security: ShieldCheck,
   Data: Cpu,
-  Development: Terminal => <History className="w-6 h-6" />,
+  Development: History,
   Zap: Zap,
-  Briefcase: Briefcase => <Briefcase className="w-6 h-6" />,
+  Briefcase: Briefcase,
   FileText: FileText,
   Target: Target,
   CheckCircle2: CheckCircle2,
@@ -322,7 +323,7 @@ export default function PortfolioDetailPage() {
                  <h2 className="text-4xl md:text-5xl font-black uppercase tracking-tighter leading-tight font-headline">
                     {meta.ctaHeading || 'Have a similar project in mind?'}
                  </h2>
-                 <p className="text-white/60 text-lg font-medium max-w-xl">
+                 <p className="text-white/60 text-lg font-medium max-xl">
                     {meta.ctaDesc || "Let's discuss your requirements and build a solution tailored to your specific needs."}
                  </p>
               </div>
