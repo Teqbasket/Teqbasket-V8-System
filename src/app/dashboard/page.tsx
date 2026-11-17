@@ -69,18 +69,16 @@ import {
 } from 'recharts';
 
 /**
- * APN Main Dashboard - STABILIZED v1.2
- * Simplified terms: Registry -> Database, Mission -> Project, Propagation -> Updates.
- * Fixed Activity panel to show real-time, identity-bound telemetry.
+ * APN Main Dashboard - STABILIZED v1.3
+ * Fixed: Contrast issues in stat cards (Revenue letters visibility).
  */
 
 function ActivityPanel({ userId, isStaff }: { userId: string; isStaff: boolean }) {
   const constraints = useMemo(() => {
-    // SECURE: Staff see all organization activity, Clients see their specific technical events.
     if (!isStaff) {
       return [where('metadata.clientId', '==', userId)];
     }
-    return []; // Staff mesh defaults to global isDeleted filter
+    return [];
   }, [userId, isStaff]);
 
   const { data: logs, loading } = useQueryMesh<any>('auditLogs', constraints, 8);
@@ -221,16 +219,6 @@ function PersonnelHub({
   const userProjects = projects.filter(p => p.team?.includes(user?.uid) && !['COMPLETED', 'PUBLISHED', 'ARCHIVED'].includes(p.status));
   const totalTimeToday = timeEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
 
-  const workloadData = useMemo(() => {
-    const statusCounts: Record<string, number> = {};
-    userTasks.forEach(t => {
-      statusCounts[t.status] = (statusCounts[t.status] || 0) + 1;
-    });
-    return Object.entries(statusCounts).map(([name, value]) => ({ name, value }));
-  }, [userTasks]);
-
-  const COLORS = ['#082A52', '#0C92A1', '#A5BE12', '#F59E0B', '#EF4444'];
-
   const formatSeconds = (s: number) => {
     const h = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
@@ -245,18 +233,18 @@ function PersonnelHub({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         {[
-          { label: 'Time Today', value: formatSeconds(totalTimeToday), icon: Timer, badge: 'LIVE', color: 'primary', iconColor: 'text-primary' },
-          { label: 'My Tasks', value: userTasks.length.toString(), icon: ClipboardCheck, badge: `${schedule.today.length + schedule.overdue.length} TASKS`, color: 'accent', iconColor: 'text-accent' },
-          { label: 'New Alerts', value: notifications.length.toString(), icon: Bell, badge: `${notifications.length} NEW`, color: 'orange', iconColor: 'text-orange-500' },
-          { label: 'Active Projects', value: userProjects.length.toString(), icon: Briefcase, badge: `${userProjects.length} ACTIVE`, color: 'purple', iconColor: 'text-purple-500' },
+          { label: 'Time Today', value: formatSeconds(totalTimeToday), icon: Timer, badge: 'LIVE', bgColor: 'bg-primary/10', borderColor: 'border-primary/20', iconColor: 'text-primary' },
+          { label: 'My Tasks', value: userTasks.length.toString(), icon: ClipboardCheck, badge: `${schedule.today.length + schedule.overdue.length} TASKS`, bgColor: 'bg-accent/10', borderColor: 'border-accent/20', iconColor: 'text-accent' },
+          { label: 'New Alerts', value: notifications.length.toString(), icon: Bell, badge: `${notifications.length} NEW`, bgColor: 'bg-orange-500/10', borderColor: 'border-orange-500/20', iconColor: 'text-orange-500' },
+          { label: 'Active Projects', value: userProjects.length.toString(), icon: Briefcase, badge: `${userProjects.length} ACTIVE`, bgColor: 'bg-purple-500/10', borderColor: 'border-purple-500/20', iconColor: 'text-purple-500' },
         ].map((stat, i) => (
           <Card key={i} className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden relative group">
             <CardContent className="p-10 relative z-10">
               <div className="flex justify-between items-start mb-8">
-                <div className={cn("p-4 rounded-2xl border", `bg-${stat.color}-500/10 border-${stat.color}-500/20`)}>
+                <div className={cn("p-4 rounded-2xl border", stat.bgColor, stat.borderColor)}>
                   <stat.icon className={cn("w-7 h-7", stat.iconColor)} />
                 </div>
-                <Badge variant={stat.color === 'orange' ? 'destructive' : 'default'} className="px-4 py-1.5 font-black">{stat.badge}</Badge>
+                <Badge variant={stat.label === 'New Alerts' ? 'destructive' : 'default'} className="px-4 py-1.5 font-black">{stat.badge}</Badge>
               </div>
               {loading ? <Skeleton className="h-10 w-24" /> : <p className="text-5xl font-black tracking-tighter leading-none">{stat.value}</p>}
               <p className="text-[10px] font-black uppercase text-muted-foreground mt-3 tracking-[0.2em] opacity-60">{stat.label}</p>
@@ -373,21 +361,21 @@ function ExecutiveHub({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         {[
-          { label: 'Revenue', value: `$${revenue.toLocaleString()}`, icon: TrendingUp, color: 'primary', iconColor: 'text-white' },
-          { label: 'Expenses', value: `$${totalExpenses.toLocaleString()}`, icon: ArrowDownRight, color: 'destructive', iconColor: 'text-destructive' },
-          { label: 'Net Profit', value: `$${profit.toLocaleString()}`, icon: Zap, color: 'green', iconColor: 'text-green-500' },
-          { label: 'Active Projects', value: projects.filter(p => p.status === 'ACTIVE').length.toString(), icon: DollarSign, color: 'accent', iconColor: 'text-accent' },
+          { label: 'Revenue', value: `$${revenue.toLocaleString()}`, icon: TrendingUp, bgColor: 'bg-primary/10', borderColor: 'border-primary/20', iconColor: 'text-primary' },
+          { label: 'Expenses', value: `$${totalExpenses.toLocaleString()}`, icon: ArrowDownRight, bgColor: 'bg-destructive/10', borderColor: 'border-destructive/20', iconColor: 'text-destructive' },
+          { label: 'Net Profit', value: `$${profit.toLocaleString()}`, icon: Zap, bgColor: 'bg-green-500/10', borderColor: 'border-green-500/20', iconColor: 'text-green-500' },
+          { label: 'Active Projects', value: projects.filter(p => p.status === 'ACTIVE').length.toString(), icon: DollarSign, bgColor: 'bg-accent/10', borderColor: 'border-accent/20', iconColor: 'text-accent' },
         ].map((stat, i) => (
-          <Card key={i} className={cn("border-none glass-card", stat.color === 'primary' ? "bg-primary text-primary-foreground shadow-3xl shadow-primary/25" : "")}>
+          <Card key={i} className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden">
             <CardContent className="p-10">
               <div className="flex justify-between items-start mb-10">
-                <div className={cn("p-5 rounded-2xl border", stat.color === 'primary' ? "bg-white/10 border-white/5" : `bg-${stat.color}-500/10 border-${stat.color}-500/20`)}>
-                  <stat.icon className={cn("w-8 h-8", stat.color === 'primary' ? 'text-white' : stat.iconColor)} />
+                <div className={cn("p-5 rounded-2xl border", stat.bgColor, stat.borderColor)}>
+                  <stat.icon className={cn("w-8 h-8", stat.iconColor)} />
                 </div>
-                {stat.color === 'primary' && <Badge variant="outline" className="text-white border-white/30 font-black text-[9px] px-4 py-1">LIVE</Badge>}
+                {stat.label === 'Revenue' && <Badge variant="outline" className="border-primary/30 text-primary font-black text-[9px] px-4 py-1">LIVE</Badge>}
               </div>
-              {loading ? <Skeleton className={cn("h-10 w-24", stat.color === 'primary' ? "bg-white/20" : "")} /> : <p className="text-5xl font-black tracking-tighter leading-none">{stat.value}</p>}
-              <p className={cn("text-[11px] font-black uppercase tracking-[0.3em] mt-4", stat.color === 'primary' ? "opacity-60" : "text-muted-foreground")}>{stat.label}</p>
+              {loading ? <Skeleton className="h-10 w-24" /> : <p className="text-5xl font-black tracking-tighter leading-none">{stat.value}</p>}
+              <p className="text-[11px] font-black uppercase tracking-[0.3em] mt-4 text-muted-foreground opacity-60">{stat.label}</p>
             </CardContent>
           </Card>
         ))}
@@ -427,7 +415,7 @@ function ExecutiveHub({
           <Card className="border-none glass-card h-full">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
               <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><Activity className="w-7 h-7 text-primary" /> Activity</CardTitle>
-            </CardHeader>
+            </Header>
             <CardContent className="p-10">
               <ActivityPanel userId={user.uid} isStaff={true} />
             </CardContent>
@@ -448,9 +436,9 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
       <RecentUpdatesBrief userId={user.uid} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <Card className="border-none glass-card p-10 bg-primary text-primary-foreground shadow-3xl shadow-primary/25">
-          <Briefcase className="w-8 h-8 mb-6 opacity-80" />
-          <p className="text-5xl font-black tracking-tighter leading-none">{projects.length}</p>
+        <Card className="border-none glass-card p-10 bg-primary/10 border-primary/20 shadow-2xl shadow-primary/5">
+          <Briefcase className="w-8 h-8 mb-6 text-primary" />
+          <p className="text-5xl font-black tracking-tighter leading-none text-primary">{projects.length}</p>
           <p className="text-[10px] font-black uppercase tracking-[0.3em] mt-4 opacity-60">Active Projects</p>
         </Card>
         <Card className="border-none glass-card p-10">
@@ -542,7 +530,6 @@ export default function DashboardHub() {
   const projectConstraints = useMemo(() => {
     if (!user || !profile) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false)];
-    // SECURE: Strictly enforce clientEmail filter for non-staff users
     if (!isStaffMember) {
       base.push(where('clientEmail', '==', user.email));
     }
