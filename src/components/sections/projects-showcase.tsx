@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
@@ -12,172 +12,170 @@ import {
   Layout, 
   GraduationCap, 
   Globe, 
-  Calendar,
   LayoutGrid,
-  ExternalLink,
-  ChevronRight
+  ChevronRight,
+  Loader2,
+  Cpu,
+  Terminal,
+  Zap,
+  Box,
+  ArrowUpRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassCard } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { useQueryMesh } from '@/hooks/use-db-client';
+import { where, orderBy, limit } from 'firebase/firestore';
 
 /**
- * APN Production Showcase Mesh - ULTRA-COMPACT v9.5
- * High-density grid spacing and card information hierarchy for minimal vertical length.
- * Optimized with 1/3 image and 2/3 content distribution.
- * Dual Action Nodes: Live Preview & Full Details.
+ * APN Featured Projects Showcase - REAL-TIME REGISTRY SYNC v1.0
+ * 
+ * High-fidelity discovery node synchronized with the 'managed_content' portfolio registry.
+ * Implements a compact landscape architecture with automatic sequence numbering.
  */
 
-const FEATURED_PROJECTS = [
-  {
-    id: '1',
-    category: 'WEB DEVELOPMENT',
-    icon: Code,
-    title: 'AutoDrive Canada',
-    desc: 'Modern car dealership website with high-fidelity inventory management and secure customer portals.',
-    tech: ['JS', 'Node', 'SQL'],
-    image: 'https://picsum.photos/seed/p1/600/400',
-    color: 'bg-blue-600',
-    url: 'https://autodrive.apnwebworks.ca'
-  },
-  {
-    id: '2',
-    category: 'E-COMMERCE',
-    icon: ShoppingCart,
-    title: 'Comfort Furniture',
-    desc: 'Full-featured e-commerce store with secure payments and planetary-scale logistics synchronization.',
-    tech: ['JS', 'Node', 'Stripe'],
-    image: 'https://picsum.photos/seed/p2/600/400',
-    color: 'bg-purple-600',
-    url: 'https://comfort.apnwebworks.ca'
-  },
-  {
-    id: '3',
-    category: 'BUSINESS PORTAL',
-    icon: Layout,
-    title: 'APN ERP System',
-    desc: 'Custom ERP solution for enterprise management, human resources, and capital orchestration.',
-    tech: ['JS', 'Node', 'MongoDB'],
-    image: 'https://picsum.photos/seed/p3/600/400',
-    color: 'bg-green-600',
-    url: 'https://erp.apnwebworks.ca'
-  },
-  {
-    id: '4',
-    category: 'LMS PLATFORM',
-    icon: GraduationCap,
-    title: 'SkillHub Learning',
-    desc: 'Online courses and student tracking dashboard with real-time performance mesh integration.',
-    tech: ['JS', 'Node', 'Firebase'],
-    image: 'https://picsum.photos/seed/p4/600/400',
-    color: 'bg-blue-700',
-    url: 'https://skillhub.apnwebworks.ca'
-  }
-];
-
 export function ProjectsShowcase() {
+  // --- REGISTRY HANDSHAKE ---
+  // Synchronize with the 'managed_content' collection for PORTFOLIO nodes.
+  const { data: projects, loading } = useQueryMesh<any>(
+    'managed_content',
+    [
+      where('category', '==', 'PORTFOLIO'),
+      where('status', '==', 'published'),
+      where('isDeleted', '==', false),
+      orderBy('displayOrder', 'asc'),
+      limit(4)
+    ]
+  );
+
+  if (loading && projects.length === 0) {
+    return (
+      <div className="w-full py-24 flex items-center justify-center opacity-40">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (projects.length === 0) return null;
+
   return (
-    <section className="py-6 relative overflow-hidden" id="projects-mesh">
-      <div className="max-w-7xl mx-auto px-6 space-y-6">
+    <section className="py-12 relative overflow-hidden" id="projects-mesh">
+      <div className="max-w-7xl mx-auto px-6 space-y-12">
         
         {/* Header Node */}
-        <div className="text-center space-y-2">
-           <div className="flex items-center justify-center gap-6">
-              <div className="h-[1px] w-12 bg-primary/20" />
-              <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">
-                OUR RECENT PROJECTS
-              </p>
-              <div className="h-[1px] w-12 bg-primary/20" />
+        <div className="text-center space-y-4 animate-fade-in-up">
+           <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.4em] mb-2">
+              <Briefcase className="w-4 h-4 text-primary" /> Production Showcase
            </div>
-           <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground leading-none font-headline text-gradient">
+           <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
               Featured Projects
            </h2>
+           <p className="text-[10px] md:text-sm font-bold uppercase tracking-[0.25em] text-muted-foreground max-xl mx-auto opacity-70">
+              High-fidelity digital ecosystems built for global business scale.
+           </p>
         </div>
 
-        {/* 2-Column Mesh */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
-          {FEATURED_PROJECTS.map((project, idx) => (
-            <motion.div
-              key={project.id}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.1, duration: 0.8 }}
-            >
-              <GlassCard className="group p-0 overflow-hidden flex flex-col sm:flex-row h-full bg-card/60 border-border/40 shadow-xl hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-700 rounded-[2rem] min-h-[160px]">
-                {/* 🖼️ Left Side: Visual Area - Ultra Compact Width */}
-                <div className="relative w-full sm:w-1/3 h-40 sm:h-auto overflow-hidden bg-secondary/50 shrink-0 border-r border-border/10">
-                  <Image 
-                    src={project.image} 
-                    alt={project.title} 
-                    fill 
-                    className="object-cover transition-transform duration-1000 group-hover:scale-110"
-                    data-ai-hint="project mockup"
-                  />
+        {/* 2-Column Mesh - LANDSCAPE COMPACT DESIGN */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-10">
+          {projects.map((node: any, idx: number) => {
+            const sequenceNumber = (idx + 1).toString().padStart(2, '0');
+            const meta = node.metadata || {};
+            const displayTitle = node.title;
+            const displayDesc = node.description;
+            
+            return (
+              <motion.div
+                key={node.id}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.1, duration: 0.8 }}
+              >
+                <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[220px]">
                   
-                  {/* Category Badge - High Density */}
-                  <div className="absolute top-2 left-2 z-20">
-                    <Badge className={cn("px-2 py-0.5 rounded-lg border-none text-[6px] font-black uppercase tracking-widest text-white shadow-xl gap-1.5", project.color)}>
-                      <project.icon className="w-2 h-2" />
-                      {project.category}
-                    </Badge>
+                  {/* 🖼️ Left Side: Visual Node (Full Cover) */}
+                  <div className="relative w-full sm:w-[38%] h-48 sm:h-auto overflow-hidden bg-secondary/10 shrink-0">
+                    <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-105">
+                       {node.image ? (
+                         <Image 
+                           src={node.image} 
+                           alt={displayTitle} 
+                           fill 
+                           className="object-cover"
+                           unoptimized
+                         />
+                       ) : (
+                         <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
+                            <Briefcase className="w-12 h-12" />
+                         </div>
+                       )}
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none" />
+                    
+                    {/* Sequence Node */}
+                    <div className="absolute bottom-4 left-6 z-20">
+                      <span className="text-4xl font-black text-white/20 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors">
+                        {sequenceNumber}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                {/* 📝 Right Side: Information Mesh */}
-                <div className="w-full sm:w-2/3 p-4 md:p-5 flex flex-col justify-between">
-                  <div className="space-y-1">
-                    <h3 className="text-lg font-black tracking-tight text-foreground group-hover:text-primary transition-colors leading-tight font-headline">
-                      {project.title}
-                    </h3>
-                    <p className="text-[10px] md:text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-90">
-                      {project.desc}
-                    </p>
-                  </div>
-
-                  <div className="space-y-3 pt-3 mt-auto">
-                    {/* Technology Ribbon */}
-                    <div className="flex flex-wrap gap-1">
-                      {project.tech.map((t) => (
-                        <Badge 
-                          key={t} 
-                          variant="secondary" 
-                          className="bg-secondary/40 text-muted-foreground text-[6px] font-black uppercase tracking-widest border-border/30 px-1.5 py-0 rounded-md h-4"
-                        >
-                          {t}
+                  {/* 📝 Right Side: Information Mesh */}
+                  <div className="flex-1 p-6 md:p-8 flex flex-col justify-between bg-card">
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-start">
+                        <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 text-[8px] font-black uppercase tracking-[0.2em] px-3 py-1 rounded-full h-auto leading-none">
+                           {meta.portfolioCategory || 'TECHNICAL PROTOCOL'}
                         </Badge>
-                      ))}
+                      </div>
+
+                      <h3 className="text-xl font-black tracking-tight group-hover:text-primary transition-colors leading-none font-headline uppercase truncate">
+                        {displayTitle}
+                      </h3>
+
+                      <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-90">
+                        {displayDesc}
+                      </p>
+
+                      {/* Tool Mesh Ribbon */}
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {meta.customTools?.slice(0, 3).map((tool: string, i: number) => tool && (
+                          <Badge 
+                            key={`tool-${i}`} 
+                            variant="secondary" 
+                            className="bg-secondary/40 text-muted-foreground text-[7px] font-black uppercase tracking-widest border-border/30 px-2 py-0.5 rounded-md h-5 flex items-center gap-1.5"
+                          >
+                            <Terminal className="w-2.5 h-2.5 opacity-40" />
+                            {tool}
+                          </Badge>
+                        ))}
+                      </div>
                     </div>
 
-                    {/* Dual Action Nodes */}
-                    <div className="flex items-center gap-4 pt-1 border-t border-border/10">
-                      <a 
-                        href={project.url} 
-                        target="_blank" 
-                        className="flex items-center gap-1.5 text-primary text-[8px] font-black uppercase tracking-widest hover:opacity-80 transition-all group/live"
-                      >
-                        <ExternalLink className="w-2.5 h-2.5 group-hover/live:scale-110 transition-transform" />
-                        Live Preview
-                      </a>
-                      <button className="flex items-center gap-1.5 text-muted-foreground hover:text-primary text-[8px] font-black uppercase tracking-widest transition-all group/details">
-                        See Full Details
-                        <ChevronRight className="w-2.5 h-2.5 group-hover/details:translate-x-0.5 transition-transform" />
-                      </button>
+                    <div className="pt-6 mt-6 border-t border-border/10 flex items-center justify-between">
+                       <a 
+                         href={meta.liveUrl || '#'} 
+                         target="_blank"
+                         className="inline-flex items-center gap-2 text-primary text-[9px] font-black uppercase tracking-widest hover:gap-4 transition-all group/btn"
+                       >
+                          View Mission <ArrowUpRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                       </a>
                     </div>
                   </div>
-                </div>
-              </GlassCard>
-            </motion.div>
-          ))}
+                </Card>
+              </motion.div>
+            );
+          })}
         </div>
 
         {/* View All Gateway */}
-        <div className="flex justify-center pt-2">
+        <div className="flex justify-center pt-8">
           <Link href="/portfolio">
-             <button className="inline-flex items-center gap-3 px-8 py-3.5 bg-primary text-primary-foreground rounded-full text-[9px] font-black uppercase tracking-[0.3em] shadow-xl hover:scale-105 active:scale-95 transition-all group">
-                <LayoutGrid className="w-3.5 h-3.5" />
-                Full Portfolio
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1.5 transition-transform" />
+             <button className="inline-flex items-center gap-4 px-10 py-4 bg-primary text-primary-foreground rounded-full text-[10px] font-black uppercase tracking-[0.4em] shadow-3xl hover:scale-105 active:scale-95 transition-all group">
+                <LayoutGrid className="w-4 h-4" />
+                FULL PORTFOLIO REGISTRY
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-2 transition-transform" />
              </button>
           </Link>
         </div>
