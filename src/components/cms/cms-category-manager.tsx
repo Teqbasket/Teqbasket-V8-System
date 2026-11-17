@@ -180,16 +180,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
     setUploadProgressMesh(prev => ({ ...prev, [path]: 1 }));
     try {
-      // 1. Optimize Binary Node
       const optimizedBlob = await optimizeImageToWebP(file);
       const formData = new FormData();
       formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
-      
       setUploadProgressMesh(prev => ({ ...prev, [path]: 50 }));
-
-      // 2. Propagate to Remote Storage (cPanel)
       const result = await propagateMediaToRemote(formData);
-      
       if (result.success && result.url) {
         setUploadProgressMesh(prev => ({ ...prev, [path]: 0 }));
         if (path === 'image') setForm((prev: any) => ({ ...prev, image: result.url }));
@@ -225,7 +220,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         body: { ...form.body },
         metadata: { ...form.metadata }
       };
-
       const res = await stabilizeManagedNode({ ...payload, id: selectedNode?.id });
       if (res.success) { toast({ title: "Node Synchronized" }); setIsDialogOpen(false); }
     } finally { setIsProcessing(null); }
@@ -339,11 +333,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setIsDialogOpen(true);
   };
 
-  const handleAddFeature = () => {
-    const current = form.metadata.features || [];
-    setForm({ ...form, metadata: { ...form.metadata, features: [...current, ''] } });
-  };
-
   const updateFeature = (idx: number, val: string) => {
     const current = [...(form.metadata.features || [])];
     current[idx] = val;
@@ -356,11 +345,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setForm({ ...form, metadata: { ...form.metadata, features: current } });
   };
 
-  const handleAddKeyFeature = () => {
-    const current = form.metadata.keyFeatures || [];
-    setForm({ ...form, metadata: { ...form.metadata, keyFeatures: [...current, { title: '', desc: '', icon: 'Zap' }] } });
-  };
-
   const updateKeyFeature = (idx: number, field: string, val: string) => {
     const current = [...(form.metadata.keyFeatures || [])];
     current[idx] = { ...current[idx], [field]: val };
@@ -371,11 +355,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     const current = [...(form.metadata.keyFeatures || [])];
     current.splice(idx, 1);
     setForm({ ...form, metadata: { ...form.metadata, keyFeatures: current } });
-  };
-
-  const handleAddCustomTool = () => {
-    const current = form.metadata.customTools || [];
-    setForm({ ...form, metadata: { ...form.metadata, customTools: [...current, ''] } });
   };
 
   const updateCustomTool = (idx: number, val: string) => {
@@ -429,28 +408,31 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        
         <div className="space-y-4">
            <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
-           
            <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
               <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
            </div>
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
-           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
-                <ExternalLink className="w-4 h-4" /> Create Required Index</Button>}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">Copy Error Details</Button>
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
         </div>
       </div>
     );
   };
 
-  const isPageCategory = ['ABOUT', 'TEAM', 'SERVICES_PAGE', 'INDUSTRIES_PAGE', 'PRICING_PAGE', 'PORTFOLIO_PAGE', 'CUSTOM'].includes(activeTab === 'HERO' ? 'SYSTEM' : activeTab);
+  const isPageCategory = ['ABOUT', 'TEAM', 'SERVICES_PAGE', 'INDUSTRIES_PAGE', 'PRICING_PAGE', 'PORTFOLIO_PAGE', 'CUSTOM', 'SYSTEM'].includes(activeTab === 'HERO' ? 'SYSTEM' : activeTab);
 
   return (
     <div className="space-y-12 pb-32">
@@ -477,12 +459,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
            <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
            <div className="space-y-2"><p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p></div>
            {renderDiagnosticPanel(queryError)}
-           <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl" onClick={() => window.location.reload()}><RotateCcw className="w-4 h-4" /> Retry Handshake</Button>
+           <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}><RotateCcw className="w-4 h-4" /> Retry Handshake</Button>
         </div>
       ) : (
         <Card className="border-none glass-card overflow-hidden shadow-2xl">
           <Table>
-            <TableHeader><TableRow><TableHead>Identity Node</TableHead>TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Identity Node</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
             <TableBody>
               {loadingNodes ? (
                 <TableRow><TableCell colSpan={3} className="text-center p-12"><Loader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow>
@@ -535,13 +517,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label><Input value={form.title || ''} onChange={e => handleTitleChange(e.target.value)} /></div>
                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label><Input value={form.slug || ''} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" /></div>
                 </div>
-
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Description</Label><Textarea value={form.description || ''} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[80px]" /></div>
-
                 {form.category === 'PORTFOLIO' && (
                   <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Zap className="w-6 h-6 text-primary" /> Technical Portfolio Attributes</h3>
-                    
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                        <div className="space-y-6">
                           <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Type</Label><Input placeholder="e.g. Web Application" value={form.metadata.projectType || ''} onChange={e => setForm({...form, metadata: {...form.metadata, projectType: e.target.value}})} /></div>
@@ -552,88 +531,29 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                           <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category Label</Label><Input placeholder="e.g. TECHNICAL PROTOCOL" value={form.metadata.portfolioCategory || ''} onChange={e => setForm({...form, metadata: {...form.metadata, portfolioCategory: e.target.value}})} /></div>
                        </div>
                     </div>
-
                     <div className="space-y-6 pt-6 border-t border-border/10">
                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Strategic Visual Tags</Label>
-                       <div className="flex flex-wrap gap-2 mb-4">
-                          {(form.metadata.tags || []).map((tag: string) => (
-                            <Badge key={tag} className="gap-2 px-3 py-1 font-black">
-                               {tag}
-                               <X className="w-3 h-3 cursor-pointer" onClick={() => removeTag(tag)} />
-                            </Badge>
-                          ))}
-                       </div>
-                       <div className="flex gap-2">
-                          <Input placeholder="Enter tag (e.g. WEB)..." id="new-tag-input" onKeyDown={e => e.key === 'Enter' && (handleAddTag((e.target as HTMLInputElement).value), (e.target as HTMLInputElement).value = '')} />
-                          <Button onClick={() => { const input = document.getElementById('new-tag-input') as HTMLInputElement; handleAddTag(input.value); input.value = ''; }} variant="secondary">Add</Button>
-                       </div>
+                       <div className="flex flex-wrap gap-2 mb-4">{(form.metadata.tags || []).map((tag: string) => (<Badge key={tag} className="gap-2 px-3 py-1 font-black">{tag}<X className="w-3 h-3 cursor-pointer" onClick={() => removeTag(tag)} /></Badge>))}</div>
+                       <div className="flex gap-2"><Input placeholder="Enter tag (e.g. WEB)..." id="new-tag-input" onKeyDown={e => e.key === 'Enter' && (handleAddTag((e.target as HTMLInputElement).value), (e.target as HTMLInputElement).value = '')} /><Button onClick={() => { const input = document.getElementById('new-tag-input') as HTMLInputElement; handleAddTag(input.value); input.value = ''; }} variant="secondary">Add</Button></div>
                     </div>
-
                     <div className="space-y-6 pt-6 border-t border-border/10">
                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technology Stack (Registry Tools)</Label>
-                       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-                          {technologies.map((tech: any) => (
-                            <div 
-                              key={tech.id} 
-                              onClick={() => toggleTool(tech.id)}
-                              className={cn(
-                                "flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer",
-                                form.metadata.tools?.includes(tech.id) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/50"
-                              )}
-                            >
-                               <Checkbox checked={form.metadata.tools?.includes(tech.id) || false} />
-                               <span className="text-[8px] font-black uppercase tracking-widest">{tech.title}</span>
-                            </div>
-                          ))}
-                       </div>
+                       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">{technologies.map((tech: any) => (<div key={tech.id} onClick={() => toggleTool(tech.id)} className={cn("flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer", form.metadata.tools?.includes(tech.id) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/50")}><Checkbox checked={form.metadata.tools?.includes(tech.id) || false} /><span className="text-[8px] font-black uppercase tracking-widest">{tech.title}</span></div>))}</div>
                     </div>
-
                     <div className="space-y-6 pt-6 border-t border-border/10">
-                       <div className="flex justify-between items-center">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Custom Tool Nodes (Manual Add)</Label>
-                          <Button variant="ghost" size="sm" onClick={handleAddCustomTool} className="text-[9px] font-black uppercase gap-1.5 h-8">
-                             <PlusCircle className="w-3 h-3" /> Add Tool Node
-                          </Button>
-                       </div>
-                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {(form.metadata.customTools || []).map((tool: string, idx: number) => (
-                            <div key={idx} className="flex items-center gap-2 group animate-fade-in-up">
-                               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center font-black text-[10px] text-primary shrink-0">{idx + 1}</div>
-                               <Input placeholder="e.g. Node.js" value={tool} onChange={e => updateCustomTool(idx, e.target.value)} className="h-10 text-xs" />
-                               <Button variant="ghost" size="icon" onClick={() => removeCustomTool(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-all"><X className="w-4 h-4" /></Button>
-                            </div>
-                          ))}
-                       </div>
+                       <div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Custom Tool Nodes (Manual Add)</Label><Button variant="ghost" size="sm" onClick={() => setForm({...form, metadata: {...form.metadata, customTools: [...(form.metadata.customTools || []), '']}})} className="text-[9px] font-black uppercase gap-1.5 h-8"><PlusCircle className="w-3 h-3" /> Add Tool Node</Button></div>
+                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{(form.metadata.customTools || []).map((tool: string, idx: number) => (<div key={idx} className="flex items-center gap-2 group animate-fade-in-up"><div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center font-black text-[10px] text-primary shrink-0">{idx + 1}</div><Input placeholder="e.g. Node.js" value={tool} onChange={e => updateCustomTool(idx, e.target.value)} className="h-10 text-xs" /><Button variant="ghost" size="icon" onClick={() => removeCustomTool(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-all"><X className="w-4 h-4" /></Button></div>))}</div>
                     </div>
                   </div>
                 )}
-                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-4">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Hero / Thumbnail Visual</Label>
                     <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50">
-                        <div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">
-                          {form.image ? (
-                            <Image src={form.image} alt="" fill className="object-cover" unoptimized />
-                          ) : (
-                            <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
-                          )}
-                          {uploadProgressMesh['image'] > 0 && (
-                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
-                              <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                              <span className="text-[8px] font-black">{Math.round(uploadProgressMesh['image'])}%</span>
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 space-y-4">
-                           <Button variant="outline" size="sm" onClick={() => document.getElementById('asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2">
-                              <Upload className="w-3.5 h-3.5" /> Upload Asset
-                           </Button>
-                           <input id="asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
-                        </div>
+                        <div className="relative w-24 h-24 bg-background rounded-2xl border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{form.image ? (<Image src={form.image} alt="" fill className="object-cover" unoptimized />) : (<ImageIcon className="w-8 h-8 text-muted-foreground/20" />)}{uploadProgressMesh['image'] > 0 && (<div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin text-primary" /><span className="text-[8px] font-black">{Math.round(uploadProgressMesh['image'])}%</span></div>)}</div>
+                        <div className="flex-1 space-y-4"><Button variant="outline" size="sm" onClick={() => document.getElementById('asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Upload Asset</Button><input id="asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} /></div>
                     </div>
                   </div>
-
                   <div className="space-y-6">
                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Status</Label><Select value={form.status || 'draft'} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="draft">DRAFT</SelectItem><SelectItem value="published">PUBLISHED</SelectItem><SelectItem value="archived">ARCHIVED</SelectItem></SelectContent></Select></div>
                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Order</Label><Input type="number" value={form.displayOrder || 0} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} /></div>
@@ -648,75 +568,18 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Introduction</Label><Textarea placeholder="A brief one-sentence intro..." value={form.metadata.shortIntro || ''} onChange={e => setForm({...form, metadata: {...form.metadata, shortIntro: e.target.value}})} className="min-h-[80px]" /></div>
                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Detailed Project Overview</Label><Textarea placeholder="The complete narrative hub for the project..." value={form.metadata.overview || ''} onChange={e => setForm({...form, metadata: {...form.metadata, overview: e.target.value}})} className="min-h-[150px]" /></div>
                     </div>
-
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-border/10">
                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">The Challenge</Label><Textarea placeholder="Describe the problem mesh..." value={form.metadata.challenge || ''} onChange={e => setForm({...form, metadata: {...form.metadata, challenge: e.target.value}})} className="min-h-[120px]" /></div>
                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">The Solution</Label><Textarea placeholder="Describe the technical protocol delivered..." value={form.metadata.solution || ''} onChange={e => setForm({...form, metadata: {...form.metadata, solution: e.target.value}})} className="min-h-[120px]" /></div>
                     </div>
-
                     <div className="space-y-6 pt-10 border-t border-border/10">
                        <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> High-Fidelity HTML Preview</h3>
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Live HTML Mesh</Label>
-                          <div className="h-96 border-2 rounded-2xl overflow-hidden bg-gray-950">
-                             <Editor
-                                value={form.metadata.liveHtml || ''}
-                                onValueChange={code => setForm({...form, metadata: {...form.metadata, liveHtml: code}})}
-                                highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
-                                padding={20}
-                                className="font-mono text-sm text-gray-300 h-full"
-                                textareaClassName="focus:outline-none"
-                             />
-                          </div>
-                          <p className="text-[9px] font-bold text-muted-foreground uppercase mt-2">Paste full HTML/CSS for a sandboxed browser preview.</p>
-                       </div>
-                    </div>
-
-                    <div className="p-8 bg-secondary/10 rounded-[2.5rem] border border-border/50 space-y-8 mt-10">
-                       <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><SendHorizontal className="w-6 h-6 text-primary" /> CTA Resolution</h3>
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Heading</Label><Input value={form.metadata.ctaHeading || ''} onChange={e => setForm({...form, metadata: {...form.metadata, ctaHeading: e.target.value}})} /></div>
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Button Label</Label><Input value={form.metadata.ctaButtonLabel || ''} onChange={e => setForm({...form, metadata: {...form.metadata, ctaButtonLabel: e.target.value}})} /></div>
-                          <div className="space-y-2 col-span-full"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Description</Label><Textarea value={form.metadata.ctaDesc || ''} onChange={e => setForm({...form, metadata: {...form.metadata, ctaDesc: e.target.value}})} className="min-h-[80px]" /></div>
-                          <div className="space-y-2 col-span-full"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Destination URL</Label><Input value={form.metadata.ctaUrl || ''} onChange={e => setForm({...form, metadata: {...form.metadata, ctaUrl: e.target.value}})} /></div>
-                       </div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Live HTML Mesh</Label><div className="h-96 border-2 rounded-2xl overflow-hidden bg-gray-950"><Editor value={form.metadata.liveHtml || ''} onValueChange={code => setForm({...form, metadata: {...form.metadata, liveHtml: code}})} highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')} padding={20} className="font-mono text-sm text-gray-300 h-full" textareaClassName="focus:outline-none" /></div></div>
                     </div>
                   </TabsContent>
-
                   <TabsContent value="features" className="space-y-10 mt-0 animate-fade-in-up">
-                    <div className="flex justify-between items-center">
-                       <h3 className="text-2xl font-black uppercase tracking-tight">Key Features Registry</h3>
-                       <Button variant="outline" size="sm" onClick={handleAddKeyFeature} className="rounded-xl gap-2 font-black uppercase text-[10px] h-10 shadow-lg">
-                          <PlusCircle className="w-4 h-4" /> Add Feature Node
-                       </Button>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 gap-6">
-                       {(form.metadata.keyFeatures || []).map((feat: any, idx: number) => (
-                         <Card key={idx} className="p-8 bg-secondary/5 border-border/50 relative overflow-visible group">
-                            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-                               <div className="md:col-span-1">
-                                  <Label className="text-[8px] font-black uppercase opacity-40 block mb-2 text-center">Icon</Label>
-                                  <Select value={feat.icon || 'Zap'} onValueChange={v => updateKeyFeature(idx, 'icon', v)}>
-                                     <SelectTrigger className="h-12 w-12 rounded-xl p-0 flex items-center justify-center bg-background">
-                                        <SelectValue />
-                                     </SelectTrigger>
-                                     <SelectContent className="max-h-64">
-                                        {Object.entries(ICON_MAP).map(([name, Icon]) => (
-                                          <SelectItem key={name} value={name} className="p-2"><Icon className="w-4 h-4" /></SelectItem>
-                                        ))}
-                                     </SelectContent>
-                                  </Select>
-                               </div>
-                               <div className="md:col-span-11 space-y-6">
-                                  <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Title</Label><Input value={feat.title || ''} onChange={e => updateKeyFeature(idx, 'title', e.target.value)} className="h-11 rounded-xl bg-background" /></div>
-                                  <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Narrative Description</Label><Textarea value={feat.desc || ''} onChange={e => updateKeyFeature(idx, 'desc', e.target.value)} className="min-h-[80px] rounded-xl bg-background" /></div>
-                               </div>
-                            </div>
-                            <Button variant="ghost" size="icon" onClick={() => removeKeyFeature(idx)} className="absolute -top-3 -right-3 h-8 w-8 rounded-full bg-background border border-border shadow-lg text-destructive opacity-0 group-hover:opacity-100 transition-all"><X className="w-4 h-4" /></Button>
-                         </Card>
-                       ))}
-                    </div>
+                    <div className="flex justify-between items-center"><h3 className="text-2xl font-black uppercase tracking-tight">Key Features Registry</h3><Button variant="outline" size="sm" onClick={() => setForm({...form, metadata: {...form.metadata, keyFeatures: [...(form.metadata.keyFeatures || []), { title: '', desc: '', icon: 'Zap' }]}})} className="rounded-xl gap-2 font-black uppercase text-[10px] h-10 shadow-lg"><PlusCircle className="w-4 h-4" /> Add Feature Node</Button></div>
+                    <div className="grid grid-cols-1 gap-6">{(form.metadata.keyFeatures || []).map((feat: any, idx: number) => (<Card key={idx} className="p-8 bg-secondary/5 border-border/50 relative overflow-visible group"><div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start"><div className="md:col-span-1"><Label className="text-[8px] font-black uppercase opacity-40 block mb-2 text-center">Icon</Label><Select value={feat.icon || 'Zap'} onValueChange={v => updateKeyFeature(idx, 'icon', v)}><SelectTrigger className="h-12 w-12 rounded-xl p-0 flex items-center justify-center bg-background"><SelectValue /></SelectTrigger><SelectContent className="max-h-64">{Object.entries(ICON_MAP).map(([name, Icon]) => (<SelectItem key={name} value={name} className="p-2"><Icon className="w-4 h-4" /></SelectItem>))}</SelectContent></Select></div><div className="md:col-span-11 space-y-6"><div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Title</Label><Input value={feat.title || ''} onChange={e => updateKeyFeature(idx, 'title', e.target.value)} className="h-11 rounded-xl bg-background" /></div><div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Narrative Description</Label><Textarea value={feat.desc || ''} onChange={e => updateKeyFeature(idx, 'desc', e.target.value)} className="min-h-[80px] rounded-xl bg-background" /></div></div></div><Button variant="ghost" size="icon" onClick={() => removeKeyFeature(idx)} className="absolute -top-3 -right-3 h-8 w-8 rounded-full bg-background border border-border shadow-lg text-destructive opacity-0 group-hover:opacity-100 transition-all"><X className="w-4 h-4" /></Button></Card>))}</div>
                   </TabsContent>
                 </>
               )}
@@ -725,151 +588,36 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 <TabsContent value="background" className="space-y-10 mt-0 animate-fade-in-up">
                   <div className="space-y-8">
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                      <div className="space-y-2">
-                        <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> Page Atmosphere</h3>
-                        <p className="text-sm font-medium text-muted-foreground">Define the base visual protocol for this discovery node.</p>
-                      </div>
-                      <div className="flex bg-secondary/10 p-1.5 rounded-2xl border border-border/50">
-                        <Button 
-                          variant="ghost" 
-                          onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'gradient'}}})}
-                          className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'gradient' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}
-                        >
-                          <Zap className="w-3.5 h-3.5 mr-2" /> Gradient
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'image'}}})}
-                          className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'image' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}
-                        >
-                          <ImageIcon className="w-3.5 h-3.5 mr-2" /> Image
-                        </Button>
-                      </div>
+                      <div className="space-y-2"><h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> Page Atmosphere</h3><p className="text-sm font-medium text-muted-foreground">Define the base visual protocol for this discovery node.</p></div>
+                      <div className="flex bg-secondary/10 p-1.5 rounded-2xl border border-border/50"><Button variant="ghost" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'gradient'}}})} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'gradient' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}><Zap className="w-3.5 h-3.5 mr-2" /> Gradient</Button><Button variant="ghost" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'image'}}})} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'image' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}><ImageIcon className="w-3.5 h-3.5 mr-2" /> Image</Button></div>
                     </div>
-
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                       <div className="space-y-8">
                         {form.metadata.backgroundConfig.type === 'image' && (
                           <div className="space-y-4 animate-fade-in-up">
                             <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Remote Background Visual</Label>
-                            <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50">
-                                <div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">
-                                  {form.metadata.backgroundConfig.imageUrl ? (
-                                    <Image src={form.metadata.backgroundConfig.imageUrl} alt="" fill className="object-cover" unoptimized />
-                                  ) : (
-                                    <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
-                                  )}
-                                  {uploadProgressMesh['background.image'] > 0 && (
-                                    <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
-                                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                                    </div>
-                                  )}
-                                </div>
-                                <div className="flex-1 space-y-4">
-                                   <Button variant="outline" size="sm" onClick={() => document.getElementById('bg-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2">
-                                      <Upload className="w-3.5 h-3.5" /> Select Image
-                                   </Button>
-                                   <input id="bg-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'background.image')} />
-                                </div>
-                            </div>
-                            
-                            <div className="space-y-4 pt-4">
-                              <div className="flex justify-between items-center">
-                                <Label className="text-[10px] font-black uppercase opacity-60">Obsidian Overlay Opacity</Label>
-                                <span className="text-[10px] font-black text-primary">{Math.round(form.metadata.backgroundConfig.overlayOpacity * 100)}%</span>
-                              </div>
-                              <Slider 
-                                value={[form.metadata.backgroundConfig.overlayOpacity * 100]} 
-                                onValueChange={([v]) => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, overlayOpacity: v / 100}}})} 
-                                max={100} 
-                                step={1} 
-                              />
-                            </div>
+                            <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50"><div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{form.metadata.backgroundConfig.imageUrl ? (<Image src={form.metadata.backgroundConfig.imageUrl} alt="" fill className="object-cover" unoptimized />) : (<ImageIcon className="w-8 h-8 text-muted-foreground/20" />)}{uploadProgressMesh['background.image'] > 0 && (<div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>)}</div><div className="flex-1 space-y-4"><Button variant="outline" size="sm" onClick={() => document.getElementById('bg-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Select Image</Button><input id="bg-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'background.image')} /></div></div>
+                            <div className="space-y-4 pt-4"><div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase opacity-60">Obsidian Overlay Opacity</Label><span className="text-[10px] font-black text-primary">{Math.round(form.metadata.backgroundConfig.overlayOpacity * 100)}%</span></div><Slider value={[form.metadata.backgroundConfig.overlayOpacity * 100]} onValueChange={([v]) => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, overlayOpacity: v / 100}}})} max={100} step={1} /></div>
                           </div>
                         )}
-
-                        <div className="p-6 bg-background/50 border border-border/40 rounded-2xl flex items-center justify-between">
-                           <div className="space-y-0.5">
-                              <Label className="text-[10px] font-black uppercase tracking-widest">Forensic Dot Pattern</Label>
-                              <p className="text-[8px] font-bold text-muted-foreground uppercase">Apply a low-intensity geometric grid layer.</p>
-                           </div>
-                           <Switch 
-                            checked={form.metadata.backgroundConfig.showDots} 
-                            onCheckedChange={c => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, showDots: c}}})} 
-                           />
-                        </div>
+                        <div className="p-6 bg-background/50 border border-border/40 rounded-2xl flex items-center justify-between"><div className="space-y-0.5"><Label className="text-[10px] font-black uppercase tracking-widest">Forensic Dot Pattern</Label><p className="text-[8px] font-bold text-muted-foreground uppercase">Apply a low-intensity geometric grid layer.</p></div><Switch checked={form.metadata.backgroundConfig.showDots} onCheckedChange={c => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, showDots: c}}})} /></div>
                       </div>
-
-                      <div className="space-y-6">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Defaults</Label>
-                        <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 space-y-4 text-center">
-                           <Info className="w-8 h-8 text-primary mx-auto opacity-40" />
-                           <p className="text-xs font-medium text-muted-foreground leading-relaxed">
-                              You can clinically reset the background protocol to the baseline APN Navy/Cyan gradient node.
-                           </p>
-                           <Button 
-                            variant="outline" 
-                            size="sm" 
-                            onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {type: 'gradient', imageUrl: '', showDots: true, overlayOpacity: 0.4}}})}
-                            className="rounded-xl h-10 px-6 font-black uppercase text-[9px] tracking-widest"
-                           >
-                             <RotateCcw className="w-3.5 h-3.5 mr-2" /> Reset to Default
-                           </Button>
-                        </div>
-                      </div>
+                      <div className="space-y-6"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Defaults</Label><div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 space-y-4 text-center"><p className="text-xs font-medium text-muted-foreground leading-relaxed">You can clinically reset the background protocol to the baseline APN Navy/Cyan gradient node.</p><Button variant="outline" size="sm" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {type: 'gradient', imageUrl: '', showDots: true, overlayOpacity: 0.4}}})} className="rounded-xl h-10 px-6 font-black uppercase text-[9px] tracking-widest"><RotateCcw className="w-3.5 h-3.5 mr-2" /> Reset to Default</Button></div></div>
                     </div>
                   </div>
                 </TabsContent>
               )}
 
               <TabsContent value="content" className="h-full mt-0 animate-fade-in-up">
-                <div className="flex flex-col h-full border-2 rounded-[2.5rem] overflow-hidden bg-gray-950">
-                  <header className="p-4 bg-white/5 border-b border-white/10 flex justify-between items-center shrink-0"><span className="text-[10px] font-black uppercase text-white/40">Technical Payload Mesh (Base)</span></header>
-                  <div className="flex-1 overflow-y-auto p-8"><Editor value={form.body.html || ''} onValueChange={code => setForm({...form, body: {...form.body, html: code}})} highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')} padding={0} className="font-mono text-sm text-gray-300 h-full" textareaClassName="focus:outline-none" style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }} /></div>
-                </div>
+                <div className="flex flex-col h-full border-2 rounded-[2.5rem] overflow-hidden bg-gray-950"><header className="p-4 bg-white/5 border-b border-white/10 flex justify-between items-center shrink-0"><span className="text-[10px] font-black uppercase text-white/40">Technical Payload Mesh (Base)</span></header><div className="flex-1 overflow-y-auto p-8"><Editor value={form.body.html || ''} onValueChange={code => setForm({...form, body: {...form.body, html: code}})} highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')} padding={0} className="font-mono text-sm text-gray-300 h-full" textareaClassName="focus:outline-none" style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }} /></div></div>
               </TabsContent>
 
               <TabsContent value="seo" className="space-y-8 mt-0 animate-fade-in-up">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                  <div className="space-y-6">
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label><Input value={form.seo.title || ''} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} /></div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label><Textarea value={form.seo.description || ''} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="min-h-[120px]" /></div>
-                  </div>
-                  <div className="space-y-4">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">OG Image Node</Label>
-                    <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50">
-                        <div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">
-                          {form.seo.ogImage ? <Image src={form.seo.ogImage} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
-                        </div>
-                        <Button variant="outline" size="sm" onClick={() => document.getElementById('og-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase">Upload OG</Button>
-                        <input id="og-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'seo.ogImage')} />
-                    </div>
-                  </div>
-                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10"><div className="space-y-6"><div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label><Input value={form.seo.title || ''} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} /></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label><Textarea value={form.seo.description || ''} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="min-h-[120px]" /></div></div><div className="space-y-4"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">OG Image Node</Label><div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50"><div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{form.seo.ogImage ? <Image src={form.seo.ogImage} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}</div><Button variant="outline" size="sm" onClick={() => document.getElementById('og-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase">Upload OG</Button><input id="og-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'seo.ogImage')} /></div></div></div>
               </TabsContent>
 
               <TabsContent value="preview" className="h-full mt-0 animate-fade-in-up">
-                 <div className="flex flex-col h-full bg-slate-100 rounded-[2.5rem] overflow-hidden border border-border/50">
-                    <header className="p-4 bg-white border-b flex justify-between items-center shrink-0 px-8">
-                       <div className="flex items-center gap-6">
-                          <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><Eye className="w-4 h-4" /> Architectural Preview</h3>
-                          <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
-                             <button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-white shadow-sm" : "opacity-40")}><Monitor className="w-4 h-4" /></button>
-                             <button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-white shadow-sm" : "opacity-40")}><Smartphone className="w-4 h-4" /></button>
-                          </div>
-                       </div>
-                       <Badge variant="success" className="text-[8px] font-black px-3 py-1">REAL-TIME SYNC</Badge>
-                    </header>
-                    <div className="flex-1 bg-slate-200/50 p-12 overflow-y-auto custom-scrollbar flex justify-center items-start">
-                       <div className={cn("bg-white shadow-3xl overflow-hidden transition-all duration-700", previewDevice === 'desktop' ? "w-full min-h-[1000px] rounded-[3rem]" : "w-[375px] h-[667px] rounded-[3.5rem] border-[12px] border-slate-900 shadow-[0_40px_80px_rgba(0,0,0,0.4)]")}>
-                          <iframe 
-                            className="w-full h-full border-none"
-                            title="Live HTML Node Preview"
-                            srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:0;font-family:sans-serif;}</style></head><body>${form.metadata.liveHtml || '<div style="padding:40px;text-align:center;color:#94a3b8;font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:0.2em;">Awaiting HTML Payload...</div>'}</body></html>`}
-                          />
-                       </div>
-                    </div>
-                 </div>
+                 <div className="flex flex-col h-full bg-slate-100 rounded-[2.5rem] overflow-hidden border border-border/50"><header className="p-4 bg-white border-b flex justify-between items-center shrink-0 px-8"><div className="flex items-center gap-6"><h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><Eye className="w-4 h-4" /> Architectural Preview</h3><div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200"><button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-white shadow-sm" : "opacity-40")}><Monitor className="w-4 h-4" /></button><button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-white shadow-sm" : "opacity-40")}><Smartphone className="w-4 h-4" /></button></div></div><Badge variant="success" className="text-[8px] font-black px-3 py-1">REAL-TIME SYNC</Badge></header><div className="flex-1 bg-slate-200/50 p-12 overflow-y-auto custom-scrollbar flex justify-center items-start"><div className={cn("bg-white shadow-3xl overflow-hidden transition-all duration-700", previewDevice === 'desktop' ? "w-full min-h-[1000px] rounded-[3rem]" : "w-[375px] h-[667px] rounded-[3.5rem] border-[12px] border-slate-900 shadow-[0_40px_80px_rgba(0,0,0,0.4)]")}><iframe className="w-full h-full border-none" title="Live HTML Node Preview" srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:0;font-family:sans-serif;}</style></head><body>${form.metadata.liveHtml || '<div style="padding:40px;text-align:center;color:#94a3b8;font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:0.2em;">Awaiting HTML Payload...</div>'}</body></html>`} /></div></div></div>
               </TabsContent>
             </div>
           </Tabs>
