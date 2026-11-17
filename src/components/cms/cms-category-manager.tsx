@@ -13,7 +13,7 @@ import {
   AlignCenter, AlignRight, Heading1, Heading2, Heading3, Undo2, Redo2, Table as TableIcon, MousePointer2, ListPlus, 
   HelpCircle, Check, BarChart3, Building2, Lock, BadgeAlert, ClipboardList, Mail, ShoppingCart, TriangleAlert, Cloud, 
   LayoutGrid, Stethoscope, Home, Factory, Bed, Utensils, Truck, Landmark, Flower2, HeartPulse, MessageSquare,
-  Copy, List as ListUI
+  Copy, List as ListUI, SendHorizontal
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -555,6 +555,25 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                           ))}
                        </div>
                     </div>
+
+                    {/* Custom Tools (1, 2, 3...) Repeater Mesh */}
+                    <div className="space-y-6 pt-6 border-t border-border/10">
+                       <div className="flex justify-between items-center">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Custom Tool Nodes (Manual Add)</Label>
+                          <Button variant="ghost" size="sm" onClick={handleAddCustomTool} className="text-[9px] font-black uppercase gap-1.5 h-8">
+                             <PlusCircle className="w-3 h-3" /> Add Tool Node
+                          </Button>
+                       </div>
+                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {(form.metadata.customTools || []).map((tool: string, idx: number) => (
+                            <div key={idx} className="flex items-center gap-2 group animate-fade-in-up">
+                               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center font-black text-[10px] text-primary shrink-0">{idx + 1}</div>
+                               <Input placeholder="e.g. Node.js" value={tool} onChange={e => updateCustomTool(idx, e.target.value)} className="h-10 text-xs" />
+                               <Button variant="ghost" size="icon" onClick={() => removeCustomTool(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-all"><X className="w-4 h-4" /></Button>
+                            </div>
+                          ))}
+                       </div>
+                    </div>
                   </div>
                 )}
                 
@@ -723,7 +742,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             </div>
           </Tabs>
 
-          <DialogFooter className="p-8 border-t bg-secondary/5 shrink-0">
+          <DialogFooter className="p-8 border-t border-border/20 shrink-0">
             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="rounded-xl px-8 h-12">Cancel</Button>
             <Button onClick={handleSaveNode} disabled={isProcessing === 'save_node'} className="px-16 rounded-[2rem] h-14 font-black uppercase text-xs tracking-widest shadow-2xl bg-primary text-white">
               {isProcessing === 'save_node' ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : <Save className="w-4 h-4 mr-2" />} Stabilize Node
