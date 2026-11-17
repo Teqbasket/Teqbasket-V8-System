@@ -34,7 +34,8 @@ import {
   Binary,
   Settings,
   Settings2,
-  Database
+  Database,
+  Terminal
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassCard } from '@/components/shared/glass';
@@ -49,7 +50,7 @@ const ICON_MAP: Record<string, any> = {
   Web: Globe, Dashboard: LayoutGrid, Management: Settings2,
   Code, Binary, Cpu, Layers, Database, Monitor, Smartphone,
   BarChart3, Cloud, ShoppingCart, Palette, RefreshCcw, Megaphone,
-  MessageSquare, FileText, Layout, Box
+  MessageSquare, FileText, Layout, Box, Terminal
 };
 
 const CATEGORIES = [
@@ -251,6 +252,25 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                           <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-90">
                             {displayDesc}
                           </p>
+
+                          {/* Technology Mesh (Registry + Custom) */}
+                          <div className="flex flex-wrap gap-1.5 pt-2">
+                             {meta.tools?.map((toolId: string) => {
+                                const tech = initialNodes.find(n => n.id === toolId);
+                                if (!tech) return null;
+                                const IconComp = ICON_MAP[tech.icon] || Cpu;
+                                return (
+                                  <Badge key={toolId} variant="secondary" className="bg-primary/5 text-primary border-primary/10 text-[7px] font-black uppercase py-0.5 px-2">
+                                     <IconComp className="w-2.5 h-2.5 mr-1" /> {tech.title}
+                                  </Badge>
+                                );
+                             })}
+                             {meta.customTools?.map((tool: string, i: number) => tool && (
+                                <Badge key={`custom-${i}`} variant="secondary" className="bg-accent/5 text-accent border-accent/10 text-[7px] font-black uppercase py-0.5 px-2">
+                                   <Terminal className="w-2.5 h-2.5 mr-1" /> {tool}
+                                </Badge>
+                             ))}
+                          </div>
                        </div>
 
                        <div className="pt-6 mt-auto border-t border-border/10 flex items-center justify-between">

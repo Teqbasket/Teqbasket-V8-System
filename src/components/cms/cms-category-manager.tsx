@@ -143,7 +143,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       showInComparison: false, ctaText: 'Initialize Discovery',
       pageAssignment: 'NONE', blockType: 'HERO',
       onboardingKey: '', instructionalNarrative: '', isMandatory: true,
-      projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: []
+      projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: [], customTools: []
     }
   });
 
@@ -264,7 +264,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           projectFocus: node.metadata?.projectFocus || '',
           liveUrl: node.metadata?.liveUrl || '',
           tagline: node.metadata?.tagline || '',
-          tools: node.metadata?.tools || []
+          tools: node.metadata?.tools || [],
+          customTools: node.metadata?.customTools || []
         }, 
         seo: {
           title: node.seo?.title || '',
@@ -290,7 +291,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           showInComparison: false, ctaText: 'Initialize Discovery',
           pageAssignment: 'NONE', blockType: 'HERO',
           onboardingKey: '', instructionalNarrative: '', isMandatory: true,
-          projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: []
+          projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: [], customTools: []
         }
       });
     }
@@ -312,6 +313,23 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     const current = [...(form.metadata.features || [])];
     current.splice(idx, 1);
     setForm({ ...form, metadata: { ...form.metadata, features: current } });
+  };
+
+  const handleAddCustomTool = () => {
+    const current = form.metadata.customTools || [];
+    setForm({ ...form, metadata: { ...form.metadata, customTools: [...current, ''] } });
+  };
+
+  const updateCustomTool = (idx: number, val: string) => {
+    const current = [...(form.metadata.customTools || [])];
+    current[idx] = val;
+    setForm({ ...form, metadata: { ...form.metadata, customTools: current } });
+  };
+
+  const removeCustomTool = (idx: number) => {
+    const current = [...(form.metadata.customTools || [])];
+    current.splice(idx, 1);
+    setForm({ ...form, metadata: { ...form.metadata, customTools: current } });
   };
 
   const handleAddTag = (tag: string) => {
@@ -353,6 +371,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
+        
         <div className="space-y-4">
            <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
@@ -478,7 +497,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
 
                     <div className="space-y-6 pt-6 border-t border-border/10">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technology Stack (Tools)</Label>
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technology Stack (Tools Registry)</Label>
                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
                           {technologies.map((tech: any) => (
                             <div 
@@ -491,6 +510,24 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                             >
                                <Checkbox checked={form.metadata.tools?.includes(tech.id) || false} />
                                <span className="text-[8px] font-black uppercase tracking-widest">{tech.title}</span>
+                            </div>
+                          ))}
+                       </div>
+                    </div>
+
+                    <div className="space-y-6 pt-6 border-t border-border/10">
+                       <div className="flex justify-between items-center">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Custom Technology Stack (Add Option 1, 2, 3...)</Label>
+                          <Button variant="ghost" size="sm" onClick={handleAddCustomTool} className="text-[9px] font-black uppercase gap-2 h-9 rounded-xl">
+                             <PlusCircle className="w-4 h-4" /> Add Tool Option
+                          </Button>
+                       </div>
+                       <div className="space-y-3">
+                          {(form.metadata.customTools || []).map((tool: string, idx: number) => (
+                            <div key={idx} className="flex items-center gap-4 bg-background p-3 rounded-2xl border border-border/40 group animate-fade-in-up">
+                               <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center border border-primary/10 shrink-0"><Terminal className="w-4 h-4 text-primary" /></div>
+                               <Input value={tool || ''} onChange={e => updateCustomTool(idx, e.target.value)} placeholder="Enter tool name (e.g. Node.js)..." className="h-10 border-none bg-transparent shadow-none font-bold text-xs focus-visible:ring-0" />
+                               <Button variant="ghost" size="icon" onClick={() => removeCustomTool(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-4 h-4" /></Button>
                             </div>
                           ))}
                        </div>
