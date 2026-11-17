@@ -43,7 +43,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 export default function VerificationReviewHub() {
   const { user: currentUser } = useUser();
   const { toast } = useToast();
-  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
   
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -99,11 +99,13 @@ export default function VerificationReviewHub() {
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
+        
         <div className="space-y-4">
            <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
+           
            <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
               <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
@@ -115,7 +117,7 @@ export default function VerificationReviewHub() {
                 <ExternalLink className="w-4 h-4" /> Create Required Index
              </Button>
            )}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase tracking-widest">
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
               <Copy className="w-4 h-4" /> Copy Error Details
            </Button>
         </div>
@@ -276,7 +278,7 @@ export default function VerificationReviewHub() {
             <ShieldCheck className="w-6 h-6 text-primary" />
             <div className="h-px w-24 bg-border" />
          </div>
-         <p className="text-[8px] font-black uppercase tracking-[0.5em] text-center max-w-sm leading-relaxed">
+         <p className="text-[8px] font-black uppercase tracking-[0.5em] text-center max-sm:px-4 leading-relaxed">
             APN-IDENTITY-VERIFICATION-MESH • SECURE AUDIT PROTOCOL • ZERO-TRUST BOUNDARY
          </p>
       </div>

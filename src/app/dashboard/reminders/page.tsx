@@ -120,7 +120,7 @@ export default function ReminderControlCenter() {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
     if (isStaffMember) return [];
     return [where('participants', 'array-contains', user.uid)];
-  }, [user, isStaffMember, permissionsLoaded]);
+  }, [user?.uid, isStaffMember, permissionsLoaded]);
 
   const { data: reminders, loading } = useQueryMesh<Reminder>(
     'reminders', 
@@ -451,7 +451,9 @@ export default function ReminderControlCenter() {
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Recurrence Protocol</Label>
                    <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v})}>
-                      <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="rounded-2xl h-12">
+                         <SelectValue />
+                      </SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="ONE_TIME">SINGLE DISPATCH</SelectItem>
                          <SelectItem value="RECURRING">RECURRING MESH</SelectItem>
@@ -467,7 +469,9 @@ export default function ReminderControlCenter() {
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Frequency</Label>
                         <Select value={form.recurrence?.frequency} onValueChange={(v: RecurrenceFrequency) => setForm({...form, recurrence: { ...form.recurrence!, frequency: v }})}>
-                           <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
+                           <SelectTrigger className="h-11 rounded-xl bg-background">
+                              <SelectValue />
+                           </SelectTrigger>
                            <SelectContent className="rounded-xl">
                               {FREQUENCIES.map(f => <SelectItem key={f.id} value={f.id}>{f.label}</SelectItem>)}
                            </SelectContent>
@@ -506,7 +510,9 @@ export default function ReminderControlCenter() {
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client Entity (Link)</Label>
                    <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
-                      <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Client" /></SelectTrigger>
+                      <SelectTrigger className="rounded-2xl h-12">
+                         <SelectValue placeholder="Select Client" />
+                      </SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="NONE">No Client Link</SelectItem>
                          {clients.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
@@ -516,7 +522,9 @@ export default function ReminderControlCenter() {
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Node (Link)</Label>
                    <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
-                      <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Project" /></SelectTrigger>
+                      <SelectTrigger className="rounded-2xl h-12">
+                         <SelectValue placeholder="Select Project" />
+                      </SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="NONE">No Project Link</SelectItem>
                          {projects.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
