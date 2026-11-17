@@ -37,7 +37,8 @@ import {
   Download
 } from 'lucide-react';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useRouter } from 'next/navigation';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
@@ -415,7 +416,7 @@ function ExecutiveHub({
           <Card className="border-none glass-card h-full">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
               <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><Activity className="w-7 h-7 text-primary" /> Activity</CardTitle>
-            </Header>
+            </CardHeader>
             <CardContent className="p-10">
               <ActivityPanel userId={user.uid} isStaff={true} />
             </CardContent>
