@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -5,11 +6,9 @@ import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Canonical Page Background - ATMOSPHERIC MESH v1.0
+ * APN Canonical Page Background - ATMOSPHERIC MESH v1.1
  * 
- * Orchestrates the visual base for public viewports. 
- * Supports high-fidelity gradients or remote-image visuals with an optional 
- * forensic dot pattern for technical depth.
+ * Hardened with defensive image source checking to prevent object-as-src anomalies.
  */
 
 interface BackgroundConfig {
@@ -43,7 +42,7 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,_#0dafbe33,_transparent_70%)] animate-pulse duration-[10s]" />
       ) : (
         <>
-          {imageUrl && (
+          {typeof imageUrl === 'string' && imageUrl && (
             <Image 
               src={imageUrl} 
               alt="" 

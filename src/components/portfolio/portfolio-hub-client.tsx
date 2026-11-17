@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
@@ -111,7 +112,9 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
           </div>
           <div className="lg:col-span-5 relative hidden lg:flex justify-end">
              <div className="relative w-full max-w-sm aspect-video bg-gray-900 rounded-[2rem] border-4 border-gray-800 shadow-3xl overflow-hidden">
-                <Image src={hero.bgImage} alt="" fill className="object-cover opacity-50" unoptimized />
+                {typeof hero.bgImage === 'string' && hero.bgImage && (
+                  <Image src={hero.bgImage} alt="" fill className="object-cover opacity-50" unoptimized />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent" />
                 <div className="absolute bottom-4 right-4"><Cpu className="w-6 h-6 text-apn-cyan" /></div>
              </div>
@@ -193,7 +196,14 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                  </div>
                ) : visiblePortfolio.map((node: any, idx) => {
                  const baseProject = dbProjects.find(p => p.id === node.metadata?.showcaseProjectId);
-                 const displayImage = node.image || baseProject?.image;
+                 
+                 // DEFENSIVE: Strictly ensure we have string sources for next/image
+                 const displayImage = (typeof node.image === 'string' && node.image) 
+                   ? node.image 
+                   : (typeof baseProject?.image === 'string' && baseProject.image) 
+                     ? baseProject.image 
+                     : null;
+
                  const displayTitle = node.title || baseProject?.title || 'Mission Node';
                  const meta = node.metadata || {};
                  const sequenceNumber = (idx + 1).toString().padStart(2, '0');

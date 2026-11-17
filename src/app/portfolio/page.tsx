@@ -7,20 +7,17 @@ import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client'
 import * as admin from 'firebase-admin';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENTS v17.0
+ * APN Portfolio Registry - SERVER COMPONENTS v17.1
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
- * Hardened with robust error handling for registry-driven queries to prevent 
- * FAILED_PRECONDITION (missing index) anomalies from crashing the viewport.
+ * Hardened with robust deep serialization to prevent Timestamp -> {} conversion
+ * which triggers "Image missing src" anomalies in Client Components.
  */
 
 async function getPortfolioData() {
   if (!adminDb) return { config: null, nodes: [], projects: [] };
 
   try {
-    // --- REGISTRY DISCOVERY MESH ---
-    // Execute all queries in parallel, but handle individual rejections to prevent complete failure.
-    // Errors are logged forensicially on the server for administrative review.
     const [configDoc, nodesSnap, projectsSnap] = await Promise.all([
       adminDb.collection('managed_content').doc('portfolio-configuration').get()
         .catch(e => {
@@ -34,7 +31,6 @@ async function getPortfolioData() {
         .orderBy('displayOrder', 'asc')
         .get()
         .catch(e => {
-          // This node is sensitive to the FAILED_PRECONDITION index anomaly
           console.error('[PORTFOLIO] Nodes Registry Error (Index Required):', e.message);
           return { docs: [] } as any;
         }),
@@ -49,37 +45,42 @@ async function getPortfolioData() {
     ]);
 
     // CLINICAL SERIALIZATION MESH:
-    // We must ensure only plain objects are passed to the client.
-    // Firestore Timestamps must be converted to strings to prevent RSC hydration errors.
+    // Ensures only plain primitive objects are passed across the network boundary.
     const serialize = (doc: admin.firestore.DocumentSnapshot) => {
       const data = doc.data();
       if (!data) return null;
 
       const clean: any = { id: doc.id, ...data };
       
-      // Deeply traverse and convert Timestamps
       const walk = (obj: any) => {
         if (!obj || typeof obj !== 'object') return;
         
         Object.keys(obj).forEach(key => {
           const val = obj[key];
+          
+          // 1. Logic Node: Native Timestamp Conversion
           if (val instanceof admin.firestore.Timestamp) {
             obj[key] = val.toDate().toISOString();
-          } else if (val && typeof val === 'object' && (val.constructor?.name === 'Timestamp' || val._seconds !== undefined)) {
-            // Fallback for hidden or POJO-converted Timestamp instances
+          } 
+          // 2. Logic Node: POJO Timestamp Recovery (Safeguard)
+          else if (val && typeof val === 'object' && val._seconds !== undefined) {
             try {
                obj[key] = new Date((val._seconds * 1000) + (val._nanoseconds / 1000000)).toISOString();
             } catch (e) {
                obj[key] = new Date().toISOString();
             }
-          } else if (typeof val === 'object' && val !== null) {
+          }
+          // 3. Logic Node: Recursive Deep Search
+          else if (Array.isArray(val)) {
+            val.forEach(item => walk(item));
+          }
+          else if (typeof val === 'object' && val !== null) {
             walk(val);
           }
         });
       };
 
       walk(clean);
-      // Final force serialization check to remove any remaining function references
       return JSON.parse(JSON.stringify(clean));
     };
 
@@ -107,7 +108,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: seoTitle,
       description: seoDesc,
-      images: seoImage ? [seoImage] : [],
+      images: (typeof seoImage === 'string' && seoImage) ? [seoImage] : [],
       type: 'website',
     },
     alternates: {

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo } from 'react';
@@ -24,9 +25,9 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy, limit } from 'firebase/firestore';
 
 /**
- * APN Featured Projects Showcase - SMALL LENGTH COMPACT MESH v2.2
+ * APN Featured Projects Showcase - SMALL LENGTH COMPACT MESH v2.3
  * 
- * Implements the bolt-pill badge style and tightened landscape architecture.
+ * Hardened with defensive image source checking to prevent object-as-src anomalies.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -81,6 +82,9 @@ export function ProjectsShowcase() {
             const sequenceNumber = (idx + 1).toString().padStart(2, '0');
             const meta = node.metadata || {};
             
+            // DEFENSIVE: Strictly ensure we have a string source for next/image
+            const displayImage = typeof node.image === 'string' && node.image ? node.image : null;
+
             return (
               <motion.div
                 key={node.id}
@@ -94,9 +98,9 @@ export function ProjectsShowcase() {
                   {/* 🖼️ Left Side: Visual Node */}
                   <div className="relative w-full sm:w-[35%] h-44 sm:h-auto overflow-hidden bg-secondary/10 shrink-0">
                     <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-105">
-                       {node.image ? (
+                       {displayImage ? (
                          <Image 
-                           src={node.image} 
+                           src={displayImage} 
                            alt={node.title} 
                            fill 
                            className="object-cover"
