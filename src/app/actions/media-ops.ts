@@ -10,7 +10,7 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - CATEGORIZED v9.2
+ * APN Remote Media Propagation Kernel - CATEGORIZED v9.5
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Routes service images to public directories and documents to private registries.
@@ -45,7 +45,7 @@ function constructRemoteUrl(base: string, path: string): string {
   
   // 1. Technical Node: Strip common web root prefixes (cPanel/Plesk/Nginx defaults)
   // These directories are usually the document root and shouldn't appear in the URL
-  let cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)\//i, '');
+  let cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)(\/)?/i, '');
   cleanPath = cleanPath.startsWith('/') ? cleanPath.slice(1) : cleanPath;
   
   // 2. Logic Node: Encode each segment safely while preserving technical slashes

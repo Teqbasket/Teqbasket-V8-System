@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.2
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.5
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for categorised uploads and X-API-KEY security.
@@ -31,7 +31,7 @@ function constructRemoteUrl(base: string, path: string): string {
   
   // 1. Technical Node: Strip common web root prefixes (cPanel/Plesk/Nginx defaults)
   // These directories are usually the document root and shouldn't appear in the URL
-  let cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)\//i, '');
+  let cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)(\/)?/i, '');
   cleanPath = cleanPath.startsWith('/') ? cleanPath.slice(1) : cleanPath;
   
   // 2. Logic Node: Encode each segment safely while preserving technical slashes
@@ -178,7 +178,7 @@ export async function testRemoteStorageConnection(data: any) {
 
     const latency = Date.now() - startTime;
 
-    if (!response.ok && response.status !== 405) {
+    if (!response.ok && response.status !== 405 && response.status !== 404) {
       throw new Error(`Remote node refused handshake (Status: ${response.status}).`);
     }
 
@@ -329,8 +329,9 @@ export async function runRemoteStorageDiagnostics() {
       headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
     }).catch(() => null);
 
+    // RELAXED HANDSHAKE: Any non-5xx response confirms server presence
     results.handshake = {
-      status: (handshakeRes?.ok || handshakeRes?.status === 405) ? 'PASSED' : 'FAILED',
+      status: (handshakeRes && handshakeRes.status < 500) ? 'PASSED' : 'FAILED',
       message: handshakeRes ? `Connectivity verified (Status: ${handshakeRes.status}).` : 'Connection Refused.',
       time: Date.now() - handshakeStart,
       httpStatus: handshakeRes?.status || 0
