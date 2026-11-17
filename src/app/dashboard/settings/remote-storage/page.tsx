@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -53,6 +52,7 @@ import {
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
+import { format } from 'date-fns';
 
 /**
  * APN Remote Storage Orchestration Node - SECURITY ENHANCED v2.0
@@ -226,7 +226,7 @@ export default function RemoteStoragePage() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Remote Storage
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Orchestrate technical endpoints and encrypted keys for high-fidelity propagation via cPanel.
           </p>
         </div>

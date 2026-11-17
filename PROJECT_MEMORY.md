@@ -34,6 +34,7 @@
 - **Portfolio Redesign**: Implemented "Small Length" landscape cards (180px height) with a 35/65 visual-to-info split and sequential indexing.
 - **Search Orchestration**: Added an interactive, collapsible query pill to the Portfolio hub.
 - **Registry Hardening**: Resolved serialization anomalies (`{}` fallback) by enforcing deep-recursive POJO conversion for Firestore nodes.
+- **Bug Fix**: Resolved `ReferenceError: format is not defined` in the Remote Storage Hub by synchronizing the `date-fns` import mesh.
 
 ## 📂 Key Files & Routes
 - `src/app/actions/remote-storage-management.ts`: Hub for technical endpoint and secret stabilization.
