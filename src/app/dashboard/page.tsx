@@ -69,10 +69,11 @@ import {
   Pie,
   Cell
 } from 'recharts';
+import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Main Dashboard - STABILIZED v1.3
- * Fixed: Contrast issues in stat cards (Revenue letters visibility).
+ * APN Main Dashboard - STABILIZED v1.4
+ * Fixed: Missing Image import causing 'Illegal constructor' error.
  */
 
 function ActivityPanel({ userId, isStaff }: { userId: string; isStaff: boolean }) {

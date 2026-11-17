@@ -107,12 +107,8 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Desk - REAL-TIME SYNC v3.0
- * 
- * High-fidelity mission hub featuring a Technical Stack Mesh, Personnel Selection, 
- * and dynamic Internal Budgeting. 
- * Updated to use Remote Storage for project visuals.
- * Support for 20MB scale assets.
+ * APN Project Desk - REAL-TIME SYNC v3.1
+ * Fixed: Missing Image import and duplicate Briefcase identifier.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);

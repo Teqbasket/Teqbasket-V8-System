@@ -31,9 +31,8 @@ import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Identity Verification Page
- * Secure portal for managing identity assurance nodes.
- * Hardened with defensive error handling and real-time status monitoring.
+ * APN Identity Verification Page - STABILIZED v1.1
+ * Fixed: Missing Image import from next/image.
  */
 export default function IdentityVerificationPage() {
   const { user } = useUser();

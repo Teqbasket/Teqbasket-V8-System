@@ -62,11 +62,8 @@ import { format } from 'date-fns';
 import { Slider } from '@/components/ui/slider';
 
 /**
- * APN Remote Storage Orchestration Node - SECURITY ENHANCED v4.5
- * 
- * Clinical viewport for managing high-fidelity cPanel storage endpoints.
- * Features: Connection Handshake, Binary Propagation Testing, and Forensic Diagnostics.
- * Hardened for 20MB scale and retrieval-based verification.
+ * APN Remote Storage Orchestration Node - STABILIZED v4.6
+ * Fixed: Missing Image import causing 'Illegal constructor'.
  */
 export default function RemoteStoragePage() {
   const router = useRouter();

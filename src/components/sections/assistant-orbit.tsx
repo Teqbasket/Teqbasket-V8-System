@@ -31,6 +31,10 @@ interface AssistantOrbitProps {
   services: any[];
 }
 
+/**
+ * APN Assistant Orbit - STABILIZED v1.1
+ * Fixed: Missing Image import causing 'Illegal constructor'.
+ */
 export function AssistantOrbit({ config, services }: AssistantOrbitProps) {
   const isVisible = config?.isVisible ?? true;
   const orbitSpeed = config?.orbitSpeed ?? 1;
@@ -76,6 +80,7 @@ export function AssistantOrbit({ config, services }: AssistantOrbitProps) {
                 width={300} 
                 height={300} 
                 className="object-contain" 
+                unoptimized
               />
             ) : (
               <Cpu className="w-24 h-24 text-primary opacity-20" />

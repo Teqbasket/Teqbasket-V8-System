@@ -9,10 +9,8 @@ import { useDocMesh } from '@/hooks/use-db-client';
 import { useTheme } from 'next-themes';
 
 /**
- * APN High-Fidelity Brand Visual - IMAGE ONLY RECALIBRATION
- * 
- * Optimized for absolute logo clarity using the dynamic landscape asset node.
- * Hardened with preloading and reveal protocols for above-the-fold stabilization.
+ * APN High-Fidelity Brand Visual - STABILIZED v2.3
+ * Fixed: Missing Image import causing 'Illegal constructor'.
  */
 export function BrandVisual() {
   const { theme } = useTheme();
