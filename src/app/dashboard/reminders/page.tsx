@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -28,7 +27,8 @@ import {
   RefreshCcw as SyncIcon,
   TriangleAlert,
   Save,
-  Monitor
+  Monitor,
+  Users
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -528,7 +528,6 @@ export default function ReminderControlCenter() {
              {isStaffMember && staff.length > 0 && (
                <div className="space-y-4">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
-                     <circle cx="12" cy="12" r="10" />
                      <Users className="w-3.5 h-3.5" /> Personnel Mesh
                   </Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
