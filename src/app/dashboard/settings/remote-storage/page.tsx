@@ -62,7 +62,7 @@ import { format } from 'date-fns';
 import { Slider } from '@/components/ui/slider';
 
 /**
- * APN Remote Storage Orchestration Node - SECURITY ENHANCED v4.1
+ * APN Remote Storage Orchestration Node - SECURITY ENHANCED v4.5
  * 
  * Clinical viewport for managing high-fidelity cPanel storage endpoints.
  * Features: Connection Handshake, Binary Propagation Testing, and Forensic Diagnostics.
@@ -461,7 +461,7 @@ export default function RemoteStoragePage() {
             {isUploadingTest && (
               <div className="py-12 border-t border-border/10 flex flex-col items-center justify-center gap-4 animate-pulse">
                 <Loader2 className="w-12 h-12 text-primary animate-spin" />
-                <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Orchestrating Propagation Mesh...</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Orchestructing Propagation Mesh...</p>
               </div>
             )}
 
