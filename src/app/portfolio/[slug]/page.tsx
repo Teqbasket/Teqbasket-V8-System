@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo } from 'react';
@@ -37,6 +38,7 @@ import type { ManagedContentNode } from '@/types/domain';
 import { format } from 'date-fns';
 import Link from 'next/link';
 import Image from 'next/image';
+import { PageBackground } from '@/components/shared/page-background';
 
 const ICON_MAP: Record<string, any> = {
   Web: Layout,
@@ -58,10 +60,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN Portfolio Detailed discovery node - STABILIZED v1.0
+ * APN Portfolio Detailed discovery node - STABILIZED v16.1
  * 
  * Orchestrates clinical discovery using a slug-primary resolution mesh.
- * projects high-fidelity project narratives including browser mockups and feature grids.
+ * Projects authoritative backgrounds from the metadata registry.
  */
 export default function PortfolioDetailPage() {
   const { slug } = useParams();
@@ -136,41 +138,48 @@ export default function PortfolioDetailPage() {
 
   return (
     <PublicLayoutShell>
-      <main className="min-h-screen pt-24 pb-32">
-        {/* BREADCRUMB MESH */}
-        <div className="max-w-7xl mx-auto px-6 py-12">
-           <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-12">
-              <Link href="/" className="hover:text-primary transition-colors">Home</Link>
-              <ChevronRight className="w-3 h-3 opacity-30" />
-              <Link href="/portfolio" className="hover:text-primary transition-colors">Portfolio</Link>
-              <ChevronRight className="w-3 h-3 opacity-30" />
-              <span className="text-primary">{project.title}</span>
-           </div>
+      <main className="min-h-screen">
+        
+        {/* PHASE 1: HERO SECTION WITH DYNAMIC BACKGROUND */}
+        <section className="relative pt-40 pb-12 overflow-hidden bg-[#051426]">
+          <PageBackground config={project.metadata?.backgroundConfig} />
+          
+          <div className="max-w-7xl mx-auto px-6 relative z-10">
+             <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-white/40 mb-12">
+                <Link href="/" className="hover:text-white transition-colors">Home</Link>
+                <ChevronRight className="w-3 h-3 opacity-30" />
+                <Link href="/portfolio" className="hover:text-white transition-colors">Portfolio</Link>
+                <ChevronRight className="w-3 h-3 opacity-30" />
+                <span className="text-apn-cyan">{project.title}</span>
+             </div>
 
-           <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
-              <div className="space-y-8 animate-fade-in-up">
-                 <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 px-4 py-1.5 uppercase font-black tracking-widest text-[9px]">
-                    {meta.portfolioCategory || 'TECHNICAL PROTOCOL'}
-                 </Badge>
-                 <h1 className="text-5xl md:text-7xl font-black tracking-tighter uppercase leading-[0.95] font-headline">{project.title}</h1>
-                 <p className="text-xl text-muted-foreground font-medium leading-relaxed max-w-xl">{meta.shortIntro || project.description}</p>
-                 <div className="pt-4">
-                    <a href={meta.visitUrl || '#'} target="_blank">
-                       <GlassButton className="px-10 h-14 bg-primary text-white rounded-2xl gap-3 shadow-2xl">
-                          Visit Project <ExternalLink className="w-4 h-4" />
-                       </GlassButton>
-                    </a>
-                 </div>
-              </div>
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+                <div className="space-y-8 animate-fade-in-up">
+                   <Badge variant="outline" className="text-apn-lime border-apn-lime/30 bg-apn-lime/5 px-4 py-1.5 uppercase font-black tracking-widest text-[9px] backdrop-blur-md">
+                      {meta.portfolioCategory || 'TECHNICAL PROTOCOL'}
+                   </Badge>
+                   <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-[0.95] font-headline">{project.title}</h1>
+                   <p className="text-xl text-white/70 font-medium leading-relaxed max-w-xl">{meta.shortIntro || project.description}</p>
+                   <div className="pt-4">
+                      <a href={meta.visitUrl || '#'} target="_blank">
+                         <GlassButton className="px-10 h-14 bg-primary text-white rounded-2xl gap-3 shadow-2xl">
+                            Visit Project <ExternalLink className="w-4 h-4" />
+                         </GlassButton>
+                      </a>
+                   </div>
+                </div>
 
-              <div className="relative group perspective-1000">
-                 <div className="relative aspect-[16/10] w-full rounded-[3rem] overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.2)] border-8 border-background z-20">
-                    <Image src={project.image || ''} alt={project.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-105" unoptimized />
-                 </div>
-                 <div className="absolute -top-10 -right-10 w-full h-full bg-primary/10 rounded-[3rem] -z-10 transform rotate-3" />
-              </div>
-           </div>
-        </div>
+                <div className="relative group perspective-1000">
+                   <div className="relative aspect-[16/10] w-full rounded-[3rem] overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.2)] border-8 border-background z-20">
+                      {typeof project.image === 'string' && project.image && (
+                        <Image src={project.image} alt={project.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-105" unoptimized />
+                      )}
+                   </div>
+                   <div className="absolute -top-10 -right-10 w-full h-full bg-primary/10 rounded-[3rem] -z-10 transform rotate-3" />
+                </div>
+             </div>
+          </div>
+        </section>
 
         {/* PROJECT OVERVIEW & DETAILS GRID */}
         <section className="py-24 bg-secondary/5 border-y border-border/30">
@@ -303,7 +312,7 @@ export default function PortfolioDetailPage() {
               </div>
               <div className="flex flex-wrap justify-center gap-3">
                  {[...(meta.tools || []), ...(meta.customTools || [])].map((techIdOrName: string) => {
-                   const tech = techStack.find(t => t.id === techIdOrName);
+                   const tech = techStack.find((t: any) => t.id === techIdOrName);
                    const label = tech?.title || techIdOrName;
                    return (
                      <Badge key={techIdOrName} className="px-6 py-3 rounded-2xl bg-background border border-primary/10 text-primary text-[10px] font-black uppercase tracking-widest shadow-xl hover:bg-primary hover:text-white transition-all">
@@ -356,7 +365,7 @@ export default function PortfolioDetailPage() {
            ) : <div />}
         </section>
 
-        <div className="mt-32 text-center opacity-30 select-none">
+        <div className="mt-32 text-center opacity-30 select-none pb-12">
            <ShieldCheck className="w-8 h-8 text-primary mx-auto mb-6" />
            <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground max-w-lg mx-auto leading-loose">
              APN-PROJECT-ID: {project.displayId} • FORENSIC DELIVERY ARTIFACT • GLOBAL BUSINESS OS REGISTRY
