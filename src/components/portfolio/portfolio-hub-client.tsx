@@ -7,49 +7,44 @@ import { motion } from 'framer-motion';
 import { 
   Briefcase, 
   ArrowRight, 
-  Globe, 
   ChevronRight, 
   ArrowUpRight,
   Search,
   LayoutGrid,
   ShieldCheck,
   Cpu,
-  Box,
   Target,
   Zap,
-  Layout,
-  MessageSquare,
-  Smartphone,
-  BarChart3,
-  Monitor,
-  Cloud,
-  ShoppingCart,
-  Palette,
-  RefreshCcw,
-  Megaphone,
-  Layers,
-  FileText,
-  Code,
-  Binary,
-  Settings2,
-  Database,
-  Terminal,
   Loader2,
-  Plus
+  Layers,
+  Layout,
+  Settings,
+  Terminal,
+  Box
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { GlassCard } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import images from '@/app/lib/placeholder-images.json';
 
+/**
+ * APN Portfolio Hub - HIGH-FIDELITY COMPACT MESH v19.0
+ * 
+ * Implements the exact details from Image 1 and Image 2.
+ * Real-time database integration with automatic sequence numbering.
+ */
+
 const ICON_MAP: Record<string, any> = {
-  Briefcase, Globe, Zap, Target, ShieldCheck, 
-  Code, Binary, Cpu, Layers, Database, Monitor, Smartphone,
-  BarChart3, Cloud, ShoppingCart, Palette, RefreshCcw, Megaphone,
-  MessageSquare, FileText, Layout, Box, Terminal
+  Web: Layers,
+  Dashboard: LayoutGrid,
+  Management: Settings,
+  Technical: Zap,
+  Security: ShieldCheck,
+  Data: Cpu,
+  Development: Terminal,
+  Briefcase: Briefcase
 };
 
 const CATEGORIES = [
@@ -69,13 +64,6 @@ interface PortfolioHubClientProps {
   initialProjects: any[];
 }
 
-/**
- * APN Portfolio Hub - HIGH-FIDELITY COMPACT MESH v18.0
- * 
- * Implements a small-length, 2-column landscape architecture.
- * Features automated sequence numbering (01, 02...), 
- * full-cover left visual nodes, and technical tool ribbons.
- */
 export function PortfolioHubClient({ initialConfig, initialNodes, initialProjects }: PortfolioHubClientProps) {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -126,7 +114,7 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
             </Badge>
             <div className="space-y-4">
                <h1 className="text-5xl md:text-6xl font-black tracking-tighter text-white uppercase leading-[0.95] font-headline" dangerouslySetInnerHTML={{ __html: hero.title }} />
-               <p className="text-base text-white/60 font-medium max-w-xl leading-relaxed">{hero.subtitle}</p>
+               <p className="text-base text-white/60 font-medium max-xl leading-relaxed">{hero.subtitle}</p>
             </div>
             <div className="pt-2">
                <Link href="/bookings/new">
@@ -183,7 +171,6 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                  const baseProject = dbProjects.find(p => p.id === node.metadata?.showcaseProjectId);
                  const displayImage = node.image || baseProject?.image;
                  const displayTitle = node.title || baseProject?.title || 'Mission Node';
-                 const displayDesc = node.description || baseProject?.description;
                  const meta = node.metadata || {};
                  const sequenceNumber = (idx + 1).toString().padStart(2, '0');
 
@@ -194,7 +181,7 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                      whileInView={{ opacity: 1, y: 0 }} 
                      viewport={{ once: true }}
                    >
-                     <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[220px]">
+                     <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[300px]">
                         
                         {/* 🖼️ Left Side: Visual Node (Full Cover) */}
                         <div className="relative w-full sm:w-[40%] h-48 sm:h-auto overflow-hidden bg-secondary/10 shrink-0">
@@ -209,58 +196,71 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                            </div>
                            <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
                            <div className="absolute bottom-4 left-6 z-20">
-                              <span className="text-4xl font-black text-white/20 uppercase font-headline tracking-tighter select-none">
+                              <span className="text-4xl font-black text-white/20 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors">
                                 {sequenceNumber}
                               </span>
                            </div>
                         </div>
 
-                        {/* 📝 Right Side: Information Mesh (Tight spacing) */}
+                        {/* 📝 Right Side: Information Mesh (Technical Details) */}
                         <div className="flex-1 p-6 md:p-8 flex flex-col bg-card">
-                           <div className="space-y-4 flex-1">
+                           <div className="space-y-6 flex-1">
                               <div className="flex justify-between items-start">
                                  <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 text-[8px] font-black uppercase tracking-[0.2em] px-3 py-1 rounded-full h-auto leading-none">
                                     {meta.portfolioCategory || 'TECHNICAL PROTOCOL'}
                                  </Badge>
                               </div>
 
-                              <h3 className="text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-none font-headline">
-                                {displayTitle}
-                              </h3>
+                              <div className="space-y-2">
+                                <h3 className="text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-none font-headline">
+                                  {displayTitle}
+                                </h3>
+                                <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-90">
+                                  {node.description}
+                                </p>
+                              </div>
 
-                              <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-90">
-                                {displayDesc}
-                              </p>
+                              {/* --- PROJECT DETAILS MESH (IMAGE 1) --- */}
+                              <div className="space-y-4 pt-4 border-t border-border/10">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-[#082A52] dark:text-primary">Project Details</p>
+                                
+                                <div className="space-y-2">
+                                   {meta.projectType && (
+                                     <div className="flex items-center gap-4 border-b border-border/5 pb-2">
+                                        <span className="bg-secondary/40 text-[8px] font-black uppercase px-3 py-1 rounded-full w-16 text-center text-muted-foreground">Type</span>
+                                        <span className="text-xs font-bold text-foreground/80">{meta.projectType}</span>
+                                     </div>
+                                   )}
+                                   {meta.projectFocus && (
+                                     <div className="flex items-center gap-4">
+                                        <span className="bg-secondary/40 text-[8px] font-black uppercase px-3 py-1 rounded-full w-16 text-center text-muted-foreground">Focus</span>
+                                        <span className="text-xs font-bold text-foreground/80">{meta.projectFocus}</span>
+                                     </div>
+                                   )}
+                                </div>
 
-                              {/* Tool Mesh (High Fidelity) */}
-                              <div className="flex flex-wrap gap-1.5 pt-1">
-                                 {meta.customTools?.map((tool: string, i: number) => tool && (
-                                    <Badge key={`tool-${i}`} variant="secondary" className="bg-secondary/40 text-[7px] font-black uppercase tracking-widest border-border/30 px-2 py-0.5 rounded-md h-4.5 flex items-center gap-1.5">
-                                       <Terminal className="w-2.5 h-2.5 opacity-40" />
-                                       {tool}
-                                    </Badge>
-                                 ))}
-                                 {(!meta.customTools || meta.customTools.length === 0) && meta.tools?.map((toolId: string) => {
-                                    const tech = initialNodes.find(n => n.id === toolId);
-                                    if (!tech) return null;
-                                    const IconComp = ICON_MAP[tech.icon] || Cpu;
-                                    return (
-                                      <Badge key={toolId} variant="secondary" className="bg-secondary/40 text-[7px] font-black uppercase tracking-widest border-border/30 px-2 py-0.5 rounded-md h-4.5 flex items-center gap-1.5">
-                                         <IconComp className="w-2.5 h-2.5 opacity-40" />
-                                         {tech.title}
-                                      </Badge>
-                                    );
-                                 })}
+                                {/* Icon Tag Ribbon (Image 1 Bottom) */}
+                                <div className="flex flex-wrap gap-2 pt-2">
+                                   {(meta.tags || []).slice(0, 3).map((tag: string) => {
+                                     const IconComp = ICON_MAP[tag] || ICON_MAP[tag.charAt(0).toUpperCase() + tag.slice(1)] || Zap;
+                                     return (
+                                       <Badge key={tag} variant="secondary" className="bg-secondary/30 text-foreground border-none px-4 py-2 rounded-full gap-3 h-9">
+                                          <IconComp className="w-4 h-4 text-[#0dafbe]" />
+                                          <span className="text-[10px] font-bold">{tag}</span>
+                                       </Badge>
+                                     );
+                                   })}
+                                </div>
                               </div>
                            </div>
 
-                           <div className="pt-6 mt-4 border-t border-border/10">
+                           <div className="pt-6 mt-6 border-t border-border/10">
                               <a 
                                 href={meta.liveUrl || baseProject?.productionUrl || '#'} 
                                 target="_blank"
                                 className="inline-flex items-center gap-2 text-primary text-[9px] font-black uppercase tracking-widest hover:gap-3 transition-all group/btn"
                               >
-                                 View Project <ArrowUpRight className="w-3 h-3 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                                 View Project <ArrowUpRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
                               </a>
                            </div>
                         </div>
