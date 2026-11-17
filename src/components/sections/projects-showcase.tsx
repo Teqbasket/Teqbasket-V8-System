@@ -7,16 +7,15 @@ import { motion } from 'framer-motion';
 import { 
   Briefcase, 
   ArrowRight, 
-  ChevronRight,
   Loader2, 
-  Cpu, 
-  Terminal, 
   Zap, 
   ArrowUpRight,
   Layers,
   LayoutGrid,
   Settings,
-  ShieldCheck
+  ShieldCheck,
+  Cpu,
+  Terminal
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -25,10 +24,9 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy, limit } from 'firebase/firestore';
 
 /**
- * APN Featured Projects Showcase - SMALL LENGTH COMPACT MESH v2.1
+ * APN Featured Projects Showcase - SMALL LENGTH COMPACT MESH v2.2
  * 
- * Implements the high-density landscape design seen in the reference image.
- * Features automated sequence numbering and clinical "Project Details" mesh.
+ * Implements the bolt-pill badge style and tightened landscape architecture.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -42,7 +40,6 @@ const ICON_MAP: Record<string, any> = {
 };
 
 export function ProjectsShowcase() {
-  // --- REGISTRY HANDSHAKE ---
   const { data: projects, loading } = useQueryMesh<any>(
     'managed_content',
     [
@@ -92,9 +89,9 @@ export function ProjectsShowcase() {
                 viewport={{ once: true }}
                 transition={{ delay: idx * 0.1, duration: 0.8 }}
               >
-                <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[260px]">
+                <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[220px]">
                   
-                  {/* 🖼️ Left Side: Visual Node (Full Cover) */}
+                  {/* 🖼️ Left Side: Visual Node */}
                   <div className="relative w-full sm:w-[35%] h-44 sm:h-auto overflow-hidden bg-secondary/10 shrink-0">
                     <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-105">
                        {node.image ? (
@@ -134,16 +131,14 @@ export function ProjectsShowcase() {
                         <h3 className="text-xl font-black tracking-tight group-hover:text-primary transition-colors leading-none font-headline uppercase truncate">
                           {node.title}
                         </h3>
-                        <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-80">
+                        <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-1 opacity-80">
                           {node.description}
                         </p>
                       </div>
 
                       {/* --- PROJECT DETAILS MESH --- */}
-                      <div className="space-y-3 pt-3 border-t border-border/10">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-[#082A52] dark:text-primary">Project Details</p>
-                        
-                        <div className="space-y-1.5">
+                      <div className="space-y-2 pt-2 border-t border-border/10">
+                        <div className="space-y-1">
                            {meta.projectType && (
                              <div className="flex items-center gap-4">
                                 <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Type</span>
@@ -158,17 +153,14 @@ export function ProjectsShowcase() {
                            )}
                         </div>
 
-                        {/* Icon Tag Ribbon */}
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                           {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 3).map((tag: string) => {
-                             const IconComp = ICON_MAP[tag] || ICON_MAP[tag.charAt(0).toUpperCase() + tag.slice(1)] || Zap;
-                             return (
-                               <Badge key={tag} variant="secondary" className="bg-secondary/30 text-foreground border-none px-3 py-1 rounded-full gap-2 h-7">
-                                  <IconComp className="w-3 h-3 text-[#0dafbe]" />
-                                  <span className="text-[8px] font-black">{tag}</span>
-                               </Badge>
-                             );
-                           })}
+                        {/* Bolt Tag Ribbon */}
+                        <div className="flex flex-wrap gap-2 pt-2">
+                           {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 3).map((tag: string) => (
+                             <div key={tag} className="flex items-center gap-2.5 px-3 py-1 bg-secondary/30 rounded-full border border-transparent group-hover:border-primary/20 transition-all">
+                                <Zap className="w-3 h-3 text-[#0dafbe] fill-[#0dafbe]" />
+                                <span className="text-[9px] font-black uppercase tracking-widest text-foreground">{tag}</span>
+                             </div>
+                           ))}
                         </div>
                       </div>
                     </div>

@@ -7,20 +7,18 @@ import { motion } from 'framer-motion';
 import { 
   Briefcase, 
   ArrowRight, 
-  ChevronRight, 
   ArrowUpRight,
   Search,
   LayoutGrid,
   ShieldCheck,
   Cpu,
-  Target,
   Zap,
   Loader2,
   Layers,
-  Layout,
   Settings,
   Terminal,
-  Box
+  Box,
+  Plus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -28,13 +26,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import images from '@/app/lib/placeholder-images.json';
-
-/**
- * APN Portfolio Hub - SMALL LENGTH COMPACT MESH v21.0
- * 
- * Implements a high-density landscape architecture to minimize vertical space.
- * Preserves all registry details: Title, Category, Type, Focus, Tools, and Description.
- */
 
 const ICON_MAP: Record<string, any> = {
   Web: Layers,
@@ -161,7 +152,7 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
       {/* PHASE 3: COMPACT LANDSCAPE GRID */}
       <section className="py-12 px-6">
          <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-10">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
                {visiblePortfolio.length === 0 ? (
                  <div className="col-span-full py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
                     <Box className="w-12 h-12 mx-auto mb-4" />
@@ -181,9 +172,9 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                      whileInView={{ opacity: 1, y: 0 }} 
                      viewport={{ once: true }}
                    >
-                     <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group">
+                     <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[200px]">
                         
-                        {/* 🖼️ Left Side: Visual Node (Full Cover) */}
+                        {/* 🖼️ Left Side: Visual Node */}
                         <div className="relative w-full sm:w-[35%] h-44 sm:h-auto overflow-hidden bg-secondary/10 shrink-0">
                            <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-105">
                               {displayImage ? (
@@ -202,8 +193,8 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                            </div>
                         </div>
 
-                        {/* 📝 Right Side: Information Mesh (Technical Details) */}
-                        <div className="flex-1 p-5 md:p-6 flex flex-col bg-card justify-between min-h-[260px]">
+                        {/* 📝 Right Side: Information Mesh */}
+                        <div className="flex-1 p-5 md:p-6 flex flex-col bg-card justify-between">
                            <div className="space-y-4">
                               <div className="flex justify-start">
                                  <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 text-[7px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded-full h-auto leading-none">
@@ -212,19 +203,17 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                               </div>
 
                               <div className="space-y-1">
-                                <h3 className="text-lg md:text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-none font-headline">
+                                <h3 className="text-lg md:text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-none font-headline truncate">
                                   {displayTitle}
                                 </h3>
-                                <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-80">
+                                <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-1 opacity-80">
                                   {node.description}
                                 </p>
                               </div>
 
                               {/* --- PROJECT DETAILS MESH --- */}
-                              <div className="space-y-3 pt-3 border-t border-border/10">
-                                <p className="text-[9px] font-black uppercase tracking-widest text-[#082A52] dark:text-primary">Project Details</p>
-                                
-                                <div className="space-y-1.5">
+                              <div className="space-y-2 pt-2 border-t border-border/10">
+                                <div className="space-y-1">
                                    {meta.projectType && (
                                      <div className="flex items-center gap-4">
                                         <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Type</span>
@@ -239,17 +228,14 @@ export function PortfolioHubClient({ initialConfig, initialNodes, initialProject
                                    )}
                                 </div>
 
-                                {/* Tool Ribbon */}
-                                <div className="flex flex-wrap gap-1.5 pt-1">
-                                   {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 4).map((tag: string) => {
-                                     const IconComp = ICON_MAP[tag] || ICON_MAP[tag.charAt(0).toUpperCase() + tag.slice(1)] || Zap;
-                                     return (
-                                       <Badge key={tag} variant="secondary" className="bg-secondary/30 text-foreground border-none px-2 py-1 rounded-full gap-2 h-7">
-                                          <IconComp className="w-3 h-3 text-[#0dafbe]" />
-                                          <span className="text-[8px] font-black">{tag}</span>
-                                       </Badge>
-                                     );
-                                   })}
+                                {/* Bolt Tag Ribbon */}
+                                <div className="flex flex-wrap gap-2 pt-2">
+                                   {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 4).map((tag: string) => (
+                                     <div key={tag} className="flex items-center gap-2.5 px-3 py-1 bg-secondary/30 rounded-full border border-transparent group-hover:border-primary/20 transition-all">
+                                        <Zap className="w-3 h-3 text-[#0dafbe] fill-[#0dafbe]" />
+                                        <span className="text-[9px] font-black uppercase tracking-widest text-foreground">{tag}</span>
+                                     </div>
+                                   ))}
                                 </div>
                               </div>
                            </div>
