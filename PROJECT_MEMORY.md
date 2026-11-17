@@ -30,15 +30,17 @@
 - **Narrative Data Mesh**: Expanded Admin Portfolio form to include Short Intro, Overview, Challenge/Solution, and Key Features repeater.
 - **Architect Preview**: Integrated sandboxed HTML preview viewport within the Admin Portal.
 - **Remote Storage Mesh**: Added cPanel-specific configuration hub with secure endpoint management and API key status tracking.
+- **Connection Handshake**: Integrated server-side "Test Connection" logic for Remote Storage with latency telemetry.
 
 ## 📂 Key Files & Routes
 - `src/app/portfolio/[slug]/page.tsx`: High-fidelity project discovery node.
 - `src/components/portfolio/portfolio-hub-client.tsx`: Main portfolio discovery orchestrator.
 - `src/app/dashboard/settings/remote-storage/page.tsx`: Remote storage orchestration node.
-- `src/app/actions/remote-storage-management.ts`: Server-side storage endpoint logic.
+- `src/app/actions/remote-storage-management.ts`: Server-side storage endpoint and handshake logic.
 - `src/core/security/permissions.ts`: Definitive RBAC registry.
 
 ## 🛠️ Next Steps
 - Preserve existing high-fidelity design standards across all additive changes.
 - Maintain absolute backward compatibility for legacy registry records.
 - Ensure all technical tag propagation utilizes the established Bolt-Pill design.
+- Verify cPanel API key stability in production environment secrets.

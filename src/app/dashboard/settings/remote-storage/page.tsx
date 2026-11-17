@@ -18,7 +18,11 @@ import {
   RefreshCcw,
   Cloud,
   ExternalLink,
-  ChevronLeft
+  ChevronLeft,
+  Activity,
+  CheckCircle2,
+  Clock,
+  Info
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -30,7 +34,7 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { getRemoteStorageConfig, updateRemoteStorageConfig } from '@/app/actions/remote-storage-management';
+import { getRemoteStorageConfig, updateRemoteStorageConfig, testRemoteStorageConnection } from '@/app/actions/remote-storage-management';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -50,6 +54,8 @@ export default function RemoteStoragePage() {
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
+  const [testResult, setTestResult] = useState<any>(null);
   
   const [form, setForm] = useState({
     provider: 'cPanel',
@@ -100,6 +106,24 @@ export default function RemoteStoragePage() {
     }
   };
 
+  const handleTestConnection = async () => {
+    if (!user || isTesting) return;
+    setIsTesting(true);
+    setTestResult(null);
+    
+    try {
+      const result = await testRemoteStorageConnection(form);
+      setTestResult(result);
+      if (result.success) {
+        toast({ title: "Handshake Verified", description: result.message });
+      } else {
+        toast({ variant: "destructive", title: "Handshake Refused", description: result.error });
+      }
+    } finally {
+      setIsTesting(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
@@ -133,10 +157,12 @@ export default function RemoteStoragePage() {
             Orchestrate technical endpoints for high-fidelity binary asset propagation via cPanel.
           </p>
         </div>
-        <Button onClick={() => loadConfig(true)} disabled={isSyncing} variant="outline" className="gap-2 h-12 rounded-2xl">
-           {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
-           Refresh Node
-        </Button>
+        <div className="flex gap-4">
+          <Button onClick={() => loadConfig(true)} disabled={isSyncing} variant="outline" className="gap-2 h-12 rounded-2xl">
+            {isSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4 text-primary" />}
+            Refresh Node
+          </Button>
+        </div>
       </div>
 
       <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -206,13 +232,61 @@ export default function RemoteStoragePage() {
               </div>
             </div>
 
-            <div className="pt-8 border-t border-border/20 flex justify-end">
+            <div className="pt-8 border-t border-border/20 flex flex-col sm:flex-row justify-between items-center gap-4">
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={handleTestConnection}
+                disabled={isTesting || !form.publicBaseUrl}
+                className="h-14 px-10 rounded-[2rem] gap-3 font-black uppercase text-xs border-primary/20 text-primary"
+              >
+                {isTesting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Activity className="w-5 h-5" />}
+                Test Handshake
+              </Button>
+
               <Button type="submit" disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
                 {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
                 Stabilize Endpoints
               </Button>
             </div>
           </Card>
+
+          {testResult && (
+            <Card className={cn(
+              "border-none glass-card p-8 animate-fade-in-up",
+              testResult.success ? "border-l-8 border-green-500 bg-green-500/5" : "border-l-8 border-destructive bg-destructive/5"
+            )}>
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                <div className="flex items-center gap-4">
+                   <div className={cn(
+                     "w-14 h-14 rounded-2xl flex items-center justify-center border shadow-inner",
+                     testResult.success ? "bg-green-500/10 border-green-500/20 text-green-500" : "bg-destructive/10 border-destructive/20 text-destructive"
+                   )}>
+                      {testResult.success ? <CheckCircle2 className="w-7 h-7" /> : <ShieldAlert className="w-7 h-7" />}
+                   </div>
+                   <div className="space-y-1">
+                      <p className="text-lg font-black uppercase tracking-tight">
+                        {testResult.success ? 'Handshake Established' : 'Connection Refused'}
+                      </p>
+                      <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest leading-relaxed">
+                        {testResult.success ? testResult.message : testResult.error}
+                      </p>
+                   </div>
+                </div>
+
+                <div className="flex gap-8 text-right">
+                   <div className="space-y-1">
+                      <p className="text-[9px] font-black uppercase text-muted-foreground opacity-60 tracking-widest">Latency</p>
+                      <p className="text-xl font-black tracking-tighter">{testResult.latency}</p>
+                   </div>
+                   <div className="space-y-1">
+                      <p className="text-[9px] font-black uppercase text-muted-foreground opacity-60 tracking-widest">Temporal node</p>
+                      <p className="text-xs font-bold">{testResult.timestamp ? format(new Date(testResult.timestamp), 'HH:mm:ss') : '---'}</p>
+                   </div>
+                </div>
+              </div>
+            </Card>
+          )}
         </div>
 
         <div className="space-y-8">
