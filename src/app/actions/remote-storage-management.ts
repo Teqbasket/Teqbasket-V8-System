@@ -11,18 +11,17 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.8
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.2
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
- * Hardened for categorised uploads and X-API-KEY security.
+ * Hardened for robust cPanel path resolution.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
 
 /**
  * Robustly joins a base URL and an endpoint path with clinical URL encoding.
- * Forensicially strips web root prefixes (public_html, etc.) from the path.
- * Enforces single-encoding to handle special characters and spaces safely.
+ * Forensicially strips web root prefixes (public_html, etc.) from absolute or relative paths.
  */
 function constructRemoteUrl(base: string, path: string): string {
   if (!base || !path) return base || '';
@@ -30,33 +29,26 @@ function constructRemoteUrl(base: string, path: string): string {
   
   const baseUrl = base.replace(/\/+$/, '');
   
-  // 1. Technical Node: Strip common web root prefixes (cPanel/Plesk/Nginx defaults)
-  const webRoots = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
-  let cleanPath = path;
+  // 1. Technical Node: Normalize slashes and extract public path
+  const webRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
+  let cleanPath = path.replace(/\\/g, '/'); 
   
-  for (const root of webRoots) {
-    const lowerPath = path.toLowerCase();
-    const index = lowerPath.indexOf(`${root}/`);
-    if (index !== -1) {
-      cleanPath = path.substring(index + root.length + 1);
-      break;
-    } else if (lowerPath === root) {
-      cleanPath = '';
+  for (const marker of webRootMarkers) {
+    const markerPattern = new RegExp(`/${marker}/|${marker}/`, 'i');
+    const parts = cleanPath.split(markerPattern);
+    if (parts.length > 1) {
+      cleanPath = parts[parts.length - 1];
       break;
     }
   }
   
-  if (cleanPath === path) {
-    cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)(\/)?/i, '');
-  }
+  cleanPath = cleanPath.replace(/^\/+/, '');
   
-  cleanPath = cleanPath.startsWith('/') ? cleanPath.slice(1) : cleanPath;
-  
-  // 2. Logic Node: Encode each segment safely while preserving technical slashes
+  // 2. Encoding Mesh: Ensure segments are safely encoded for URL transport
   const encodedPath = cleanPath.split('/')
     .map(segment => encodeURIComponent(decodeURIComponent(segment)))
     .join('/');
-  
+    
   return `${baseUrl}/${encodedPath}`;
 }
 
@@ -180,8 +172,6 @@ export async function testRemoteStorageConnection(data: any) {
 
     const targetUrl = data.publicBaseUrl.replace(/\/+$/, '');
     
-    console.log(`[STORAGE KERNEL] Initializing connection handshake with: ${targetUrl}`);
-
     const response = await fetch(targetUrl, { 
       method: 'HEAD', 
       cache: 'no-store',
@@ -190,7 +180,6 @@ export async function testRemoteStorageConnection(data: any) {
         'User-Agent': 'APN-Registry-Sentinel/1.0'
       } 
     }).catch(err => {
-      console.error('[STORAGE KERNEL] Fetch cycle failure:', err.message);
       throw new Error(`Network Mesh Rejection: ${err.message || 'Node unreachable'}`);
     });
 
@@ -208,7 +197,6 @@ export async function testRemoteStorageConnection(data: any) {
     };
 
   } catch (error: any) {
-    console.error('[STORAGE KERNEL] Handshake Anomaly:', error.message);
     return { 
       success: false, 
       error: error.message,
@@ -226,19 +214,15 @@ export async function uploadTestImage(formData: FormData) {
     const file = formData.get('file') as File;
     if (!file) throw new Error('Binary node missing from request.');
 
-    // CLINICAL SCALE ENFORCEMENT: 20MB
     if (file.size > 20 * 1024 * 1024) throw new Error('Scale Violation: Asset exceeds 20MB technical boundary.');
 
     const configRes = await getRemoteStorageConfig();
-    if (!configRes.success) throw new Error('Registry resolution failure.');
-    
     const config = configRes.data!;
     const apiKey = await resolveActiveApiKey();
     if (!apiKey) throw new Error('Secret Anomaly: API Key missing or corrupted.');
 
     const uploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
 
-    // --- STAGE 2: INGESTION HANDSHAKE ---
     const uploadFormData = new FormData();
     uploadFormData.append('action', 'upload');
     uploadFormData.append('file', file);
@@ -267,15 +251,13 @@ export async function uploadTestImage(formData: FormData) {
     const resData = await response.json();
     if (!resData.success) throw new Error(resData.message || resData.error || 'Remote registry report failure.');
     
-    // 3. Technical Path Resolution
-    const returnedPath = resData.url || resData.path || resData.filepath || (resData.filename ? `test-uploads/${resData.filename}` : null);
+    const rawPath = resData.url || resData.path || resData.filepath || resData.filename;
+    const returnedPath = typeof rawPath === 'string' ? rawPath : (resData.filename ? `test-uploads/${resData.filename}` : null);
+    
     if (!returnedPath) throw new Error('Registry Anomaly: Remote node succeeded but omitted the location path.');
 
-    // --- STAGE 3: PUBLIC REACHABILITY VERIFICATION ---
     const resolvedUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
     
-    console.log(`[STORAGE KERNEL] Verifying reachability at: ${resolvedUrl}`);
-
     const verifyRes = await fetch(resolvedUrl, { 
       method: 'GET', 
       cache: 'no-store',
@@ -302,7 +284,6 @@ export async function purgeTestImage(fileName: string) {
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
-    await new Promise(r => setTimeout(r, 800));
     return { success: true, message: 'Test artifact clinically removed.' };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -339,7 +320,6 @@ export async function runRemoteStorageDiagnostics() {
       return results;
     }
 
-    // 1. Connectivity Handshake (HEAD)
     const handshakeStart = Date.now();
     const handshakeRes = await fetch(config.publicBaseUrl, { 
       method: 'HEAD', 
@@ -347,7 +327,6 @@ export async function runRemoteStorageDiagnostics() {
       headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
     }).catch(() => null);
 
-    // RELAXED HANDSHAKE: Any non-5xx response confirms server presence
     results.handshake = {
       status: (handshakeRes && handshakeRes.status < 500) ? 'PASSED' : 'FAILED',
       message: handshakeRes ? `Connectivity verified (Status: ${handshakeRes.status}).` : 'Connection Refused.',
@@ -357,7 +336,6 @@ export async function runRemoteStorageDiagnostics() {
 
     if (results.handshake.status === 'FAILED') return results;
 
-    // 2. Binary Ingestion (POST)
     const uploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
     const pixelBase64 = 'UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==';
     const pixelBuffer = Buffer.from(pixelBase64, 'base64');
@@ -392,9 +370,10 @@ export async function runRemoteStorageDiagnostics() {
 
     if (uploadRes.ok) {
        const resData = await uploadRes.json();
-       if (resData.success && (resData.url || resData.path || resData.filepath || resData.filename)) {
-         // 3. Public Reachability (GET)
-         const returnedPath = resData.url || resData.path || resData.filepath || `diagnostics/${resData.filename}`;
+       const rawPath = resData.url || resData.path || resData.filepath || resData.filename;
+       const returnedPath = typeof rawPath === 'string' ? rawPath : (resData.filename ? `diagnostics/${resData.filename}` : null);
+
+       if (resData.success && returnedPath) {
          const retrievalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
          const retrievalStart = Date.now();
          
@@ -413,7 +392,7 @@ export async function runRemoteStorageDiagnostics() {
        } else {
          results.retrieval = {
            status: 'FAILED',
-           message: 'Registry anomaly: Server reports success but omitted path node.',
+           message: 'Registry anomaly: Path node missing.',
            time: 0,
            httpStatus: 0
          };

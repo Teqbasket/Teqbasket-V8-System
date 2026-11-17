@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -25,9 +24,9 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy, limit } from 'firebase/firestore';
 
 /**
- * APN Featured Projects Showcase - SMALL LENGTH COMPACT MESH v2.3
+ * APN Featured Projects Showcase - SMALL LENGTH COMPACT MESH v2.4
  * 
- * Hardened with defensive image source checking to prevent object-as-src anomalies.
+ * Hardened with defensive image source checking and visual node fallback protocols.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -82,8 +81,10 @@ export function ProjectsShowcase() {
             const sequenceNumber = (idx + 1).toString().padStart(2, '0');
             const meta = node.metadata || {};
             
-            // DEFENSIVE: Strictly ensure we have a string source for next/image
-            const displayImage = typeof node.image === 'string' && node.image ? node.image : null;
+            // DEFENSIVE: Strictly ensure we have a valid string source for next/image
+            const displayImage = (typeof node.image === 'string' && node.image && node.image.startsWith('http')) 
+              ? node.image 
+              : null;
 
             return (
               <motion.div
@@ -107,8 +108,9 @@ export function ProjectsShowcase() {
                            unoptimized
                          />
                        ) : (
-                         <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
+                         <div className="w-full h-full flex flex-col items-center justify-center gap-2 opacity-20 bg-primary/5">
                             <Briefcase className="w-10 h-10" />
+                            <span className="text-[7px] font-black uppercase tracking-widest">Visual Node Pending</span>
                          </div>
                        )}
                     </div>
@@ -170,13 +172,12 @@ export function ProjectsShowcase() {
                     </div>
 
                     <div className="pt-4 border-t border-border/10 flex items-center justify-between">
-                       <a 
-                         href={meta.liveUrl || '#'} 
-                         target="_blank"
+                       <Link 
+                         href={`/portfolio/${node.slug}`}
                          className="inline-flex items-center gap-1.5 text-primary text-[8px] font-black uppercase tracking-widest hover:gap-2 transition-all group/btn"
                        >
                           View Mission <ArrowUpRight className="w-3 h-3 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
-                       </a>
+                       </Link>
                     </div>
                   </div>
                 </Card>

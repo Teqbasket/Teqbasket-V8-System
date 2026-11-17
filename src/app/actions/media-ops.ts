@@ -10,15 +10,15 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - CATEGORIZED v9.8
+ * APN Remote Media Propagation Kernel - CATEGORIZED v10.2
  * 
  * Orchestrates categorized binary streams with public/private isolation.
- * Routes service images to public directories and documents to private registries.
+ * Hardened with robust URL resolution for cPanel pathing.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
 
-export type MediaCategory = 'SERVICE' | 'INVOICE' | 'AGREEMENT' | 'DOCUMENT' | 'MEDIA';
+export type MediaCategory = 'SERVICE' | 'INVOICE' | 'AGREEMENT' | 'DOCUMENT' | 'MEDIA' | 'PORTFOLIO';
 
 interface CategoryConfig {
   subPath: string;
@@ -27,6 +27,7 @@ interface CategoryConfig {
 
 const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
   SERVICE: { subPath: 'public/uploads/service-images', isPublic: 1 },
+  PORTFOLIO: { subPath: 'public/uploads/portfolio', isPublic: 1 },
   INVOICE: { subPath: 'invoices', isPublic: 0 },
   AGREEMENT: { subPath: 'agreements', isPublic: 0 },
   DOCUMENT: { subPath: 'documents', isPublic: 0 },
@@ -35,8 +36,8 @@ const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
 
 /**
  * Robustly joins a base URL and an endpoint path with clinical URL encoding.
- * Forensicially strips web root prefixes (public_html, etc.) from the path.
- * Enforces single-encoding to handle special characters and spaces safely.
+ * Forensicially strips web root prefixes (public_html, etc.) from absolute or relative paths.
+ * Enforces single-encoding to handle special characters safely.
  */
 function constructRemoteUrl(base: string, path: string): string {
   if (!base || !path) return base || '';
@@ -44,29 +45,23 @@ function constructRemoteUrl(base: string, path: string): string {
   
   const baseUrl = base.replace(/\/+$/, '');
   
-  // 1. Technical Node: Strip common web root prefixes (cPanel/Plesk/Nginx defaults)
-  // We search for the pattern and take everything after it
-  const webRoots = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
-  let cleanPath = path;
+  // 1. Technical Node: Normalize slashes and extract public path
+  // Standard cPanel/Nginx markers
+  const webRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
+  let cleanPath = path.replace(/\\/g, '/'); 
   
-  for (const root of webRoots) {
-    const lowerPath = path.toLowerCase();
-    const index = lowerPath.indexOf(`${root}/`);
-    if (index !== -1) {
-      cleanPath = path.substring(index + root.length + 1);
-      break;
-    } else if (lowerPath === root) {
-      cleanPath = '';
+  for (const marker of webRootMarkers) {
+    const markerPattern = new RegExp(`/${marker}/|${marker}/`, 'i');
+    const parts = cleanPath.split(markerPattern);
+    if (parts.length > 1) {
+      // Take everything after the last occurrence of the root marker
+      cleanPath = parts[parts.length - 1];
       break;
     }
   }
   
-  // Fallback regex for start-of-string stripping if index match failed
-  if (cleanPath === path) {
-    cleanPath = path.replace(/^(\/)?(public_html|www|httpdocs|httpsdocs)(\/)?/i, '');
-  }
-  
-  cleanPath = cleanPath.startsWith('/') ? cleanPath.slice(1) : cleanPath;
+  // Strip leading slash if present after markers are removed
+  cleanPath = cleanPath.replace(/^\/+/, '');
   
   // 2. Logic Node: Encode each segment safely while preserving technical slashes
   const encodedPath = cleanPath.split('/')
@@ -126,12 +121,10 @@ export async function propagateMediaToRemote(
     const uploadFormData = new FormData();
     uploadFormData.append('action', 'upload');
     uploadFormData.append('file', file);
-    uploadFormData.append('apiKey', apiKey); // Legacy support
+    uploadFormData.append('apiKey', apiKey); 
     uploadFormData.append('sub_path', catConfig.subPath);
     uploadFormData.append('is_public', catConfig.isPublic.toString());
     uploadFormData.append('stored_name', storedName);
-
-    console.log(`[MEDIA OPS] Initializing ${category} propagation to: ${fullUploadUrl}`);
 
     const response = await fetch(fullUploadUrl, {
       method: 'POST',
@@ -144,8 +137,6 @@ export async function propagateMediaToRemote(
         'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8'
       },
       cache: 'no-store'
-    }).catch(err => {
-      throw new Error(`Network Mesh Rejection: ${err.message || 'Remote endpoint unreachable'}`);
     });
 
     if (!response.ok) {
@@ -154,9 +145,7 @@ export async function propagateMediaToRemote(
       try {
         const parsed = JSON.parse(errorText);
         if (parsed.error) errorMsg += ` Message: ${parsed.error}`;
-      } catch (e) {
-        if (errorText) errorMsg += ` Body: ${errorText.slice(0, 100)}`;
-      }
+      } catch (e) {}
       throw new Error(errorMsg);
     }
 
@@ -166,15 +155,16 @@ export async function propagateMediaToRemote(
     }
 
     // 4. URL Resolution Mesh
-    let finalUrl = resData.url;
+    let finalUrl = '';
     
-    // If private, point to the download endpoint with the filename/path
     if (catConfig.isPublic === 0 && config.downloadEndpoint) {
+      // Private retrieval protocol
       const downloadBase = constructRemoteUrl(config.publicBaseUrl, config.downloadEndpoint);
       finalUrl = `${downloadBase}?file=${encodeURIComponent(resData.filename || storedName)}`;
     } else {
-      // Build resolved URL from Public Base URL + returned path/url
-      const returnedPath = resData.url || resData.path || resData.filepath || (resData.filename ? `${catConfig.subPath}/${resData.filename}` : `${catConfig.subPath}/${storedName}`);
+      // Public resolution protocol: Build from Base URL + Path
+      const rawPath = resData.url || resData.path || resData.filepath || resData.filename;
+      const returnedPath = typeof rawPath === 'string' ? rawPath : (resData.filename ? `${catConfig.subPath}/${resData.filename}` : `${catConfig.subPath}/${storedName}`);
       finalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
     }
 
