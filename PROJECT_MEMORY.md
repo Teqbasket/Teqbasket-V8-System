@@ -1,3 +1,4 @@
+
 # APN Business OS - Project Memory
 
 ## 🏗️ System Architecture
@@ -22,6 +23,8 @@
 - **Licensing Mesh**: Real-time synchronization with the external APN License Platform via HMAC-secured webhooks.
 
 ## 💎 Recent Calibrations (Infrastructure & Media)
+- **Remote API Key Stabilization**: Integrated a secure input node for `remoteApiKey` in the Remote Storage hub. 
+- **Secret Mesh Hybridization**: Orchestrated a dual-resolution path for `CPANEL_REMOTE_API_KEY`, prioritizing the encrypted database registry over environment fallbacks.
 - **Compact Landscape Design**: Implemented "Small Length" cards (h-180px) with a 35/65 visual-to-info split in Portfolio.
 - **Bolt-Pill Technical Mesh**: High-fidelity badges featuring Cyan Zap icons and bold uppercase text nodes.
 - **Remote Storage Mesh**: Added cPanel-specific configuration hub with secure endpoint management and API key status tracking.
@@ -30,6 +33,7 @@
 - **Atmospheric Protocols**: Implemented restrained APN gradients (Navy/Cyan) and remote-image backgrounds with optional forensic dot patterns.
 
 ## 📂 Key Files & Routes
+- `src/app/actions/remote-storage-management.ts`: Authoritative hub for remote secret and endpoint stabilization.
 - `src/app/actions/media-ops.ts`: Authoritative kernel for remote asset propagation.
 - `src/app/dashboard/settings/remote-storage/page.tsx`: Remote storage orchestration node.
 - `src/components/shared/page-background.tsx`: Canonical renderer for page-level atmospheres.

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -27,7 +28,9 @@ import {
   Plus,
   Trash2,
   ImageIcon,
-  FileCheck
+  FileCheck,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -52,11 +55,10 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Remote Storage Orchestration Node
+ * APN Remote Storage Orchestration Node - SECURITY ENHANCED v2.0
  * 
  * Clinical viewport for managing high-fidelity cPanel storage endpoints.
- * Protects secrets and monitors environment configuration status.
- * Features: Connection Handshake and Binary Propagation Testing.
+ * Features: Connection Handshake, Binary Propagation Testing, and Encrypted Key Stabilization.
  */
 export default function RemoteStoragePage() {
   const router = useRouter();
@@ -70,6 +72,7 @@ export default function RemoteStoragePage() {
   const [isTesting, setIsTesting] = useState(false);
   const [isUploadingTest, setIsUploadingTest] = useState(false);
   const [isPurgingTest, setIsPurgingTest] = useState(false);
+  const [showApiKey, setShowApiKey] = useState(false);
   
   const [testResult, setTestResult] = useState<any>(null);
   const [testUploadResult, setTestUploadResult] = useState<any>(null);
@@ -82,6 +85,7 @@ export default function RemoteStoragePage() {
     downloadEndpoint: '',
     publicMediaPath: '',
     privateStoragePath: '',
+    remoteApiKey: '',
     isApiKeySet: false
   });
 
@@ -118,6 +122,7 @@ export default function RemoteStoragePage() {
       const result = await updateRemoteStorageConfig(form);
       if (result.success) {
         toast({ title: "Endpoints Stabilized", description: "Remote storage configuration updated in registry." });
+        await loadConfig(true);
       }
     } finally {
       setIsSaving(false);
@@ -146,7 +151,6 @@ export default function RemoteStoragePage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
     
-    // Client-side validation mesh
     if (!file.type.startsWith('image/')) {
       toast({ variant: "destructive", title: "Invalid File", description: "Please select an image node." });
       return;
@@ -172,7 +176,6 @@ export default function RemoteStoragePage() {
       }
     } finally {
       setIsUploadingTest(false);
-      // Reset input registry
       if (testFileInputRef.current) testFileInputRef.current.value = '';
     }
   };
@@ -224,7 +227,7 @@ export default function RemoteStoragePage() {
             Remote Storage
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-xl">
-            Orchestrate technical endpoints for high-fidelity binary asset propagation via cPanel.
+            Orchestrate technical endpoints and encrypted keys for high-fidelity propagation via cPanel.
           </p>
         </div>
         <div className="flex gap-4">
@@ -256,7 +259,6 @@ export default function RemoteStoragePage() {
                       onChange={e => setForm({...form, publicBaseUrl: e.target.value})}
                       className="h-12 rounded-xl font-bold"
                     />
-                    <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60">The authoritative root for all public asset resolution.</p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -280,9 +282,37 @@ export default function RemoteStoragePage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* --- REMOTE API KEY STABILIZATION NODE --- */}
+                  <div className="space-y-2 pt-4">
+                     <div className="flex justify-between items-center px-1">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Remote API Key (Secret)</Label>
+                        <button 
+                          type="button" 
+                          onClick={() => setShowApiKey(!showApiKey)}
+                          className="text-[9px] font-black uppercase text-muted-foreground hover:text-primary transition-all flex items-center gap-1.5"
+                        >
+                           {showApiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                           {showApiKey ? 'Hide Key' : 'Reveal Mesh'}
+                        </button>
+                     </div>
+                     <div className="relative">
+                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                        <Input 
+                          type={showApiKey ? 'text' : 'password'}
+                          placeholder={form.isApiKeySet ? '••••••••••••••••' : 'Enter Handshake Token'} 
+                          value={form.remoteApiKey} 
+                          onChange={e => setForm({...form, remoteApiKey: e.target.value})}
+                          className="h-12 pl-12 rounded-xl bg-primary/[0.02] border-primary/10 focus:border-primary/40 font-mono text-xs"
+                        />
+                     </div>
+                     <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60 italic">
+                        The key will be encrypted via AES-256-GCM before stabilization in the registry.
+                     </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-border/10">
                     <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Media Registry Path</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Public Media Registry Path</Label>
                         <Input 
                           placeholder="public_html/mesh/media" 
                           value={form.publicMediaPath} 
@@ -291,7 +321,7 @@ export default function RemoteStoragePage() {
                         />
                     </div>
                     <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Private Storage Registry Path</Label>
+                        <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Private Storage Registry Path</Label>
                         <Input 
                           placeholder="storage/restricted/mesh" 
                           value={form.privateStoragePath} 
@@ -360,7 +390,6 @@ export default function RemoteStoragePage() {
             </Card>
           )}
 
-          {/* --- BINARY HANDSHAKE TEST NODE --- */}
           <Card className="border-none glass-card p-10 space-y-8 animate-fade-in-up shadow-3xl">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
               <div className="space-y-2">
@@ -472,7 +501,7 @@ export default function RemoteStoragePage() {
             <div className="space-y-6 relative z-10">
                <div className="p-6 bg-background/50 border border-border/50 rounded-2xl space-y-4">
                   <div className="flex justify-between items-center">
-                     <span className="text-[10px] font-black uppercase tracking-widest opacity-60">API Secret Status</span>
+                     <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Handshake Token</span>
                      {form.isApiKeySet ? (
                         <Badge variant="success" className="gap-1.5 px-3 h-6 font-black uppercase">
                            <CheckCircle2 className="w-3 h-3" /> Stabilized
@@ -484,14 +513,14 @@ export default function RemoteStoragePage() {
                      )}
                   </div>
                   <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                     The technical handshake key <code className="text-primary bg-primary/5 px-1 rounded">CPANEL_REMOTE_API_KEY</code> must be stabilized within your production hosting environment.
+                     The token <code className="text-primary bg-primary/5 px-1 rounded">CPANEL_REMOTE_API_KEY</code> is required for all binary propagation cycles. It is prioritized from the registry if available.
                   </p>
                </div>
 
                <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
                   <Terminal className="w-5 h-5 text-primary shrink-0" />
                   <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                    Zero-Trust Enforcement: Credentials are strictly server-side. Private registry paths are clinically isolated from public discovery.
+                    Zero-Trust Enforcement: Registry tokens are encrypted and strictly server-side.
                   </p>
                </div>
             </div>
@@ -503,7 +532,7 @@ export default function RemoteStoragePage() {
              </h4>
              <div className="space-y-4">
                 <div className="flex justify-between items-center">
-                   <span className="text-[10px] font-black uppercase opacity-60">Handshake Status</span>
+                   <span className="text-[10px] font-black uppercase opacity-60">Status</span>
                    <StatusIndicator status={form.isApiKeySet ? 'success' : 'error'} label={form.isApiKeySet ? 'READY' : 'OFFLINE'} />
                 </div>
                 <div className="flex justify-between items-center">
@@ -511,7 +540,7 @@ export default function RemoteStoragePage() {
                    <Badge variant="outline" className="text-[8px] font-black uppercase">AES-256-GCM</Badge>
                 </div>
                 <div className="flex justify-between items-center">
-                   <span className="text-[10px] font-black uppercase opacity-60">Propagation Mesh</span>
+                   <span className="text-[10px] font-black uppercase opacity-60">Propagation</span>
                    <Badge variant="outline" className="text-[8px] font-black uppercase">Active</Badge>
                 </div>
              </div>

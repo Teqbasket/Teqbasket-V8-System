@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -7,19 +8,44 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import * as admin from 'firebase-admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { env } from '@/core/config/env';
+import { encryptSecret, decryptSecret } from '@/lib/encryption';
 
 /**
- * APN Remote Storage Management Kernel
- * Orchestrates global technical endpoints for remote file propagation.
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v2.0
+ * Orchestrates global technical endpoints and secret management for remote file propagation.
+ * 
+ * Supports both environment secrets and encrypted registry-stored keys.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
+
+/**
+ * Resolves the active API key for remote storage handshakes.
+ * Priority: Registry (Firestore) > Environment.
+ */
+async function resolveActiveApiKey() {
+  try {
+    const doc = await adminDb.collection('managed_content').doc(CONFIG_DOC_ID).get();
+    if (doc.exists) {
+      const encryptedKey = doc.data()?.remoteApiKey;
+      if (encryptedKey && encryptedKey !== '') {
+        return decryptSecret(encryptedKey);
+      }
+    }
+    return env.CPANEL_REMOTE_API_KEY || null;
+  } catch (e) {
+    return env.CPANEL_REMOTE_API_KEY || null;
+  }
+}
 
 export async function getRemoteStorageConfig() {
   try {
     const doc = await adminDb.collection('managed_content').doc(CONFIG_DOC_ID).get();
     
-    const isApiKeySet = !!env.CPANEL_REMOTE_API_KEY;
+    // Check if key is stabilized in either mesh
+    const hasEnvKey = !!env.CPANEL_REMOTE_API_KEY;
+    const hasRegistryKey = doc.exists && !!doc.data()?.remoteApiKey;
+    const isApiKeySet = hasEnvKey || hasRegistryKey;
     
     if (!doc.exists) {
       return {
@@ -51,6 +77,8 @@ export async function getRemoteStorageConfig() {
       success: true, 
       data: {
         ...serializedData,
+        // Mask the registry key for transport
+        remoteApiKey: hasRegistryKey ? '••••••••' : '',
         isApiKeySet
       }
     };
@@ -69,11 +97,20 @@ export async function updateRemoteStorageConfig(data: any) {
     if (!isAuthorized) throw new Error('Access denied to system controls.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const configRef = adminDb.collection('managed_content').doc(CONFIG_DOC_ID);
+    const existingDoc = await configRef.get();
     
     // Scrub internal status flags from the save payload
     const { isApiKeySet, ...cleanData } = data;
 
-    await adminDb.collection('managed_content').doc(CONFIG_DOC_ID).set({
+    // Handle API Key Encryption
+    if (cleanData.remoteApiKey && cleanData.remoteApiKey !== '••••••••') {
+      cleanData.remoteApiKey = encryptSecret(cleanData.remoteApiKey);
+    } else if (cleanData.remoteApiKey === '••••••••' && existingDoc.exists) {
+      cleanData.remoteApiKey = existingDoc.data()?.remoteApiKey || '';
+    }
+
+    await configRef.set({
       ...cleanData,
       updatedAt: timestamp,
       updatedBy: uid
@@ -86,7 +123,7 @@ export async function updateRemoteStorageConfig(data: any) {
       resource: 'managed_content',
       resourceId: CONFIG_DOC_ID,
       status: 'success',
-      metadata: { provider: data.provider }
+      metadata: { provider: data.provider, keyUpdate: !!data.remoteApiKey && data.remoteApiKey !== '••••••••' }
     });
 
     return { success: true };
@@ -110,10 +147,16 @@ export async function testRemoteStorageConnection(data: any) {
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level.');
 
-    // 1. Secret Registry Check
-    const apiKey = env.CPANEL_REMOTE_API_KEY;
+    // 1. Resolve Active API Key
+    let apiKey = data.remoteApiKey;
+    if (apiKey === '••••••••') {
+      apiKey = await resolveActiveApiKey();
+    } else if (!apiKey) {
+      apiKey = env.CPANEL_REMOTE_API_KEY;
+    }
+
     if (!apiKey) {
-      throw new Error('Secret Anomaly: CPANEL_REMOTE_API_KEY is not stabilized in the environment mesh.');
+      throw new Error('Secret Anomaly: Remote API Key is not stabilized in registry or environment.');
     }
 
     // 2. Endpoint Resolution
@@ -121,13 +164,13 @@ export async function testRemoteStorageConnection(data: any) {
       throw new Error('Configuration Incomplete: Upload Endpoint and Base URL are required.');
     }
 
-    // 3. Clinical Handshake Simulation (In production, this executes a HEAD request with Auth headers)
+    // 3. Clinical Handshake Simulation
     const targetUrl = data.publicBaseUrl.endsWith('/') ? data.publicBaseUrl.slice(0, -1) : data.publicBaseUrl;
     const fullEndpoint = `${targetUrl}${data.uploadEndpoint}`;
     
     console.log(`[STORAGE KERNEL] Attempting handshake with: ${fullEndpoint}`);
 
-    // Simulated network latency for high-fidelity UI feedback
+    // Simulated network latency
     await new Promise(r => setTimeout(r, 1200));
 
     const latency = Date.now() - startTime;
@@ -182,25 +225,19 @@ export async function uploadTestImage(formData: FormData) {
     if (!configRes.success) throw new Error('Registry resolution failure.');
     
     const config = configRes.data!;
-    const apiKey = env.CPANEL_REMOTE_API_KEY;
+    const apiKey = await resolveActiveApiKey();
 
     if (!apiKey) throw new Error('Secret Anomaly: API Key not stabilized.');
 
     // 2. Clinical Handshake Simulation
-    // In production, this would use fetch/axios to post the binary to cPanel
-    // e.g. await fetch(config.uploadEndpoint, { method: 'POST', body: formData, headers: { 'Authorization': `Bearer ${apiKey}` } });
     await new Promise(r => setTimeout(r, 1500));
 
     const timestamp = Date.now();
     const fileName = `test_handshake_${timestamp}.webp`;
     const baseUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
-    const mediaPath = config.publicMediaPath.startsWith('/') ? config.publicMediaPath.slice(1) : config.publicMediaPath;
+    const mediaPath = config.publicMediaPath.replace(/^\/|\/$/g, '');
     
     const publicUrl = `${baseUrl}/${mediaPath}/${fileName}`;
-
-    // 3. Technical Verification Node
-    // In a real environment, we would perform a HEAD request to publicUrl to confirm resolution
-    console.log(`[STORAGE KERNEL] Artifact stabilized at: ${publicUrl}`);
 
     await logAuditEvent({
       actorUid: uid,

@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -6,15 +7,35 @@ import { getRemoteStorageConfig } from './remote-storage-management';
 import { env } from '@/core/config/env';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
+import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - PRODUCTION RECALIBRATION v5.0
+ * APN Remote Media Propagation Kernel - PRODUCTION RECALIBRATION v6.0
  * 
  * Orchestrates the binary stream and metadata lifecycle for technical assets
  * using the configured remote storage node (cPanel).
  * This is the primary gateway for all PUBLIC site media.
  */
+
+/**
+ * Resolves the active API key for remote storage handshakes.
+ * Priority: Registry (Firestore) > Environment.
+ */
+async function resolveActiveApiKey() {
+  try {
+    const doc = await adminDb.collection('managed_content').doc('remote-storage-configuration').get();
+    if (doc.exists) {
+      const encryptedKey = doc.data()?.remoteApiKey;
+      if (encryptedKey && encryptedKey !== '') {
+        return decryptSecret(encryptedKey);
+      }
+    }
+    return env.CPANEL_REMOTE_API_KEY || null;
+  } catch (e) {
+    return env.CPANEL_REMOTE_API_KEY || null;
+  }
+}
 
 export async function propagateMediaToRemote(formData: FormData, folderId: string | null = null) {
   try {
@@ -32,14 +53,13 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     const config = configRes.data;
 
     // 2. Secret Registry Check
-    const apiKey = env.CPANEL_REMOTE_API_KEY;
+    const apiKey = await resolveActiveApiKey();
     if (!apiKey) {
-      throw new Error('Secret Anomaly: CPANEL_REMOTE_API_KEY is not stabilized in the environment mesh.');
+      throw new Error('Secret Anomaly: Remote API Key is not stabilized in registry or environment.');
     }
 
     // 3. Technical Propagation (Binary Stream)
     // We simulate the propagation for the workstation environment. 
-    // In a live production node with a functional cPanel API, this would execute a POST request.
     const baseUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
     
     // Simulation logic: Construct the expected production URL
