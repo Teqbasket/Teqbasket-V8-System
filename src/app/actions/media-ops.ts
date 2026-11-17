@@ -10,10 +10,11 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v7.3
+ * APN Remote Media Propagation Kernel - PRODUCTION HARDENED v8.0
  * 
  * Orchestrates the binary stream and metadata lifecycle for technical assets
  * using the configured remote storage node (cPanel).
+ * Features: Multi-stage Handshake and Reachability Verification.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -44,6 +45,9 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     const file = formData.get('file') as File;
     if (!file) throw new Error('Binary node missing from payload.');
 
+    // SCALE BOUNDARY ENFORCEMENT: 20MB
+    if (file.size > 20 * 1024 * 1024) throw new Error('Scale Violation: Asset exceeds 20MB technical boundary.');
+
     // 1. Resolve Remote Storage Configuration
     const configRes = await getRemoteStorageConfig();
     if (!configRes.success || !configRes.data?.publicBaseUrl || !configRes.data?.uploadEndpoint) {
@@ -54,7 +58,7 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
     const apiKey = await resolveActiveApiKey();
     if (!apiKey) throw new Error('Secret Anomaly: Remote API Key not stabilized or corrupted.');
 
-    // 2. Technical Propagation (Binary Stream)
+    // 2. Technical Propagation (Binary Stream Handshake)
     const baseUrl = config.publicBaseUrl.endsWith('/') ? config.publicBaseUrl.slice(0, -1) : config.publicBaseUrl;
     const fullUploadUrl = `${baseUrl}${config.uploadEndpoint}`;
     
@@ -81,7 +85,7 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Remote node rejected the binary stream: ${response.status} - ${errorText.slice(0, 100)}`);
+      throw new Error(`Remote node rejected the binary stream (Status: ${response.status}). Error: ${errorText.slice(0, 100)}`);
     }
 
     const resData = await response.json();
@@ -103,14 +107,19 @@ export async function propagateMediaToRemote(formData: FormData, folderId: strin
       publicUrl = `${baseUrl}${pathSuffix ? '/' + pathSuffix : ''}/${fileName}`;
     }
 
-    // VERIFICATION HANDSHAKE: Confirm the asset is actually reachable
+    // VERIFICATION HANDSHAKE: Confirm the asset is actually reachable and non-empty
     try {
-      const verifyRes = await fetch(publicUrl, { method: 'HEAD', cache: 'no-store' });
+      const verifyRes = await fetch(publicUrl, { method: 'GET', cache: 'no-store' });
       if (!verifyRes.ok) {
-        throw new Error(`Registry Anomaly: Asset stored but unreachable at ${publicUrl} (Status: ${verifyRes.status}). Verify Path Mapping.`);
+        throw new Error(`Registry Mapping Anomaly: Asset stored but unreachable (404) at ${publicUrl}. Status: ${verifyRes.status}.`);
+      }
+      
+      const contentLength = parseInt(verifyRes.headers.get('content-length') || '0');
+      if (contentLength === 0) {
+        throw new Error('Null Node Anomaly: Resolved asset contains zero bytes.');
       }
     } catch (e: any) {
-      throw new Error(`Reachability Anomaly: ${e.message}`);
+      throw new Error(`Verification Sentinel Failure: ${e.message}`);
     }
 
     // 4. Stabilize Metadata in Registry

@@ -55,7 +55,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Orchestration Node - SECURITY ENHANCED v2.0
+ * APN Remote Storage Orchestration Node - SECURITY ENHANCED v3.0
  * 
  * Clinical viewport for managing high-fidelity cPanel storage endpoints.
  * Features: Connection Handshake, Binary Propagation Testing, and Encrypted Key Stabilization.
@@ -152,17 +152,22 @@ export default function RemoteStoragePage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
     
+    // --- RESET STATE PROTOCOL ---
+    setTestUploadResult(null);
+    setUploadError(null);
+    
     if (!file.type.startsWith('image/')) {
       toast({ variant: "destructive", title: "Invalid File", description: "Please select an image node." });
       return;
     }
+
+    // SCALE BOUNDARY ENFORCEMENT: 20MB
     if (file.size > 20 * 1024 * 1024) {
       toast({ variant: "destructive", title: "Scale Violation", description: "Test image must be under 20MB." });
       return;
     }
 
     setIsUploadingTest(true);
-    setTestUploadResult(null);
     
     const formData = new FormData();
     formData.append('file', file);
@@ -171,9 +176,10 @@ export default function RemoteStoragePage() {
       const result = await uploadTestImage(formData);
       setTestUploadResult(result);
       if (result.success) {
-        toast({ title: "Upload Successful", description: result.message });
+        toast({ title: "Mission Successful", description: "Binary node verified and reachable." });
       } else {
-        toast({ variant: "destructive", title: "Upload Failed", description: result.error });
+        setUploadError(result.error);
+        toast({ variant: "destructive", title: "Propagation Failed", description: result.error });
       }
     } finally {
       setIsUploadingTest(false);
@@ -234,7 +240,7 @@ export default function RemoteStoragePage() {
         <div className="flex gap-4">
           <Button onClick={() => loadConfig(true)} disabled={isSyncing} variant="outline" className="gap-2 h-12 rounded-2xl border-border/50">
             {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <RefreshCcw className="w-4 h-4 text-primary" />}
-            Refresh Node
+            Refresh Registry
           </Button>
         </div>
       </div>
@@ -255,7 +261,7 @@ export default function RemoteStoragePage() {
                   <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Base URL</Label>
                     <Input 
-                      placeholder="https://cdn.apnwebworks.ca" 
+                      placeholder="https://storage.sunsca.ca" 
                       value={form.publicBaseUrl} 
                       onChange={e => setForm({...form, publicBaseUrl: e.target.value})}
                       className="h-12 rounded-xl font-bold"
@@ -283,7 +289,6 @@ export default function RemoteStoragePage() {
                     </div>
                   </div>
 
-                  {/* --- REMOTE API KEY STABILIZATION NODE --- */}
                   <div className="space-y-2 pt-4">
                      <div className="flex justify-between items-center px-1">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Remote API Key (Secret)</Label>
@@ -343,7 +348,7 @@ export default function RemoteStoragePage() {
                   className="h-14 px-10 rounded-[2rem] gap-3 font-black uppercase text-xs border-primary/20 text-primary"
                 >
                   {isTesting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Activity className="w-5 h-5" />}
-                  Test Handshake
+                  Test Connection
                 </Button>
 
                 <Button type="submit" disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
@@ -421,7 +426,32 @@ export default function RemoteStoragePage() {
               </div>
             </div>
 
-            {testUploadResult && (
+            {/* --- LOADING MESH --- */}
+            {isUploadingTest && (
+              <div className="py-12 border-t border-border/10 flex flex-col items-center justify-center gap-4 animate-pulse">
+                <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Orchestrating Propagation Mesh...</p>
+              </div>
+            )}
+
+            {/* --- ERROR MESH --- */}
+            {!isUploadingTest && uploadError && (
+              <div className="pt-10 border-t border-border/10">
+                <div className="p-8 bg-destructive/5 rounded-[2rem] border-2 border-destructive/20 flex flex-col items-center text-center gap-4">
+                  <ShieldAlert className="w-10 h-10 text-destructive" />
+                  <div className="space-y-1">
+                    <p className="text-lg font-black uppercase text-destructive tracking-tight">Propagation Anomaly</p>
+                    <p className="text-xs font-bold text-destructive/80 uppercase leading-relaxed max-w-md mx-auto">{uploadError}</p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => testFileInputRef.current?.click()} className="mt-2 border-destructive/20 text-destructive hover:bg-destructive/5">
+                    Retry Test Node
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* --- SUCCESS MESH --- */}
+            {!isUploadingTest && testUploadResult?.success && (
               <div className="pt-10 border-t border-border/20 space-y-10 animate-fade-in-up">
                 <div className="flex flex-col md:flex-row gap-10 items-start">
                   <div className="relative group shrink-0">
@@ -541,8 +571,8 @@ export default function RemoteStoragePage() {
                    <Badge variant="outline" className="text-[8px] font-black uppercase">AES-256-GCM</Badge>
                 </div>
                 <div className="flex justify-between items-center">
-                   <span className="text-[10px] font-black uppercase opacity-60">Propagation</span>
-                   <Badge variant="outline" className="text-[8px] font-black uppercase">Active</Badge>
+                   <span className="text-[10px] font-black uppercase opacity-60">Propagation Limit</span>
+                   <Badge variant="outline" className="text-[8px] font-black uppercase">20 MB</Badge>
                 </div>
              </div>
           </Card>

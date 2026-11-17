@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v2.8
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v3.5
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  */
 
@@ -188,9 +188,10 @@ export async function uploadTestImage(formData: FormData) {
     if (!uid) throw new Error('Unauthenticated');
 
     const file = formData.get('file') as File;
-    if (!file) throw new Error('Binary node missing.');
+    if (!file) throw new Error('Binary node missing from request.');
 
-    if (file.size > 20 * 1024 * 1024) throw new Error('Scale Violation: Under 20MB required.');
+    // CLINICAL SCALE ENFORCEMENT: 20MB
+    if (file.size > 20 * 1024 * 1024) throw new Error('Scale Violation: Asset exceeds 20MB technical boundary.');
 
     const configRes = await getRemoteStorageConfig();
     if (!configRes.success) throw new Error('Registry resolution failure.');
@@ -209,13 +210,14 @@ export async function uploadTestImage(formData: FormData) {
       throw new Error('Endpoint Paradox: Constructed upload URL is malformed.');
     }
 
-    // RE-CONSTRUCT FORM DATA
+    // --- STAGE 2: INGESTION HANDSHAKE ---
+    // Re-construct FormData to ensure boundary integrity in Node fetch
     const uploadFormData = new FormData();
     uploadFormData.append('file', file);
     uploadFormData.append('apiKey', apiKey);
     uploadFormData.append('path', config.publicMediaPath);
 
-    console.log(`[REMOTE STORAGE] Initializing test propagation to: ${fullUploadUrl}`);
+    console.log(`[STORAGE KERNEL] Initializing test ingestion to: ${fullUploadUrl}`);
 
     const response = await fetch(fullUploadUrl, {
       method: 'POST',
@@ -226,19 +228,19 @@ export async function uploadTestImage(formData: FormData) {
       },
       cache: 'no-store'
     }).catch(err => {
-      console.error('[REMOTE STORAGE] Binary dispatch failure:', err.message);
+      console.error('[STORAGE KERNEL] Ingestion failed:', err.message);
       throw new Error(`Propagation Mesh Interrupted: ${err.message}`);
     });
 
     if (!response.ok) {
       const detail = await response.text();
-      throw new Error(`Remote node rejected binary stream: ${response.status} - ${detail.slice(0, 100)}`);
+      throw new Error(`Remote node rejected binary stream (Status: ${response.status}). Detail: ${detail.slice(0, 100)}`);
     }
 
     const resData = await response.json();
-    if (!resData.success) throw new Error(resData.message || 'Remote registry error.');
+    if (!resData.success) throw new Error(resData.message || 'Remote registry report failure.');
     
-    // URL Resolution mesh
+    // URL Resolution
     let publicUrl = resData.url;
     if (!publicUrl) {
       const pathSuffix = config.publicMediaPath.replace(/^public_html\/?/, '').replace(/^\//, '');
@@ -246,14 +248,25 @@ export async function uploadTestImage(formData: FormData) {
       publicUrl = `${baseUrl}${pathSuffix ? '/' + pathSuffix : ''}/${fileName}`;
     }
 
-    // MANDATORY REACHABILITY HANDSHAKE
+    // --- STAGE 3: REACHABILITY VERIFICATION ---
+    // Mandatory handshake to verify the asset is live and of correct type
     try {
-      const verifyRes = await fetch(publicUrl, { method: 'HEAD', cache: 'no-store' });
+      const verifyRes = await fetch(publicUrl, { method: 'GET', cache: 'no-store' });
       if (!verifyRes.ok) {
-        throw new Error(`Registry Anomaly: Asset stored but unreachable (Status: ${verifyRes.status}). Verify Path Mapping.`);
+        throw new Error(`Registry Mapping Anomaly: Asset stored but unreachable (404) at generated URL. Status: ${verifyRes.status}`);
+      }
+      
+      const contentType = verifyRes.headers.get('content-type');
+      if (!contentType?.startsWith('image/')) {
+        throw new Error(`Type Paradox: Resolved node is not an image (Type: ${contentType}).`);
+      }
+
+      const contentLength = parseInt(verifyRes.headers.get('content-length') || '0');
+      if (contentLength === 0) {
+        throw new Error('Null Node Anomaly: Resolved asset contains zero bytes.');
       }
     } catch (e: any) {
-      throw new Error(`Verification Anomaly: ${e.message}`);
+      throw new Error(`Verification Sentinel Failure: ${e.message}`);
     }
 
     return { 
@@ -264,7 +277,7 @@ export async function uploadTestImage(formData: FormData) {
       latency: `${Date.now() - startTime}ms`
     };
   } catch (error: any) {
-    console.error('[REMOTE STORAGE] Test Upload Failure:', error.message);
+    console.error('[STORAGE KERNEL] Test Mission Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -274,7 +287,7 @@ export async function purgeTestImage(fileName: string) {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
 
-    // Simulate purge delay
+    // In a real environment, we'd dispatch a DELETE request to the remote node
     await new Promise(r => setTimeout(r, 800));
 
     return { success: true, message: 'Test artifact clinically removed.' };
