@@ -17,7 +17,8 @@ import {
   CheckCircle2,
   Lock,
   FileSearch,
-  ChevronRight
+  ChevronRight,
+  ImageIcon
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
