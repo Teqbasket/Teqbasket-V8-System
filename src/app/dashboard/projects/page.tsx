@@ -54,7 +54,8 @@ import {
   Cpu,
   MessageSquare,
   FileText,
-  Target
+  Target,
+  BarChart3
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -106,8 +107,8 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Desk - REAL-TIME SYNC v3.2
- * Hardened with defensive image source checking and authoritative next/image import.
+ * APN Project Desk - REAL-TIME SYNC v3.3
+ * Hardened with authoritative icon resolution for the Technical Stack mesh.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
