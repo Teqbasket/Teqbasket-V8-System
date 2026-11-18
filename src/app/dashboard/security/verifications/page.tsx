@@ -37,10 +37,9 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Identity Verification Review Hub - STABILIZED v2.2
+ * APN Identity Verification Review Hub - STABILIZED v2.3
  * 
- * Orchestrates clinical review of submitted identity nodes.
- * Hardened with diagnostic reporting and authoritative Image imports.
+ * Fixed: ReferenceError for profile and Illegal constructor for Image.
  */
 export default function VerificationReviewHub() {
   const { user: currentUser } = useUser();

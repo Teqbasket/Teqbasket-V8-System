@@ -265,15 +265,15 @@ export default function ReminderControlCenter() {
              <div className="space-y-1">
                 <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Temporal Terminus</p>
                 <div className="flex items-center gap-2 font-bold text-[10px]">
-                   <Clock className="w-3 h-3 text-primary" /> {rem.nextOccurrence ? format(rem.nextOccurrence.toDate ? rem.nextOccurrence.toDate() : new Date(rem.nextOccurrence), 'MMM dd, HH:mm') : 'N/A'}
+                   <Clock className="w-3.5 h-3.5 text-primary" /> {rem.nextOccurrence ? format(rem.nextOccurrence.toDate ? rem.nextOccurrence.toDate() : new Date(rem.nextOccurrence), 'MMM dd, HH:mm') : 'N/A'}
                 </div>
              </div>
              <div className="space-y-1">
                 <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Propagation Channels</p>
                 <div className="flex items-center gap-2">
-                   {rem.channels?.includes('IN_APP') && <Bell className="w-3 h-3 text-primary" />}
-                   {rem.channels?.includes('EMAIL') && <Mail className="w-3 h-3 text-accent" />}
-                   {rem.channels?.includes('SMS') && <Smartphone className="w-3 h-3 text-orange-500" />}
+                   {rem.channels?.includes('IN_APP') && <Bell className="w-3.5 h-3.5 text-primary" />}
+                   {rem.channels?.includes('EMAIL') && <Mail className="w-3.5 h-3.5 text-accent" />}
+                   {rem.channels?.includes('SMS') && <Smartphone className="w-3.5 h-3.5 text-orange-500" />}
                 </div>
              </div>
           </div>
@@ -286,7 +286,7 @@ export default function ReminderControlCenter() {
                 </Button>
                 <DropdownMenu>
                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-9 px-3 rounded-xl border-border/50"><Timer className="w-3 h-3" /></Button>
+                      <Button variant="outline" className="h-9 px-3 rounded-xl border-border/50"><Timer className="w-3.5 h-3.5" /></Button>
                    </DropdownMenuTrigger>
                    <DropdownMenuContent className="w-48 glass-card p-2 rounded-2xl" align="end">
                       <DropdownMenuLabel className="text-[8px] font-black uppercase px-4 py-2">Snooze Node</DropdownMenuLabel>

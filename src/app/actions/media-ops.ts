@@ -10,10 +10,11 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - CATEGORIZED v11.0
+ * APN Remote Media Propagation Kernel - CATEGORIZED v12.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
- * Hardened with robust URL resolution for cPanel pathing and error classification.
+ * Hardened with robust URL resolution for cPanel pathing.
+ * Fix: Prepend subPath correctly when only filename is returned.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';

@@ -38,6 +38,7 @@ import {
   Monitor
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -62,9 +63,9 @@ import { format } from 'date-fns';
 import { Slider } from '@/components/ui/slider';
 
 /**
- * APN Remote Storage Orchestration Node - STABILIZED v4.8
+ * APN Remote Storage Orchestration Node - STABILIZED v4.9
  * 
- * Orchestrates global technical endpoints and secret management for remote file propagation.
+ * Fixed: Illegal constructor error by importing Image correctly.
  * Hardened for robust cPanel path resolution. Uses <img> for diagnostic previews.
  */
 export default function RemoteStoragePage() {
@@ -665,7 +666,7 @@ export default function RemoteStoragePage() {
                   </p>
                </div>
 
-               <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
+               <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/10 flex gap-4">
                   <Terminal className="w-5 h-5 text-primary shrink-0" />
                   <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                     Zero-Trust Enforcement: Registry tokens are encrypted and strictly server-side.

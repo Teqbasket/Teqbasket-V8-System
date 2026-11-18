@@ -34,11 +34,10 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Branding Hub - LANDSCAPE OPTIMIZED v2.6
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v2.7
  * 
  * Manage visual assets and business identity. Updated for wide landscape logos.
- * Uses native <img> for settings previews to bypass hostname strictness for user URLs.
- * Hardened with robust URL.createObjectURL revocation mesh and synchronized imports.
+ * Fixed: ReferenceError for Input and Illegal constructor for Image.
  */
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
@@ -108,7 +107,6 @@ export default function BrandingSettingsPage() {
 
     setUploadState({ id: field, progress: 1, error: null });
     
-    // Revoke existing local preview if present
     if (previews[field]?.startsWith('blob:')) {
       URL.revokeObjectURL(previews[field]);
     }
@@ -191,7 +189,6 @@ export default function BrandingSettingsPage() {
               isWide ? "w-full md:w-64 h-24" : "w-24 h-24"
             )}>
               {displayUrl ? (
-                /* Native <img> used to bypass next/image hostname validation for user-controlled nodes */
                 <img 
                   src={displayUrl as string} 
                   alt="" 
@@ -218,7 +215,7 @@ export default function BrandingSettingsPage() {
               onClick={() => document.getElementById(`upload-${field}`)?.click()}
               className="absolute -bottom-2 -right-2 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
             >
-              <Upload className="w-4.5 h-4.5" />
+              <Upload className="w-4 h-4" />
             </button>
             <input 
               id={`upload-${field}`}

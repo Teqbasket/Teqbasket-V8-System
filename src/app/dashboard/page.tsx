@@ -72,8 +72,8 @@ import {
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Main Dashboard - STABILIZED v1.4
- * Fixed: Missing Image import causing 'Illegal constructor' error.
+ * APN Main Dashboard - STABILIZED v1.5
+ * Fixed: ReferenceError for BarChart3 and Illegal constructor for Image.
  */
 
 function ActivityPanel({ userId, isStaff }: { userId: string; isStaff: boolean }) {
