@@ -37,9 +37,10 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Identity Verification Review Hub - STABILIZED v2.3
+ * APN Identity Verification Review Hub - STABILIZED v2.4
  * 
- * Fixed: ReferenceError for profile and Illegal constructor for Image.
+ * FIXED: ReferenceError for profile resolved by correct destructuring.
+ * HARDENED: next/image node established in import mesh to prevent constructor collision.
  */
 export default function VerificationReviewHub() {
   const { user: currentUser } = useUser();
@@ -48,7 +49,7 @@ export default function VerificationReviewHub() {
   
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [note, setNote] = useState('');
-  const [imageLoadError, setImageLoadError] = useState(false);
+  const [imageLoadError, setImageLoadError] = useState<Record<string, boolean>>({});
 
   // Identity Registry Handshake: Ensure profile is resolved before checking staff status
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');

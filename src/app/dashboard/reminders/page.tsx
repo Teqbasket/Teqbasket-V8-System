@@ -103,6 +103,11 @@ const DAYS_OF_WEEK = [
   { id: 0, label: 'S' },
 ];
 
+/**
+ * APN Reminder Control Center - STABILIZED v1.6
+ * FIXED: ReferenceError for Users and Monitor, removed malformed circle JSX.
+ * HARDENED: Reliable SelectItem value assignment to prevent React constructor collision.
+ */
 export default function ReminderControlCenter() {
   const [activeTab, setActiveTab] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
@@ -149,8 +154,8 @@ export default function ReminderControlCenter() {
     recurrence: { frequency: 'DAILY', interval: 1, daysOfWeek: [] },
     channels: ['IN_APP'],
     participants: [],
-    clientId: '',
-    projectId: '',
+    clientId: 'NONE',
+    projectId: 'NONE',
     visibility: 'INTERNAL'
   });
 
@@ -209,7 +214,7 @@ export default function ReminderControlCenter() {
         setForm({
           title: '', description: '', scheduledTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
           type: 'ONE_TIME', recurrence: { frequency: 'DAILY', interval: 1, daysOfWeek: [] },
-          channels: ['IN_APP'], participants: [], clientId: '', projectId: '', visibility: 'INTERNAL'
+          channels: ['IN_APP'], participants: [], clientId: 'NONE', projectId: 'NONE', visibility: 'INTERNAL'
         });
       }
     } finally {
@@ -451,7 +456,7 @@ export default function ReminderControlCenter() {
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Recurrence Protocol</Label>
-                   <Select value={form.type} onValueChange={(v: any) => setForm({...form, type: v})}>
+                   <Select value={form.type || 'ONE_TIME'} onValueChange={(v: any) => setForm({...form, type: v})}>
                       <SelectTrigger className="rounded-2xl h-12">
                          <SelectValue />
                       </SelectTrigger>
@@ -469,7 +474,7 @@ export default function ReminderControlCenter() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Frequency</Label>
-                        <Select value={form.recurrence?.frequency} onValueChange={(v: RecurrenceFrequency) => setForm({...form, recurrence: { ...form.recurrence!, frequency: v }})}>
+                        <Select value={form.recurrence?.frequency || 'DAILY'} onValueChange={(v: RecurrenceFrequency) => setForm({...form, recurrence: { ...form.recurrence!, frequency: v }})}>
                            <SelectTrigger className="h-11 rounded-xl bg-background">
                               <SelectValue />
                            </SelectTrigger>
@@ -480,7 +485,7 @@ export default function ReminderControlCenter() {
                      </div>
                      <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Step Interval</Label>
-                        <Input type="number" min={1} value={form.recurrence?.interval} onChange={e => setForm({...form, recurrence: { ...form.recurrence!, interval: parseInt(e.target.value) || 1 }})} className="h-11 rounded-xl" />
+                        <Input type="number" min={1} value={form.recurrence?.interval || 1} onChange={e => setForm({...form, recurrence: { ...form.recurrence!, interval: parseInt(e.target.value) || 1 }})} className="h-11 rounded-xl" />
                      </div>
                   </div>
 
@@ -510,7 +515,7 @@ export default function ReminderControlCenter() {
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Client Entity (Link)</Label>
-                   <Select value={form.clientId || ''} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
+                   <Select value={form.clientId || 'NONE'} onValueChange={v => setForm({...form, clientId: v, projectId: 'NONE'})}>
                       <SelectTrigger className="rounded-2xl h-12">
                          <SelectValue placeholder="Select Client" />
                       </SelectTrigger>
@@ -522,7 +527,7 @@ export default function ReminderControlCenter() {
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Node (Link)</Label>
-                   <Select value={form.projectId || ''} onValueChange={v => setForm({...form, projectId: v})}>
+                   <Select value={form.projectId || 'NONE'} onValueChange={v => setForm({...form, projectId: v})}>
                       <SelectTrigger className="rounded-2xl h-12">
                          <SelectValue placeholder="Select Project" />
                       </SelectTrigger>

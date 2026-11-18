@@ -32,12 +32,13 @@ import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
+import { useTheme } from 'next-themes';
 
 /**
- * APN Branding Hub - LANDSCAPE OPTIMIZED v2.7
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v2.8
  * 
  * Manage visual assets and business identity. Updated for wide landscape logos.
- * Fixed: ReferenceError for Input and Illegal constructor for Image.
+ * FIXED: Missing Input import and refined preview reachability.
  */
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
@@ -45,6 +46,7 @@ const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
 export default function BrandingSettingsPage() {
   const { user } = useUser();
   const { toast } = useToast();
+  const { theme } = useTheme();
   const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   
   const [loading, setLoading] = useState(true);
@@ -138,6 +140,13 @@ export default function BrandingSettingsPage() {
         return next;
       });
       URL.revokeObjectURL(localUrl);
+    } finally {
+        // Clean up the local preview after state is synchronized
+        setPreviews(prev => {
+            const next = { ...prev };
+            delete next[field];
+            return next;
+        });
     }
   };
 
@@ -193,12 +202,6 @@ export default function BrandingSettingsPage() {
                   src={displayUrl as string} 
                   alt="" 
                   className="w-full h-full object-contain p-4" 
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    if (target.src !== '') {
-                      target.style.display = 'none';
-                    }
-                  }}
                 />
               ) : (
                 <Icon className="w-8 h-8 text-muted-foreground/20" />
@@ -343,8 +346,8 @@ export default function BrandingSettingsPage() {
                   <p className="text-[10px] font-black uppercase text-muted-foreground ml-1 tracking-[0.2em] opacity-60">Sidebar Projection</p>
                   <div className="p-5 bg-background border border-border/50 rounded-[2rem] flex items-center gap-4 shadow-xl">
                      <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center overflow-hidden shrink-0">
-                        {(previews.compactIcon || form.compactIcon) ? (
-                          <img src={(previews.compactIcon || form.compactIcon) as string} alt="" className="w-full h-full object-contain" />
+                        {form.compactIcon ? (
+                          <img src={form.compactIcon as string} alt="" className="w-full h-full object-contain" />
                         ) : <Rocket className="text-white w-5 h-5" />}
                      </div>
                      <div className="flex flex-col">
@@ -357,9 +360,9 @@ export default function BrandingSettingsPage() {
                <div className="space-y-3">
                   <p className="text-[10px] font-black uppercase text-muted-foreground ml-1 tracking-[0.2em] opacity-60">Global Header (Landscape)</p>
                   <div className="p-8 bg-slate-950 rounded-[2.5rem] border border-white/10 flex items-center justify-center shadow-2xl">
-                     {(previews.logoDark || previews.logoPrimary || form.logoDark || form.logoPrimary) ? (
+                     {(form.logoDark || form.logoPrimary) ? (
                        <div className="relative h-10 w-full max-w-[200px]">
-                          <img src={(previews.logoDark || previews.logoPrimary || form.logoDark || form.logoPrimary) as string} alt="" className="w-full h-full object-contain" />
+                          <img src={(form.logoDark || form.logoPrimary) as string} alt="" className="w-full h-full object-contain" />
                        </div>
                      ) : (
                        <div className="flex items-center gap-3 opacity-20">

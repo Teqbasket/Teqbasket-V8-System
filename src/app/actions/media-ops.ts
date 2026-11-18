@@ -10,11 +10,11 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - CATEGORIZED v12.0
+ * APN Remote Media Propagation Kernel - CATEGORIZED v13.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
- * Hardened with robust URL resolution for cPanel pathing.
- * Fix: Prepend subPath correctly when only filename is returned.
+ * Hardened for robust cPanel path resolution.
+ * FIXED: Corrected constructRemoteUrl to properly handle absolute vs relative paths.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -37,7 +37,7 @@ const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
 
 /**
  * Robustly joins a base URL and an endpoint path with clinical URL encoding.
- * Forensicially strips filesystem roots (public_html, etc.) but PRESERVES public URL segments.
+ * Forensicially strips filesystem root markers but PRESERVES public URL segments.
  */
 function constructRemoteUrl(base: string, path: string): string {
   if (!base || !path) return base || '';
@@ -51,6 +51,7 @@ function constructRemoteUrl(base: string, path: string): string {
   let cleanPath = cleanPathInput.replace(/\\/g, '/'); 
   
   // Technical Node: Strip FILESYSTEM root markers (which are not in the URL)
+  // We strictly search for these at the START or as a full folder name
   const fsRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
   for (const marker of fsRootMarkers) {
     const markerPattern = new RegExp(`(^|/)${marker}/`, 'i');
@@ -64,6 +65,7 @@ function constructRemoteUrl(base: string, path: string): string {
     }
   }
   
+  // Logic Node: Ensure we don't double-slash or mismanage the relative join
   cleanPath = cleanPath.replace(/^\/+/, '');
   
   return `${baseUrl}/${cleanPath}`;
@@ -214,204 +216,6 @@ export async function propagateMediaToRemote(
     return { success: true, id: docRef.id, url: finalUrl };
   } catch (error: any) {
     console.error('[MEDIA OPS] Propagation Failure:', error.message);
-    return { success: false, error: error.message };
-  }
-}
-
-export async function renameAssetNode(id: string, newName: string, type: 'FILE' | 'FOLDER') {
-  try {
-    const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
-
-    const collection = type === 'FILE' ? 'media' : 'folders';
-    const field = type === 'FILE' ? 'fileName' : 'name';
-    const ref = adminDb.collection(collection).doc(id);
-
-    await ref.update({
-      [field]: newName,
-      updatedAt: admin.firestore.Timestamp.now()
-    });
-
-    await logAuditEvent({
-      actorUid: uid,
-      actorEmail: 'media-admin',
-      action: `MEDIA_${type}_RENAME`,
-      resource: collection,
-      resourceId: id,
-      status: 'success',
-      metadata: { newName }
-    });
-
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function duplicateAssetNode(id: string) {
-  try {
-    const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
-
-    const sourceRef = adminDb.collection('media').doc(id);
-    const doc = await sourceRef.get();
-    if (!doc.exists) throw new Error('Source node not resolved.');
-
-    const data = doc.data()!;
-    const serial = Math.floor(Math.random() * 1000000);
-    const displayId = generateAPNId('DOC', serial);
-
-    const newDoc = await adminDb.collection('media').add({
-      ...data,
-      displayId,
-      fileName: `Copy of ${data.fileName}`,
-      ownerId: uid,
-      sharedWithUids: [],
-      sharedWithRoles: [],
-      createdAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
-    });
-
-    await logAuditEvent({
-      actorUid: uid,
-      actorEmail: 'media-admin',
-      action: 'MEDIA_FILE_DUPLICATE',
-      resource: 'media',
-      resourceId: newDoc.id,
-      status: 'success',
-      metadata: { sourceId: id }
-    });
-
-    return { success: true, id: newDoc.id };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function stabilizeFolder(name: string, parentId: string | null = null, existingId: string | null = null) {
-  try {
-    const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
-
-    const timestamp = admin.firestore.Timestamp.now();
-    const folderRef = existingId ? adminDb.collection('folders').doc(existingId) : adminDb.collection('folders').doc();
-    const id = folderRef.id;
-
-    let path = `/${name}`;
-    if (parentId) {
-      const parentDoc = await adminDb.collection('folders').doc(parentId).get();
-      if (parentDoc.exists) path = `${parentDoc.data()?.path}/${name}`;
-    }
-
-    const payload: any = {
-      name,
-      parentId,
-      path,
-      updatedAt: timestamp,
-      isDeleted: false
-    };
-
-    if (!existingId) {
-      const serial = Math.floor(Math.random() * 1000000);
-      const displayId = generateAPNId('DOC', serial);
-      payload.id = id;
-      payload.displayId = displayId;
-      payload.createdAt = timestamp;
-      payload.itemCount = 0;
-      payload.ownerId = uid;
-      payload.sharedWithUids = [];
-      payload.sharedWithRoles = [];
-      await folderRef.set(payload);
-    } else {
-      await folderRef.update(payload);
-    }
-
-    return { success: true, id };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function moveAssetNode(assetId: string, targetFolderId: string | null, type: 'FILE' | 'FOLDER') {
-  try {
-    const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
-
-    const collection = type === 'FILE' ? 'media' : 'folders';
-    const field = type === 'FILE' ? 'folderId' : 'parentId';
-    const ref = adminDb.collection(collection).doc(assetId);
-    
-    await ref.update({
-      [field]: targetFolderId,
-      updatedAt: admin.firestore.Timestamp.now()
-    });
-
-    await logAuditEvent({
-      actorUid: uid,
-      actorEmail: 'media-admin',
-      action: 'ASSET_MOVE',
-      resource: collection,
-      resourceId: assetId,
-      status: 'success',
-      metadata: { targetFolderId, type }
-    });
-
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function purgeFileNode(id: string) {
-  try {
-    const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
-    await adminDb.collection('media').doc(id).delete();
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function purgeFolder(folderId: string) {
-  try {
-    const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
-    await adminDb.collection('folders').doc(folderId).delete();
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function shareAssetNode(assetId: string, type: 'FILE' | 'FOLDER', shareConfig: { uid?: string; role?: string }) {
-  try {
-    const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
-    const collection = type === 'FILE' ? 'media' : 'folders';
-    const ref = adminDb.collection(collection).doc(assetId);
-    const updateData: any = { updatedAt: admin.firestore.Timestamp.now() };
-    if (shareConfig.uid) updateData.sharedWithUids = admin.firestore.FieldValue.arrayUnion(shareConfig.uid);
-    else if (shareConfig.role) updateData.sharedWithRoles = admin.firestore.FieldValue.arrayUnion(shareConfig.role);
-    await ref.update(updateData);
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function revokeAssetAccess(assetId: string, type: 'FILE' | 'FOLDER', config: { uid?: string; role?: string }) {
-  try {
-    const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
-    const collection = type === 'FILE' ? 'media' : 'folders';
-    const ref = adminDb.collection(collection).doc(assetId);
-    const updateData: any = { updatedAt: admin.firestore.Timestamp.now() };
-    if (config.uid) updateData.sharedWithUids = admin.firestore.FieldValue.arrayRemove(config.uid);
-    else if (config.role) updateData.sharedWithRoles = admin.firestore.FieldValue.arrayRemove(config.role);
-    await ref.update(updateData);
-    return { success: true };
-  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }

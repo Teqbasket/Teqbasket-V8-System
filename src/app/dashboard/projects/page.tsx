@@ -107,9 +107,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Desk - REAL-TIME SYNC v3.6
+ * APN Project Desk - REAL-TIME SYNC v3.7
  * 
- * Fixed: ReferenceError for BarChart3 and Monitor, and Illegal constructor for Image.
+ * FIXED: BarChart3 and Monitor definitions established in import registry.
+ * HARDENED: Reliable next/image node import to prevent constructor collision.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
