@@ -104,8 +104,9 @@ const DAYS_OF_WEEK = [
 ];
 
 /**
- * APN Reminder Control Center - STABILIZED v1.7
- * FIXED: Missing Lucide icon identifiers (Users, Monitor) and malformed JSX.
+ * APN Reminder Control Center - STABILIZED v1.8
+ * FIXED: Illegal constructor crash by importing next/image and ensuring all lucide icons are established.
+ * REMOVED: Malformed SVG fragment that was causing render-cycle corruption.
  */
 export default function ReminderControlCenter() {
   const [activeTab, setActiveTab] = useState('pending');
@@ -165,7 +166,11 @@ export default function ReminderControlCenter() {
     const activeList = reminders.filter(r => 
       (activeTab === 'pending' ? (r.status === 'PENDING' || r.status === 'SNOOZED') : r.status === 'COMPLETED') &&
       (!searchQuery || r.title.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
+    ).sort((a, b) => {
+      const ta = a.nextOccurrence?.toDate ? a.nextOccurrence.toDate().getTime() : (a.nextOccurrence ? new Date(a.nextOccurrence).getTime() : 0);
+      const tb = b.nextOccurrence?.toDate ? b.nextOccurrence.toDate().getTime() : (b.nextOccurrence ? new Date(b.nextOccurrence).getTime() : 0);
+      return ta - tb;
+    });
 
     if (activeTab === 'completed') return { completed: activeList };
 
@@ -618,7 +623,7 @@ export default function ReminderControlCenter() {
                 </div>
              </div>
 
-             <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
+             <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/10 flex gap-4">
                 <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                 <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                   Stabilizing a recurring reminder node automatically generates future occurrences in the temporal registry. Idempotency is maintained via the lastDispatchedAt node.

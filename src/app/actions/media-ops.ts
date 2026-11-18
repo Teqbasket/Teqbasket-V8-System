@@ -10,10 +10,11 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - STABILIZED v14.0
+ * APN Remote Media Propagation Kernel - STABILIZED v15.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Hardened for robust cPanel path resolution.
+ * STRATEGY: Strip common filesystem roots (public_html, public) to ensure absolute reachability.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -26,8 +27,8 @@ interface CategoryConfig {
 }
 
 const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
-  SERVICE: { subPath: 'public/uploads/service-images', isPublic: 1 },
-  PORTFOLIO: { subPath: 'public/uploads/portfolio', isPublic: 1 },
+  SERVICE: { subPath: 'uploads/service-images', isPublic: 1 },
+  PORTFOLIO: { subPath: 'uploads/portfolio', isPublic: 1 },
   INVOICE: { subPath: 'invoices', isPublic: 0 },
   AGREEMENT: { subPath: 'agreements', isPublic: 0 },
   DOCUMENT: { subPath: 'documents', isPublic: 0 },
@@ -52,7 +53,7 @@ function constructRemoteUrl(base: string, path: string): string {
   let cleanPath = cleanPathInput.replace(/\\/g, '/'); 
   
   // Technical Node: Strip common filesystem roots that should not be in the public URL
-  const fsRoots = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
+  const fsRoots = ['public_html', 'www', 'httpdocs', 'httpsdocs', 'public'];
   for (const root of fsRoots) {
     const regex = new RegExp(`^${root}/`, 'i');
     if (cleanPath.match(regex)) {

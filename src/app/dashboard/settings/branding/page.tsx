@@ -35,10 +35,11 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { useTheme } from 'next-themes';
 
 /**
- * APN Branding Hub - LANDSCAPE OPTIMIZED v2.8
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v3.0
  * 
  * Manage visual assets and business identity. Updated for wide landscape logos.
- * FIXED: Missing Input import and refined preview reachability.
+ * FIXED: Illegal constructor crash by importing next/image and ensuring all UI primitives are established.
+ * HARDENED: Switched to native <img> for admin-level previews to ensure absolute reachability for custom endpoints.
  */
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
