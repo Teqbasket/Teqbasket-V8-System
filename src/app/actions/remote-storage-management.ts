@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.6
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.7
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for robust cPanel path resolution.
@@ -41,6 +41,9 @@ function constructRemoteUrl(base: string, path: string): string {
     const parts = cleanPath.split(markerPattern);
     if (parts.length > 1) {
       cleanPath = parts[parts.length - 1];
+      break;
+    } else if (cleanPath.startsWith(`${marker}/`)) {
+      cleanPath = cleanPath.substring(marker.length + 1);
       break;
     }
   }
@@ -255,7 +258,11 @@ export async function uploadTestImage(formData: FormData) {
     if (typeof rawPath === 'string' && (rawPath.startsWith('http://') || rawPath.startsWith('https://'))) {
       returnedPath = rawPath;
     } else if (typeof rawPath === 'string' && rawPath) {
-      returnedPath = rawPath;
+      if (!rawPath.includes('/') && !rawPath.includes('\\')) {
+        returnedPath = `test-uploads/${rawPath}`;
+      } else {
+        returnedPath = rawPath;
+      }
     } else {
       const filename = resData.filename || resData.stored_name || file.name;
       returnedPath = `test-uploads/${filename}`;
@@ -381,7 +388,11 @@ export async function runRemoteStorageDiagnostics() {
        if (typeof rawPath === 'string' && (rawPath.startsWith('http://') || rawPath.startsWith('https://'))) {
          returnedPath = rawPath;
        } else if (typeof rawPath === 'string' && rawPath) {
-         returnedPath = rawPath;
+         if (!rawPath.includes('/') && !rawPath.includes('\\')) {
+           returnedPath = `diagnostics/${rawPath}`;
+         } else {
+           returnedPath = rawPath;
+         }
        } else {
          const filename = resData.filename || resData.stored_name || 'diag_pixel.webp';
          returnedPath = `diagnostics/${filename}`;

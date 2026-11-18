@@ -10,7 +10,7 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - CATEGORIZED v10.6
+ * APN Remote Media Propagation Kernel - CATEGORIZED v10.7
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Hardened with robust URL resolution for cPanel pathing and error classification.
@@ -56,6 +56,9 @@ function constructRemoteUrl(base: string, path: string): string {
     const parts = cleanPath.split(markerPattern);
     if (parts.length > 1) {
       cleanPath = parts[parts.length - 1];
+      break;
+    } else if (cleanPath.startsWith(`${marker}/`)) {
+      cleanPath = cleanPath.substring(marker.length + 1);
       break;
     }
   }
@@ -155,7 +158,12 @@ export async function propagateMediaToRemote(
     if (typeof rawPath === 'string' && (rawPath.startsWith('http://') || rawPath.startsWith('https://'))) {
       returnedPath = rawPath;
     } else if (typeof rawPath === 'string' && rawPath) {
-      returnedPath = rawPath;
+      // If we only got a filename but not a path, we MUST prepend the category subPath
+      if (!rawPath.includes('/') && !rawPath.includes('\\')) {
+        returnedPath = `${catConfig.subPath}/${rawPath}`;
+      } else {
+        returnedPath = rawPath;
+      }
     } else {
       const filename = resData.filename || resData.stored_name || storedName;
       returnedPath = `${catConfig.subPath}/${filename}`;
@@ -178,7 +186,7 @@ export async function propagateMediaToRemote(
     const docRef = await adminDb.collection('media').add({
       displayId,
       fileName: file.name,
-      storedName: resData.filename || storedName,
+      storedName: resData.filename || resData.stored_name || storedName,
       storagePath: resData.path || `${catConfig.subPath}/${storedName}`,
       url: finalUrl,
       mimeType: file.type,

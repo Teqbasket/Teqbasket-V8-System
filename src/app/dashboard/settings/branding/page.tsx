@@ -1,31 +1,27 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Palette, 
   Save, 
   Loader2, 
   ImageIcon, 
   Upload, 
-  X, 
   ShieldCheck, 
   RotateCcw, 
-  ShieldAlert, 
   Globe, 
-  Layout, 
-  CheckCircle2, 
-  Info,
-  Monitor,
+  Monitor, 
   Smartphone,
   LayoutDashboard,
   LayoutTemplate,
-  Rocket
+  Rocket,
+  Lock,
+  Info
 } from 'lucide-react';
+import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -37,7 +33,7 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Branding Hub - LANDSCAPE OPTIMIZED v2.3
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v2.4
  * 
  * Manage visual assets and business identity. Updated for wide landscape logos.
  * Uses native <img> for settings previews to bypass hostname strictness for user URLs.
@@ -261,7 +257,7 @@ export default function BrandingSettingsPage() {
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Business Name</Label>
+                  <Label className="text-[10px) font-black uppercase tracking-widest text-primary ml-1">Business Name</Label>
                   <Input 
                     placeholder="e.g. APN WebWorks" 
                     value={form.brandName} 
@@ -270,7 +266,7 @@ export default function BrandingSettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Name</Label>
+                  <Label className="text-[10px) font-black uppercase tracking-widest text-primary ml-1">Short Name</Label>
                   <Input 
                     placeholder="e.g. APN" 
                     value={form.shortName} 

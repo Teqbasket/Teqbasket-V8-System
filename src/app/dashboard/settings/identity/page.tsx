@@ -31,7 +31,7 @@ import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Identity Verification Page - STABILIZED v1.2
+ * APN Identity Verification Page - STABILIZED v1.3
  * Hardened with authoritative next/image import and clinical asset resolution.
  */
 export default function IdentityVerificationPage() {
@@ -97,7 +97,7 @@ export default function IdentityVerificationPage() {
 
       uploadTask.on('state_changed',
         (snap) => {
-          const progress = (snap.bytesTransferred / snapshot.totalBytes) * 100;
+          const progress = (snap.bytesTransferred / snap.totalBytes) * 100;
           setUploadProgress(prev => ({ ...prev, [field]: Math.max(progress, 1) }));
         },
         (error) => {
