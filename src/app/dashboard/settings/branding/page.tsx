@@ -22,6 +22,7 @@ import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -33,11 +34,11 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Branding Hub - LANDSCAPE OPTIMIZED v2.4
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v2.5
  * 
  * Manage visual assets and business identity. Updated for wide landscape logos.
  * Uses native <img> for settings previews to bypass hostname strictness for user URLs.
- * Hardened with robust URL.createObjectURL revocation mesh.
+ * Hardened with robust URL.createObjectURL revocation mesh and synchronized imports.
  */
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
@@ -124,8 +125,8 @@ export default function BrandingSettingsPage() {
       const result = await propagateMediaToRemote(formData);
       
       if (result.success && result.url) {
-        setForm(prev => ({ ...prev, [field]: result.url }));
         setUploadState(null);
+        setForm(prev => ({ ...prev, [field]: result.url }));
         toast({ title: 'Logo Stabilized', description: 'Visual node propagated to remote storage.' });
       } else {
         throw new Error(result.error || 'Handshake failed.');
@@ -257,7 +258,7 @@ export default function BrandingSettingsPage() {
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                  <Label className="text-[10px) font-black uppercase tracking-widest text-primary ml-1">Business Name</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Business Name</Label>
                   <Input 
                     placeholder="e.g. APN WebWorks" 
                     value={form.brandName} 
@@ -266,7 +267,7 @@ export default function BrandingSettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px) font-black uppercase tracking-widest text-primary ml-1">Short Name</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Name</Label>
                   <Input 
                     placeholder="e.g. APN" 
                     value={form.shortName} 
@@ -342,8 +343,8 @@ export default function BrandingSettingsPage() {
                   <p className="text-[10px] font-black uppercase text-muted-foreground ml-1 tracking-[0.2em] opacity-60">Sidebar Projection</p>
                   <div className="p-5 bg-background border border-border/50 rounded-[2rem] flex items-center gap-4 shadow-xl">
                      <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center overflow-hidden shrink-0">
-                        {previews.compactIcon || form.compactIcon ? (
-                          <img src={previews.compactIcon || form.compactIcon} alt="" className="w-full h-full object-contain" />
+                        {(previews.compactIcon || form.compactIcon) ? (
+                          <img src={(previews.compactIcon || form.compactIcon) as string} alt="" className="w-full h-full object-contain" />
                         ) : <Rocket className="text-white w-5 h-5" />}
                      </div>
                      <div className="flex flex-col">
@@ -358,7 +359,7 @@ export default function BrandingSettingsPage() {
                   <div className="p-8 bg-slate-950 rounded-[2.5rem] border border-white/10 flex items-center justify-center shadow-2xl">
                      {(previews.logoDark || previews.logoPrimary || form.logoDark || form.logoPrimary) ? (
                        <div className="relative h-10 w-full max-w-[200px]">
-                          <img src={previews.logoDark || previews.logoPrimary || form.logoDark || form.logoPrimary} alt="" className="w-full h-full object-contain" />
+                          <img src={(previews.logoDark || previews.logoPrimary || form.logoDark || form.logoPrimary) as string} alt="" className="w-full h-full object-contain" />
                        </div>
                      ) : (
                        <div className="flex items-center gap-3 opacity-20">
