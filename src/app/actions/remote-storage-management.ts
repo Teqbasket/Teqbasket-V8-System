@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.7
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v5.0
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for robust cPanel path resolution.
@@ -21,7 +21,7 @@ const CONFIG_DOC_ID = 'remote-storage-configuration';
 
 /**
  * Robustly joins a base URL and an endpoint path with clinical URL encoding.
- * Forensicially strips web root prefixes (public_html, etc.) from absolute or relative paths.
+ * Forensicially strips filesystem root markers but PRESERVES public URL segments.
  */
 function constructRemoteUrl(base: string, path: string): string {
   if (!base || !path) return base || '';
@@ -34,9 +34,9 @@ function constructRemoteUrl(base: string, path: string): string {
   const baseUrl = base.replace(/\/+$/, '');
   let cleanPath = cleanPathInput.replace(/\\/g, '/'); 
   
-  // Technical Node: Strip common web root prefixes to ensure relative mapping to public URL
-  const webRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs', 'public'];
-  for (const marker of webRootMarkers) {
+  // Technical Node: Strip FILESYSTEM root markers (which are not in the URL)
+  const fsRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
+  for (const marker of fsRootMarkers) {
     const markerPattern = new RegExp(`(^|/)${marker}/`, 'i');
     const parts = cleanPath.split(markerPattern);
     if (parts.length > 1) {
@@ -237,9 +237,9 @@ export async function uploadTestImage(formData: FormData) {
       headers: {
         'X-API-KEY': apiKey,
         'Authorization': `Bearer ${apiKey}`,
+        'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8',
         'User-Agent': 'APN-Registry-Sentinel/1.0',
-        'Accept': 'application/json',
-        'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8'
+        'Accept': 'application/json'
       },
       cache: 'no-store'
     });
@@ -271,7 +271,7 @@ export async function uploadTestImage(formData: FormData) {
     const resolvedUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
     
     const verifyRes = await fetch(resolvedUrl, { 
-      method: 'GET', 
+      method: 'HEAD', 
       cache: 'no-store',
       headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
     });
@@ -403,7 +403,7 @@ export async function runRemoteStorageDiagnostics() {
          const retrievalStart = Date.now();
          
          const verifyRes = await fetch(retrievalUrl, { 
-           method: 'GET', 
+           method: 'HEAD', 
            cache: 'no-store',
            headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
          });

@@ -37,7 +37,7 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Identity Verification Review Hub - STABILIZED v2.1
+ * APN Identity Verification Review Hub - STABILIZED v2.2
  * 
  * Orchestrates clinical review of submitted identity nodes.
  * Hardened with diagnostic reporting and authoritative Image imports.
@@ -51,6 +51,7 @@ export default function VerificationReviewHub() {
   const [note, setNote] = useState('');
   const [imageLoadError, setImageLoadError] = useState(false);
 
+  // Identity Registry Handshake: Ensure profile is resolved before checking staff status
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- REGISTRY HANDSHAKE MESH ---

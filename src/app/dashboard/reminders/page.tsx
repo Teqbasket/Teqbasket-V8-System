@@ -27,9 +27,10 @@ import {
   RefreshCcw as SyncIcon,
   TriangleAlert,
   Save,
-  Monitor,
-  Users
+  Users,
+  Monitor
 } from 'lucide-react';
+import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

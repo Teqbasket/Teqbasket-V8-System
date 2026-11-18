@@ -107,8 +107,8 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Desk - REAL-TIME SYNC v3.4
- * Hardened with authoritative icon resolution for the Technical Stack mesh and missing Image imports.
+ * APN Project Desk - REAL-TIME SYNC v3.5
+ * Hardened with authoritative icon resolution for the Technical Stack mesh and absolute Image imports.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);

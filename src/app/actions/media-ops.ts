@@ -10,7 +10,7 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - CATEGORIZED v10.7
+ * APN Remote Media Propagation Kernel - CATEGORIZED v11.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Hardened with robust URL resolution for cPanel pathing and error classification.
@@ -36,7 +36,7 @@ const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
 
 /**
  * Robustly joins a base URL and an endpoint path with clinical URL encoding.
- * Forensicially strips web root prefixes (public_html, etc.) from absolute or relative paths.
+ * Forensicially strips filesystem roots (public_html, etc.) but PRESERVES public URL segments.
  */
 function constructRemoteUrl(base: string, path: string): string {
   if (!base || !path) return base || '';
@@ -49,9 +49,9 @@ function constructRemoteUrl(base: string, path: string): string {
   const baseUrl = base.replace(/\/+$/, '');
   let cleanPath = cleanPathInput.replace(/\\/g, '/'); 
   
-  // Technical Node: Strip common web root prefixes to ensure relative mapping to public URL
-  const webRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs', 'public'];
-  for (const marker of webRootMarkers) {
+  // Technical Node: Strip FILESYSTEM root markers (which are not in the URL)
+  const fsRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
+  for (const marker of fsRootMarkers) {
     const markerPattern = new RegExp(`(^|/)${marker}/`, 'i');
     const parts = cleanPath.split(markerPattern);
     if (parts.length > 1) {
@@ -171,11 +171,9 @@ export async function propagateMediaToRemote(
 
     let finalUrl = '';
     if (catConfig.isPublic === 0 && config.downloadEndpoint) {
-      // Private retrieval protocol
       const downloadBase = constructRemoteUrl(config.publicBaseUrl, config.downloadEndpoint);
       finalUrl = `${downloadBase}?file=${encodeURIComponent(resData.filename || storedName)}`;
     } else {
-      // Public resolution protocol
       finalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
     }
 

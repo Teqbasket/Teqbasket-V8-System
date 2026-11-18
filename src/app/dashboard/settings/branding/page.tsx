@@ -34,7 +34,7 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Branding Hub - LANDSCAPE OPTIMIZED v2.5
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v2.6
  * 
  * Manage visual assets and business identity. Updated for wide landscape logos.
  * Uses native <img> for settings previews to bypass hostname strictness for user URLs.
@@ -150,7 +150,7 @@ export default function BrandingSettingsPage() {
     try {
       const result = await updateBrandingConfiguration(form);
       if (result.success) {
-        toast({ title: "Branding Saved", description: "Your global brand has been updated." });
+        toast({ title: "Settings Saved", description: "Your global brand has been updated." });
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
@@ -191,13 +191,16 @@ export default function BrandingSettingsPage() {
               isWide ? "w-full md:w-64 h-24" : "w-24 h-24"
             )}>
               {displayUrl ? (
-                /* Native <img> used to ensure reachability of user-provided URLs without hostname strictly validation */
+                /* Native <img> used to bypass next/image hostname validation for user-controlled nodes */
                 <img 
                   src={displayUrl as string} 
                   alt="" 
                   className="w-full h-full object-contain p-4" 
                   onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = 'none';
+                    const target = e.target as HTMLImageElement;
+                    if (target.src !== '') {
+                      target.style.display = 'none';
+                    }
                   }}
                 />
               ) : (
