@@ -12,7 +12,7 @@ import { format } from 'date-fns';
 import { constructRemoteUrl } from '@/lib/media-utils';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v6.0
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v7.0
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for robust cPanel path resolution and direct public access.
@@ -219,21 +219,20 @@ export async function uploadTestImage(formData: FormData) {
     const resData = await response.json();
     if (!resData.success) throw new Error(resData.message || resData.error || 'Remote registry report failure.');
     
-    // Technical Node: Prioritize direct path for public assets
+    // Technical Node: Prioritize path based URL construction
     let returnedPath = '';
-    const rawPath = resData.url || resData.path || resData.filepath || resData.filename;
+    const pathNode = resData.path || resData.filepath || resData.filename || resData.stored_name;
     
-    if (typeof rawPath === 'string' && (rawPath.startsWith('http://') || rawPath.startsWith('https://'))) {
-      returnedPath = rawPath;
-    } else if (typeof rawPath === 'string' && rawPath) {
-      if (!rawPath.includes('/') && !rawPath.includes('\\')) {
-        returnedPath = `public/uploads/diagnostics/${rawPath}`;
+    if (typeof pathNode === 'string' && (pathNode.startsWith('http://') || pathNode.startsWith('https://'))) {
+      returnedPath = pathNode;
+    } else if (pathNode) {
+      if (!pathNode.includes('/') && !pathNode.includes('\\')) {
+        returnedPath = `public/uploads/diagnostics/${pathNode}`;
       } else {
-        returnedPath = rawPath;
+        returnedPath = pathNode;
       }
     } else {
-      const filename = resData.filename || resData.stored_name || file.name;
-      returnedPath = `public/uploads/diagnostics/${filename}`;
+      returnedPath = `public/uploads/diagnostics/${storedName}`;
     }
     
     const resolvedUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
@@ -351,22 +350,21 @@ export async function runRemoteStorageDiagnostics() {
     if (uploadRes.ok) {
        const resData = await uploadRes.json();
        let returnedPath = '';
-       const rawPath = resData.url || resData.path || resData.filepath || resData.filename;
+       const pathNode = resData.path || resData.filepath || resData.filename || resData.stored_name;
 
-       if (typeof rawPath === 'string' && (rawPath.startsWith('http://') || rawPath.startsWith('https://'))) {
-         returnedPath = rawPath;
-       } else if (typeof rawPath === 'string' && rawPath) {
-         if (!rawPath.includes('/') && !rawPath.includes('\\')) {
-           returnedPath = `public/uploads/diagnostics/${rawPath}`;
+       if (typeof pathNode === 'string' && (pathNode.startsWith('http://') || pathNode.startsWith('https://'))) {
+         returnedPath = pathNode;
+       } else if (pathNode) {
+         if (!pathNode.includes('/') && !pathNode.includes('\\')) {
+           returnedPath = `public/uploads/diagnostics/${pathNode}`;
          } else {
-           returnedPath = rawPath;
+           returnedPath = pathNode;
          }
        } else {
-         const filename = resData.filename || resData.stored_name || 'diag_pixel.webp';
-         returnedPath = `public/uploads/diagnostics/${filename}`;
+         returnedPath = `public/uploads/diagnostics/diag_pixel.webp`;
        }
 
-       if (resData.success && returnedPath) {
+       if (returnedPath) {
          const retrievalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
          const retrievalStart = Date.now();
          

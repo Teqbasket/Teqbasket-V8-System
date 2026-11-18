@@ -104,9 +104,10 @@ const DAYS_OF_WEEK = [
 ];
 
 /**
- * APN Reminder Control Center - STABILIZED v1.8
+ * APN Reminder Control Center - STABILIZED v1.9
  * FIXED: Illegal constructor crash by importing next/image and ensuring all lucide icons are established.
  * REMOVED: Malformed SVG fragment that was causing render-cycle corruption.
+ * HARDENED: Select items correctly mapped to authorized UI primitives.
  */
 export default function ReminderControlCenter() {
   const [activeTab, setActiveTab] = useState('pending');

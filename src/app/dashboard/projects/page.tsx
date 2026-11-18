@@ -83,6 +83,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { createProjectNode, updateProjectNode } from '@/app/actions/project-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { format, isBefore, startOfToday } from 'date-fns';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { where, orderBy } from 'firebase/firestore';
@@ -107,7 +108,7 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Desk - REAL-TIME SYNC v3.7
+ * APN Project Desk - REAL-TIME SYNC v3.8
  * 
  * FIXED: BarChart3 and Monitor definitions established in import registry.
  * HARDENED: Reliable next/image node import to prevent constructor collision.
@@ -613,11 +614,11 @@ export default function ProjectDesk() {
                   <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2"><MonitorCheck className="w-4 h-4" /> Visual Portals</h3>
                   <div className="space-y-3">
                      <Label className="text-[9px] font-black uppercase tracking-widest opacity-60 ml-1">Desktop Visual Node</Label>
-                     <div className="flex items-center gap-6 p-5 bg-secondary/5 rounded-[2rem] border border-border/50"><div className="relative w-16 h-16 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreview || form.image) ? <img src={localPreview || form.image} alt="" className="w-full h-full object-cover" /> : <Monitor className="w-6 h-6 opacity-20" />}{uploadProgress > 0 && uploadState === 'desktop' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>}</div><Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Desktop Port</Button><input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'DESKTOP')} /></div>
+                     <div className="flex items-center gap-6 p-5 bg-secondary/5 rounded-[2rem] border border-border/50"><div className="relative w-16 h-16 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreview || form.image) ? <img src={normalizeStorageUrl(localPreview || form.image)} alt="" className="w-full h-full object-cover" /> : <Monitor className="w-6 h-6 opacity-20" />}{uploadProgress > 0 && uploadState === 'desktop' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>}</div><Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Desktop Port</Button><input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'DESKTOP')} /></div>
                   </div>
                   <div className="space-y-3">
                      <Label className="text-[9px] font-black uppercase tracking-widest opacity-60 ml-1">Mobile Visual Node</Label>
-                     <div className="flex items-center gap-6 p-5 bg-secondary/5 rounded-[2rem] border border-border/50"><div className="relative w-16 h-16 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(mobilePreview || form.mobileImage) ? <img src={mobilePreview || form.mobileImage} alt="" className="w-full h-full object-cover" /> : <Smartphone className="w-6 h-6 opacity-20" />}{uploadProgress > 0 && uploadState === 'mobile' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>}</div><Button variant="outline" size="sm" onClick={() => mobileImageInputRef.current?.click()} className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Mobile Port</Button><input type="file" ref={mobileImageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'MOBILE')} /></div>
+                     <div className="flex items-center gap-6 p-5 bg-secondary/5 rounded-[2rem] border border-border/50"><div className="relative w-16 h-16 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(mobilePreview || form.mobileImage) ? <img src={normalizeStorageUrl(mobilePreview || form.mobileImage)} alt="" className="w-full h-full object-cover" /> : <Smartphone className="w-6 h-6 opacity-20" />}{uploadProgress > 0 && uploadState === 'mobile' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>}</div><Button variant="outline" size="sm" onClick={() => mobileImageInputRef.current?.click()} className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Mobile Port</Button><input type="file" ref={mobileImageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'MOBILE')} /></div>
                   </div>
 
                   <div className="space-y-4">

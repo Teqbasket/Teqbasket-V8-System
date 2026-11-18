@@ -1,5 +1,5 @@
 /**
- * APN Media Utilities - STABILIZED v1.1
+ * APN Media Utilities - STABILIZED v1.5
  * 
  * Shared logic for URL construction and normalization across the ecosystem.
  * Hardened to resolve "Unauthorized Retrieval Protocol Rejected" anomalies.
@@ -23,15 +23,10 @@ export function constructRemoteUrl(base: string, path: string): string {
   let cleanPath = cleanPathInput.replace(/\\/g, '/'); 
   
   // Technical Node: Strip common FILESYSTEM roots that should not be in the public URL.
-  // We DO NOT strip 'public' as it is an authorized segment for the direct URL mesh.
+  // We only strip if they are at the start of the path segment.
   const fsRoots = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
   for (const root of fsRoots) {
-    const markerPattern = new RegExp(`(^|/)${root}/`, 'i');
-    const parts = cleanPath.split(markerPattern);
-    if (parts.length > 1) {
-      cleanPath = parts[parts.length - 1];
-      break;
-    } else if (cleanPath.startsWith(`${root}/`)) {
+    if (cleanPath.startsWith(`${root}/`)) {
       cleanPath = cleanPath.substring(root.length + 1);
       break;
     }
@@ -61,9 +56,10 @@ export function normalizeStorageUrl(url: string | null | undefined): string {
         const base = cleanUrl.split('/file.php')[0];
         const cleanBase = base.replace(/\/+$/, '');
         
-        // We assume public/uploads/ as the general root for legacy node resolution
-        // This maps 'file.php?file=foo.png' to 'base/public/uploads/foo.png'
-        return `${cleanBase}/public/uploads/${filename}`;
+        // Technical Handshake: We map to the direct public/uploads/ mesh
+        // If filename contains a path segment (e.g. branding/logo.png), we use it directly.
+        const pathPart = filename.includes('/') ? filename : `public/uploads/${filename}`;
+        return `${cleanBase}/${pathPart.replace(/^\/+/, '')}`;
       }
     } catch (e) {
       return cleanUrl;

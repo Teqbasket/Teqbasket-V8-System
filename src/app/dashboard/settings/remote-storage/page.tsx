@@ -63,7 +63,7 @@ import { format } from 'date-fns';
 import { Slider } from '@/components/ui/slider';
 
 /**
- * APN Remote Storage Orchestration Node - STABILIZED v4.9
+ * APN Remote Storage Orchestration Node - STABILIZED v5.0
  * 
  * Fixed: Illegal constructor error by importing Image correctly.
  * Hardened for robust cPanel path resolution. Uses <img> for diagnostic previews.

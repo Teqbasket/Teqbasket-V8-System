@@ -37,9 +37,9 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Identity Verification Review Hub - STABILIZED v2.5
+ * APN Identity Verification Review Hub - STABILIZED v2.6
  * 
- * FIXED: ReferenceError for profile resolved by ensuring it is destructured and scoped correctly.
+ * FIXED: profile ReferenceError by ensuring correct hook destructuring and staff-check scope.
  * HARDENED: next/image node established in import mesh to prevent constructor collision.
  */
 export default function VerificationReviewHub() {
@@ -112,7 +112,7 @@ export default function VerificationReviewHub() {
            
            <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
-              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
            </div>
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
@@ -179,7 +179,7 @@ export default function VerificationReviewHub() {
                         <div className="flex items-center gap-6">
                           <div className={cn(
                             "w-16 h-16 rounded-[1.5rem] flex items-center justify-center border transition-all duration-500",
-                            req.status === 'approved' ? "bg-green-500/10 border-green-500/20 text-green-500 shadow-[0_0_20px_rgba(34,197,94,0.1)]" : "bg-primary/5 border-primary/10 text-primary shadow-inner"
+                            req.status === 'approved' ? "bg-green-500/10 border-green-500/20 text-green-500 shadow-[0_0_20px_rgba(34,197,94,0.15)]" : "bg-primary/5 border-primary/10 text-primary shadow-inner"
                           )}>
                             <ShieldCheck className="w-8 h-8" />
                           </div>
@@ -235,7 +235,7 @@ export default function VerificationReviewHub() {
                               disabled={isProcessing === req.id || !note.trim()}
                               className="w-full h-14 bg-green-600 hover:bg-green-700 text-white rounded-[1.5rem] shadow-xl text-[10px] font-black uppercase tracking-widest gap-3"
                             >
-                              {isProcessing === req.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserCheck className="w-5 h-5" />}
+                              <UserCheck className="w-5 h-5" />
                               Approve Identity
                             </Button>
                             <Button 
@@ -244,7 +244,7 @@ export default function VerificationReviewHub() {
                               variant="destructive"
                               className="w-full h-14 rounded-[1.5rem] shadow-xl text-[10px] font-black uppercase tracking-widest gap-3"
                             >
-                              {isProcessing === req.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserX className="w-5 h-5" />}
+                              <UserX className="w-5 h-5" />
                               Reject Node
                             </Button>
                           </>
@@ -252,7 +252,7 @@ export default function VerificationReviewHub() {
                           <div className="space-y-4">
                              <div className="p-4 bg-background border border-border/50 rounded-2xl text-center">
                                 <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mb-1">Decision Cycle</p>
-                                <p className="text-xs font-bold text-foreground">STABILIZED</p>
+                                <p className="text-xs font-bold text-foreground uppercase">{req.status}</p>
                              </div>
                              {req.documentUrl !== '[PURGED]' && (
                                <Button 

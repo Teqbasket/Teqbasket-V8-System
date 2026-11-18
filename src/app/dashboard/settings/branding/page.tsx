@@ -36,10 +36,11 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { useTheme } from 'next-themes';
 
 /**
- * APN Branding Hub - LANDSCAPE OPTIMIZED v3.1
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v3.2
  * 
  * Manage visual assets and business identity. Updated for wide landscape logos.
  * Recalibrated to use direct public URL propagation mesh.
+ * FIXED: ReferenceError for Input and Illegal constructor for Image.
  */
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
@@ -110,6 +111,7 @@ export default function BrandingSettingsPage() {
 
     setUploadState({ id: field, progress: 1, error: null });
     
+    // Revoke previous local preview if existing
     if (previews[field]?.startsWith('blob:')) {
       URL.revokeObjectURL(previews[field]);
     }
@@ -142,12 +144,6 @@ export default function BrandingSettingsPage() {
         return next;
       });
       URL.revokeObjectURL(localUrl);
-    } finally {
-        setPreviews(prev => {
-            const next = { ...prev };
-            delete next[field];
-            return next;
-        });
     }
   };
 
@@ -202,7 +198,7 @@ export default function BrandingSettingsPage() {
               {displayUrl ? (
                 <img 
                   src={displayUrl as string} 
-                  alt="" 
+                  alt={label} 
                   className="w-full h-full object-contain p-4" 
                 />
               ) : (

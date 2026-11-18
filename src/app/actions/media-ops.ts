@@ -11,7 +11,7 @@ import { constructRemoteUrl } from '@/lib/media-utils';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - STABILIZED v17.0
+ * APN Remote Media Propagation Kernel - STABILIZED v18.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Hardened for robust cPanel path resolution.
@@ -121,32 +121,27 @@ export async function propagateMediaToRemote(
       throw new Error(`Remote node error: ${resData.message || resData.error || 'Unknown Registry Error'}`);
     }
 
-    // 4. URL Resolution Mesh - PRIORITIZE FULL URLS AND DIRECT PATHS
+    // 4. URL Resolution Mesh - PRIORITIZE DIRECT PATHS FOR PUBLIC ASSETS
     let returnedPath = '';
-    const rawPath = resData.url || resData.path || resData.filepath || resData.filename;
-
-    if (typeof rawPath === 'string' && (rawPath.startsWith('http://') || rawPath.startsWith('https://'))) {
-      returnedPath = rawPath;
-    } else if (typeof rawPath === 'string' && rawPath) {
-      // If we only got a filename but not a path, we MUST prepend the category subPath
-      if (!rawPath.includes('/') && !rawPath.includes('\\')) {
-        returnedPath = `${catConfig.subPath}/${rawPath}`;
+    
+    // Technical Decision Node: If public, prefer the relative path from the server
+    if (catConfig.isPublic === 1) {
+      const candidatePath = resData.path || resData.filepath || resData.filename || resData.stored_name;
+      if (typeof candidatePath === 'string' && candidatePath) {
+        returnedPath = candidatePath;
+        // If just a filename, prepend the category subPath
+        if (!returnedPath.includes('/') && !returnedPath.includes('\\')) {
+          returnedPath = `${catConfig.subPath}/${returnedPath}`;
+        }
       } else {
-        returnedPath = rawPath;
+        returnedPath = `${catConfig.subPath}/${storedName}`;
       }
     } else {
-      const filename = resData.filename || resData.stored_name || storedName;
-      returnedPath = `${catConfig.subPath}/${filename}`;
+      // For private assets, use the resolved URL (likely file.php proxy)
+      returnedPath = resData.url || resData.path || storedName;
     }
 
-    let finalUrl = '';
-    // SECURE: Use direct URL for public assets, file.php proxy only for private nodes
-    if (catConfig.isPublic === 0 && config.downloadEndpoint) {
-      const downloadBase = constructRemoteUrl(config.publicBaseUrl, config.downloadEndpoint);
-      finalUrl = `${downloadBase}?file=${encodeURIComponent(resData.filename || storedName)}`;
-    } else {
-      finalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
-    }
+    const finalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
 
     // 5. Stabilize Metadata in Registry
     const serial = Math.floor(Math.random() * 1000000);
@@ -156,7 +151,7 @@ export async function propagateMediaToRemote(
       displayId,
       fileName: file.name,
       storedName: resData.filename || resData.stored_name || storedName,
-      storagePath: resData.path || `${catConfig.subPath}/${storedName}`,
+      storagePath: returnedPath,
       url: finalUrl,
       mimeType: file.type,
       size: file.size,
