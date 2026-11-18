@@ -10,11 +10,10 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - CATEGORIZED v13.0
+ * APN Remote Media Propagation Kernel - STABILIZED v14.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Hardened for robust cPanel path resolution.
- * FIXED: Corrected constructRemoteUrl to properly handle absolute vs relative paths.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -40,7 +39,9 @@ const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
  * Forensicially strips filesystem root markers but PRESERVES public URL segments.
  */
 function constructRemoteUrl(base: string, path: string): string {
-  if (!base || !path) return base || '';
+  if (!base) return path || '';
+  if (!path) return base || '';
+  
   const cleanPathInput = String(path);
   
   if (cleanPathInput.startsWith('http://') || cleanPathInput.startsWith('https://')) {
@@ -50,24 +51,17 @@ function constructRemoteUrl(base: string, path: string): string {
   const baseUrl = base.replace(/\/+$/, '');
   let cleanPath = cleanPathInput.replace(/\\/g, '/'); 
   
-  // Technical Node: Strip FILESYSTEM root markers (which are not in the URL)
-  // We strictly search for these at the START or as a full folder name
-  const fsRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
-  for (const marker of fsRootMarkers) {
-    const markerPattern = new RegExp(`(^|/)${marker}/`, 'i');
-    const parts = cleanPath.split(markerPattern);
-    if (parts.length > 1) {
-      cleanPath = parts[parts.length - 1];
-      break;
-    } else if (cleanPath.startsWith(`${marker}/`)) {
-      cleanPath = cleanPath.substring(marker.length + 1);
+  // Technical Node: Strip common filesystem roots that should not be in the public URL
+  const fsRoots = ['public_html', 'www', 'httpdocs', 'httpsdocs'];
+  for (const root of fsRoots) {
+    const regex = new RegExp(`^${root}/`, 'i');
+    if (cleanPath.match(regex)) {
+      cleanPath = cleanPath.replace(regex, '');
       break;
     }
   }
   
-  // Logic Node: Ensure we don't double-slash or mismanage the relative join
   cleanPath = cleanPath.replace(/^\/+/, '');
-  
   return `${baseUrl}/${cleanPath}`;
 }
 

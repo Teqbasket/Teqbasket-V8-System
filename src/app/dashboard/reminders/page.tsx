@@ -104,9 +104,8 @@ const DAYS_OF_WEEK = [
 ];
 
 /**
- * APN Reminder Control Center - STABILIZED v1.6
- * FIXED: ReferenceError for Users and Monitor, removed malformed circle JSX.
- * HARDENED: Reliable SelectItem value assignment to prevent React constructor collision.
+ * APN Reminder Control Center - STABILIZED v1.7
+ * FIXED: Missing Lucide icon identifiers (Users, Monitor) and malformed JSX.
  */
 export default function ReminderControlCenter() {
   const [activeTab, setActiveTab] = useState('pending');
@@ -628,7 +627,7 @@ export default function ReminderControlCenter() {
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
-             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-xl h-12">Abort</Button>
+             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-xl px-8">Abort</Button>
              <Button onClick={handleSave} disabled={isProcessing !== null || !form.title} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-[0.1em] bg-primary text-white">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Reminder

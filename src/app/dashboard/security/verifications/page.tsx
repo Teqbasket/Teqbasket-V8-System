@@ -37,9 +37,9 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Identity Verification Review Hub - STABILIZED v2.4
+ * APN Identity Verification Review Hub - STABILIZED v2.5
  * 
- * FIXED: ReferenceError for profile resolved by correct destructuring.
+ * FIXED: ReferenceError for profile resolved by ensuring it is destructured and scoped correctly.
  * HARDENED: next/image node established in import mesh to prevent constructor collision.
  */
 export default function VerificationReviewHub() {
