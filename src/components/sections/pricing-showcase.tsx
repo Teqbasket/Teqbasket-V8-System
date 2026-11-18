@@ -36,13 +36,14 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import type { ManagedContentNode } from '@/types/domain';
 
 /**
- * APN Pricing & Investment Mesh - REGISTRY SYNCHRONIZED v11.6
+ * APN Pricing & Investment Mesh - REGISTRY SYNCHRONIZED v11.7
  * 
  * Forensicially fetches and renders service tiers from the CMS registry.
- * Hardened with diagnostic reporting and explicit soft-delete filters.
+ * Recalibrated for direct public URL propagation mesh.
  */
 
 export function PricingShowcase() {
@@ -152,6 +153,7 @@ export function PricingShowcase() {
               const config = getPackageColor(idx);
               const Icon = config.icon;
               const isPopular = meta.isPopular;
+              const pkgLogoUrl = normalizeStorageUrl(pkg.image);
 
               return (
                 <div 
@@ -204,8 +206,8 @@ export function PricingShowcase() {
                           "w-14 h-14 rounded-[1.2rem] flex items-center justify-center shadow-xl transition-all duration-700 group-hover:scale-110 overflow-hidden relative",
                           config.bg, "text-white shadow-current/20"
                         )}>
-                           {pkg.image ? (
-                             <Image src={pkg.image} alt="" fill className="object-contain p-2" unoptimized />
+                           {pkgLogoUrl ? (
+                             <Image src={pkgLogoUrl} alt="" fill className="object-contain p-2" unoptimized />
                            ) : (
                              <Icon className="w-6 h-6" />
                            )}

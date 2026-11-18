@@ -7,17 +7,20 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { useTheme } from 'next-themes';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN High-Fidelity Brand Visual - STABILIZED v2.4
- * Hardened with authoritative next/image import and clinical preloading protocol.
+ * APN High-Fidelity Brand Visual - STABILIZED v2.5
+ * 
+ * Recalibrated for direct public URL propagation mesh.
  */
 export function BrandVisual() {
   const { theme } = useTheme();
   const { data: branding, loading } = useDocMesh<any>('managed_content', 'branding-configuration');
   const [imgLoaded, setImgLoaded] = useState(false);
   
-  const logoUrl = (theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null);
+  const rawLogo = (theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null);
+  const logoUrl = normalizeStorageUrl(rawLogo);
   const brandName = branding?.brandName || 'APN WebWorks';
 
   return (

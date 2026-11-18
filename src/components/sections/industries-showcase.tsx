@@ -38,10 +38,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
 /**
- * APN Industries Mesh - REAL-TIME REGISTRY SYNCHRONIZED
+ * APN Industries Mesh - REAL-TIME REGISTRY SYNCHRONIZED v3.0
  * 
  * High-fidelity grid derived from the CMS Industries registry.
- * Hardened with diagnostic reporting for Administrators.
+ * Recalibrated for direct public URL propagation mesh.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -76,12 +76,14 @@ export function IndustriesShowcase() {
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+        <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
            <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
         </div>
         <div className="flex gap-4">
-           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive text-white text-[10px] uppercase font-black tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">Copy Error</Button>
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error
+           </Button>
         </div>
       </div>
     );
@@ -92,7 +94,7 @@ export function IndustriesShowcase() {
       <div className="max-w-7xl mx-auto px-6">
         
         <div className="text-center space-y-4 mb-12 animate-fade-in-up">
-           <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.5em]">
+           <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.5em]">
               INDUSTRIES WE EMPOWER
            </div>
            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
@@ -107,7 +109,10 @@ export function IndustriesShowcase() {
         ) : error ? (
           <div className="py-12 text-center space-y-6">
             <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
-            <p className="text-xs font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+            <div className="space-y-2">
+              <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+              <p className="text-xs font-medium text-muted-foreground">The technical discover mesh for industries could not be established.</p>
+            </div>
             {renderDiagnosticPanel(error)}
           </div>
         ) : industries.length === 0 ? (

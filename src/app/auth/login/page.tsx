@@ -15,12 +15,12 @@ import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/ac
 import { isSafeRedirect } from '@/lib/portal-urls';
 import { useUser } from '@/hooks/use-user';
 import { useDocMesh } from '@/hooks/use-db-client';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * Sign In Page - BRAND HARDENED v2.1
+ * Sign In Page - BRAND HARDENED v2.2
  * 
- * Recalibrated to pull the dynamic landscape logo from the database mesh.
- * NO TEXT LABELS. Strictly authoritative image propagation.
+ * Recalibrated to use direct public URL propagation mesh.
  */
 function LoginContent() {
   const [email, setEmail] = useState('');
@@ -36,7 +36,7 @@ function LoginContent() {
   const { user: authUser, loading: authLoading } = useUser();
 
   const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
-  const logoUrl = branding?.logoPrimary || null;
+  const logoUrl = normalizeStorageUrl(branding?.logoPrimary || null);
 
   // Redirect if already authenticated and session is stabilized
   useEffect(() => {

@@ -21,12 +21,13 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { useQueryMesh } from '@/hooks/use-db-client';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { where, orderBy, limit } from 'firebase/firestore';
 
 /**
- * APN Featured Projects Showcase - SMALL LENGTH COMPACT MESH v2.4
+ * APN Featured Projects Showcase - SMALL LENGTH COMPACT MESH v2.5
  * 
- * Hardened with defensive image source checking and visual node fallback protocols.
+ * Hardened with direct public URL propagation mesh.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -80,11 +81,7 @@ export function ProjectsShowcase() {
           {projects.map((node: any, idx: number) => {
             const sequenceNumber = (idx + 1).toString().padStart(2, '0');
             const meta = node.metadata || {};
-            
-            // DEFENSIVE: Strictly ensure we have a valid string source for next/image
-            const displayImage = (typeof node.image === 'string' && node.image && node.image.startsWith('http')) 
-              ? node.image 
-              : null;
+            const displayImage = normalizeStorageUrl(node.image);
 
             return (
               <motion.div
@@ -96,7 +93,7 @@ export function ProjectsShowcase() {
               >
                 <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[220px]">
                   
-                  {/* 🖼️ Left Side: Visual Node */}
+                  {/* Visual Node */}
                   <div className="relative w-full sm:w-[35%] h-44 sm:h-auto overflow-hidden bg-secondary/10 shrink-0">
                     <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-105">
                        {displayImage ? (
@@ -124,7 +121,7 @@ export function ProjectsShowcase() {
                     </div>
                   </div>
 
-                  {/* 📝 Right Side: Information Mesh */}
+                  {/* Information Mesh */}
                   <div className="flex-1 p-5 md:p-6 flex flex-col justify-between bg-card">
                     <div className="space-y-4">
                       <div className="flex justify-start">

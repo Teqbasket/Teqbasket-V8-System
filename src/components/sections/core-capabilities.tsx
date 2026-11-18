@@ -39,10 +39,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
 /**
- * APN Core Capabilities Mesh - REGISTRY SYNCHRONIZED
+ * APN Core Capabilities Mesh - REGISTRY SYNCHRONIZED v3.0
  * 
  * High-fidelity grid synchronized with the CMS Services registry.
- * Hardened with diagnostic reporting for Administrators.
+ * Recalibrated for direct public URL propagation mesh.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -80,11 +80,9 @@ export function CoreCapabilities() {
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        <div className="space-y-4">
-           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
-              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
-              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
-           </div>
+        <div className="p-4 bg-background/5 rounded-xl border border-border/10">
+           <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
            {indexUrl && (

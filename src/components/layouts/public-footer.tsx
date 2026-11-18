@@ -17,11 +17,12 @@ import Image from 'next/image';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { LegalLinks } from '@/components/shared/legal-links';
 import { useTheme } from 'next-themes';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Global Public Footer - BRAND HARDENED v12.1
+ * APN Global Public Footer - BRAND HARDENED v12.2
  * 
- * Recalibrated to utilize the dynamic landscape logo. NO TEXT next to logo.
+ * Recalibrated to use direct public URL propagation mesh.
  */
 export function PublicFooter() {
   const { theme } = useTheme();
@@ -29,7 +30,7 @@ export function PublicFooter() {
   const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
 
   const brandName = branding?.brandName || 'APN WebWorks';
-  const logoUrl = (theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null);
+  const logoUrl = normalizeStorageUrl((theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null));
 
   const FOOTER_LINKS = {
     ecosystem: [

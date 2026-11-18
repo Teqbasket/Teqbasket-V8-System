@@ -9,49 +9,16 @@ import { getVerifiedUid } from '@/core/security/server-auth';
 import { env } from '@/core/config/env';
 import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
+import { constructRemoteUrl } from '@/lib/media-utils';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v5.1
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v6.0
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
- * Hardened for robust cPanel path resolution.
- * STRATEGY: Correctly strip filesystem roots and prepend base URL for absolute reachability.
+ * Hardened for robust cPanel path resolution and direct public access.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
-
-/**
- * Robustly joins a base URL and an endpoint path with clinical URL encoding.
- * Forensicially strips filesystem root markers but PRESERVES public URL segments.
- */
-function constructRemoteUrl(base: string, path: string): string {
-  if (!base || !path) return base || '';
-  const cleanPathInput = String(path);
-  
-  if (cleanPathInput.startsWith('http://') || cleanPathInput.startsWith('https://')) {
-    return cleanPathInput;
-  }
-  
-  const baseUrl = base.replace(/\/+$/, '');
-  let cleanPath = cleanPathInput.replace(/\\/g, '/'); 
-  
-  // Technical Node: Strip FILESYSTEM root markers (which are not in the URL)
-  const fsRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs', 'public'];
-  for (const marker of fsRootMarkers) {
-    const markerPattern = new RegExp(`(^|/)${marker}/`, 'i');
-    const parts = cleanPath.split(markerPattern);
-    if (parts.length > 1) {
-      cleanPath = parts[parts.length - 1];
-      break;
-    } else if (cleanPath.startsWith(`${marker}/`)) {
-      cleanPath = cleanPath.substring(marker.length + 1);
-      break;
-    }
-  }
-  
-  cleanPath = cleanPath.replace(/^\/+/, '');
-  return `${baseUrl}/${cleanPath}`;
-}
 
 async function resolveActiveApiKey() {
   try {
@@ -228,7 +195,7 @@ export async function uploadTestImage(formData: FormData) {
     uploadFormData.append('action', 'upload');
     uploadFormData.append('file', file);
     uploadFormData.append('apiKey', apiKey);
-    uploadFormData.append('sub_path', 'test-uploads');
+    uploadFormData.append('sub_path', 'public/uploads/diagnostics');
     uploadFormData.append('is_public', '1');
     uploadFormData.append('stored_name', `diag_${Date.now()}_${file.name.toLowerCase()}`);
 
@@ -252,7 +219,7 @@ export async function uploadTestImage(formData: FormData) {
     const resData = await response.json();
     if (!resData.success) throw new Error(resData.message || resData.error || 'Remote registry report failure.');
     
-    // Technical Node: Prioritize returned URL
+    // Technical Node: Prioritize direct path for public assets
     let returnedPath = '';
     const rawPath = resData.url || resData.path || resData.filepath || resData.filename;
     
@@ -260,13 +227,13 @@ export async function uploadTestImage(formData: FormData) {
       returnedPath = rawPath;
     } else if (typeof rawPath === 'string' && rawPath) {
       if (!rawPath.includes('/') && !rawPath.includes('\\')) {
-        returnedPath = `test-uploads/${rawPath}`;
+        returnedPath = `public/uploads/diagnostics/${rawPath}`;
       } else {
         returnedPath = rawPath;
       }
     } else {
       const filename = resData.filename || resData.stored_name || file.name;
-      returnedPath = `test-uploads/${filename}`;
+      returnedPath = `public/uploads/diagnostics/${filename}`;
     }
     
     const resolvedUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
@@ -357,7 +324,7 @@ export async function runRemoteStorageDiagnostics() {
     diagFormData.append('action', 'upload');
     diagFormData.append('file', new File([pixelBuffer], 'diag_pixel.webp', { type: 'image/webp' }));
     diagFormData.append('apiKey', apiKey);
-    diagFormData.append('sub_path', 'diagnostics');
+    diagFormData.append('sub_path', 'public/uploads/diagnostics');
     diagFormData.append('is_public', '1');
 
     const uploadStart = Date.now();
@@ -390,13 +357,13 @@ export async function runRemoteStorageDiagnostics() {
          returnedPath = rawPath;
        } else if (typeof rawPath === 'string' && rawPath) {
          if (!rawPath.includes('/') && !rawPath.includes('\\')) {
-           returnedPath = `diagnostics/${rawPath}`;
+           returnedPath = `public/uploads/diagnostics/${rawPath}`;
          } else {
            returnedPath = rawPath;
          }
        } else {
          const filename = resData.filename || resData.stored_name || 'diag_pixel.webp';
-         returnedPath = `diagnostics/${filename}`;
+         returnedPath = `public/uploads/diagnostics/${filename}`;
        }
 
        if (resData.success && returnedPath) {

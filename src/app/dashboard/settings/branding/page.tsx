@@ -29,17 +29,17 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { getBrandingConfiguration, updateBrandingConfiguration } from '@/app/actions/branding-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { useTheme } from 'next-themes';
 
 /**
- * APN Branding Hub - LANDSCAPE OPTIMIZED v3.0
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v3.1
  * 
  * Manage visual assets and business identity. Updated for wide landscape logos.
- * FIXED: Illegal constructor crash by importing next/image and ensuring all UI primitives are established.
- * HARDENED: Switched to native <img> for admin-level previews to ensure absolute reachability for custom endpoints.
+ * Recalibrated to use direct public URL propagation mesh.
  */
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
@@ -123,7 +123,8 @@ export default function BrandingSettingsPage() {
       formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
       
       setUploadState({ id: field, progress: 50, error: null });
-      const result = await propagateMediaToRemote(formData);
+      // SECURE: Propagate using BRANDING category for direct public URL stabilization
+      const result = await propagateMediaToRemote(formData, 'BRANDING');
       
       if (result.success && result.url) {
         setUploadState(null);
@@ -142,7 +143,6 @@ export default function BrandingSettingsPage() {
       });
       URL.revokeObjectURL(localUrl);
     } finally {
-        // Clean up the local preview after state is synchronized
         setPreviews(prev => {
             const next = { ...prev };
             delete next[field];
@@ -187,7 +187,8 @@ export default function BrandingSettingsPage() {
   }
 
   const AssetBox = ({ label, field, desc, icon: Icon, isWide = false }: { label: string; field: keyof typeof form; desc: string; icon: any, isWide?: boolean }) => {
-    const displayUrl = previews[field] || form[field];
+    const rawUrl = previews[field] || form[field];
+    const displayUrl = normalizeStorageUrl(rawUrl);
     
     return (
       <div className={cn("space-y-4", isWide ? "col-span-full" : "")}>
@@ -248,7 +249,7 @@ export default function BrandingSettingsPage() {
           Global Identity
         </h1>
         <p className="text-muted-foreground text-lg font-medium max-xl">
-          Upload your technical landscape logos (Max 20MB) and synchronize the business OS.
+          Manage your business branding and visual presence across the ecosystem.
         </p>
       </div>
 
@@ -348,7 +349,7 @@ export default function BrandingSettingsPage() {
                   <div className="p-5 bg-background border border-border/50 rounded-[2rem] flex items-center gap-4 shadow-xl">
                      <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center overflow-hidden shrink-0">
                         {form.compactIcon ? (
-                          <img src={form.compactIcon as string} alt="" className="w-full h-full object-contain" />
+                          <img src={normalizeStorageUrl(form.compactIcon)} alt="" className="w-full h-full object-contain" />
                         ) : <Rocket className="text-white w-5 h-5" />}
                      </div>
                      <div className="flex flex-col">
@@ -363,7 +364,7 @@ export default function BrandingSettingsPage() {
                   <div className="p-8 bg-slate-950 rounded-[2.5rem] border border-white/10 flex items-center justify-center shadow-2xl">
                      {(form.logoDark || form.logoPrimary) ? (
                        <div className="relative h-10 w-full max-w-[200px]">
-                          <img src={(form.logoDark || form.logoPrimary) as string} alt="" className="w-full h-full object-contain" />
+                          <img src={normalizeStorageUrl(form.logoDark || form.logoPrimary)} alt="" className="w-full h-full object-contain" />
                        </div>
                      ) : (
                        <div className="flex items-center gap-3 opacity-20">
@@ -378,7 +379,7 @@ export default function BrandingSettingsPage() {
             <div className="p-6 bg-secondary/10 rounded-[2rem] border border-border/30 flex gap-4">
                <Info className="w-5 h-5 text-primary shrink-0" />
                <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                 Landscape logos ensure optimal visibility on both desktop and mobile viewports. Registry updates are instantaneous.
+                 Direct public URLs are now synchronized across the mesh, bypassing legacy gateway nodes for improved reliability.
                </p>
             </div>
           </div>

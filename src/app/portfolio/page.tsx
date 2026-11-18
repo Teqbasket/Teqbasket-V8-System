@@ -1,17 +1,16 @@
-
 import React from 'react';
 import { adminDb } from '@/core/firebase/admin';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import type { Metadata } from 'next';
 import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENTS v17.1
+ * APN Portfolio Registry - SERVER COMPONENTS v17.2
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
- * Hardened with robust deep serialization to prevent Timestamp -> {} conversion
- * which triggers "Image missing src" anomalies in Client Components.
+ * Recalibrated for direct public URL propagation mesh.
  */
 
 async function getPortfolioData() {
@@ -31,7 +30,7 @@ async function getPortfolioData() {
         .orderBy('displayOrder', 'asc')
         .get()
         .catch(e => {
-          console.error('[PORTFOLIO] Nodes Registry Error (Index Required):', e.message);
+          console.error('[PORTFOLIO] Nodes Registry Error:', e.message);
           return { docs: [] } as any;
         }),
       adminDb.collection('projects')
@@ -44,8 +43,7 @@ async function getPortfolioData() {
         })
     ]);
 
-    // CLINICAL SERIALIZATION MESH:
-    // Ensures only plain primitive objects are passed across the network boundary.
+    // CLINICAL SERIALIZATION MESH
     const serialize = (doc: admin.firestore.DocumentSnapshot) => {
       const data = doc.data();
       if (!data) return null;
@@ -58,11 +56,9 @@ async function getPortfolioData() {
         Object.keys(obj).forEach(key => {
           const val = obj[key];
           
-          // 1. Logic Node: Native Timestamp Conversion
           if (val instanceof admin.firestore.Timestamp) {
             obj[key] = val.toDate().toISOString();
           } 
-          // 2. Logic Node: POJO Timestamp Recovery (Safeguard)
           else if (val && typeof val === 'object' && val._seconds !== undefined) {
             try {
                obj[key] = new Date((val._seconds * 1000) + (val._nanoseconds / 1000000)).toISOString();
@@ -70,7 +66,10 @@ async function getPortfolioData() {
                obj[key] = new Date().toISOString();
             }
           }
-          // 3. Logic Node: Recursive Deep Search
+          // Direct Normalization for visual paths
+          else if (key === 'image' || key === 'logo' || key === 'photoURL') {
+             obj[key] = normalizeStorageUrl(val);
+          }
           else if (Array.isArray(val)) {
             val.forEach(item => walk(item));
           }
@@ -100,7 +99,7 @@ export async function generateMetadata(): Promise<Metadata> {
   
   const seoTitle = config?.seo?.title || "Our Portfolio | APN WebWorks";
   const seoDesc = config?.seo?.description || "A gallery of successful digital solutions built for our partners.";
-  const seoImage = config?.seo?.ogImage || config?.portfolioHero?.bgImage;
+  const seoImage = normalizeStorageUrl(config?.seo?.ogImage || config?.portfolioHero?.bgImage);
 
   return {
     title: seoTitle,

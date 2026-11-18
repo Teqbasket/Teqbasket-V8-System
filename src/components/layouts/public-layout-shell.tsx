@@ -24,12 +24,13 @@ import { Button } from '@/components/ui/button';
 import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { useTheme } from 'next-themes';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Public Layout Shell - BRAND HARDENED v12.1
+ * APN Public Layout Shell - BRAND HARDENED v12.2
  * 
  * High-fidelity navigation ribbon with theme-aware synchronization.
- * Recalibrated for landscape image logo propagation. NO TEXT next to logo.
+ * Recalibrated for direct public URL propagation mesh.
  */
 export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -65,7 +66,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
   ];
 
   const brandName = branding?.brandName || 'APN WebWorks';
-  const logoUrl = (theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null);
+  const logoUrl = normalizeStorageUrl((theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null));
 
   return (
     <div className="flex flex-col min-h-screen bg-background relative selection:bg-primary selection:text-primary-foreground">

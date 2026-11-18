@@ -54,6 +54,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode, purgeManagedNode } from '@/app/actions/cms-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
@@ -190,7 +191,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
       setUploadProgressMesh(prev => ({ ...prev, [path]: 50 }));
       
-      const uploadCategory = (activeTab === 'SERVICE' ? 'SERVICE' : (activeTab === 'PORTFOLIO' ? 'PORTFOLIO' : 'MEDIA')) as any;
+      const uploadCategory = (activeTab === 'SERVICE' ? 'SERVICE' : (activeTab === 'PORTFOLIO' ? 'PORTFOLIO' : (activeTab === 'INDUSTRY' ? 'INDUSTRY' : 'MEDIA'))) as any;
       const result = await propagateMediaToRemote(formData, uploadCategory);
       
       if (result.success && result.url) {
@@ -416,48 +417,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     return catNodes.filter(n => n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase()));
   }, [catNodes, searchQuery]);
 
-  const extractIndexUrl = (error: any): string | null => {
-    if (!error?.message) return null;
-    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
-    return match ? match[0] : null;
-  };
-
-  const renderDiagnosticPanel = (error: any) => {
-    if (!error || !isStaffMember) return null;
-    const indexUrl = extractIndexUrl(error);
-    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
-
-    return (
-      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left">
-        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
-           <Terminal className="w-6 h-6 text-destructive" />
-           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
-        </div>
-        <div className="space-y-4">
-           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
-              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
-              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
-           </div>
-           
-           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
-              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
-              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
-           </div>
-        </div>
-        <div className="flex flex-wrap gap-4 pt-2">
-           {indexUrl && (
-             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
-                <ExternalLink className="w-4 h-4" /> Create Required Index
-             </Button>
-           )}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
-              <Copy className="w-4 h-4" /> Copy Error Details
-           </Button>
-        </div>
-      </div>
-    );
-  };
-
   const isPageCategory = ['ABOUT', 'TEAM', 'SERVICES_PAGE', 'INDUSTRIES_PAGE', 'PRICING_PAGE', 'PORTFOLIO_PAGE', 'CUSTOM', 'SYSTEM'].includes(activeTab === 'HERO' ? 'SYSTEM' : activeTab);
 
   return (
@@ -484,7 +443,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-4">
            <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
            <div className="space-y-2"><p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p></div>
-           {renderDiagnosticPanel(queryError)}
            <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}><RotateCcw className="w-4 h-4" /> Retry Handshake</Button>
         </div>
       ) : (
@@ -576,7 +534,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   <div className="space-y-4">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Hero / Thumbnail Visual</Label>
                     <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50">
-                        <div className="relative w-24 h-24 bg-background rounded-full border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreviewMesh['image'] || form.image) ? (<Image src={localPreviewMesh['image'] || form.image} alt="" fill className="object-cover" unoptimized />) : (<ImageIcon className="w-8 h-8 text-muted-foreground/20" />)}{uploadProgressMesh['image'] > 0 && (<div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin text-primary" /><span className="text-[8px] font-black">{Math.round(uploadProgressMesh['image'])}%</span></div>)}</div>
+                        <div className="relative w-24 h-24 bg-background rounded-2xl border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreviewMesh['image'] || form.image) ? (<img src={normalizeStorageUrl(localPreviewMesh['image'] || form.image)} alt="" className="w-full h-full object-cover" />) : (<ImageIcon className="w-8 h-8 text-muted-foreground/20" />)}{uploadProgressMesh['image'] > 0 && (<div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin text-primary" /><span className="text-[8px] font-black">{Math.round(uploadProgressMesh['image'])}%</span></div>)}</div>
                         <div className="flex-1 space-y-4"><Button variant="outline" size="sm" onClick={() => document.getElementById('asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Upload Asset</Button><input id="asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} /></div>
                     </div>
                   </div>
@@ -622,7 +580,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                         {form.metadata.backgroundConfig.type === 'image' && (
                           <div className="space-y-4 animate-fade-in-up">
                             <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Remote Background Visual</Label>
-                            <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50"><div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl) ? (<Image src={localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl} alt="" fill className="object-cover" unoptimized />) : (<ImageIcon className="w-8 h-8 text-muted-foreground/20" />)}{uploadProgressMesh['background.image'] > 0 && (<div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>)}</div><div className="flex-1 space-y-4"><Button variant="outline" size="sm" onClick={() => document.getElementById('bg-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Select Image</Button><input id="bg-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'background.image')} /></div></div>
+                            <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50"><div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl) ? (<img src={normalizeStorageUrl(localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl)} alt="" className="w-full h-full object-cover" />) : (<ImageIcon className="w-8 h-8 text-muted-foreground/20" />)}{uploadProgressMesh['background.image'] > 0 && (<div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>)}</div><div className="flex-1 space-y-4"><Button variant="outline" size="sm" onClick={() => document.getElementById('bg-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Select Image</Button><input id="bg-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'background.image')} /></div></div>
                             <div className="space-y-4 pt-4"><div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase opacity-60">Obsidian Overlay Opacity</Label><span className="text-[10px] font-black text-primary">{Math.round(form.metadata.backgroundConfig.overlayOpacity * 100)}%</span></div><Slider value={[form.metadata.backgroundConfig.overlayOpacity * 100]} onValueChange={([v]) => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, overlayOpacity: v / 100}}})} max={100} step={1} /></div>
                           </div>
                         )}
@@ -639,7 +597,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
               </TabsContent>
 
               <TabsContent value="seo" className="space-y-8 mt-0 animate-fade-in-up">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-10"><div className="space-y-6"><div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label><Input value={form.seo.title || ''} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} /></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label><Textarea value={form.seo.description || ''} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="min-h-[120px]" /></div></div><div className="space-y-4"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">OG Image Node</Label><div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50"><div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreviewMesh['seo.ogImage'] || form.seo.ogImage) ? <Image src={localPreviewMesh['seo.ogImage'] || form.seo.ogImage} alt="" fill className="object-cover" unoptimized /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}</div><Button variant="outline" size="sm" onClick={() => document.getElementById('og-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase">Upload OG</Button><input id="og-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'seo.ogImage')} /></div></div></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10"><div className="space-y-6"><div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label><Input value={form.seo.title || ''} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} /></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label><Textarea value={form.seo.description || ''} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="min-h-[120px]" /></div></div><div className="space-y-4"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">OG Image Node</Label><div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50"><div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreviewMesh['seo.ogImage'] || form.seo.ogImage) ? <img src={normalizeStorageUrl(localPreviewMesh['seo.ogImage'] || form.seo.ogImage)} alt="" className="w-full h-full object-cover" /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}</div><Button variant="outline" size="sm" onClick={() => document.getElementById('og-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase">Upload OG</Button><input id="og-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'seo.ogImage')} /></div></div></div>
               </TabsContent>
 
               <TabsContent value="preview" className="h-full mt-0 animate-fade-in-up">

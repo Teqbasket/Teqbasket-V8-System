@@ -61,9 +61,9 @@ import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { StatusIndicator } from '@/components/shared/status-indicator';
 import { promoteClientToActive, stabilizeClientNode } from '@/app/actions/client-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { where, orderBy } from 'firebase/firestore';
 import { 
   Table, 
@@ -114,7 +114,6 @@ export default function CRMPage() {
     contacts: [] as any[]
   });
 
-  // Explicit constraints to ensure index alignment
   const commonConstraints = useMemo(() => [
     where('isDeleted', '==', false),
     orderBy('createdAt', 'desc')
@@ -186,15 +185,14 @@ export default function CRMPage() {
     setLocalPreview(previewUrl);
 
     try {
-      // 1. Optimize Binary Node
       const optimizedBlob = await optimizeImageToWebP(file);
       const formData = new FormData();
       formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
       
       setUploadProgress(50);
       
-      // 2. Propagate to Remote Storage (cPanel)
-      const result = await propagateMediaToRemote(formData);
+      // SECURE: Propagate using BRANDING category for direct public URL stabilization
+      const result = await propagateMediaToRemote(formData, 'BRANDING');
       
       if (result.success && result.url) {
         setClientForm(prev => ({ ...prev, logo: result.url }));
@@ -266,72 +264,6 @@ export default function CRMPage() {
     );
   }, [leads, searchQuery]);
 
-  // --- DIAGNOSTIC UTILITIES ---
-  const extractIndexUrl = (error: any): string | null => {
-    if (!error?.message) return null;
-    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
-    return match ? match[0] : null;
-  };
-
-  const copyErrorToClipboard = (error: any) => {
-    if (!error) return;
-    const payload = JSON.stringify({
-      code: error.code || 'UNKNOWN',
-      message: error.message,
-      stack: error.stack,
-      timestamp: new Date().toISOString()
-    }, null, 2);
-    
-    navigator.clipboard.writeText(payload);
-    toast({ title: "Diagnostics Copied", description: "Error node saved to clipboard." });
-  };
-
-  const renderDiagnosticPanel = (error: any) => {
-    if (!error || !isStaffMember) return null;
-    
-    const indexUrl = extractIndexUrl(error);
-    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
-
-    return (
-      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left">
-        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
-           <Terminal className="w-6 h-6 text-destructive" />
-           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
-        </div>
-        
-        <div className="space-y-4">
-           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
-              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
-              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
-           </div>
-           
-           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
-              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
-              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
-           </div>
-        </div>
-
-        <div className="flex flex-wrap gap-4 pt-2">
-           {indexUrl && (
-             <Button 
-              onClick={() => window.open(indexUrl, '_blank')}
-              className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
-             >
-                <ExternalLink className="w-4 h-4" /> Create Required Index
-             </Button>
-           )}
-           <Button 
-            variant="outline" 
-            onClick={() => copyErrorToClipboard(error)}
-            className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
-           >
-              <Copy className="w-4 h-4" /> Copy Error Details
-           </Button>
-        </div>
-      </div>
-    );
-  };
-
   if (!permissionsLoaded) return <div className="flex items-center justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>;
 
   if (!canRead) return <EmptyState icon={Lock} title="Access Denied" description="You do not have permission to view the Client Registry." />;
@@ -370,11 +302,8 @@ export default function CRMPage() {
               <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
               <div className="space-y-2">
                 <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
-                <p className="text-xs font-medium text-muted-foreground mt-2">Registry handshake failed. A composite index may be required to resolve this query.</p>
+                <p className="text-xs font-medium text-muted-foreground mt-2">Registry handshake failed.</p>
               </div>
-              
-              {renderDiagnosticPanel(errorClients)}
-
               <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}>
                 <RotateCcw className="w-4 h-4" /> Retry Handshake
               </Button>
@@ -387,7 +316,7 @@ export default function CRMPage() {
                 <Card key={client.id} className="border-none glass-card hover:scale-[1.02] transition-all duration-500 group overflow-hidden relative">
                   <CardHeader className="p-6 md:p-8 pb-4 flex flex-row items-center justify-between space-y-0">
                     <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border transition-transform duration-500", client.status === 'PLANNED' ? "bg-secondary/10 border-border/50" : "bg-primary/10 border-primary/20 group-hover:scale-110")}>
-                      {client.logo ? <div className="relative w-8 h-8"><Image src={client.logo} alt="" fill className="object-contain" unoptimized /></div> : (client.status === 'PLANNED' ? <Clock className="w-6 h-6 text-muted-foreground" /> : <BadgeCheck className="w-6 h-6 text-primary" />)}
+                      {client.logo ? <div className="relative w-8 h-8"><img src={normalizeStorageUrl(client.logo)} alt="" className="w-full h-full object-contain" /></div> : (client.status === 'PLANNED' ? <Clock className="w-6 h-6 text-muted-foreground" /> : <BadgeCheck className="w-6 h-6 text-primary" />)}
                     </div>
                     <button onClick={() => handleOpenClientDialog(client)} className="p-2 rounded-xl hover:bg-secondary/50 text-muted-foreground hover:text-primary transition-colors"><Edit3 className="w-5 h-5" /></button>
                   </CardHeader>
@@ -408,22 +337,7 @@ export default function CRMPage() {
         </TabsContent>
 
         <TabsContent value="leads" className="animate-fade-in-up">
-          {errorLeads ? (
-            <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-4">
-              <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-              <div className="space-y-2">
-                <p className="text-sm font-black uppercase tracking-widest text-destructive">Leads Synchronization Failure</p>
-                <p className="text-xs font-medium text-muted-foreground mt-2">A technical anomaly is preventing lead resolution.</p>
-              </div>
-              
-              {renderDiagnosticPanel(errorLeads)}
-
-              <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5" onClick={() => window.location.reload()}>
-                <RotateCcw className="w-4 h-4" /> Retry Sync
-              </Button>
-            </div>
-          ) : (
-            <Card className="border-none glass-card overflow-hidden">
+           <Card className="border-none glass-card overflow-hidden">
              <Table>
                <TableHeader><TableRow><TableHead>Company</TableHead><TableHead>Contact Info</TableHead><TableHead>Stage</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
                <TableBody>
@@ -444,7 +358,6 @@ export default function CRMPage() {
                </TableBody>
              </Table>
            </Card>
-          )}
         </TabsContent>
       </Tabs>
 
@@ -480,10 +393,10 @@ export default function CRMPage() {
                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                    <div className="relative group shrink-0">
                       <div className="w-24 h-24 bg-background rounded-2xl border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative">
-                         {(localPreview || clientForm.logo) ? <Image src={localPreview || clientForm.logo} alt="" width={64} height={64} className="object-contain" unoptimized /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
+                         {(localPreview || clientForm.logo) ? <img src={normalizeStorageUrl(localPreview || clientForm.logo)} alt="" className="w-full h-full object-contain" /> : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
                          {uploadProgress > 0 && <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20"><Loader2 className="w-4 h-4 animate-spin text-primary" /><span className="text-[8px] font-black">{Math.round(uploadProgress)}%</span></div>}
                       </div>
-                      <button type="button" onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"><Upload className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => logoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"><Upload className="w-4 h-4" /></button>
                       <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
                    </div>
                    <div className="flex-1 space-y-4">
