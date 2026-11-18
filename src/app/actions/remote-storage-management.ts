@@ -11,7 +11,7 @@ import { encryptSecret, decryptSecret } from '@/lib/encryption';
 import { format } from 'date-fns';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.5
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v4.6
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for robust cPanel path resolution.
@@ -25,14 +25,17 @@ const CONFIG_DOC_ID = 'remote-storage-configuration';
  */
 function constructRemoteUrl(base: string, path: string): string {
   if (!base || !path) return base || '';
-  if (path.startsWith('http')) return path;
+  const cleanPathInput = String(path);
+  
+  if (cleanPathInput.startsWith('http://') || cleanPathInput.startsWith('https://')) {
+    return cleanPathInput;
+  }
   
   const baseUrl = base.replace(/\/+$/, '');
+  let cleanPath = cleanPathInput.replace(/\\/g, '/'); 
   
-  // 1. Technical Node: Normalize slashes and extract public path
+  // Technical Node: Strip common web root prefixes to ensure relative mapping to public URL
   const webRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs', 'public'];
-  let cleanPath = path.replace(/\\/g, '/'); 
-  
   for (const marker of webRootMarkers) {
     const markerPattern = new RegExp(`(^|/)${marker}/`, 'i');
     const parts = cleanPath.split(markerPattern);
@@ -43,13 +46,7 @@ function constructRemoteUrl(base: string, path: string): string {
   }
   
   cleanPath = cleanPath.replace(/^\/+/, '');
-  
-  // 2. Encoding Mesh: Ensure segments are safely encoded for URL transport
-  const encodedPath = cleanPath.split('/')
-    .map(segment => encodeURIComponent(decodeURIComponent(segment)))
-    .join('/');
-    
-  return `${baseUrl}/${encodedPath}`;
+  return `${baseUrl}/${cleanPath}`;
 }
 
 async function resolveActiveApiKey() {
@@ -251,11 +248,19 @@ export async function uploadTestImage(formData: FormData) {
     const resData = await response.json();
     if (!resData.success) throw new Error(resData.message || resData.error || 'Remote registry report failure.');
     
+    // Technical Node: Prioritize returned URL
+    let returnedPath = '';
     const rawPath = resData.url || resData.path || resData.filepath || resData.filename;
-    const returnedPath = typeof rawPath === 'string' ? rawPath : (resData.filename ? `test-uploads/${resData.filename}` : null);
     
-    if (!returnedPath) throw new Error('Registry Anomaly: Remote node succeeded but omitted the location path.');
-
+    if (typeof rawPath === 'string' && (rawPath.startsWith('http://') || rawPath.startsWith('https://'))) {
+      returnedPath = rawPath;
+    } else if (typeof rawPath === 'string' && rawPath) {
+      returnedPath = rawPath;
+    } else {
+      const filename = resData.filename || resData.stored_name || file.name;
+      returnedPath = `test-uploads/${filename}`;
+    }
+    
     const resolvedUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
     
     const verifyRes = await fetch(resolvedUrl, { 
@@ -370,8 +375,17 @@ export async function runRemoteStorageDiagnostics() {
 
     if (uploadRes.ok) {
        const resData = await uploadRes.json();
+       let returnedPath = '';
        const rawPath = resData.url || resData.path || resData.filepath || resData.filename;
-       const returnedPath = typeof rawPath === 'string' ? rawPath : (resData.filename ? `diagnostics/${resData.filename}` : null);
+
+       if (typeof rawPath === 'string' && (rawPath.startsWith('http://') || rawPath.startsWith('https://'))) {
+         returnedPath = rawPath;
+       } else if (typeof rawPath === 'string' && rawPath) {
+         returnedPath = rawPath;
+       } else {
+         const filename = resData.filename || resData.stored_name || 'diag_pixel.webp';
+         returnedPath = `diagnostics/${filename}`;
+       }
 
        if (resData.success && returnedPath) {
          const retrievalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);

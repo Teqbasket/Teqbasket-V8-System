@@ -38,7 +38,6 @@ import {
   Monitor
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,8 +62,10 @@ import { format } from 'date-fns';
 import { Slider } from '@/components/ui/slider';
 
 /**
- * APN Remote Storage Orchestration Node - STABILIZED v4.7
- * Hardened with authoritative next/image import and multi-stage diagnostic audit.
+ * APN Remote Storage Orchestration Node - STABILIZED v4.8
+ * 
+ * Orchestrates global technical endpoints and secret management for remote file propagation.
+ * Hardened for robust cPanel path resolution. Uses <img> for diagnostic previews.
  */
 export default function RemoteStoragePage() {
   const router = useRouter();
@@ -162,7 +163,6 @@ export default function RemoteStoragePage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
     
-    // CLEAR OLD RESULTS FOR REAL-TIME SYNC
     setTestUploadResult(null);
     setUploadError(null);
     setImageLoadError(false);
@@ -215,8 +215,6 @@ export default function RemoteStoragePage() {
   const handleRunDiagnostics = async () => {
     if (!user || isRunningDiag) return;
     setIsRunningDiag(true);
-    
-    // CLEAR OLD RESULTS
     setDiagResult(null);
     
     try {
@@ -484,12 +482,10 @@ export default function RemoteStoragePage() {
                   <div className="relative group shrink-0">
                     <div className="w-40 h-40 rounded-[2.5rem] border-4 border-background bg-secondary/10 overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.2)] relative group-hover:scale-105 transition-transform duration-700 flex items-center justify-center">
                       {testUploadResult.publicUrl && !imageLoadError ? (
-                        <Image 
+                        <img 
                           src={testUploadResult.publicUrl} 
                           alt="Test Handshake Visual" 
-                          fill 
-                          className="object-cover" 
-                          unoptimized 
+                          className="w-full h-full object-cover" 
                           onError={() => setImageLoadError(true)}
                         />
                       ) : (

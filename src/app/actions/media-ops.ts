@@ -10,10 +10,10 @@ import { decryptSecret } from '@/lib/encryption';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - CATEGORIZED v10.5
+ * APN Remote Media Propagation Kernel - CATEGORIZED v10.6
  * 
  * Orchestrates categorized binary streams with public/private isolation.
- * Hardened with robust URL resolution for cPanel pathing.
+ * Hardened with robust URL resolution for cPanel pathing and error classification.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -37,38 +37,32 @@ const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
 /**
  * Robustly joins a base URL and an endpoint path with clinical URL encoding.
  * Forensicially strips web root prefixes (public_html, etc.) from absolute or relative paths.
- * Enforces single-encoding to handle special characters safely.
  */
 function constructRemoteUrl(base: string, path: string): string {
   if (!base || !path) return base || '';
-  if (path.startsWith('http')) return path;
+  const cleanPathInput = String(path);
+  
+  if (cleanPathInput.startsWith('http://') || cleanPathInput.startsWith('https://')) {
+    return cleanPathInput;
+  }
   
   const baseUrl = base.replace(/\/+$/, '');
+  let cleanPath = cleanPathInput.replace(/\\/g, '/'); 
   
-  // 1. Technical Node: Normalize slashes and extract public path
-  // Standard cPanel/Nginx markers - including 'public' as it's often the relative root
+  // Technical Node: Strip common web root prefixes to ensure relative mapping to public URL
   const webRootMarkers = ['public_html', 'www', 'httpdocs', 'httpsdocs', 'public'];
-  let cleanPath = path.replace(/\\/g, '/'); 
-  
   for (const marker of webRootMarkers) {
     const markerPattern = new RegExp(`(^|/)${marker}/`, 'i');
     const parts = cleanPath.split(markerPattern);
     if (parts.length > 1) {
-      // Take everything after the last occurrence of the root marker
       cleanPath = parts[parts.length - 1];
       break;
     }
   }
   
-  // Strip leading slash if present after markers are removed
   cleanPath = cleanPath.replace(/^\/+/, '');
   
-  // 2. Logic Node: Encode each segment safely while preserving technical slashes
-  const encodedPath = cleanPath.split('/')
-    .map(segment => encodeURIComponent(decodeURIComponent(segment)))
-    .join('/');
-  
-  return `${baseUrl}/${encodedPath}`;
+  return `${baseUrl}/${cleanPath}`;
 }
 
 async function resolveActiveApiKey() {
@@ -154,17 +148,26 @@ export async function propagateMediaToRemote(
       throw new Error(`Remote node error: ${resData.message || resData.error || 'Unknown Registry Error'}`);
     }
 
-    // 4. URL Resolution Mesh
+    // 4. URL Resolution Mesh - PRIORITIZE FULL URLS
+    let returnedPath = '';
+    const rawPath = resData.url || resData.path || resData.filepath || resData.filename;
+
+    if (typeof rawPath === 'string' && (rawPath.startsWith('http://') || rawPath.startsWith('https://'))) {
+      returnedPath = rawPath;
+    } else if (typeof rawPath === 'string' && rawPath) {
+      returnedPath = rawPath;
+    } else {
+      const filename = resData.filename || resData.stored_name || storedName;
+      returnedPath = `${catConfig.subPath}/${filename}`;
+    }
+
     let finalUrl = '';
-    
     if (catConfig.isPublic === 0 && config.downloadEndpoint) {
       // Private retrieval protocol
       const downloadBase = constructRemoteUrl(config.publicBaseUrl, config.downloadEndpoint);
       finalUrl = `${downloadBase}?file=${encodeURIComponent(resData.filename || storedName)}`;
     } else {
-      // Public resolution protocol: Build from Base URL + Path
-      const rawPath = resData.url || resData.path || resData.filepath || resData.filename;
-      const returnedPath = typeof rawPath === 'string' ? rawPath : (resData.filename ? `${catConfig.subPath}/${resData.filename}` : `${catConfig.subPath}/${storedName}`);
+      // Public resolution protocol
       finalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
     }
 

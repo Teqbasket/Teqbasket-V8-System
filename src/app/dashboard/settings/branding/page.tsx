@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Palette, 
   Save, 
@@ -21,7 +21,6 @@ import {
   LayoutTemplate,
   Rocket
 } from 'lucide-react';
-import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,12 +37,13 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Branding Hub - LANDSCAPE OPTIMIZED v2.2
- * Manage visual assets and business identity. Updated for wide landscape logos and image-only priority.
- * Support for 20MB scale assets.
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v2.3
+ * 
+ * Manage visual assets and business identity. Updated for wide landscape logos.
+ * Uses native <img> for settings previews to bypass hostname strictness for user URLs.
+ * Hardened with robust URL.createObjectURL revocation mesh.
  */
 
-// Recalibrated for 20MB scale
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
 
 export default function BrandingSettingsPage() {
@@ -92,6 +92,15 @@ export default function BrandingSettingsPage() {
     }
   }, [permissionsLoaded, canManage]);
 
+  // CLINICAL CLEANUP: Revoke all object URLs on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(previews).forEach(url => {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+      });
+    };
+  }, [previews]);
+
   const handleUpload = async (file: File, field: keyof typeof form) => {
     if (!user) return;
     
@@ -101,18 +110,21 @@ export default function BrandingSettingsPage() {
     }
 
     setUploadState({ id: field, progress: 1, error: null });
+    
+    // Revoke existing local preview if present
+    if (previews[field]?.startsWith('blob:')) {
+      URL.revokeObjectURL(previews[field]);
+    }
+
     const localUrl = URL.createObjectURL(file);
     setPreviews(prev => ({ ...prev, [field]: localUrl }));
 
     try {
-      // 1. Optimize Binary Node
       const optimizedBlob = await optimizeImageToWebP(file);
       const formData = new FormData();
       formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
       
       setUploadState({ id: field, progress: 50, error: null });
-
-      // 2. Propagate to Remote Storage (cPanel)
       const result = await propagateMediaToRemote(formData);
       
       if (result.success && result.url) {
@@ -125,13 +137,11 @@ export default function BrandingSettingsPage() {
     } catch (err: any) {
       setUploadState({ id: field, progress: 0, error: err.message });
       toast({ variant: 'destructive', title: 'Propagation Failed', description: err.message });
-      // Rollback preview if failed
       setPreviews(prev => {
         const next = { ...prev };
         delete next[field];
         return next;
       });
-    } finally {
       URL.revokeObjectURL(localUrl);
     }
   };
@@ -184,7 +194,15 @@ export default function BrandingSettingsPage() {
               isWide ? "w-full md:w-64 h-24" : "w-24 h-24"
             )}>
               {displayUrl ? (
-                <Image src={displayUrl as string} alt="" fill className="object-contain p-4" unoptimized />
+                /* Native <img> used to ensure reachability of user-provided URLs without hostname strictly validation */
+                <img 
+                  src={displayUrl as string} 
+                  alt="" 
+                  className="w-full h-full object-contain p-4" 
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = 'none';
+                  }}
+                />
               ) : (
                 <Icon className="w-8 h-8 text-muted-foreground/20" />
               )}
@@ -329,7 +347,7 @@ export default function BrandingSettingsPage() {
                   <div className="p-5 bg-background border border-border/50 rounded-[2rem] flex items-center gap-4 shadow-xl">
                      <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center overflow-hidden shrink-0">
                         {previews.compactIcon || form.compactIcon ? (
-                          <Image src={previews.compactIcon || form.compactIcon} alt="" width={40} height={40} className="object-contain" unoptimized />
+                          <img src={previews.compactIcon || form.compactIcon} alt="" className="w-full h-full object-contain" />
                         ) : <Rocket className="text-white w-5 h-5" />}
                      </div>
                      <div className="flex flex-col">
@@ -344,7 +362,7 @@ export default function BrandingSettingsPage() {
                   <div className="p-8 bg-slate-950 rounded-[2.5rem] border border-white/10 flex items-center justify-center shadow-2xl">
                      {(previews.logoDark || previews.logoPrimary || form.logoDark || form.logoPrimary) ? (
                        <div className="relative h-10 w-full max-w-[200px]">
-                          <Image src={previews.logoDark || previews.logoPrimary || form.logoDark || form.logoPrimary} alt="" fill className="object-contain" unoptimized />
+                          <img src={previews.logoDark || previews.logoPrimary || form.logoDark || form.logoPrimary} alt="" className="w-full h-full object-contain" />
                        </div>
                      ) : (
                        <div className="flex items-center gap-3 opacity-20">
