@@ -105,7 +105,7 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { GlassCard } from '@/components/shared/glass';
+import { GlassCard, GlassSurface, GlassButton } from '@/components/shared/glass';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { cn } from '@/lib/utils';
 import { format, isBefore, startOfToday } from 'date-fns';
@@ -295,14 +295,14 @@ export default function ProjectDetailNode() {
 
   const financeConstraints = useMemo(() => {
     if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
-    const base = [where('projectId', '==', id)];
+    const base = [where('projectId', '==', id), where('isDeleted', '==', false)];
     if (!isStaffMember) base.push(where('clientId', '==', user.uid));
     return base;
   }, [id, isStaffMember, user?.uid, permissionsLoaded]);
 
-  const { data: projectIncome } = useQueryMesh<any>('income', financeConstraints, 100, permissionsLoaded);
-  const { data: projectExpenses } = useQueryMesh<any>('expenses', isStaffMember ? [where('projectId', '==', id)] : [where('isDeleted', '==', true)], 100, permissionsLoaded);
-  const { data: projectInvoices } = useQueryMesh<any>('invoices', financeConstraints, 100, permissionsLoaded);
+  const { data: projectIncome, loading: loadingIncome } = useQueryMesh<any>('income', financeConstraints, 100, permissionsLoaded);
+  const { data: projectExpenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', isStaffMember ? [where('projectId', '==', id), where('isDeleted', '==', false)] : [where('isDeleted', '==', true)], 100, permissionsLoaded);
+  const { data: projectInvoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', financeConstraints, 100, permissionsLoaded);
 
   useEffect(() => {
     if (!selectedTask?.id || !user || !permissionsLoaded) return;
@@ -764,12 +764,12 @@ export default function ProjectDetailNode() {
                   <Card className="border-none glass-card p-8 bg-primary text-primary-foreground shadow-2xl">
                      <TrendingUp className="w-8 h-8 mb-6 opacity-80" />
                      <p className="text-4xl font-black tracking-tighter">${financeMetrics.totalIncome.toLocaleString()}</p>
-                     <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-2">Revenue Stabilized</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-2">Revenue Settled</p>
                   </Card>
                   <Card className="border-none glass-card p-8 border-l-4 border-destructive bg-destructive/5">
                      <TrendingDown className="w-8 h-8 mb-6 text-destructive" />
                      <p className="text-4xl font-black tracking-tighter text-destructive">${financeMetrics.totalExpenses.toLocaleString()}</p>
-                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Allocated Spend</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Total Expenses</p>
                   </Card>
                   <Card className="border-none glass-card p-8">
                      <PieChart className="w-8 h-8 mb-6 text-primary" />
@@ -779,7 +779,7 @@ export default function ProjectDetailNode() {
                   <Card className="border-none glass-card p-8 border-l-4 border-orange-500 bg-orange-500/5">
                      <DollarSign className="w-8 h-8 mb-6 text-orange-500" />
                      <p className="text-4xl font-black tracking-tighter text-orange-600">${financeMetrics.outstanding.toLocaleString()}</p>
-                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Outstanding Balance</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Balance Due</p>
                   </Card>
                </div>
 
@@ -801,18 +801,69 @@ export default function ProjectDetailNode() {
                )}
 
                <div className="grid grid-cols-1 gap-8">
+                  {/* Settlement Ledger */}
                   <Card className="border-none glass-card overflow-hidden">
-                     <CardHeader className="p-8 border-b bg-secondary/5"><CardTitle className="text-xl font-black uppercase">Invoice Ledger</CardTitle></CardHeader>
+                     <CardHeader className="p-8 border-b bg-secondary/5 flex flex-row items-center justify-between">
+                        <div className="space-y-1">
+                           <CardTitle className="text-xl font-black uppercase flex items-center gap-2">
+                              <Banknote className="w-5 h-5 text-green-500" /> Settlement Ledger
+                           </CardTitle>
+                           <CardDescription className="text-[10px] font-bold uppercase">Verified revenue and capital receipts.</CardDescription>
+                        </div>
+                        <Badge variant="success" className="font-black px-4 py-1 uppercase text-[8px] tracking-widest">REAL-TIME</Badge>
+                     </CardHeader>
                      <CardContent className="p-0">
-                        {projectInvoices.length === 0 ? (
-                           <p className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No invoices resolved</p>
+                        {loadingIncome ? (
+                           <div className="p-12 text-center"><Loader2 className="animate-spin w-8 h-8 mx-auto text-primary" /></div>
+                        ) : projectIncome.length === 0 ? (
+                           <p className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40 italic">No settlement nodes recorded.</p>
+                        ) : (
+                           <div className="overflow-x-auto custom-scrollbar">
+                              <table className="w-full text-left">
+                                 <thead className="bg-secondary/5 border-b border-border/10">
+                                    <tr>
+                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Receipt ID</th>
+                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Method</th>
+                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60 text-center">Date</th>
+                                       <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest opacity-60">Settled Value</th>
+                                    </tr>
+                                 </thead>
+                                 <tbody className="divide-y divide-border/10">
+                                    {projectIncome.map(inc => (
+                                       <tr key={inc.id} className="group hover:bg-primary/[0.02]">
+                                          <td className="p-6">
+                                             <div className="flex items-center gap-3">
+                                                <Receipt className="w-4 h-4 text-green-500 opacity-40" />
+                                                <span className="font-black text-sm">{inc.displayId}</span>
+                                             </div>
+                                          </td>
+                                          <td className="p-6"><Badge variant="outline" className="text-[8px] font-black uppercase">{inc.paymentMethod}</Badge></td>
+                                          <td className="p-6 text-center text-[10px] font-bold text-muted-foreground uppercase">{inc.createdAt ? format(resolveDate(inc.createdAt)!, 'MMM dd, yyyy') : 'N/A'}</td>
+                                          <td className="p-6 text-right"><span className="font-black text-sm text-green-600">${inc.amount?.toLocaleString()}</span></td>
+                                       </tr>
+                                    ))}
+                                 </tbody>
+                              </table>
+                           </div>
+                        )}
+                     </CardContent>
+                  </Card>
+
+                  {/* Invoice Ledger */}
+                  <Card className="border-none glass-card overflow-hidden">
+                     <CardHeader className="p-8 border-b bg-secondary/5"><CardTitle className="text-xl font-black uppercase flex items-center gap-2"><FileText className="w-5 h-5 text-primary" /> Invoice Ledger</CardTitle></CardHeader>
+                     <CardContent className="p-0">
+                        {loadingInvoices ? (
+                           <div className="p-12 text-center"><Loader2 className="animate-spin w-8 h-8 mx-auto text-primary" /></div>
+                        ) : projectInvoices.length === 0 ? (
+                           <p className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40 italic">No invoices resolved.</p>
                         ) : (
                            <div className="overflow-x-auto">
                               <table className="w-full text-left">
                                  <thead className="bg-secondary/5 border-b border-border/10">
                                     <tr>
                                        <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Invoice ID</th>
-                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Value</th>
+                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Total</th>
                                        <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Status</th>
                                        <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest opacity-60">Action</th>
                                     </tr>
@@ -832,6 +883,43 @@ export default function ProjectDetailNode() {
                         )}
                      </CardContent>
                   </Card>
+
+                  {/* Expenditure Ledger (Staff Only) */}
+                  {isStaffMember && (
+                    <Card className="border-none glass-card overflow-hidden">
+                       <CardHeader className="p-8 border-b bg-secondary/5"><CardTitle className="text-xl font-black uppercase flex items-center gap-2"><TrendingDown className="w-5 h-5 text-destructive" /> Expenditure Ledger</CardTitle></CardHeader>
+                       <CardContent className="p-0">
+                          {loadingExpenses ? (
+                             <div className="p-12 text-center"><Loader2 className="animate-spin w-8 h-8 mx-auto text-primary" /></div>
+                          ) : projectExpenses.length === 0 ? (
+                             <p className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40 italic">No expenses tracked.</p>
+                          ) : (
+                             <div className="overflow-x-auto">
+                                <table className="w-full text-left">
+                                   <thead className="bg-secondary/5 border-b border-border/10">
+                                      <tr>
+                                         <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Vendor / Item</th>
+                                         <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Category</th>
+                                         <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Status</th>
+                                         <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest opacity-60">Value</th>
+                                      </tr>
+                                   </thead>
+                                   <tbody className="divide-y divide-border/10">
+                                      {projectExpenses.map(exp => (
+                                         <tr key={exp.id} className="group hover:bg-destructive/[0.02]">
+                                            <td className="p-6"><span className="font-bold text-sm">{exp.vendor || exp.description}</span></td>
+                                            <td className="p-6"><Badge variant="outline" className="text-[8px] font-black uppercase">{exp.category}</Badge></td>
+                                            <td className="p-6"><StatusIndicator status={exp.status} label={exp.status} /></td>
+                                            <td className="p-6 text-right"><span className="font-black text-sm text-destructive">-${exp.amount?.toLocaleString()}</span></td>
+                                         </tr>
+                                      ))}
+                                   </tbody>
+                                </table>
+                             </div>
+                          )}
+                       </CardContent>
+                    </Card>
+                  )}
                </div>
             </TabsContent>
 
@@ -963,7 +1051,7 @@ export default function ProjectDetailNode() {
 
       {/* --- ADD TASK DIALOG --- */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
           <DialogHeader className="p-8 border-b bg-secondary/5 space-y-2">
              <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
