@@ -89,6 +89,7 @@ export default function AboutArchitect() {
   const [isSaving, setIsSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const isInitialLoad = useRef(true);
+  const loadedRef = useRef(false);
   
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
@@ -134,13 +135,13 @@ export default function AboutArchitect() {
   });
 
   useEffect(() => {
-    if (aboutNode && isInitialLoad.current) {
+    if (aboutNode && !loadedRef.current) {
       setForm({
         ...form,
         id: aboutNode.id,
         ...aboutNode.metadata
       });
-      isInitialLoad.current = false;
+      loadedRef.current = true;
     }
   }, [aboutNode]);
 
@@ -157,10 +158,10 @@ export default function AboutArchitect() {
     setIsSaving(true);
     try {
       // CLEANUP: Extract ID from metadata to prevent the "Empty ID Override" loop
-      const { id: _, ...metadata } = form;
+      const { id: currentId, ...metadata } = form;
 
       const result = await stabilizeManagedNode({
-        id: form.id,
+        id: currentId,
         title: 'About Page Configuration',
         category: 'ABOUT',
         status: 'published',
@@ -313,6 +314,9 @@ export default function AboutArchitect() {
                                <div className="space-y-4 animate-fade-in-up">
                                   <Label className="text-[10px] font-black uppercase opacity-60">Background Image</Label>
                                   <div className="flex items-center gap-4">
+                                     <div className="w-10 h-10 rounded-lg bg-background border border-border/50 overflow-hidden shrink-0">
+                                        {form.backgroundConfig.imageUrl && <img src={form.backgroundConfig.imageUrl} className="w-full h-full object-cover" />}
+                                     </div>
                                      <Button variant="outline" size="sm" onClick={() => document.getElementById('bg-upload')?.click()} className="h-10 rounded-xl gap-2 text-[9px] font-black uppercase">
                                         {uploadProgress['backgroundConfig.imageUrl'] > 0 ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
                                         Upload
@@ -407,7 +411,7 @@ export default function AboutArchitect() {
                                       {form.whoWeAre?.imageSecondary && <img src={form.whoWeAre.imageSecondary} className="w-full h-full object-cover" />}
                                    </div>
                                    <Button variant="outline" size="sm" onClick={() => document.getElementById('who-sec')?.click()} className="h-9 rounded-lg text-[9px] font-black uppercase">
-                                      {uploadProgress['whoWeAre.imageSecondary'] > 0 ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                                      {uploadProgress['whoWeAre.imageSecondary'] > 0 ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
                                    </Button>
                                    <input id="who-sec" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageSecondary')} />
                                 </div>
