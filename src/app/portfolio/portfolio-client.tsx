@@ -17,7 +17,6 @@ import {
   Box,
   Plus,
   X,
-  ChevronRight,
   Target,
   FileCode,
   Tags as TagsIcon
@@ -31,11 +30,11 @@ import { PageBackground } from '@/components/shared/page-background';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Portfolio Discovery Hub - CLIENT MESH v2.2
+ * APN Portfolio Discovery Hub - CLIENT MESH v2.5
  * 
  * Orchestrates interactive filtering, search, and infinite pagination.
  * RECALIBRATED: Hardened image resolution mesh for absolute endpoint reachability.
- * STABILIZED: Unified technical metadata propagation.
+ * STABILIZED: Enforced items-stretch to prevent visual container collapse.
  */
 
 const CATEGORIES = [
@@ -221,8 +220,9 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
                      whileInView={{ opacity: 1, y: 0 }} 
                      viewport={{ once: true }}
                    >
-                     <Card className="p-0 overflow-hidden flex flex-row h-auto min-h-[220px] md:min-h-[240px] border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] bg-card/60 shadow-xl group">
-                        <div className="relative w-[30%] sm:w-[35%] h-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10">
+                     <Card className="p-0 overflow-hidden flex flex-row items-stretch h-auto min-h-[220px] md:min-h-[240px] border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] bg-card/60 shadow-xl group">
+                        
+                        <div className="relative w-[30%] sm:w-[35%] overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10">
                            <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-110">
                               {hasImage ? (
                                 <Image src={displayImage} alt={displayTitle} fill className="object-cover" unoptimized />
