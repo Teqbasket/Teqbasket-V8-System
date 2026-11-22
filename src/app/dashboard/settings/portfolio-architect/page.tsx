@@ -53,18 +53,45 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
+import { updateHRParameters } from '@/app/actions/hr-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import { where, limit, orderBy } from 'firebase/firestore';
-import PortfolioPage from '@/app/portfolio/page';
+import { PortfolioClient } from '@/app/portfolio/portfolio-client';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { optimizeImageToWebP } from '@/lib/image-optimization';
+
+const ICON_OPTIONS = [
+  { id: 'Users', icon: Users },
+  { id: 'ShieldCheck', icon: ShieldCheck },
+  { id: 'Heart', icon: Heart },
+  { id: 'TrendingUp', icon: TrendingUp },
+  { id: 'Trophy', icon: Trophy },
+  { id: 'Target', icon: Target },
+  { id: 'Zap', icon: Zap },
+  { id: 'Scale', icon: Scale },
+  { id: 'Briefcase', icon: Briefcase }
+];
+
+const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
+
+const SOCIAL_ICONS: Record<string, any> = {
+  linkedin: Linkedin,
+  github: Github,
+  facebook: Facebook,
+  instagram: Instagram,
+  whatsapp: Phone,
+  twitter: Twitter
+};
 
 /**
- * APN Portfolio Architect - STABILIZED v1.0
+ * APN Portfolio Architect - STABILIZED v1.3
  * 
- * High-fidelity command node for the Portfolio discovery mesh.
- * Orchestrates page narrative, investment tiers, and individual project nodes.
+ * High-fidelity command node for the corporate team discovery mesh.
+ * Orchestrates page narrative, culture atmosphere, and personnel profiles.
+ * FIXED: Decoupled Server Page import to resolve Build Error.
  */
 export default function PortfolioArchitect() {
   const { toast } = useToast();
@@ -89,6 +116,11 @@ export default function PortfolioArchitect() {
   const { data: portfolioItems, loading: loadingItems } = useQueryMesh<any>(
     'managed_content',
     [where('category', '==', 'PORTFOLIO'), where('isDeleted', '==', false), orderBy('displayOrder', 'asc')]
+  );
+
+  const { data: dbProjects } = useQueryMesh<any>(
+    'projects',
+    [where('isDeleted', '==', false)]
   );
 
   const { data: techStack } = useQueryMesh<any>(
@@ -427,7 +459,11 @@ export default function PortfolioArchitect() {
 
               <div className="p-1 rounded-[3.5rem] bg-secondary/10 border-2 border-border/30 overflow-hidden shadow-3xl">
                  <div className="bg-background rounded-[3.4rem] overflow-hidden scale-[0.45] origin-top h-[1200px] -mb-[650px] pointer-events-none select-none">
-                    <PortfolioPage />
+                    <PortfolioClient 
+                      initialConfig={form}
+                      initialNodes={portfolioItems}
+                      initialProjects={dbProjects}
+                    />
                  </div>
               </div>
 
@@ -523,7 +559,7 @@ export default function PortfolioArchitect() {
              <div className="space-y-6 pt-10 border-t border-border/10">
                 <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2"><Code className="w-4 h-4" /> Applied Technology Registry</h4>
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
-                  {technologies.map(tech => {
+                  {techStack.map(tech => {
                     const isSelected = projectForm.metadata.tools?.includes(tech.id);
                     return (
                       <div 
@@ -549,14 +585,15 @@ export default function PortfolioArchitect() {
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
-             <Button variant="ghost" onClick={() => setIsProjectDialogOpen(false)} disabled={isProcessingProject} className="rounded-xl h-12">Abort</Button>
-             <Button onClick={handleSaveProjectNode} disabled={isProcessingProject || !projectForm.title} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
-                {isProcessingProject ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+             <Button variant="ghost" onClick={() => setIsProjectDialogOpen(false)} disabled={isProcessingMember} className="rounded-xl h-12">Abort</Button>
+             <Button onClick={handleSaveProjectNode} disabled={isProcessingMember || !projectForm.title} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
+                {isProcessingMember ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Profile
              </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
     </div>
   );
 }
