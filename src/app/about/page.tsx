@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -35,11 +34,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v5.1
+ * APN About Us - Dynamic Orchestration v5.3
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Hardened with real-time override support for the Architect preview.
- * Contrast recalibrated for Light Mode legibility.
+ * Hardened with real-time override support and forensic image normalization.
  */
 export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   // --- REGISTRY HANDSHAKE MESH ---
@@ -53,14 +51,13 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
       limit(1)
     ],
     1,
-    !dataOverride // Disable query if we have an active override mesh
+    !dataOverride 
   );
 
   const aboutNode = nodes[0];
   const meta = dataOverride || aboutNode?.metadata || {};
 
   // --- RESILIENT FALLBACK MESH ---
-  // Ensure that even if strings are empty in the registry, we project the high-fidelity defaults.
   
   const hero = {
     badge: meta.aboutHero?.badge || 'ABOUT US',
@@ -132,7 +129,6 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
     );
   }
 
-  // Visual Content Node for the main page
   const pageContent = (
     <main className="flex flex-col bg-background">
       
@@ -395,4 +391,3 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
     </PublicLayoutShell>
   );
 }
-
