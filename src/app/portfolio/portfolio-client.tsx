@@ -16,7 +16,8 @@ import {
   Loader2,
   Box,
   Plus,
-  X
+  X,
+  ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -26,7 +27,7 @@ import { Card } from '@/components/ui/card';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Portfolio Discovery Hub - CLIENT MESH v20.0
+ * APN Portfolio Discovery Hub - CLIENT MESH
  * 
  * Orchestrates interactive filtering, search, and infinite pagination.
  * Decoupled from server-side SEO logic for optimized propagation.
@@ -298,17 +299,5 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
     </main>
-  );
-}
-
-function StatusIndicator({ status, label, className, showDot = true }: { status: string, label: string, className?: string, showDot?: boolean }) {
-  return (
-    <Badge 
-      variant="success" 
-      className={cn("gap-1.5 px-2 py-0.5 font-black text-[7px] uppercase tracking-tighter", className)}
-    >
-      {showDot && <span className="h-1 w-1 rounded-full bg-green-500 animate-pulse" />}
-      {label}
-    </Badge>
   );
 }

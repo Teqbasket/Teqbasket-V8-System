@@ -7,7 +7,7 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENT v19.0
+ * APN Portfolio Registry - SERVER COMPONENT
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
  * Strictly decoupled from client-side interactive logic to satisfy build protocols.
@@ -99,7 +99,7 @@ export async function generateMetadata(): Promise<Metadata> {
   
   const seoTitle = config?.seo?.title || "Our Portfolio | APN WebWorks";
   const seoDesc = config?.seo?.description || "A gallery of successful digital solutions built for our partners.";
-  const seoImage = normalizeStorageUrl(config?.seo?.ogImage || config?.portfolioHero?.bgImage);
+  const seoImage = config?.seo?.ogImage || config?.portfolioHero?.bgImage;
 
   return {
     title: seoTitle,
