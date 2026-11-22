@@ -55,11 +55,11 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v18.0
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v19.0
  * 
  * Clinical viewport for sector-specific solutions. 
  * Synchronized with the industries-configuration and managed_content industry nodes.
- * STABILIZED: Implemented dynamic height (h-fit) and items-start grid to prevent vertical stretching.
+ * STABILIZED: 3-Column Desktop Mesh / 2-Column Mobile.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -324,7 +324,7 @@ export default function IndustriesPage() {
                  ) : (
                     <div className={cn(
                       "grid gap-6 md:gap-8 items-start",
-                      viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1"
+                      viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1"
                     )}>
                       {filteredIndustries.map((node: any, idx: number) => {
                         const sequenceNumber = (idx + 1).toString().padStart(2, '0');
