@@ -35,10 +35,11 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v5.0
+ * APN About Us - Dynamic Orchestration v5.1
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
  * Hardened with real-time override support for the Architect preview.
+ * Contrast recalibrated for Light Mode legibility.
  */
 export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   // --- REGISTRY HANDSHAKE MESH ---
@@ -144,27 +145,27 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
             <Badge variant="outline" className="bg-primary/10 text-apn-lime border-apn-lime/40 text-[10px] uppercase font-black tracking-widest px-4 h-8 backdrop-blur-md">
               {hero.badge}
             </Badge>
-            <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-none whitespace-pre-wrap drop-shadow-2xl font-headline">
+            <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-foreground dark:text-white uppercase leading-none whitespace-pre-wrap drop-shadow-2xl font-headline">
               {hero.title}
             </h1>
-            <p className="text-lg text-white/90 font-medium max-xl leading-relaxed drop-shadow-md">
+            <p className="text-lg text-muted-foreground dark:text-white/90 font-medium max-xl leading-relaxed drop-shadow-md">
               {hero.subtitle}
             </p>
             <div className="flex flex-wrap items-center gap-8 pt-4">
-              <button className="flex items-center gap-4 text-white hover:text-apn-cyan transition-colors group">
-                <div className="w-12 h-12 rounded-full border-2 border-white/60 flex items-center justify-center group-hover:border-apn-cyan group-hover:scale-110 transition-all bg-black/20 backdrop-blur-sm">
+              <button className="flex items-center gap-4 text-foreground dark:text-white hover:text-apn-cyan transition-colors group">
+                <div className="w-12 h-12 rounded-full border-2 border-foreground/60 dark:border-white/60 flex items-center justify-center group-hover:border-apn-cyan group-hover:scale-110 transition-all bg-secondary/20 dark:bg-black/20 backdrop-blur-sm">
                   <Play className="w-5 h-5 fill-current" />
                 </div>
                 <span className="text-xs font-black uppercase tracking-widest">Watch Our Story</span>
               </button>
-              <div className="flex gap-4 text-[10px] font-black uppercase tracking-widest text-white/60">
+              <div className="flex gap-4 text-[10px] font-black uppercase tracking-widest text-muted-foreground dark:text-white/60">
                 <span>People</span> • <span>Process</span> • <span>Progress</span>
               </div>
             </div>
           </div>
 
           <div className="hidden lg:block text-right pb-10">
-             <div className="space-y-2 text-white/20 font-black text-3xl leading-none uppercase select-none">
+             <div className="space-y-2 text-foreground/10 dark:text-white/20 font-black text-3xl leading-none uppercase select-none">
                 <p>IDEAS</p>
                 <p>TECHNOLOGY</p>
                 <p>PEOPLE</p>
@@ -394,3 +395,4 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
     </PublicLayoutShell>
   );
 }
+
