@@ -42,11 +42,11 @@ import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
 /**
- * APN Core Capabilities Mesh - THEME ADAPTIVE v4.5
+ * APN Core Capabilities Mesh - THEME ADAPTIVE v4.6
  * 
  * Recalibrated to support high-fidelity Light Mode while maintaining
  * the dark navy "Brand Hub" aesthetic in Dark Mode.
- * UPDATED: Enforced 2-column mobile grid for high-density mission discovery.
+ * UPDATED: Enforced center alignment for the section title across all viewports.
  * FIXED: Optimized internal card padding for smaller column widths.
  */
 
@@ -85,7 +85,7 @@ export function CoreCapabilities() {
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        <div className="p-4 bg-background/5 rounded-xl border border-border/10">
+        <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
            <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
            <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
         </div>
@@ -107,7 +107,7 @@ export function CoreCapabilities() {
     <section className="py-20 relative overflow-hidden bg-background dark:bg-[#050b16]" id="solutions">
       <div className="max-w-7xl mx-auto px-6">
         
-        <div className="text-center md:text-left space-y-4 mb-16 animate-fade-in-up">
+        <div className="text-center space-y-4 mb-16 animate-fade-in-up">
            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none font-headline text-gradient">
               Our Solutions: What we do
            </h2>
