@@ -13,9 +13,9 @@ import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
 /**
- * User Management Actions - BRAND HARDENED v12.7
+ * User Management Actions - BRAND HARDENED v12.8
  * Handles team invitations, approval, and account settings with dynamic branding.
- * Fixed: Explicitly initializes displayOrder for new personnel nodes.
+ * ENFORCED: Initial onboarding status set to 'pending_approval' to satisfy the security mesh.
  */
 
 async function getActorEmail(uid: string) {
@@ -271,16 +271,17 @@ export async function finalizeOnboarding(token: string, password: string) {
     const batch = adminDb.batch();
 
     // 1. Identity Mesh
+    // SECURITY HARDENED: status set to 'pending_approval' to enforce administrative review phase.
     batch.set(adminDb.collection('users').doc(uid), {
       uid, email: inviteData.email, displayName: inviteData.name, roles: inviteData.roles,
-      status: 'active', createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
+      status: 'pending_approval', createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
     }, { merge: true });
 
     // 2. Public Staff Registry (Sanitized)
     batch.set(adminDb.collection('staff_members').doc(uid), {
       uid, name: inviteData.name, designation: inviteData.designation || 'Team Member',
       category: 'core-team', isPublic: true, roles: inviteData.roles,
-      status: 'active', socialMesh: {}, bio: '',
+      status: 'pending_approval', socialMesh: {}, bio: '',
       createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
       displayOrder: 0,
     }, { merge: true });

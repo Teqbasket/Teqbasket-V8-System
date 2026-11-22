@@ -115,14 +115,14 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
 
 /**
  * FINALIZES IDENTITY HANDSHAKE
- * Hardened to ensure consistent schema propagation to the client gateway.
+ * Hardened to preserve existing status while updating operational telemetry.
  */
 export async function reportAuthSuccess(uid: string) {
   try {
     if (!uid) return { success: false, mfaEnabled: false, roles: [], error: "Missing UID" };
     
     if (!adminDb) {
-      return { success: true, mfaEnabled: false, mfaEnforced: false, requireVerification: false, roles: [] };
+      return { success: true, mfaEnabled: false, mfaEnforced: false, requireVerification: false, roles: [], status: 'unknown' };
     }
 
     // 1. Resolve Global Security Policy
@@ -135,6 +135,7 @@ export async function reportAuthSuccess(uid: string) {
     const userDoc = await userRef.get();
     const userData = userDoc.exists ? userDoc.data() : null;
     const mfaEnabled = userData?.mfaEnabled || false;
+    const currentStatus = userData?.status || 'active';
     
     const roles = userData?.roles?.length ? userData.roles : ['EMPLOYEE'];
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -142,6 +143,7 @@ export async function reportAuthSuccess(uid: string) {
     const batch = adminDb.batch();
 
     // 2. Update User Record (users)
+    // SECURITY HARDENED: Preserve existing status to prevent 'pending_approval' bypass.
     batch.set(userRef, {
       uid,
       roles,
@@ -159,7 +161,6 @@ export async function reportAuthSuccess(uid: string) {
       lockedUntil: null,
       lastLogin: timestamp,
       updatedAt: timestamp,
-      status: 'active',
       isDeleted: false
     }, { merge: true });
     
@@ -180,7 +181,8 @@ export async function reportAuthSuccess(uid: string) {
       mfaEnabled, 
       mfaEnforced: policy?.mfaEnforced || false,
       requireVerification: policy?.requireIdentityVerification || false,
-      roles 
+      roles,
+      status: currentStatus 
     };
   } catch (error: any) {
     console.error('[SECURITY] Auth Success Error:', error.message);
@@ -190,7 +192,8 @@ export async function reportAuthSuccess(uid: string) {
       mfaEnforced: false, 
       requireVerification: false, 
       roles: [], 
-      error: error.message 
+      error: error.message,
+      status: 'error'
     };
   }
 }

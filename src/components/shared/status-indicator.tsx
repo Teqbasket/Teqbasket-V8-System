@@ -31,6 +31,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   PARTIALLY_PAID: { variant: "warning", dotColor: "bg-orange-500" },
   ON_HOLD: { variant: "warning", dotColor: "bg-orange-500" },
   PENDING_REVIEW: { variant: "warning", dotColor: "bg-orange-500" },
+  PENDING_APPROVAL: { variant: "warning", dotColor: "bg-orange-500" },
   REFUNDED: { variant: "warning", dotColor: "bg-orange-500" },
   CHANGES_REQUESTED: { variant: "warning", dotColor: "bg-orange-500" },
 
@@ -75,7 +76,7 @@ export function StatusIndicator({ status, label, className, showDot = true }: St
           className={cn(
             "h-1.5 w-1.5 rounded-full shrink-0", 
             config.dotColor, 
-            (config.variant !== 'secondary' || safeStatus === 'PROCESSING' || safeStatus === 'PENDING_REVIEW') ? 'animate-pulse' : ''
+            (config.variant !== 'secondary' || safeStatus === 'PROCESSING' || safeStatus === 'PENDING_REVIEW' || safeStatus === 'PENDING_APPROVAL') ? 'animate-pulse' : ''
           )} 
           aria-hidden="true"
         />

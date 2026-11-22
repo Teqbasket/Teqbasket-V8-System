@@ -8,7 +8,7 @@ import { auth } from '@/core/firebase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, ShieldCheck, ChevronRight } from 'lucide-react';
+import { Cpu, Mail, Lock, Loader2, Eye, EyeOff, ShieldCheck, ChevronRight, ShieldAlert } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 import { checkAccountLock, reportAuthFailure, reportAuthSuccess } from '@/app/actions/auth-security';
@@ -18,10 +18,10 @@ import { useDocMesh } from '@/hooks/use-db-client';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * Sign In Page - SECURITY HARDENED v2.6
+ * Sign In Page - SECURITY HARDENED v2.7
  * 
  * Orchestrates identity handshakes with support for MFA and OTP verification nodes.
- * FIXED: Resolved 'undefined' property access on successData.
+ * ENFORCED: Pending Approval protocol to prevent unauthorized dashboard access.
  */
 function LoginContent() {
   const [email, setEmail] = useState('');
@@ -29,6 +29,7 @@ function LoginContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [approvalNotice, setApprovalNotice] = useState(false);
   
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -65,13 +66,16 @@ function LoginContent() {
       setStatusMessage("Verifying Identity...");
       const successData = await reportAuthSuccess(user.uid);
       
-      // --- DEFENSIVE REGISTRY HANDSHAKE ---
-      if (!successData || typeof successData !== 'object') {
-        throw new Error("Security Mesh: Handshake response invalid.");
+      if (!successData || !successData.success) {
+        throw new Error(successData?.error || "Registry Access Refused.");
       }
 
-      if (!successData.success) {
-        throw new Error(successData.error || "Registry Access Refused.");
+      // --- SECURITY MESH: PENDING APPROVAL GATE ---
+      if (successData.status === 'pending_approval') {
+        setApprovalNotice(true);
+        setIsLoading(false);
+        setStatusMessage(null);
+        return;
       }
 
       setStatusMessage("Redirecting...");
@@ -113,6 +117,7 @@ function LoginContent() {
     if (!email || !password) return;
     setIsLoading(true);
     setStatusMessage("Authenticating...");
+    setApprovalNotice(false);
     
     try {
       const lockStatus = await checkAccountLock(email);
@@ -179,78 +184,95 @@ function LoginContent() {
           <CardDescription className="font-bold text-sm mt-2">Access your authorized business portal.</CardDescription>
         </CardHeader>
         <CardContent className="p-10 space-y-8">
-          <form onSubmit={handleEmailLogin} className="space-y-6">
-            <div className="space-y-2.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">
-                Email Node
-              </label>
-              <div className="relative group">
-                <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                <Input 
-                  type="email" 
-                  placeholder="name@company.com" 
-                  className="pl-14 h-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-bold"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                />
-              </div>
+          {approvalNotice ? (
+            <div className="space-y-6 animate-fade-in-up">
+               <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                  <ShieldAlert className="w-8 h-8 text-primary" />
+               </div>
+               <div className="text-center space-y-2">
+                  <h4 className="text-xl font-black tracking-tight uppercase">Awaiting Approval</h4>
+                  <p className="text-sm font-medium text-muted-foreground leading-relaxed">
+                    Your identity has been established, but access to the dashboard mesh requires administrative review.
+                  </p>
+               </div>
+               <Button onClick={() => setApprovalNotice(false)} variant="outline" className="w-full rounded-2xl h-12 uppercase font-black text-[10px] tracking-widest">
+                  Back to Login
+               </Button>
             </div>
-
-            <div className="space-y-2.5">
-              <div className="flex justify-between items-center px-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-primary">
-                  Access Key
+          ) : (
+            <form onSubmit={handleEmailLogin} className="space-y-6">
+              <div className="space-y-2.5">
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">
+                  Email Node
                 </label>
-                <Link 
-                  href="/auth/forgot-password" 
-                  className="text-[10px] font-black uppercase tracking-widest text-primary hover:text-accent transition-colors"
-                >
-                  Lost Key?
-                </Link>
-              </div>
-              <div className="relative group">
-                <div className="absolute left-5 top-1/2 -translate-y-1/2 z-20">
-                  <Lock className="w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                <div className="relative group">
+                  <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  <Input 
+                    type="email" 
+                    placeholder="name@company.com" 
+                    className="pl-14 h-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-bold"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    autoComplete="email"
+                  />
                 </div>
-                <Input 
-                  type={showPassword ? "text" : "password"} 
-                  placeholder="••••••••••••" 
-                  className="pl-14 pr-14 h-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-black"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors p-1 z-20"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
               </div>
-            </div>
 
-            <Button 
-              type="submit" 
-              className="w-full h-16 rounded-[2rem] text-sm font-black uppercase tracking-[0.2em] shadow-2xl shadow-primary/30 mt-4 group" 
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <div className="flex items-center gap-3">
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>{statusMessage || 'Connecting...'}</span>
+              <div className="space-y-2.5">
+                <div className="flex justify-between items-center px-1">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-primary">
+                    Access Key
+                  </label>
+                  <Link 
+                    href="/auth/forgot-password" 
+                    className="text-[10px] font-black uppercase tracking-widest text-primary hover:text-accent transition-colors"
+                  >
+                    Lost Key?
+                  </Link>
                 </div>
-              ) : (
-                <div className="flex items-center gap-3">
-                   <span>Sign In</span>
-                   <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                <div className="relative group">
+                  <div className="absolute left-5 top-1/2 -translate-y-1/2 z-20">
+                    <Lock className="w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  </div>
+                  <Input 
+                    type={showPassword ? "text" : "password"} 
+                    placeholder="••••••••••••" 
+                    className="pl-14 pr-14 h-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-black"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors p-1 z-20"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
-              )}
-            </Button>
-          </form>
+              </div>
+
+              <Button 
+                type="submit" 
+                className="w-full h-16 rounded-[2rem] text-sm font-black uppercase tracking-[0.2em] shadow-2xl shadow-primary/30 mt-4 group" 
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <div className="flex items-center gap-3">
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <span>{statusMessage || 'Connecting...'}</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <span>Sign In</span>
+                    <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                )}
+              </Button>
+            </form>
+          )}
 
           <div className="flex items-start gap-4 p-5 bg-primary/5 rounded-[2rem] border border-primary/10">
             <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
