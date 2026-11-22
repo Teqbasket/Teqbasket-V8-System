@@ -41,6 +41,8 @@ export async function createTaskNode(data: Partial<Task>) {
       systemId: data.systemId || null,
       checklist: data.checklist || [],
       attachments: data.attachments || [],
+      projectId: data.projectId, // ENFORCED: Explicit mapping to mission node
+      clientId: data.clientId, // ENFORCED: Explicit mapping to identity node
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,

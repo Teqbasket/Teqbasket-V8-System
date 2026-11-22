@@ -139,10 +139,6 @@ const lifecycleNodes = [
   { id: 'MAINTENANCE', label: 'Maintenance', icon: Settings },
 ];
 
-/**
- * APN Project Detail Node - STABILIZED v2.3
- * Resolved targetDate.toDate() type error with robust resolveDate helper.
- */
 export default function ProjectDetailNode() {
   const { id } = useParams();
   const router = useRouter();
@@ -188,7 +184,6 @@ export default function ProjectDetailNode() {
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   const canSeeFinance = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  // --- TEMPORAL RESOLUTION MESH ---
   const resolveDate = (val: any) => {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
@@ -198,14 +193,20 @@ export default function ProjectDetailNode() {
 
   const tasksConstraints = useMemo(() => {
     if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
-    const base = [where('projectId', '==', id)];
+    
+    const base = [
+      where('projectId', '==', id),
+      where('isDeleted', '==', false),
+      orderBy('createdAt', 'desc')
+    ];
+
     if (!isStaffMember) {
       base.push(where('clientId', '==', user.uid));
     }
     return base;
   }, [id, isStaffMember, user?.uid, permissionsLoaded]);
 
-  const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', tasksConstraints, 100, permissionsLoaded);
+  const { data: tasks, loading: tasksLoading, error: tasksError } = useQueryMesh<any>('tasks', tasksConstraints, 100, permissionsLoaded);
   
   const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
   
@@ -564,27 +565,43 @@ export default function ProjectDetailNode() {
                     <Button onClick={() => setIsTaskDialogOpen(true)} className="rounded-2xl gap-2 h-12 shadow-xl"><Plus className="w-4 h-4" /> Add Task</Button>
                   )}
                </div>
-               <div className="grid grid-cols-1 gap-4">
-                 {tasks.map((task: any) => (
-                   <Card key={task.id} onClick={() => { setSelectedTask(task); setIsTaskDetailOpen(true); }} className="border-none glass-card group cursor-pointer hover:bg-primary/[0.02] hover:scale-[1.01] transition-all duration-500">
-                      <CardContent className="p-6 md:p-8 flex items-center justify-between">
-                         <div className="flex items-center gap-6 flex-1 min-w-0">
-                            <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border", task.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/5 border-primary/20 text-primary")}>
-                               {task.status === 'APPROVED' ? <CheckCircle2 className="w-6 h-6" /> : <Zap className="w-6 h-6" />}
-                            </div>
-                            <div className="min-w-0">
-                               <h4 className="text-lg font-black tracking-tight truncate group-hover:text-primary transition-colors">{task.title}</h4>
-                               <div className="flex items-center gap-4 mt-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                                  <StatusIndicator status={task.status} label={task.status} showDot={false} />
-                                  <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {task.dueDate || 'No date'}</span>
-                               </div>
-                            </div>
-                         </div>
-                         <ChevronRight className="w-5 h-5 opacity-20 group-hover:opacity-100 transition-all" />
-                      </CardContent>
-                   </Card>
-                 ))}
-               </div>
+
+               {tasksLoading ? (
+                 <div className="flex flex-col items-center justify-center py-24 gap-4">
+                    <Loader2 className="w-10 h-10 animate-spin text-primary" />
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Mission Tasks...</p>
+                 </div>
+               ) : tasksError ? (
+                 <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-4">
+                    <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+                    <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Error</p>
+                    <p className="text-xs font-medium text-muted-foreground">Failed to resolve tasks for this project node.</p>
+                 </div>
+               ) : tasks.length === 0 ? (
+                 <EmptyState icon={ClipboardCheck} title="Registry Quiescent" description="No tasks have been initialized for this project." />
+               ) : (
+                 <div className="grid grid-cols-1 gap-4">
+                  {tasks.map((task: any) => (
+                    <Card key={task.id} onClick={() => { setSelectedTask(task); setIsTaskDetailOpen(true); }} className="border-none glass-card group cursor-pointer hover:bg-primary/[0.02] hover:scale-[1.01] transition-all duration-500">
+                        <CardContent className="p-6 md:p-8 flex items-center justify-between">
+                          <div className="flex items-center gap-6 flex-1 min-w-0">
+                              <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border", task.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/5 border-primary/20 text-primary")}>
+                                {task.status === 'APPROVED' ? <CheckCircle2 className="w-6 h-6" /> : <Zap className="w-6 h-6" />}
+                              </div>
+                              <div className="min-w-0">
+                                <h4 className="text-lg font-black tracking-tight truncate group-hover:text-primary transition-colors">{task.title}</h4>
+                                <div className="flex items-center gap-4 mt-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                                    <StatusIndicator status={task.status} label={task.status} showDot={false} />
+                                    <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {task.dueDate || 'No date'}</span>
+                                </div>
+                              </div>
+                          </div>
+                          <ChevronRight className="w-5 h-5 opacity-20 group-hover:opacity-100 transition-all" />
+                        </CardContent>
+                    </Card>
+                  ))}
+                </div>
+               )}
             </TabsContent>
 
             {isStaffMember && canSeeFinance && (
