@@ -31,10 +31,11 @@ import { PageBackground } from '@/components/shared/page-background';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Portfolio Discovery Hub - CLIENT MESH v2.1
+ * APN Portfolio Discovery Hub - CLIENT MESH v2.2
  * 
  * Orchestrates interactive filtering, search, and infinite pagination.
  * RECALIBRATED: Hardened image resolution mesh for absolute endpoint reachability.
+ * STABILIZED: Unified technical metadata propagation.
  */
 
 const CATEGORIES = [
@@ -197,11 +198,11 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
                     <p className="text-sm font-black uppercase tracking-widest">No showcase nodes resolved</p>
                  </div>
                ) : visiblePortfolio.map((node, idx) => {
-                 const baseProject = initialProjects.find(p => p.id === node.metadata?.showcaseProjectId);
+                 const baseProject = dbProjects.find(p => p.id === node.metadata?.showcaseProjectId);
                  
-                 // STABILIZED VISUAL RESOLUTION: Wrap in normalization mesh
-                 const displayImageRaw = node.image || baseProject?.image || null;
-                 const displayImage = normalizeStorageUrl(displayImageRaw);
+                 // STABILIZED VISUAL RESOLUTION MESH
+                 const displayImage = normalizeStorageUrl(node.image || baseProject?.image);
+                 const hasImage = typeof displayImage === 'string' && displayImage.length > 5;
                  
                  const displayTitle = node.title || baseProject?.title || 'Mission Node';
                  const meta = node.metadata || {};
@@ -221,9 +222,9 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
                      viewport={{ once: true }}
                    >
                      <Card className="p-0 overflow-hidden flex flex-row h-auto min-h-[220px] md:min-h-[240px] border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] bg-card/60 shadow-xl group">
-                        <div className="relative w-[30%] sm:w-[35%] h-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10 min-h-full">
+                        <div className="relative w-[30%] sm:w-[35%] h-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10">
                            <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-110">
-                              {displayImage ? (
+                              {hasImage ? (
                                 <Image src={displayImage} alt={displayTitle} fill className="object-cover" unoptimized />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
@@ -300,7 +301,7 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
                                 href={`/portfolio/${node.slug}`}
                                 className="inline-flex items-center justify-center p-2 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all group/btn shrink-0 ml-2"
                               >
-                                 <ArrowUpRight className="w-4 h-4 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                                 <ArrowUpRight className="w-4 h-4 group/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
                               </Link>
                            </div>
                         </div>
