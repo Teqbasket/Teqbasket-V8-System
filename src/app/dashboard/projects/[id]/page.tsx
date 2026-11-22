@@ -47,6 +47,7 @@ import {
   Eye,
   EyeOff,
   User,
+  Users,
   AtSign,
   Shield,
   ThumbsUp,
@@ -232,7 +233,7 @@ export default function ProjectDetailNode() {
       base.push(where('clientEmail', '==', user.email));
     }
     return base;
-  }, [isStaffMember, user?.email, profile, permissionsLoaded]);
+  }, [isStaffMember, user?.email, user?.uid, profile, permissionsLoaded]);
 
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded && !!profile);
   
