@@ -17,11 +17,16 @@ async function getPortfolioData() {
   if (!adminDb) return { config: null, nodes: [], projects: [] };
 
   try {
-    const [configDoc, nodesSnap, projectsSnap] = await Promise.all([
-      adminDb.collection('managed_content').doc('portfolio-configuration').get()
+    const [configSnap, nodesSnap, projectsSnap] = await Promise.all([
+      adminDb.collection('managed_content')
+        .where('category', '==', 'PORTFOLIO_PAGE')
+        .where('isDeleted', '==', false)
+        .where('status', '==', 'published')
+        .limit(1)
+        .get()
         .catch(e => {
           console.error('[PORTFOLIO] Configuration Registry Error:', e.message);
-          return { exists: false, data: () => null } as any;
+          return { empty: true, docs: [] } as any;
         }),
       adminDb.collection('managed_content')
         .where('category', '==', 'PORTFOLIO')
@@ -67,7 +72,7 @@ async function getPortfolioData() {
             }
           }
           // Direct Normalization for visual paths
-          else if (key === 'image' || key === 'logo' || key === 'photoURL') {
+          else if (key === 'image' || key === 'logo' || key === 'photoURL' || key === 'imageUrl') {
              obj[key] = normalizeStorageUrl(val);
           }
           else if (Array.isArray(val)) {
@@ -83,8 +88,10 @@ async function getPortfolioData() {
       return JSON.parse(JSON.stringify(clean));
     };
 
+    const configNode = !configSnap.empty ? serialize(configSnap.docs[0]) : null;
+
     return {
-      config: configDoc.exists ? serialize(configDoc) : null,
+      config: configNode?.metadata || null,
       nodes: nodesSnap.docs.map(serialize).filter(Boolean),
       projects: projectsSnap.docs.map(serialize).filter(Boolean)
     };

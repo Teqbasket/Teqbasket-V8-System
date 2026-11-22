@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Save, 
   Loader2, 
@@ -42,6 +42,7 @@ import {
   Twitter,
   Edit3
 } from 'lucide-react';
+import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -98,11 +99,11 @@ const SOCIAL_ICONS: Record<string, any> = {
 };
 
 /**
- * APN Portfolio Architect - STABILIZED v1.5
+ * APN Portfolio Architect - STABILIZED v1.7
  * 
  * High-fidelity command node for the corporate team discovery mesh.
  * Orchestrates page narrative, culture atmosphere, and personnel profiles.
- * FIXED: ReferenceError for Edit3 icon.
+ * FIXED: Background image field path calibration.
  */
 export default function PortfolioArchitect() {
   const { toast } = useToast();
@@ -114,6 +115,9 @@ export default function PortfolioArchitect() {
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
   const [isProcessingProject, setIsProcessingProject] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  
+  const bgInputRef = useRef<HTMLInputElement>(null);
+  const projectImgInputRef = useRef<HTMLInputElement>(null);
   
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
@@ -183,11 +187,11 @@ export default function PortfolioArchitect() {
 
   useEffect(() => {
     if (pageNode) {
-      setForm({
-        ...form,
+      setForm((prev: any) => ({
+        ...prev,
         id: pageNode.id,
         ...pageNode.metadata
-      });
+      }));
     }
   }, [pageNode]);
 
@@ -195,41 +199,49 @@ export default function PortfolioArchitect() {
     if (!user || !canManage) return;
     setIsSaving(true);
     try {
+      const metadata = {
+        portfolioHero: form.portfolioHero,
+        backgroundConfig: form.backgroundConfig,
+        colorConfig: form.colorConfig
+      };
+
       const result = await stabilizeManagedNode({
-        id: form.id,
+        id: form.id || pageNode?.id,
         title: 'Portfolio Page Configuration',
         category: 'PORTFOLIO_PAGE',
         status: 'published',
-        metadata: { ...form }
+        metadata
       });
       if (result.success) {
         toast({ title: "Registry Stabilized", description: "Portfolio architecture updated." });
+        if (!form.id) setForm((prev: any) => ({ ...prev, id: result.id }));
       }
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>, path: string) => {
+  const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldPath: string) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    setUploadProgress(prev => ({ ...prev, [path]: 1 }));
+    setUploadProgress(prev => ({ ...prev, [fieldPath]: 1 }));
     const formData = new FormData();
     formData.append('file', file);
 
     try {
       const result = await propagateMediaToRemote(formData, 'BRANDING');
       if (result.success && result.url) {
-        if (path === 'background.imageUrl') {
-          setForm((prev: any) => ({ ...prev, backgroundConfig: { ...prev.backgroundConfig, imageUrl: result.url } }));
-        } else if (path === 'project.image') {
+        if (fieldPath === 'backgroundConfig.imageUrl') {
+          setForm((prev: any) => ({ ...prev, backgroundConfig: { ...prev.backgroundConfig, imageUrl: result.url, type: 'image' } }));
+        } else if (fieldPath === 'project.image') {
           setProjectForm(prev => ({ ...prev, image: result.url }));
         }
         toast({ title: "Binary Node Synchronized" });
       }
     } finally {
-      setUploadProgress(prev => ({ ...prev, [path]: 0 }));
+      setUploadProgress(prev => ({ ...prev, [fieldPath]: 0 }));
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -299,6 +311,48 @@ export default function PortfolioArchitect() {
     setProjectForm({ ...projectForm, metadata: { ...projectForm.metadata, tools: updated } });
   };
 
+  const AssetBox = ({ label, field, desc, icon: Icon, inputRef }: { label: string; field: string; desc: string; icon: any; inputRef: React.RefObject<HTMLInputElement | null> }) => {
+    const keys = field.split('.');
+    let val = form;
+    for (const key of keys) {
+      val = val?.[key];
+    }
+    const displayUrl = normalizeStorageUrl(val);
+    const progress = uploadProgress[field] || 0;
+
+    return (
+      <div className="flex flex-col items-center gap-6 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 group hover:border-primary/20 transition-all">
+        <div className="relative group/photo shrink-0">
+          <div className="w-48 h-32 rounded-[2rem] bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
+            {displayUrl ? (
+              <img src={displayUrl} alt={label} className="w-full h-full object-cover" />
+            ) : (
+              <Icon className="w-10 h-10 text-muted-foreground/20" />
+            )}
+            {progress > 0 && (
+              <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20 rounded-[2rem]">
+                <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                <span className="text-[8px] font-black">{Math.round(progress)}%</span>
+              </div>
+            )}
+          </div>
+          <button 
+            type="button"
+            onClick={() => inputRef.current?.click()} 
+            className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+          >
+            <Upload className="w-4 h-4" />
+          </button>
+          <input ref={inputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, field)} />
+        </div>
+        <div className="flex-1 space-y-1 text-center">
+          <p className="text-sm font-black uppercase tracking-tight">{label}</p>
+          <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider">{desc}</p>
+        </div>
+      </div>
+    );
+  };
+
   if (loadingConfig && !pageNode) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
@@ -348,7 +402,7 @@ export default function PortfolioArchitect() {
                              <Textarea value={form.portfolioHero.title} onChange={e => setForm({...form, portfolioHero: {...form.portfolioHero, title: e.target.value}})} className="text-xl font-black" />
                           </div>
                           <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Subtitle Narrative</Label>
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Hero Subtitle</Label>
                              <Textarea value={form.portfolioHero.subtitle} onChange={e => setForm({...form, portfolioHero: {...form.portfolioHero, subtitle: e.target.value}})} />
                           </div>
                        </div>
@@ -409,20 +463,17 @@ export default function PortfolioArchitect() {
                                    </SelectContent>
                                 </Select>
                              </div>
-                             {form.backgroundConfig.type === 'image' && (
-                               <div className="space-y-4 animate-fade-in-up">
-                                  <Label className="text-[10px] font-black uppercase opacity-60">Background Image Node</Label>
-                                  <div className="flex items-center gap-4">
-                                     <div className="w-10 h-10 rounded-lg bg-background border border-border/50 overflow-hidden">
-                                        {form.backgroundConfig.imageUrl && <img src={normalizeStorageUrl(form.backgroundConfig.imageUrl)} className="w-full h-full object-cover" alt="Background" />}
-                                     </div>
-                                     <Button variant="outline" size="sm" onClick={() => document.getElementById('bg-upload')?.click()} className="h-9 rounded-lg gap-2 text-[9px] font-black uppercase">
-                                        <Upload className="w-3.5 h-3.5" /> {uploadProgress['background.imageUrl'] > 0 ? 'Syncing...' : 'Upload'}
-                                     </Button>
-                                     <input id="bg-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'background.imageUrl')} />
-                                  </div>
-                               </div>
-                             )}
+                             
+                             <div className="space-y-4 col-span-full">
+                                <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Background Visual Node</Label>
+                                <AssetBox 
+                                  label="Background Image Node" 
+                                  field="backgroundConfig.imageUrl" 
+                                  desc="High-fidelity visual for the portfolio background mesh. Max 20MB." 
+                                  icon={ImageIcon} 
+                                  inputRef={bgInputRef} 
+                                />
+                             </div>
                           </div>
                        </div>
 
@@ -544,8 +595,8 @@ export default function PortfolioArchitect() {
                                  </div>
                                )}
                             </div>
-                            <button onClick={() => document.getElementById('project-image')?.click()} className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
-                            <input id="project-image" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'project.image')} />
+                            <button onClick={() => projectImgInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
+                            <input ref={projectImgInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'project.image')} />
                          </div>
                          <p className="text-[9px] font-medium text-muted-foreground uppercase text-center leading-relaxed tracking-wider">Landscape node visual. Optimized to WebP. Max 20MB.</p>
                       </div>
