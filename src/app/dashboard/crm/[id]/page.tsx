@@ -32,6 +32,7 @@ import {
   TrendingUp,
   FileSignature,
   FileCheck,
+  FileSearch,
   Zap,
   Info,
   History,
@@ -54,7 +55,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Progress } from '@/components/ui/progress';
 
 /**
- * APN Client Command Center - STABILIZED v5.0
+ * APN Client Command Center - STABILIZED v5.1
  * 
  * Clinical 360-degree viewport for enterprise relationships.
  * Orchestrates real-time registry nodes across 11 strategic tabs.
@@ -257,7 +258,7 @@ export default function ClientProfilePage() {
                         <div className="space-y-3">
                            <div className="flex justify-between items-end">
                               <span className="text-[9px] font-black uppercase text-muted-foreground">Progress</span>
-                              <span className="text-lg font-black">{prj.progress}%</span>
+                              <span className="text-xl font-black">{prj.progress}%</span>
                            </div>
                            <Progress value={prj.progress} className="h-1.5" />
                         </div>
