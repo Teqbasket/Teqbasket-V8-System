@@ -45,8 +45,7 @@ import {
   Terminal,
   ExternalLink,
   Copy,
-  RefreshCcw,
-  Layout
+  RefreshCcw
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -68,6 +67,7 @@ import {
 } from '@/app/actions/user-management';
 import { updateHRParameters } from '@/app/actions/hr-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { 
@@ -112,11 +112,11 @@ const SOCIAL_TYPES = [
 ];
 
 /**
- * Team Management Viewport - STABILIZED v2.4
+ * Team Management Viewport - STABILIZED v2.5
  * 
  * Orchestrates clinical team discovery and invitation monitoring.
- * FIXED: Resolved "Illegal constructor" error by removing unused next/image import.
  * HARDENED: Implemented resilient real-time photo preview and async cleanup mesh.
+ * RECALIBRATED: Using public BRANDING category for profile assets to ensure public reachability.
  */
 export default function TeamManagementPage() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -300,8 +300,8 @@ export default function TeamManagementPage() {
       formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
       
       setUploadProgress(50);
-      // 3. Propagate to Remote Storage (cPanel)
-      const result = await propagateMediaToRemote(formData);
+      // 3. Propagate to Remote Storage (cPanel) - Use BRANDING for public visibility
+      const result = await propagateMediaToRemote(formData, 'BRANDING');
       
       if (result.success && result.url) {
         setPhotoURL(result.url);
@@ -490,7 +490,7 @@ export default function TeamManagementPage() {
                       )}>
                         <div className="flex items-center gap-6">
                           <Avatar className="h-14 w-14 border-2 rounded-xl">
-                            <AvatarImage src={member.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
+                            <AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
                             <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0) || 'U'}</AvatarFallback>
                           </Avatar>
                           <div>
@@ -628,12 +628,12 @@ export default function TeamManagementPage() {
                 <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
                    <div className="relative group/photo shrink-0">
                       <Avatar className="h-32 w-32 rounded-[2rem] border-4 border-background shadow-2xl">
-                         <AvatarImage src={localPhotoPreview || photoURL} className="object-cover" />
+                         <AvatarImage src={normalizeStorageUrl(localPhotoPreview || photoURL)} className="object-cover" />
                          <AvatarFallback className="text-4xl font-black bg-primary/10 text-primary">{selectedUser?.name?.charAt(0)}</AvatarFallback>
                       </Avatar>
                       {uploadProgress > 0 && (
                         <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20 rounded-[2rem]">
-                          <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                          <Loader2 className="w-4 h-4 animate-spin text-primary" />
                           <span className="text-[8px] font-black">{Math.round(uploadProgress)}%</span>
                         </div>
                       )}
@@ -682,7 +682,7 @@ export default function TeamManagementPage() {
       </Dialog>
 
       <Dialog open={isInviteDialogOpen || isEditInviteDialogOpen} onOpenChange={(o) => { if(!o) { setIsInviteDialogOpen(false); setIsEditInviteDialogOpen(false); } }}>
-        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-lg rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
              <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <Target className="w-8 h-8 text-primary" />

@@ -45,12 +45,13 @@ import { cn } from '@/lib/utils';
 import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 import { PageBackground } from '@/components/shared/page-background';
 import { FoundersSection } from '@/components/sections/founders';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Team Registry - DYNAMIC v10.7
+ * APN Team Registry - DYNAMIC v10.8
  * 
  * Clinical reconstruction synchronized with the TEAM CMS registry.
- * Hardened with resilient index-independent query patterns.
+ * Hardened with resilient index-independent query patterns and authoritative visual normalization.
  */
 export default function TeamPage() {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -141,7 +142,7 @@ export default function TeamPage() {
            
            <div className="p-4 bg-background/50 rounded-xl border border-border/50">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
-              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{msg}</p>
+              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
            </div>
         </div>
 
@@ -267,7 +268,7 @@ export default function TeamPage() {
                    <p className="text-sm font-black uppercase tracking-widest">Founders Node Quiescent</p>
                 </div>
              ) : (
-                <FoundersSection founders={founders} />
+                <FoundersSection />
              )}
           </div>
         </section>
@@ -292,7 +293,7 @@ export default function TeamPage() {
                     <div key={i} className="space-y-4 group text-center bg-card/40 p-4 rounded-3xl border border-border/40 shadow-lg hover:border-primary/20 transition-all duration-500">
                       <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner bg-secondary/10">
                           <Avatar className="h-full w-full rounded-none">
-                            <AvatarImage src={member.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
+                            <AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
                             <AvatarFallback className="text-2xl font-black bg-primary/5 text-primary/40">{member.name?.charAt(0)}</AvatarFallback>
                           </Avatar>
                       </div>
@@ -302,9 +303,9 @@ export default function TeamPage() {
                       </div>
                       <div className="flex justify-center gap-2 pt-1 border-t border-border/10">
                           {member.socialMesh?.linkedin?.url && (
-                            <Link href={member.socialMesh.linkedin.url} target="_blank" className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white transition-all"><Linkedin className="w-3.5 h-3.5" /></Link>
+                            <Link href={member.socialMesh.linkedin.url} target="_blank" className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary transition-all"><Linkedin className="w-3.5 h-3.5" /></Link>
                           )}
-                          <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:text-white transition-all"><Mail className="w-3.5 h-3.5" /></button>
+                          <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:border-primary transition-all"><Mail className="w-3.5 h-3.5" /></button>
                       </div>
                     </div>
                   ))}

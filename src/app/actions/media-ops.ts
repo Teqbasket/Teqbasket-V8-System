@@ -11,16 +11,16 @@ import { constructRemoteUrl } from '@/lib/media-utils';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - STABILIZED v20.0
+ * APN Remote Media Propagation Kernel - STABILIZED v21.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Hardened for robust cPanel path resolution.
- * STRATEGY: Trust the remote registry's destination path instead of guessing.
+ * STRATEGY: Trust the remote registry's destination path, fallback to category reconstruction.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
 
-export type MediaCategory = 'SERVICE' | 'INVOICE' | 'AGREEMENT' | 'DOCUMENT' | 'MEDIA' | 'PORTFOLIO' | 'BRANDING' | 'INDUSTRY' | 'BLOG';
+export type MediaCategory = 'SERVICE' | 'INVOICE' | 'AGREEMENT' | 'DOCUMENT' | 'MEDIA' | 'PORTFOLIO' | 'BRANDING' | 'INDUSTRY' | 'BLOG' | 'PROFILE';
 
 interface CategoryConfig {
   subPath: string;
@@ -29,6 +29,7 @@ interface CategoryConfig {
 
 const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
   BRANDING: { subPath: 'public/uploads/branding', isPublic: 1 },
+  PROFILE: { subPath: 'public/uploads/profiles', isPublic: 1 },
   SERVICE: { subPath: 'public/uploads/service-images', isPublic: 1 },
   PORTFOLIO: { subPath: 'public/uploads/portfolio', isPublic: 1 },
   INDUSTRY: { subPath: 'public/uploads/industries', isPublic: 1 },
@@ -149,6 +150,15 @@ export async function propagateMediaToRemote(
           break;
         }
       }
+    }
+
+    // Fallback: If no path detected but filename exists, reconstruct from category metadata
+    if (!finalUrl) {
+       const fileName = resData.filename || resData.stored_name || storedName;
+       if (fileName) {
+          storagePath = `${catConfig.subPath}/${fileName}`;
+          finalUrl = constructRemoteUrl(config.publicBaseUrl, storagePath);
+       }
     }
 
     if (!finalUrl) {

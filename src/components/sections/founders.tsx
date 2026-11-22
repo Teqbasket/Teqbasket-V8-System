@@ -27,6 +27,7 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { where } from 'firebase/firestore';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import type { SocialMesh, StaffProfile } from '@/types/domain';
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
@@ -50,7 +51,7 @@ const SOCIAL_ICONS: Record<string, any> = {
 };
 
 /**
- * APN Real-time Founders Section - REGISTRY SYNCHRONIZED v11.0
+ * APN Real-time Founders Section - REGISTRY SYNCHRONIZED v11.1
  * Forensicially fetches and projects leadership identity nodes from Firestore.
  * Implements client-side sorting for absolute sequence stability.
  */
@@ -121,7 +122,7 @@ export function FoundersSection() {
                 <div className="absolute inset-0 rounded-full border border-primary/10 animate-pulse opacity-40 group-hover:opacity-0" />
 
                 <Avatar className="h-16 w-16 rounded-full border-2 border-background relative z-10 shadow-lg transition-transform duration-500 group-hover:scale-105">
-                  <AvatarImage src={founder.photoURL} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
+                  <AvatarImage src={normalizeStorageUrl(founder.photoURL)} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
                   <AvatarFallback className="font-black text-[12px] uppercase bg-primary/10 text-primary">
                     {founder.name?.charAt(0) || '?'}
                   </AvatarFallback>
