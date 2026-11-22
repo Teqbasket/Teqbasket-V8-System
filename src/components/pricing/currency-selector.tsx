@@ -32,7 +32,7 @@ export function CurrencySelector({ className }: { className?: string }) {
       <DropdownMenuTrigger asChild>
         <button 
           className={cn(
-            "flex items-center gap-2 px-4 h-10 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all focus:outline-none focus:ring-2 focus:ring-primary/40 group",
+            "flex items-center gap-2 px-4 h-10 rounded-xl bg-secondary/30 dark:bg-white/5 border border-border/50 dark:border-white/10 hover:bg-secondary/50 dark:hover:bg-white/10 transition-all focus:outline-none focus:ring-2 focus:ring-primary/40 group",
             className
           )}
           aria-label="Select display currency"
@@ -40,12 +40,12 @@ export function CurrencySelector({ className }: { className?: string }) {
           {isLoading ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
           ) : (
-            <Globe className="w-3.5 h-3.5 text-white/60 group-hover:text-primary transition-colors" />
+            <Globe className="w-3.5 h-3.5 text-muted-foreground dark:text-white/60 group-hover:text-primary transition-colors" />
           )}
-          <span className="text-[10px] font-black uppercase tracking-widest text-white/80">
+          <span className="text-[10px] font-black uppercase tracking-widest text-foreground dark:text-white/80">
             {selectedCurrency}
           </span>
-          <ChevronDown className="w-3 h-3 opacity-40 group-hover:opacity-100 transition-opacity" />
+          <ChevronDown className="w-3 h-3 text-muted-foreground dark:text-white/40 group-hover:text-primary transition-all" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl border-border/40">
