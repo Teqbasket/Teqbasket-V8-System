@@ -176,8 +176,8 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
             { label: 'Hero Section', href: '/dashboard/cms/hero', icon: Rocket },
-            { label: 'About Page', href: '/dashboard/cms/about', icon: Info },
-            { label: 'Team Page', href: '/dashboard/cms/team', icon: Users },
+            { label: 'About Page', href: '/dashboard/settings/about', icon: Info },
+            { label: 'Team Page', href: '/dashboard/settings/team-architect', icon: Users },
             { label: 'Portfolio Page', href: '/dashboard/cms/portfolio', icon: Layout },
             { label: 'Pricing Page', href: '/dashboard/cms/pricing', icon: Banknote },
             { label: 'Custom Nodes', href: '/dashboard/cms/custom', icon: FileEdit },
