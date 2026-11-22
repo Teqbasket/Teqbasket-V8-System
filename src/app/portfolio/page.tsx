@@ -2,16 +2,15 @@ import React from 'react';
 import { adminDb } from '@/core/firebase/admin';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import type { Metadata } from 'next';
-import { PortfolioHubClient } from '@/components/portfolio/portfolio-hub-client';
+import { PortfolioClient } from './portfolio-client';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENTS v17.4
+ * APN Portfolio Registry - SERVER COMPONENT v18.0
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
- * Recalibrated for direct public URL propagation mesh.
- * This file is a Server Component to support generateMetadata.
+ * Strictly decoupled from client-side interactive logic to satisfy build protocols.
  */
 
 async function getPortfolioData() {
@@ -122,7 +121,7 @@ export default async function PortfolioPage() {
 
   return (
     <PublicLayoutShell>
-      <PortfolioHubClient 
+      <PortfolioClient 
         initialConfig={data.config} 
         initialNodes={data.nodes} 
         initialProjects={data.projects} 
