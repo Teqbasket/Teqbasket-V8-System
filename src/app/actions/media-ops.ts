@@ -11,7 +11,7 @@ import { constructRemoteUrl } from '@/lib/media-utils';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - STABILIZED v19.0
+ * APN Remote Media Propagation Kernel - STABILIZED v20.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Hardened for robust cPanel path resolution.
@@ -20,7 +20,7 @@ import * as admin from 'firebase-admin';
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
 
-export type MediaCategory = 'SERVICE' | 'INVOICE' | 'AGREEMENT' | 'DOCUMENT' | 'MEDIA' | 'PORTFOLIO' | 'BRANDING' | 'INDUSTRY';
+export type MediaCategory = 'SERVICE' | 'INVOICE' | 'AGREEMENT' | 'DOCUMENT' | 'MEDIA' | 'PORTFOLIO' | 'BRANDING' | 'INDUSTRY' | 'BLOG';
 
 interface CategoryConfig {
   subPath: string;
@@ -32,6 +32,7 @@ const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
   SERVICE: { subPath: 'public/uploads/service-images', isPublic: 1 },
   PORTFOLIO: { subPath: 'public/uploads/portfolio', isPublic: 1 },
   INDUSTRY: { subPath: 'public/uploads/industries', isPublic: 1 },
+  BLOG: { subPath: 'public/uploads/blog', isPublic: 1 },
   INVOICE: { subPath: 'invoices', isPublic: 0 },
   AGREEMENT: { subPath: 'agreements', isPublic: 0 },
   DOCUMENT: { subPath: 'documents', isPublic: 0 },
