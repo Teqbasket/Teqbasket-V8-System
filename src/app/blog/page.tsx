@@ -3,6 +3,7 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { 
   FileText, 
   Loader2, 
@@ -27,15 +28,16 @@ import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Blog Hub - REGISTRY SYNCHRONIZED v15.6
+ * APN Blog Hub - REGISTRY SYNCHRONIZED v15.7
  * 
  * High-fidelity listing of published articles from the CMS.
  * Hardened with diagnostic reporting for Administrators.
- * Features dynamic background propagation.
+ * Features dynamic background propagation and optimized image previews.
  */
 export default function BlogListingPage() {
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -182,6 +184,19 @@ export default function BlogListingPage() {
                 {filteredPosts.map((post) => (
                   <Link key={post.id} href={`/blog/${post.slug}`}>
                     <GlassCard className="group h-full flex flex-col p-10 border-border/40 hover:border-primary/20 transition-all duration-500 shadow-2xl rounded-[3rem]">
+                      {post.image && (
+                        <div className="relative aspect-[16/9] w-full mb-8 rounded-2xl overflow-hidden bg-secondary/10 border border-border/30 shadow-inner">
+                          <Image 
+                            src={normalizeStorageUrl(post.image)} 
+                            alt="" 
+                            fill 
+                            className="object-cover transition-transform duration-700 group-hover:scale-105"
+                            unoptimized
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+                        </div>
+                      )}
+                      
                       <div className="space-y-6 flex-1">
                         <div className="flex justify-between items-start">
                           <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[8px] font-black uppercase tracking-widest px-3 h-6 flex items-center">
