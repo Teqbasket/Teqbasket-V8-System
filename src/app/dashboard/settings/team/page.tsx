@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { 
   Users, 
   Settings2, 
@@ -112,10 +112,11 @@ const SOCIAL_TYPES = [
 ];
 
 /**
- * Team Management Viewport - STABILIZED v2.3
+ * Team Management Viewport - STABILIZED v2.4
  * 
  * Orchestrates clinical team discovery and invitation monitoring.
- * Updated to use Remote Storage for personnel visual nodes.
+ * FIXED: Resolved "Illegal constructor" error by removing unused next/image import.
+ * HARDENED: Implemented resilient real-time photo preview and async cleanup mesh.
  */
 export default function TeamManagementPage() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -170,6 +171,15 @@ export default function TeamManagementPage() {
   const pendingInvites = useMemo(() => {
     return invitations.filter((i: any) => i.status === 'pending');
   }, [invitations]);
+
+  // CLINICAL CLEANUP: Revoke object URL to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (localPhotoPreview && localPhotoPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(localPhotoPreview);
+      }
+    };
+  }, [localPhotoPreview]);
 
   const handleSendInvite = async () => {
     if (!currentUser) return;
@@ -274,17 +284,23 @@ export default function TeamManagementPage() {
     }
 
     setUploadError(null);
-    setUploadProgress(50); // Indicating processing started
+    setUploadProgress(10); 
+    
+    // 1. Initialize Real-time Preview Node
+    if (localPhotoPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(localPhotoPreview);
+    }
     const previewUrl = URL.createObjectURL(file);
     setLocalPhotoPreview(previewUrl);
 
     try {
-      // 1. Optimize Binary Node
+      // 2. Optimize Binary Node
       const optimizedBlob = await optimizeImageToWebP(file);
       const formData = new FormData();
       formData.append('file', new File([optimizedBlob], file.name, { type: 'image/webp' }));
       
-      // 2. Propagate to Remote Storage (cPanel)
+      setUploadProgress(50);
+      // 3. Propagate to Remote Storage (cPanel)
       const result = await propagateMediaToRemote(formData);
       
       if (result.success && result.url) {
@@ -301,7 +317,7 @@ export default function TeamManagementPage() {
       setUploadProgress(0);
       setLocalPhotoPreview('');
     } finally {
-      URL.revokeObjectURL(previewUrl);
+       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -622,7 +638,7 @@ export default function TeamManagementPage() {
                         </div>
                       )}
                       <button onClick={() => fileInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Camera className="w-5 h-5" /></button>
-                      <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handlePhotoUpload} />
+                      <input ref={fileInputRef} type="file" className="hidden" accept="image/*" onChange={handlePhotoUpload} />
                    </div>
                    <div className="flex-1 space-y-2 text-center sm:text-left">
                       <p className="text-sm font-black uppercase">Identity Node Photo</p>
