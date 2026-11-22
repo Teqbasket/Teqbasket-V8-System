@@ -31,7 +31,15 @@ import {
   ExternalLink,
   Copy,
   Box,
-  ArrowUpRight
+  ArrowUpRight,
+  Scale,
+  HardHat,
+  Flower2,
+  Landmark,
+  Droplets,
+  Building2,
+  Stethoscope,
+  Hammer
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
