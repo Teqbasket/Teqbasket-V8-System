@@ -101,7 +101,7 @@ export function FoundersSection() {
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-6xl mx-auto animate-fade-in-up min-h-[84px]" aria-label="APN Leadership Registry">
       {loading ? (
         [0, 1, 2].map((_, i) => (
-          <div key={i} className="w-full h-[84px] rounded-2xl bg-white/[0.02] dark:bg-white/[0.01] border border-white/5 animate-pulse" />
+          <div key={i} className="w-full h-[84px] rounded-2xl bg-secondary/20 border border-border/50 animate-pulse" />
         ))
       ) : (
         displayFounders.map((founder, idx) => (

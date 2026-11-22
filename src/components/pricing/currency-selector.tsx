@@ -20,7 +20,7 @@ import { SUPPORTED_CURRENCIES } from '@/lib/currency-mesh';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Global Currency Selector
+ * APN Global Currency Selector - THEME SYNCHRONIZED v2.0
  * Provides a clinical interface for identity-level capital display overrides.
  */
 
@@ -40,12 +40,12 @@ export function CurrencySelector({ className }: { className?: string }) {
           {isLoading ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
           ) : (
-            <Globe className="w-3.5 h-3.5 text-muted-foreground dark:text-white/60 group-hover:text-primary transition-colors" />
+            <Globe className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
           )}
-          <span className="text-[10px] font-black uppercase tracking-widest text-foreground dark:text-white/80">
+          <span className="text-[10px] font-black uppercase tracking-widest text-foreground">
             {selectedCurrency}
           </span>
-          <ChevronDown className="w-3 h-3 text-muted-foreground dark:text-white/40 group-hover:text-primary transition-all" />
+          <ChevronDown className="w-3 h-3 text-muted-foreground group-hover:text-primary transition-all" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl border-border/40">

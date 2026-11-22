@@ -99,6 +99,11 @@
   
   body { 
     @apply bg-background text-foreground font-sans antialiased leading-relaxed selection:bg-primary/20 transition-colors duration-500;
+    /* Light Mode Atmosphere */
+    background-image: 
+      radial-gradient(at 0% 0%, hsla(212, 82%, 18%, 0.03) 0, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(186, 86%, 34%, 0.03) 0, transparent 50%);
+    background-attachment: fixed;
   }
 
   .dark body {
