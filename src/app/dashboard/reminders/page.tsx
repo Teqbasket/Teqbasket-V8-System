@@ -104,10 +104,7 @@ const DAYS_OF_WEEK = [
 ];
 
 /**
- * APN Reminder Control Center - STABILIZED v2.0
- * 
- * FIXED: Security Mesh Node Access Denied for Projects listing.
- * HARDENED: Enforced profile-aware constraint mesh to prevent broad collection listing for non-staff users.
+ * APN Reminder Control Center - STABILIZED v2.1
  */
 export default function ReminderControlCenter() {
   const [activeTab, setActiveTab] = useState('pending');
@@ -125,30 +122,24 @@ export default function ReminderControlCenter() {
 
   const reminderConstraints = useMemo(() => {
     if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
-    if (isStaffMember) return [];
-    return [where('participants', 'array-contains', user.uid)];
+    if (isStaffMember) return [where('isDeleted', '==', false)];
+    return [where('participants', 'array-contains', user.uid), where('isDeleted', '==', false)];
   }, [user?.uid, isStaffMember, profile, permissionsLoaded]);
 
   const { data: reminders, loading } = useQueryMesh<Reminder>(
     'reminders', 
     reminderConstraints, 
-    50, 
+    100, 
     !!user && permissionsLoaded && !!profile
   );
   
   const { data: staff } = useFetchMesh<any>('staff_members', [where('isDeleted', '==', false)], 50, isStaffMember);
   
   const clientConstraints = useMemo(() => {
-    // Logic Node: Identity Handshake Boundary
     if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
-    
-    // Logic Node: Client Data Isolation Mesh
-    if (isClient) return [where('clientId', '==', user.uid)];
-    
-    // If not client and not staff (unauthenticated flicker), deny listing.
+    if (isClient) return [where('clientId', '==', user.uid), where('isDeleted', '==', false)];
     if (!isStaffMember) return [where('isDeleted', '==', true)];
-    
-    return [];
+    return [where('isDeleted', '==', false)];
   }, [isClient, isStaffMember, user?.uid, profile, permissionsLoaded]);
 
   const { data: clients } = useFetchMesh<any>('clients', clientConstraints, 50, permissionsLoaded && isStaffMember);

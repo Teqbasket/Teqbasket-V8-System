@@ -38,7 +38,8 @@ import {
   ListTodo,
   Terminal,
   ExternalLink,
-  RotateCcw
+  RotateCcw,
+  FileSignature
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -65,7 +66,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 
 const ICON_MAP: Record<string, any> = {
-  Building2, FileText, ImageIcon: FileText, ListTodo, Palette, Mail, Globe, ShoppingCart, Layers, Lock, BadgeCheck, ClipboardList
+  Building2, FileText, ImageIcon: FileText, ListTodo, Palette, Mail, Globe, ShoppingCart, Layers, Lock, BadgeCheck, ClipboardList, FileSignature
 };
 
 function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; clientId: string }) {
@@ -102,10 +103,9 @@ function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; cl
 }
 
 /**
- * APN Onboarding Hub v1.2
+ * APN Onboarding Hub v1.3
  * 
- * FIXED: Projects listing denied due to broad constraints.
- * HARDENED: Enforced profile-aware initialization mesh.
+ * Optimized with Agreement awareness and identity isolation mesh.
  */
 export default function OnboardingHub() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -114,12 +114,11 @@ export default function OnboardingHub() {
   const [isProcessingNode, setIsProcessingNode] = useState<string | null>(null);
   
   const { user } = useUser();
-  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // --- REGISTRY SYNC MESH ---
   const { data: requirementNodes, loading: loadingRequirements } = useQueryMesh<any>(
     'managed_content',
     [
@@ -131,7 +130,6 @@ export default function OnboardingHub() {
   );
 
   const onboardingConstraints = useMemo(() => {
-    // 1. Logic Node: Identity Handshake Boundary
     if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
     
     const constraints = [
@@ -139,8 +137,6 @@ export default function OnboardingHub() {
       where('isDeleted', '==', false)
     ];
 
-    // 2. Logic Node: Client Data Isolation Mesh
-    // Strictly enforces the filter to satisfy Firestore Security Rules for non-staff.
     if (!isStaffMember) {
       if (!user.email) return [where('isDeleted', '==', true)];
       constraints.push(where('clientEmail', '==', user.email));
@@ -150,7 +146,8 @@ export default function OnboardingHub() {
   }, [isStaffMember, user?.email, user?.uid, profile, permissionsLoaded]);
 
   const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded && !!profile);
-  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
+  const { data: clients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
+  const { data: agreements } = useQueryMesh<any>('agreements', [where('isDeleted', '==', false)], 500, permissionsLoaded);
 
   const stats = useMemo(() => {
     return {
@@ -171,9 +168,11 @@ export default function OnboardingHub() {
 
   const handleOpenDetail = (project: any) => {
     const clientNode = clients.find(c => c.id === project.clientId);
+    const agreementNode = agreements.find(a => a.projectId === project.id && !a.isDeleted);
     setSelectedProject({
       ...project,
-      client: clientNode
+      client: clientNode,
+      agreement: agreementNode
     });
     setIsDetailOpen(true);
   };
@@ -211,15 +210,10 @@ export default function OnboardingHub() {
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
         <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
-           <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
            <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
         </div>
-        <div className="flex flex-wrap gap-4 pt-2">
-           {indexUrl && (
-             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
-                <ExternalLink className="w-4 h-4" /> Create Required Index
-             </Button>
-           )}
+        <div className="flex gap-4">
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
               <Copy className="w-4 h-4" /> Copy Error Details
            </Button>
@@ -280,7 +274,7 @@ export default function OnboardingHub() {
 
       {projectError ? (
         <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
-          <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
           <div className="space-y-2">
             <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
             <p className="text-xs font-medium text-muted-foreground">A technical anomaly is preventing onboarding discovery.</p>
@@ -310,15 +304,24 @@ export default function OnboardingHub() {
             ) : (
               filteredNodes.map((project) => {
                 const clientNode = clients.find(c => c.id === project.clientId);
+                const agreementNode = agreements.find(a => a.projectId === project.id && !a.isDeleted);
+                
                 const checklist = project.onboardingChecklist || {};
                 const mandatoryRequirementKeys = requirementNodes.filter((r: any) => r.metadata?.isMandatory).map((r: any) => r.metadata?.onboardingKey);
                 
-                const completedCount = mandatoryRequirementKeys.filter((key: string) => checklist[key] === 'COMPLETED').length;
-                const progressValue = mandatoryRequirementKeys.length > 0 ? Math.round((completedCount / mandatoryRequirementKeys.length) * 100) : 100;
+                // Add Agreement to local completion count
+                const agreementIsComplete = agreementNode?.status === 'COMPLETED';
+                const totalMandatoryNodes = mandatoryRequirementKeys.length + 1;
+                const completedCount = mandatoryRequirementKeys.filter((key: string) => checklist[key] === 'COMPLETED').length + (agreementIsComplete ? 1 : 0);
+                
+                const progressValue = totalMandatoryNodes > 0 ? Math.round((completedCount / totalMandatoryNodes) * 100) : 100;
                 
                 const pendingNodes = requirementNodes
                   .filter((r: any) => r.metadata?.isMandatory && checklist[r.metadata?.onboardingKey] !== 'COMPLETED')
                   .map((r: any) => r.title.split(' ')[0]);
+                
+                if (!agreementIsComplete) pendingNodes.push('Agreement');
+
                 const statusSummary = pendingNodes.length === 0 
                   ? 'Ready to Start' 
                   : `Awaiting: ${pendingNodes.slice(0, 2).join(', ')}${pendingNodes.length > 2 ? '...' : ''}`;
@@ -367,8 +370,8 @@ export default function OnboardingHub() {
                               Details <Info className="w-4 h-4" />
                            </Button>
                            <Link href={`/dashboard/projects/${project.id}`}>
-                              <Button className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest">
-                                 Open Project <ArrowRight className="w-4 h-4" />
+                              <Button className="h-12 px-8 rounded-2xl gap-3 shadow-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest">
+                                 Open Hub <ArrowRight className="w-4 h-4" />
                               </Button>
                            </Link>
                         </div>
@@ -403,25 +406,36 @@ export default function OnboardingHub() {
 
               <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
                  <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12 border-r border-border/20">
-                    <div className="p-8 bg-background border border-border/50 rounded-[2.5rem] shadow-2xl flex items-center justify-between gap-12">
-                       <div className="flex-1 space-y-4">
-                           <div className="flex justify-between items-center">
-                               <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                                   <Activity className="w-4 h-4" /> Readiness Level
-                               </h3>
-                               <span className="text-2xl font-black tracking-tighter text-primary">
-                                   {Math.round((requirementNodes.filter((r: any) => r.metadata?.isMandatory && selectedProject.onboardingChecklist?.[r.metadata?.onboardingKey] === 'COMPLETED').length / (requirementNodes.filter((r: any) => r.metadata?.isMandatory).length || 1)) * 100)}%
-                               </span>
-                           </div>
-                           <Progress className="h-2" value={(requirementNodes.filter((r: any) => r.metadata?.isMandatory && selectedProject.onboardingChecklist?.[r.metadata?.onboardingKey] === 'COMPLETED').length / (requirementNodes.filter((r: any) => r.metadata?.isMandatory).length || 1)) * 100} />
-                       </div>
-                    </div>
-
+                    
                     <div className="space-y-8">
                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                           <ClipboardList className="w-4 h-4" /> Discovery Readiness Checklist
                        </h3>
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {/* 1. Technical Agreement Node */}
+                          <button 
+                            className={cn(
+                              "flex items-center gap-4 p-5 rounded-2xl border-2 transition-all duration-300 text-left relative overflow-hidden group",
+                              selectedProject.agreement?.status === 'COMPLETED' ? "bg-green-500/5 border-green-500/20" : "bg-primary/5 border-primary/20 shadow-xl"
+                            )}
+                            onClick={() => router.push(`/dashboard/agreements/${selectedProject.agreement?.id || ''}`)}
+                          >
+                             <div className={cn(
+                               "w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 transition-transform duration-500 group-hover:scale-110",
+                               selectedProject.agreement?.status === 'COMPLETED' ? "bg-green-500 text-white border-green-400" : "bg-primary text-white border-primary"
+                             )}>
+                                {selectedProject.agreement?.status === 'COMPLETED' ? <CheckCircle2 className="w-5 h-5" /> : <FileSignature className="w-5 h-5" />}
+                             </div>
+                             <div className="space-y-0.5 min-w-0 flex-1">
+                               <span className="text-[10px] font-black uppercase tracking-widest leading-none block truncate">Service Agreement</span>
+                               <p className={cn("text-[8px] font-black uppercase tracking-[0.2em]", selectedProject.agreement?.status === 'COMPLETED' ? "text-green-600" : "text-primary animate-pulse")}>
+                                 {selectedProject.agreement?.status || 'AWAITING DISPATCH'}
+                               </p>
+                             </div>
+                             <Badge className="text-[6px] border-primary/20 text-primary uppercase px-1" variant="outline">MANDATORY</Badge>
+                          </button>
+
+                          {/* 2. Requirement Registry Nodes */}
                           {requirementNodes.map((req: any) => {
                             const key = req.metadata?.onboardingKey;
                             const currentStatus = selectedProject.onboardingChecklist?.[key] || 'PENDING';
@@ -479,8 +493,8 @@ export default function OnboardingHub() {
                     </div>
                     <footer className="p-6 pt-0">
                        <Link href={`/dashboard/projects/${selectedProject.id}`} className="w-full">
-                          <Button className="w-full h-12 rounded-xl shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest gap-3">
-                             Open Project Hub <ArrowRight className="w-4 h-4" />
+                          <Button className="w-full h-12 rounded-xl shadow-xl bg-primary text-white font-black uppercase text-[10px] tracking-widest gap-3">
+                             Open Hub <ArrowRight className="w-4 h-4" />
                           </Button>
                        </Link>
                     </footer>
@@ -495,14 +509,10 @@ export default function OnboardingHub() {
         </DialogContent>
       </Dialog>
 
-      <div className="pt-20 text-center space-y-6 opacity-30 select-none">
-         <div className="flex items-center justify-center gap-6">
-            <div className="h-[1px] w-24 bg-border" />
-            <ShieldCheck className="w-6 h-6 text-primary" />
-            <div className="h-[1px] w-24 bg-border" />
-         </div>
-         <p className="text-[8px] font-black uppercase tracking-[0.5em] px-4">
-            APN BUSINESS OS • REGISTRY-DRIVEN ONBOARDING MESH
+      <div className="pt-20 text-center space-y-6 opacity-30 select-none border-t border-border/20">
+         <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
+         <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4">
+            APN BUSINESS OS • REGISTRY-DRIVEN READINESS MESH
          </p>
       </div>
     </div>

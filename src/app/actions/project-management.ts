@@ -9,12 +9,13 @@ import { dispatchNotification } from '@/services/notifications/kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { getSystemSettings } from './system-settings';
 import { promoteEntitlementToReady } from '@/services/license-kernel';
+import { initializeAgreementFromProject } from './agreement-management';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 import type { ProjectShowcaseMetadata, OnboardingChecklistStatus } from '@/types/domain';
 
 /**
- * APN Project Management Kernel - COMPLIANCE HARDENED v13.0
+ * APN Project Management Kernel - COMPLIANCE HARDENED v14.0
  * Orchestrates project lifecycles with authoritative partner linking and legal gates.
  */
 
@@ -28,7 +29,6 @@ export async function createProjectNode(data: any) {
 
     if (!adminDb) throw new Error('Database connection unavailable.');
 
-    // --- SYSTEM DEFAULTS MESH ---
     const settingsRes = await getSystemSettings();
     const settings = settingsRes.data;
 
@@ -36,7 +36,6 @@ export async function createProjectNode(data: any) {
     if (!clientDoc.exists) throw new Error('Client not found.');
     const clientData = clientDoc.data()!;
 
-    // --- LICENSING INTELLIGENCE ---
     let requiresLicense = false;
     if (data.serviceId) {
       const serviceDoc = await adminDb.collection('managed_content').doc(data.serviceId).get();
@@ -81,6 +80,9 @@ export async function createProjectNode(data: any) {
     };
 
     const docRef = await adminDb.collection('projects').add(payload);
+
+    // --- AUTOMATIC AGREEMENT PROPAGATION ---
+    await initializeAgreementFromProject(docRef.id, adminUid);
 
     await logAuditEvent({
       actorUid: adminUid,
@@ -217,10 +219,6 @@ export async function updateProjectShowcase(projectId: string, metadata: Partial
   }
 }
 
-/**
- * Executes clinical project activation.
- * ENFORCEMENT: Checks for a COMPLETED agreement before allowing activation.
- */
 export async function activateProjectNode(projectId: string) {
   try {
     const adminUid = await getVerifiedUid();
@@ -237,7 +235,6 @@ export async function activateProjectNode(projectId: string) {
     if (!projectDoc.exists) throw new Error('Project not found.');
     const projectData = projectDoc.data()!;
 
-    // --- COMPLIANCE GATE: AGREEMENT CHECK ---
     const agreementSnap = await adminDb.collection('agreements')
       .where('projectId', '==', projectId)
       .where('status', '==', 'COMPLETED')
@@ -299,7 +296,6 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
       updatedAt: timestamp
     });
 
-    // --- LICENSING INTEGRATION HANDSHAKE ---
     if (projectData.requiresLicense === true) {
       await promoteEntitlementToReady(projectId);
     }
