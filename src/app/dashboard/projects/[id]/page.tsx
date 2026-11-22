@@ -193,20 +193,25 @@ export default function ProjectDetailNode() {
   };
 
   const tasksConstraints = useMemo(() => {
-    // Logic Node: Identity Handshake Boundary
-    if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
+    // 1. Logic Node: Identity Handshake Boundary
+    if (!user || !permissionsLoaded || !profile || !id) return [where('isDeleted', '==', true)];
     
-    const base = [
+    // 2. Technical Protocol: Construct constraints mesh with strict order-of-operations.
+    // Firestore requires all equality filters to precede any ordering constraints.
+    const constraints = [
       where('projectId', '==', id),
-      where('isDeleted', '==', false),
-      orderBy('createdAt', 'desc')
+      where('isDeleted', '==', false)
     ];
 
-    // Logic Node: Client Data Isolation Mesh
+    // 3. Logic Node: Client Data Isolation Mesh
     if (!isStaffMember) {
-      base.push(where('clientId', '==', user.uid));
+      constraints.push(where('clientId', '==', user.uid));
     }
-    return base;
+
+    // 4. Temporal Sorting Mesh
+    constraints.push(orderBy('createdAt', 'desc'));
+
+    return constraints;
   }, [id, isStaffMember, user?.uid, profile, permissionsLoaded]);
 
   const { data: tasks, loading: tasksLoading, error: tasksError } = useQueryMesh<any>(
@@ -222,12 +227,12 @@ export default function ProjectDetailNode() {
     if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false)];
     if (!isStaffMember) {
-      base.push(where('clientId', '==', user.uid));
+      base.push(where('clientEmail', '==', user.email));
     }
     return base;
-  }, [isStaffMember, user?.uid, profile, permissionsLoaded]);
+  }, [isStaffMember, user?.email, profile, permissionsLoaded]);
 
-  const { data: allProjects } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded && isStaffMember);
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded && isStaffMember);
   const { data: allClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
   
   const { data: entitlements } = useQueryMesh<any>('purchase_entitlements', [where('projectId', '==', id)], 1, permissionsLoaded);
@@ -720,7 +725,7 @@ export default function ProjectDetailNode() {
                         </div>
                         <div className="space-y-2">
                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Tagline</Label>
-                           <Input value={showcaseForm.tagline} onChange={e => setShowcaseForm({...showcaseForm, tagline: e.target.value})} />
+                           <Input value={showcaseForm.tagline} onChange={e => showcaseForm.tagline = e.target.value} />
                         </div>
                         <div className="space-y-4">
                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Client Logo</Label>
