@@ -486,6 +486,20 @@ export default function ProjectDetailNode() {
                  </div>
               </div>
            </Card>
+           {isStaffMember && (
+             <Card className="border-none glass-card p-8">
+                <h3 className="text-xs font-black uppercase tracking-widest text-accent mb-6 flex items-center gap-2"><Users className="w-4 h-4" /> Assigned Team</h3>
+                <div className="space-y-4">
+                  {projectMembers.map(member => (
+                    <div key={member.id} className="flex items-center gap-3">
+                       <Avatar className="h-8 w-8 border border-border/50"><AvatarImage src={member.photoURL} /><AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback></Avatar>
+                       <span className="text-xs font-bold truncate">{member.name}</span>
+                    </div>
+                  ))}
+                  {projectMembers.length === 0 && <p className="text-[10px] font-bold text-muted-foreground italic uppercase">No team members assigned.</p>}
+                </div>
+             </Card>
+           )}
         </div>
 
         <div className="lg:col-span-3">
@@ -493,9 +507,22 @@ export default function ProjectDetailNode() {
             <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
               <TabsTrigger value="overview" className="px-8 py-3 rounded-xl font-bold gap-2">Overview</TabsTrigger>
               <TabsTrigger value="tasks" className="px-8 py-3 rounded-xl font-bold gap-2">Tasks</TabsTrigger>
+              {(isStaffMember || canSeeFinance) && (
+                <TabsTrigger value="finance" className="px-8 py-3 rounded-xl font-bold gap-2">Finance</TabsTrigger>
+              )}
+              {isStaffMember && (
+                <TabsTrigger value="showcase" className="px-8 py-3 rounded-xl font-bold gap-2">Showcase</TabsTrigger>
+              )}
               <TabsTrigger value="docs" className="px-8 py-3 rounded-xl font-bold gap-2">Documents</TabsTrigger>
             </TabsList>
             
+            <TabsContent value="overview" className="animate-fade-in-up space-y-8">
+               <Card className="border-none glass-card p-10 space-y-8">
+                  <h3 className="text-2xl font-black tracking-tight uppercase font-headline">Project Overview</h3>
+                  <p className="text-lg text-muted-foreground font-medium leading-relaxed italic border-l-4 border-primary/20 pl-8">{project.description || "No description provided."}</p>
+               </Card>
+            </TabsContent>
+
             <TabsContent value="tasks" className="animate-fade-in-up space-y-8">
                <div className="flex justify-between items-center">
                   <h3 className="text-2xl font-black tracking-tight">Project Tasks</h3>
@@ -527,7 +554,7 @@ export default function ProjectDetailNode() {
                     <Card key={task.id} onClick={() => { setSelectedTask(task); setIsTaskDetailOpen(true); }} className="border-none glass-card group cursor-pointer hover:bg-primary/[0.02] hover:scale-[1.01] transition-all duration-500">
                         <CardContent className="p-6 md:p-8 flex items-center justify-between">
                           <div className="flex items-center gap-6 flex-1 min-w-0">
-                              <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border", task.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/5 border-primary/20 text-primary")}>
+                              <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border", task.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/5 border-primary/10 text-primary")}>
                                 {task.status === 'APPROVED' ? <CheckCircle2 className="w-6 h-6" /> : <Zap className="w-6 h-6" />}
                               </div>
                               <div className="min-w-0">
@@ -544,6 +571,201 @@ export default function ProjectDetailNode() {
                   ))}
                 </div>
                )}
+            </TabsContent>
+
+            <TabsContent value="finance" className="animate-fade-in-up space-y-12">
+               <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                  <Card className="border-none glass-card p-8 bg-primary text-primary-foreground shadow-2xl">
+                     <TrendingUp className="w-8 h-8 mb-6 opacity-80" />
+                     <p className="text-4xl font-black tracking-tighter">${financeMetrics.totalIncome.toLocaleString()}</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-2">Revenue Stabilized</p>
+                  </Card>
+                  <Card className="border-none glass-card p-8 border-l-4 border-destructive bg-destructive/5">
+                     <TrendingDown className="w-8 h-8 mb-6 text-destructive" />
+                     <p className="text-4xl font-black tracking-tighter text-destructive">${financeMetrics.totalExpenses.toLocaleString()}</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Allocated Spend</p>
+                  </Card>
+                  <Card className="border-none glass-card p-8">
+                     <PieChart className="w-8 h-8 mb-6 text-primary" />
+                     <p className="text-4xl font-black tracking-tighter">{financeMetrics.margin.toFixed(1)}%</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Operational Margin</p>
+                  </Card>
+                  <Card className="border-none glass-card p-8 border-l-4 border-orange-500 bg-orange-500/5">
+                     <DollarSign className="w-8 h-8 mb-6 text-orange-500" />
+                     <p className="text-4xl font-black tracking-tighter text-orange-600">${financeMetrics.outstanding.toLocaleString()}</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Outstanding Balance</p>
+                  </Card>
+               </div>
+
+               {financeMetrics.outstanding > 0 && (
+                 <div className="p-6 bg-orange-500/5 rounded-[2rem] border border-orange-500/20 flex items-center justify-between gap-8">
+                    <div className="flex items-center gap-6">
+                       <div className="w-12 h-12 bg-orange-500/10 rounded-2xl flex items-center justify-center border border-orange-500/20">
+                          <TriangleAlert className="w-6 h-6 text-orange-600" />
+                       </div>
+                       <div>
+                          <p className="font-bold text-sm">Capital Node Pending</p>
+                          <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest">Unpaid invoices detected for this mission.</p>
+                       </div>
+                    </div>
+                    <Link href="/dashboard/finances">
+                       <Button variant="outline" className="rounded-xl border-orange-500/20 text-orange-600 hover:bg-orange-500 hover:text-white transition-all">View Invoices</Button>
+                    </Link>
+                 </div>
+               )}
+
+               <div className="grid grid-cols-1 gap-8">
+                  <Card className="border-none glass-card overflow-hidden">
+                     <CardHeader className="p-8 border-b bg-secondary/5"><CardTitle className="text-xl font-black uppercase">Invoice Ledger</CardTitle></CardHeader>
+                     <CardContent className="p-0">
+                        {projectInvoices.length === 0 ? (
+                           <p className="p-12 text-center text-xs font-black uppercase text-muted-foreground opacity-40">No invoices resolved</p>
+                        ) : (
+                           <div className="overflow-x-auto">
+                              <table className="w-full text-left">
+                                 <thead className="bg-secondary/5 border-b border-border/10">
+                                    <tr>
+                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Invoice ID</th>
+                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Value</th>
+                                       <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Status</th>
+                                       <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest opacity-60">Action</th>
+                                    </tr>
+                                 </thead>
+                                 <tbody className="divide-y divide-border/10">
+                                    {projectInvoices.map(inv => (
+                                       <tr key={inv.id} className="group hover:bg-primary/[0.02]">
+                                          <td className="p-6"><span className="font-black text-sm">{inv.displayId}</span></td>
+                                          <td className="p-6"><span className="font-bold text-sm">${inv.total?.toLocaleString()}</span></td>
+                                          <td className="p-6"><StatusIndicator status={inv.status} label={inv.status} /></td>
+                                          <td className="p-6 text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button></Link></td>
+                                       </tr>
+                                    ))}
+                                 </tbody>
+                              </table>
+                           </div>
+                        )}
+                     </CardContent>
+                  </Card>
+               </div>
+            </TabsContent>
+
+            <TabsContent value="showcase" className="animate-fade-in-up space-y-12">
+               <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+                  <div className="xl:col-span-2 space-y-8">
+                     <Card className="border-none glass-card p-10 space-y-10">
+                        <div className="flex justify-between items-center">
+                           <h3 className="text-2xl font-black tracking-tight uppercase font-headline">Showcase Architect</h3>
+                           <div className="flex items-center gap-3 bg-secondary/10 px-4 py-2 rounded-xl border border-border/50">
+                              <Label htmlFor="showcase-toggle" className="text-[10px] font-black uppercase">Enable Hub Visibility</Label>
+                              <Switch id="showcase-toggle" checked={showcaseForm.isEnabled} onCheckedChange={c => setShowcaseForm({...showcaseForm, isEnabled: c})} />
+                           </div>
+                        </div>
+
+                        <div className="space-y-6">
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Public Display Identity (Brand)</Label>
+                              <Input placeholder="Client Public Name" value={showcaseForm.publicDisplayName} onChange={e => setShowcaseForm({...showcaseForm, publicDisplayName: e.target.value})} className="h-12 rounded-xl font-bold" />
+                           </div>
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Tagline</Label>
+                              <Input placeholder="A planetary scale e-learning ecosystem..." value={showcaseForm.tagline} onChange={e => setShowcaseForm({...showcaseForm, tagline: e.target.value})} className="h-12 rounded-xl" />
+                           </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-border/10">
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Portfolio Destination URL</Label>
+                              <Input placeholder="https://..." value={showcaseForm.portfolioLink} onChange={e => setShowcaseForm({...showcaseForm, portfolioLink: e.target.value})} className="h-11 rounded-xl" />
+                           </div>
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Link Protocol</Label>
+                              <Select value={showcaseForm.linkType} onValueChange={v => setShowcaseForm({...showcaseForm, linkType: v as any})}>
+                                 <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                                 <SelectContent className="rounded-xl">
+                                    <SelectItem value="PRODUCTION_URL">LIVE PRODUCTION NODE</SelectItem>
+                                    <SelectItem value="COMPLETION_REPORT">VERIFIED REPORT ARTIFACT</SelectItem>
+                                    <SelectItem value="CUSTOM">BESPOKE ENDPOINT</SelectItem>
+                                 </SelectContent>
+                              </Select>
+                           </div>
+                        </div>
+
+                        <div className="pt-8 flex justify-end">
+                           <Button onClick={handleUpdateShowcase} disabled={isProcessing === true} className="px-12 h-14 rounded-2xl shadow-2xl font-black uppercase text-xs tracking-widest bg-primary">
+                              {isProcessing === true ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                              Stabilize Metadata
+                           </Button>
+                        </div>
+                     </Card>
+
+                     {/* Licensing Handshake Integration */}
+                     <Card className="border-none glass-card p-10 border-l-8 border-accent overflow-hidden relative">
+                        <div className="absolute top-0 right-0 p-8 opacity-5"><ShieldCheck className="w-32 h-32" /></div>
+                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 relative z-10">
+                           <div className="space-y-4">
+                              <h3 className="text-2xl font-black tracking-tight uppercase">License Mesh Status</h3>
+                              <p className="text-sm font-medium text-muted-foreground max-w-md leading-relaxed">Verification of the external APN License Platform synchronization node.</p>
+                           </div>
+                           <div className="flex flex-col items-end gap-3 shrink-0">
+                              {entitlement ? (
+                                <>
+                                  <div className="flex items-center gap-3">
+                                     <StatusIndicator status={entitlement.syncStatus === 'synced' ? 'success' : entitlement.syncStatus === 'failed' ? 'error' : 'pending'} label={entitlement.syncStatus} />
+                                     <Badge variant="outline" className="text-[9px] font-black uppercase">{entitlement.plan} PLAN</Badge>
+                                  </div>
+                                  {entitlement.syncStatus !== 'synced' && (
+                                    <Button onClick={handleRetrySync} disabled={isProcessing === entitlement.id} variant="outline" className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-10">
+                                       {isProcessing === entitlement.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCcw className="w-3.5 h-3.5" />}
+                                       Retry Handshake
+                                    </Button>
+                                  )}
+                                </>
+                              ) : (
+                                <Badge variant="outline" className="text-muted-foreground opacity-40 uppercase font-black px-4 h-9">No License Registry Node</Badge>
+                              )}
+                           </div>
+                        </div>
+                     </Card>
+                  </div>
+
+                  <div className="space-y-8">
+                     <div className="p-8 bg-primary/5 rounded-[3rem] border border-primary/20 space-y-8 shadow-inner">
+                        <h4 className="text-lg font-black tracking-tight uppercase flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> Showcase Preview</h4>
+                        <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-border/50 shadow-2xl bg-slate-900 group">
+                           {project.image ? (
+                             <img src={normalizeStorageUrl(project.image)} alt="" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                           ) : (
+                             <div className="w-full h-full flex items-center justify-center opacity-10"><Briefcase className="w-12 h-12 text-white" /></div>
+                           )}
+                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                           <div className="absolute bottom-4 left-6 right-4"><p className="font-black text-white text-lg truncate leading-none uppercase">{showcaseForm.publicDisplayName || project.title}</p><p className="text-[8px] font-bold text-white/60 uppercase tracking-widest mt-1.5">{showcaseForm.tagline || 'Technical Solution Node'}</p></div>
+                        </div>
+                        <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider text-center px-4">
+                           Preview of the high-fidelity landscape node as it will appear in the public discovery hub.
+                        </p>
+                     </div>
+
+                     <Card className="border-none glass-card p-8 space-y-6">
+                        <h4 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><Globe className="w-4 h-4" /> Global Propagation</h4>
+                        <div className="space-y-4">
+                           <div className="flex justify-between items-center text-xs">
+                              <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Hub Listing</span>
+                              <Badge variant={showcaseForm.isEnabled ? 'success' : 'secondary'} className="font-black uppercase">{showcaseForm.isEnabled ? 'ENABLED' : 'HIDDEN'}</Badge>
+                           </div>
+                           <div className="flex justify-between items-center text-xs">
+                              <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Quality Audit</span>
+                              <Badge variant={showcaseForm.isApproved ? 'success' : 'warning'} className="font-black uppercase">{showcaseForm.isApproved ? 'VERIFIED' : 'PENDING'}</Badge>
+                           </div>
+                        </div>
+                        <div className="pt-6 border-t border-border/20">
+                           <Button onClick={handlePublish} disabled={isProcessing === true} className="w-full h-14 rounded-2xl shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest">
+                              {isProcessing === true ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Rocket className="w-4 h-4 mr-2" />}
+                              Publish to Hub
+                           </Button>
+                        </div>
+                     </Card>
+                  </div>
+               </div>
             </TabsContent>
             
             <TabsContent value="docs" className="animate-fade-in-up">
@@ -602,7 +824,7 @@ export default function ProjectDetailNode() {
 
              <div className="space-y-4">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Assignees</Label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-secondary/5 rounded-[1.5rem] border border-border/50 max-h-40 overflow-y-auto custom-scrollbar">
+                <div className="grid grid-cols-1 gap-3 p-4 bg-secondary/5 rounded-[1.5rem] border border-border/50 max-h-40 overflow-y-auto custom-scrollbar">
                    {projectMembers.map(member => {
                      const uid = member.uid || member.id;
                      return (
