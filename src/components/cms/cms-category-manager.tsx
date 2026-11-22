@@ -163,6 +163,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       shortIntro: '', visitUrl: '', overview: '', challenge: '', solution: '', liveHtml: '',
       portfolioCategory: 'WEBSITE',
       blogCategory: 'News',
+      faqCategoryId: '',
       keyFeatures: [], ctaHeading: '', ctaDesc: '', ctaButtonLabel: '', ctaUrl: '',
       backgroundConfig: {
         type: 'gradient',
@@ -188,6 +189,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const { data: serviceCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE_CATEGORY'), where('isDeleted', '==', false), where('status', '==', 'published')], 100);
   const { data: packageCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'PACKAGE_CATEGORY'), where('isDeleted', '==', false), where('status', '==', 'published')], 100);
   const { data: technologies } = useQueryMesh<any>('managed_content', [where('category', '==', 'TECHNOLOGY'), where('isDeleted', '==', false), where('status', '==', 'published')], 100);
+  const { data: faqCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FAQ_CATEGORY'), where('isDeleted', '==', false), where('status', '==', 'published')], 100, permissionsLoaded);
 
   const handleTitleChange = (title: string) => {
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -345,6 +347,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           liveHtml: node.metadata?.liveHtml || '',
           portfolioCategory: node.metadata?.portfolioCategory || 'WEBSITE',
           blogCategory: node.metadata?.blogCategory || 'News',
+          faqCategoryId: node.metadata?.faqCategoryId || '',
           keyFeatures: node.metadata?.keyFeatures || [],
           ctaHeading: node.metadata?.ctaHeading || 'Have a similar project in mind?',
           ctaDesc: node.metadata?.ctaDesc || "Let's discuss your requirements and build a solution tailored to your needs.",
@@ -390,6 +393,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           shortIntro: '', visitUrl: '', overview: '', challenge: '', solution: '', liveHtml: '',
           portfolioCategory: 'WEBSITE',
           blogCategory: 'News',
+          faqCategoryId: '',
           keyFeatures: [], ctaHeading: '', ctaDesc: '', ctaButtonLabel: '', ctaUrl: '',
           backgroundConfig: {
             type: 'gradient',
@@ -575,6 +579,22 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                           </SelectContent>
                        </Select>
                        <p className="text-[9px] font-bold text-muted-foreground uppercase ml-1 opacity-60">This category drives the filtering mesh in the public blog hub.</p>
+                    </div>
+                  </div>
+                )}
+
+                {form.category === 'FAQ' && (
+                  <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-6 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><HelpCircle className="w-6 h-6 text-primary" /> FAQ Parameters</h3>
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">FAQ Category</Label>
+                       <Select value={form.metadata.faqCategoryId} onValueChange={v => setForm(prev => ({...prev, metadata: {...prev.metadata, faqCategoryId: v}}))}>
+                          <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue placeholder="Select Category" /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                             {faqCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.title.toUpperCase()}</SelectItem>)}
+                          </SelectContent>
+                       </Select>
+                       <p className="text-[9px] font-bold text-muted-foreground uppercase ml-1 opacity-60">Group this question within a technical support category.</p>
                     </div>
                   </div>
                 )}
