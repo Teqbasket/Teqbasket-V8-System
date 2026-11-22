@@ -83,10 +83,11 @@ import {
   Box,
   Palette,
   Megaphone,
-  Cpu
+  Cpu,
+  FileCheck
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
-import { where, collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { where, collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, storage } from '@/core/firebase/client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -171,6 +172,16 @@ const PROJECT_STATUSES = [
   'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
+const DOC_CATEGORIES = [
+  { id: 'AGREEMENT', label: 'Agreements' },
+  { id: 'PROPOSAL', label: 'Proposals' },
+  { id: 'SPECIFICATION', label: 'Specifications' },
+  { id: 'DESIGN', label: 'Designs' },
+  { id: 'CLIENT_FILE', label: 'Client Files' },
+  { id: 'INVOICE', label: 'Invoices/Receipts' },
+  { id: 'OTHER', label: 'Other' },
+];
+
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
@@ -182,11 +193,13 @@ export default function ProjectDetailNode() {
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
+  const projectDocInputRef = useRef<HTMLInputElement>(null);
   
   const [activeTab, setActiveTab] = useState('overview');
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
+  const [isProjectDocDialogOpen, setIsProjectDocDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
   const [timerLoading, setTimerLoading] = useState(false);
   
@@ -197,6 +210,8 @@ export default function ProjectDetailNode() {
   const [taskComments, setTaskComments] = useState<any[]>([]);
   const [newComment, setNewComment] = useState('');
   const [isInternalComment, setIsInternalComment] = useState(true);
+
+  const [projectDocForm, setProjectDocForm] = useState({ title: '', category: 'OTHER' });
 
   const [showcaseForm, setShowcaseForm] = useState({
     publicDisplayName: '',
@@ -328,6 +343,8 @@ export default function ProjectDetailNode() {
   const { data: projectIncome, loading: loadingIncome } = useQueryMesh<any>('income', financeConstraints, 100, permissionsLoaded);
   const { data: projectExpenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', isStaffMember ? [where('projectId', '==', id), where('isDeleted', '==', false)] : [where('isDeleted', '==', true)], 100, permissionsLoaded);
   const { data: projectInvoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', financeConstraints, 100, permissionsLoaded);
+  const { data: agreements } = useQueryMesh<any>('agreements', financeConstraints, 100, permissionsLoaded);
+  const { data: projectDocs, loading: loadingProjectDocs } = useQueryMesh<any>('documents', [where('projectId', '==', id), where('isDeleted', '==', false)], 100, permissionsLoaded && !!id);
 
   useEffect(() => {
     if (!selectedTask?.id || !user || !permissionsLoaded) return;
@@ -364,6 +381,51 @@ export default function ProjectDetailNode() {
     const completed = tasks.filter(t => ['DONE', 'APPROVED'].includes(t.status)).length;
     return Math.round((completed / tasks.length) * 100);
   }, [tasks, project?.progress]);
+
+  const aggregatedDocs = useMemo(() => {
+    let list: any[] = [];
+    
+    // 1. Agreements
+    agreements.forEach(a => list.push({
+        id: a.id,
+        displayId: a.displayId,
+        title: a.title,
+        category: 'AGREEMENT',
+        type: 'PDF / Legal',
+        size: '-',
+        uploadedBy: 'System',
+        date: resolveDate(a.createdAt),
+        url: `/dashboard/agreements/${a.id}`
+    }));
+
+    // 2. Invoices
+    projectInvoices.forEach(i => list.push({
+        id: i.id,
+        displayId: i.displayId,
+        title: `Invoice ${i.displayId}`,
+        category: i.status === 'PAID' ? 'RECEIPT' : 'INVOICE',
+        type: 'Financial',
+        size: '-',
+        uploadedBy: 'System',
+        date: resolveDate(i.createdAt),
+        url: `/dashboard/finances/invoices/${i.id}`
+    }));
+
+    // 3. Project Documents
+    projectDocs.forEach(d => list.push({
+        id: d.id,
+        displayId: d.displayId,
+        title: d.title,
+        category: d.category || 'OTHER',
+        type: d.mimeType?.split('/')[1]?.toUpperCase() || 'FILE',
+        size: d.size ? `${Math.round(d.size / 1024)} KB` : '-',
+        uploadedBy: d.uploadedByEmail || 'Staff Member',
+        date: resolveDate(d.createdAt),
+        url: d.url
+    }));
+
+    return list.sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
+  }, [agreements, projectInvoices, projectDocs]);
 
   const handleCreateTask = async () => {
     if (!user || !taskForm.projectId) return;
@@ -422,6 +484,48 @@ export default function ProjectDetailNode() {
     }
   };
 
+  const handleProjectDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user || !db) return;
+    
+    setIsProcessing('upload_doc');
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      const result = await propagateMediaToRemote(formData);
+      if (result.success && result.url) {
+        const serial = Math.floor(Math.random() * 1000000);
+        const displayId = `DOC-${serial}`;
+        
+        await addDoc(collection(db, 'documents'), {
+          displayId,
+          title: projectDocForm.title || file.name,
+          category: projectDocForm.category,
+          url: result.url,
+          size: file.size,
+          mimeType: file.type,
+          projectId: id,
+          clientId: project.clientId,
+          uploadedBy: user.uid,
+          uploadedByEmail: user.email,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          isDeleted: false
+        });
+
+        toast({ title: "Document Synchronized", description: "Registry node stabilized." });
+        setIsProjectDocDialogOpen(false);
+        setProjectDocForm({ title: '', category: 'OTHER' });
+      }
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Upload Failed', description: err.message });
+    } finally {
+      setIsProcessing(false);
+      if (projectDocInputRef.current) projectDocInputRef.current.value = '';
+    }
+  };
+
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim() || !selectedTask) return;
@@ -476,6 +580,16 @@ export default function ProjectDetailNode() {
         ? current.filter(id => id !== techId) 
         : [...current, techId];
       return { ...prev, technologies: updated };
+    });
+  };
+
+  const toggleStaffMember = (uid: string) => {
+    setForm(prev => {
+      const current = prev.team || [];
+      const updated = current.includes(uid) 
+        ? current.filter(id => id !== uid) 
+        : [...current, uid];
+      return { ...prev, team: updated };
     });
   };
 
@@ -1068,7 +1182,7 @@ export default function ProjectDetailNode() {
                            {project.image ? (
                              <img src={normalizeStorageUrl(project.image)} alt="" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
                            ) : (
-                             <div className="w-full h-full flex items-center justify-center opacity-10"><Briefcase className="w-12 h-12 text-white" /></div>
+                             <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5"><Briefcase className="w-12 h-12 text-white" /></div>
                            )}
                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
                            <div className="absolute bottom-4 left-6 right-4"><p className="font-black text-white text-lg truncate leading-none uppercase">{showcaseForm.publicDisplayName || project.title}</p><p className="text-[8px] font-bold text-white/60 uppercase tracking-widest mt-1.5">{showcaseForm.tagline || 'Technical Solution Node'}</p></div>
@@ -1109,12 +1223,146 @@ export default function ProjectDetailNode() {
                </div>
             </TabsContent>
             
-            <TabsContent value="docs" className="animate-fade-in-up">
-               <EmptyState icon={FileText} title="Documents" description="Stored in Document Center." actionLabel="Go to Documents" onAction={() => router.push('/dashboard/documents')} />
+            <TabsContent value="docs" className="animate-fade-in-up space-y-8">
+               <div className="flex justify-between items-center">
+                  <h3 className="text-2xl font-black tracking-tight uppercase font-headline">Mission Artifacts</h3>
+                  {hasPermission(APN_PERMISSIONS.DOCUMENTS_CREATE) && (
+                    <Button onClick={() => setIsProjectDocDialogOpen(true)} className="rounded-2xl gap-2 h-12 shadow-xl bg-primary text-white">
+                      <Plus className="w-4 h-4" /> Initialize Artifact
+                    </Button>
+                  )}
+               </div>
+
+               {loadingProjectDocs ? (
+                 <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>
+               ) : aggregatedDocs.length === 0 ? (
+                 <EmptyState 
+                    icon={FileSearch} 
+                    title="Registry Quiescent" 
+                    description="No technical artifacts resolved for this mission node." 
+                    actionLabel={hasPermission(APN_PERMISSIONS.DOCUMENTS_CREATE) ? "Initialize First Artifact" : undefined}
+                    onAction={() => setIsProjectDocDialogOpen(true)}
+                 />
+               ) : (
+                 <Card className="border-none glass-card overflow-hidden shadow-2xl">
+                   <div className="overflow-x-auto custom-scrollbar">
+                     <table className="w-full text-left">
+                        <thead className="bg-secondary/5 border-b border-border/30">
+                           <tr>
+                              <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Identity Node / ID</th>
+                              <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Category</th>
+                              <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Technicals</th>
+                              <th className="p-6 text-[10px] font-black uppercase tracking-widest opacity-60">Stabilized</th>
+                              <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest opacity-60">Action</th>
+                           </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/10">
+                           {aggregatedDocs.map((doc) => (
+                             <tr key={doc.id} className="group hover:bg-primary/[0.02] transition-all">
+                                <td className="p-6">
+                                   <div className="flex items-center gap-4">
+                                      <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/20 group-hover:scale-110 transition-transform">
+                                         {doc.category === 'INVOICE' || doc.category === 'RECEIPT' ? <Receipt className="w-5 h-5 text-primary" /> : <FileText className="w-5 h-5 text-primary" />}
+                                      </div>
+                                      <div>
+                                         <p className="font-bold text-sm group-hover:text-primary transition-colors truncate max-w-[240px]">{doc.title}</p>
+                                         <p className="text-[9px] font-mono text-muted-foreground uppercase mt-0.5">{doc.displayId}</p>
+                                      </div>
+                                   </div>
+                                </td>
+                                <td className="p-6">
+                                   <Badge variant="outline" className="text-[8px] font-black uppercase bg-secondary/5 border-border/50">{doc.category.replace('_', ' ')}</Badge>
+                                </td>
+                                <td className="p-6">
+                                   <div className="space-y-1">
+                                      <p className="text-xs font-bold text-foreground/80">{doc.type}</p>
+                                      <p className="text-[9px] font-black text-muted-foreground uppercase">{doc.size}</p>
+                                   </div>
+                                </td>
+                                <td className="p-6">
+                                   <div className="space-y-1">
+                                      <p className="text-[10px] font-bold text-foreground/70">{doc.date ? format(doc.date, 'MMM dd, yyyy') : 'N/A'}</p>
+                                      <p className="text-[8px] font-black uppercase text-muted-foreground opacity-40">By {doc.uploadedBy}</p>
+                                   </div>
+                                </td>
+                                <td className="p-6 text-right">
+                                   <div className="flex justify-end gap-2">
+                                      <Button variant="ghost" size="icon" onClick={() => window.open(doc.url, '_blank')} className="rounded-xl h-10 w-10 hover:bg-primary hover:text-white transition-all">
+                                         {doc.url.startsWith('/') ? <ArrowUpRight className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+                                      </Button>
+                                   </div>
+                                </td>
+                             </tr>
+                           ))}
+                        </tbody>
+                     </table>
+                   </div>
+                 </Card>
+               )}
             </TabsContent>
           </Tabs>
         </div>
       </div>
+
+      {/* --- PROJECT DOCUMENT INITIATION DIALOG --- */}
+      <Dialog open={isProjectDocDialogOpen} onOpenChange={setIsProjectDocDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
+           <DialogHeader className="space-y-4 text-center">
+              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                 <FileCheck className="w-10 h-10 text-primary" />
+              </div>
+              <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Initialize Artifact</DialogTitle>
+              <DialogDescription className="text-lg font-medium text-center">Stabilize a new project-linked artifact in the Document Center.</DialogDescription>
+           </DialogHeader>
+
+           <div className="py-8 space-y-8">
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Document Title</Label>
+                 <Input 
+                   placeholder="e.g. Q4 Infrastructure Blueprint" 
+                   value={projectDocForm.title}
+                   onChange={e => setProjectDocForm({...projectDocForm, title: e.target.value})}
+                   className="h-12 rounded-xl"
+                 />
+              </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Category</Label>
+                 <Select value={projectDocForm.category} onValueChange={v => setProjectDocForm({...projectDocForm, category: v})}>
+                    <SelectTrigger className="rounded-xl h-12">
+                       <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                       {DOC_CATEGORIES.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.label.toUpperCase()}</SelectItem>)}
+                    </SelectContent>
+                 </Select>
+              </div>
+
+              <div className="pt-4">
+                 <input type="file" ref={projectDocInputRef} className="hidden" onChange={handleProjectDocUpload} />
+                 <Button 
+                   onClick={() => projectDocInputRef.current?.click()} 
+                   disabled={isProcessing === 'upload_doc'}
+                   className="w-full h-16 rounded-[2rem] gap-4 font-black uppercase text-xs tracking-widest shadow-2xl"
+                 >
+                    {isProcessing === 'upload_doc' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
+                    Select & Propagate Artifact
+                 </Button>
+              </div>
+
+              <div className="p-6 bg-primary/5 rounded-3xl border border-primary/20 flex gap-4">
+                 <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                 <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
+                   The artifact will be forensicially stored in the remote registry and automatically attributed to this mission node.
+                 </p>
+              </div>
+           </div>
+
+           <DialogFooter className="pt-8 border-t border-border/20">
+              <Button variant="ghost" onClick={() => setIsProjectDocDialogOpen(false)} disabled={isProcessing !== false}>Abort</Button>
+           </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* --- ADD TASK DIALOG --- */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
@@ -1235,7 +1483,7 @@ export default function ProjectDetailNode() {
                            <Plus className="w-3 h-3" /> Add Artifact
                         </div>
                       )}
-                      <input type="file" ref={attachmentInputRef} className="hidden" onChange={handleAttachmentUpload} />
+                      <input type="file" dummy-id="task-attachment" ref={attachmentInputRef} className="hidden" onChange={handleAttachmentUpload} />
                    </div>
                 </div>
              </div>
@@ -1450,3 +1698,4 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
+
