@@ -55,11 +55,11 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v22.0
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v23.0
  * 
- * Clinical viewport for sector-specific solutions. 
- * Recalibrated for Full-Cover top images and optimized horizontal space.
- * FIXED: Resolved squeezed content and excessive whitespace anomalies.
+ * High-fidelity viewport for sector-specific solutions. 
+ * Recalibrated for edge-to-edge top images and full-width content mesh.
+ * FIXED: Resolved narrow content column and overlapping footer buttons.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -149,8 +149,8 @@ export default function IndustriesPage() {
            <Button 
             variant="outline" 
             onClick={() => {
-              const payload = JSON.stringify({ code: errorCode, message: msg }, null, 2);
-              navigator.clipboard.writeText(payload);
+              const payload = JSON.parse(JSON.stringify({ code: errorCode, message: msg }));
+              navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
               toast({ title: "Diagnostics Copied" });
             }}
             className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
@@ -327,10 +327,10 @@ export default function IndustriesPage() {
                             viewport={{ once: true }}
                             className="w-full"
                           >
-                            <Link href={`/industries/${node.slug}`} className="block h-full">
-                              <GlassCard className="p-0 overflow-hidden group h-auto flex flex-col items-stretch bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] shadow-xl w-full min-w-0">
+                            <Link href={`/industries/${node.slug}`} className="block">
+                              <GlassCard className="p-0 overflow-hidden group h-auto flex flex-col items-stretch bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] shadow-xl w-full">
                                 
-                                {/* Image Port: Full-Cover Visual Mesh */}
+                                {/* Image Port: Edge-to-Edge Visual Mesh */}
                                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary/10 shrink-0">
                                     {node.image ? (
                                       <Image 
@@ -345,24 +345,24 @@ export default function IndustriesPage() {
                                          <IconComp className="w-12 h-12" />
                                       </div>
                                     )}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
                                     
-                                    {/* Sequential Node ID */}
+                                    {/* Sequential Node ID Overlay */}
                                     <div className="absolute top-4 left-6 z-20">
-                                       <span className="text-2xl font-black text-white/40 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors leading-none">
+                                       <span className="text-3xl font-black text-white/40 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors leading-none">
                                           {sequenceNumber}
                                        </span>
                                     </div>
                                 </div>
                                 
-                                {/* Content Mesh: Full Width Narrative */}
+                                {/* Content Mesh: Optimized Width & Spacing */}
                                 <div className="p-6 flex flex-col flex-1 space-y-6 items-stretch">
                                     <div className="flex items-start gap-4">
                                        {/* Icon Square Node */}
                                        <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/20 transition-all">
                                           <IconComp className="w-5 h-5 text-primary" />
                                        </div>
-                                       <h3 className="text-sm md:text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
+                                       <h3 className="text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
                                          {node.title}
                                        </h3>
                                     </div>
@@ -374,13 +374,13 @@ export default function IndustriesPage() {
                                     {/* Registry Divider */}
                                     <div className="h-px w-full bg-border/20" />
                                     
-                                    {/* Footer Registry Mesh */}
-                                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-1">
-                                      <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1.5 px-3 rounded-full shrink-0 w-fit">
+                                    {/* Footer Registry Mesh: Balanced Alignment */}
+                                    <div className="flex items-center justify-between gap-4 mt-auto">
+                                      <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1.5 px-3 rounded-full shrink-0">
                                         {node.displayId}
                                       </Badge>
 
-                                      <div className="flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-[9px] font-black uppercase tracking-widest shadow-xl group-hover:shadow-primary/20 group-hover:bg-apn-cyan transition-all whitespace-nowrap">
+                                      <div className="flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-[9px] font-black uppercase tracking-widest shadow-xl group-hover:bg-apn-cyan transition-all whitespace-nowrap">
                                         EXPLORE <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                                       </div>
                                     </div>
