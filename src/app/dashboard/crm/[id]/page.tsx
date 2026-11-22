@@ -41,7 +41,9 @@ import {
   ArrowUpRight,
   Terminal,
   Copy,
-  RotateCcw
+  RotateCcw,
+  ChevronRight,
+  Download
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -61,13 +63,12 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 
 /**
- * APN Client Command Center - STABILIZED v6.1
+ * APN Client Command Center - STABILIZED v6.2
  * 
  * Clinical 360-degree viewport for enterprise relationships.
  * Orchestrates real-time registry nodes across 11 strategic tabs.
- * FIXED: Projects loading hang resolved via index-aligned synchronization.
+ * FIXED: Temporal resolution crash (toDate is not a function).
  * HARDENED: Diagnostic mesh implemented for missing registry indexes.
- * RESOLVED: ReferenceError: Link is not defined.
  */
 export default function ClientProfilePage() {
   const { id } = useParams();
@@ -106,6 +107,18 @@ export default function ClientProfilePage() {
     where('isDeleted', '==', false),
     orderBy('createdAt', 'desc')
   ]);
+
+  // --- TEMPORAL RESOLUTION KERNEL ---
+  const resolveDate = (val: any): Date | null => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    if (val && typeof val === 'object' && val._seconds !== undefined) {
+      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
+  };
 
   // --- DIAGNOSTIC HELPERS ---
   const renderDiagnosticPanel = (err: any) => {
@@ -269,7 +282,12 @@ export default function ClientProfilePage() {
                 <div className="grid grid-cols-2 gap-8 pt-10 border-t border-border/10">
                    <div className="space-y-1">
                       <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Registry Activated</p>
-                      <p className="font-bold text-sm">{client.createdAt ? format(client.createdAt.toDate(), 'MMMM dd, yyyy') : 'N/A'}</p>
+                      <p className="font-bold text-sm">
+                        {(() => {
+                           const d = resolveDate(client.createdAt);
+                           return d ? format(d, 'MMMM dd, yyyy') : 'N/A';
+                        })()}
+                      </p>
                    </div>
                    <div className="space-y-1">
                       <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Main Industry</p>
@@ -329,7 +347,11 @@ export default function ClientProfilePage() {
                         </div>
                         <div className="flex items-center justify-between pt-6 border-t border-border/10">
                            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                              <CalendarDays className="w-3.5 h-3.5" /> {prj.targetDate ? format(prj.targetDate.toDate(), 'MMM dd, yyyy') : 'TBD'}
+                              <CalendarDays className="w-3.5 h-3.5" /> 
+                              {(() => {
+                                 const d = resolveDate(prj.targetDate);
+                                 return d ? format(d, 'MMM dd, yyyy') : 'TBD';
+                              })()}
                            </div>
                            <ChevronRight className="w-4 h-4 opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
                         </div>
@@ -470,7 +492,12 @@ export default function ClientProfilePage() {
                            </div>
                         </TableCell>
                         <TableCell><Badge variant="outline" className="text-[8px] uppercase">{doc.category}</Badge></TableCell>
-                        <TableCell className="text-[10px] font-bold text-muted-foreground uppercase">{doc.createdAt ? format(doc.createdAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</TableCell>
+                        <TableCell className="text-[10px] font-bold text-muted-foreground uppercase">
+                           {(() => {
+                              const d = resolveDate(doc.createdAt);
+                              return d ? format(d, 'MMM dd, yyyy') : 'Recently';
+                           })()}
+                        </TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="icon" onClick={() => window.open(doc.url, '_blank')} className="rounded-xl"><Download className="w-4 h-4" /></Button>
                         </TableCell>
@@ -505,7 +532,13 @@ export default function ClientProfilePage() {
                          </div>
                          <div>
                             <p className="font-bold text-sm">{msg.subject}</p>
-                            <p className="text-[10px] font-black uppercase text-muted-foreground">{msg.folder} • {msg.timestamp ? format(msg.timestamp.toDate(), 'MMM dd, HH:mm') : 'Sync'}</p>
+                            <p className="text-[10px] font-black uppercase text-muted-foreground">
+                               {msg.folder} • 
+                               {(() => {
+                                  const d = resolveDate(msg.timestamp);
+                                  return d ? format(d, 'MMM dd, HH:mm') : 'Sync';
+                               })()}
+                            </p>
                          </div>
                       </div>
                       <Badge variant="outline" className="text-[8px]">{msg.displayId}</Badge>
@@ -541,7 +574,12 @@ export default function ClientProfilePage() {
                     <div className="space-y-1 flex-1">
                        <div className="flex justify-between items-start">
                           <p className="text-[10px] font-black uppercase text-primary tracking-widest">{sms.event}</p>
-                          <span className="text-[9px] font-bold text-muted-foreground uppercase">{sms.createdAt ? format(sms.createdAt.toDate(), 'MMM dd, HH:mm') : 'Recently'}</span>
+                          <span className="text-[9px] font-bold text-muted-foreground uppercase">
+                             {(() => {
+                                const d = resolveDate(sms.createdAt);
+                                return d ? format(d, 'MMM dd, HH:mm') : 'Recently';
+                             })()}
+                          </span>
                        </div>
                        <p className="text-xs font-medium leading-relaxed">{sms.body}</p>
                     </div>
@@ -576,7 +614,12 @@ export default function ClientProfilePage() {
                     <p className="text-sm font-medium italic leading-relaxed text-muted-foreground">"{rev.content}"</p>
                     <div className="pt-6 border-t border-border/10 flex items-center justify-between">
                        <p className="text-[10px] font-black uppercase tracking-widest">{rev.displayName}</p>
-                       <span className="text-[9px] font-bold text-muted-foreground uppercase">{rev.updatedAt ? format(rev.updatedAt.toDate(), 'MMM dd, yyyy') : 'N/A'}</span>
+                       <span className="text-[9px] font-bold text-muted-foreground uppercase">
+                          {(() => {
+                             const d = resolveDate(rev.updatedAt);
+                             return d ? format(d, 'MMM dd, yyyy') : 'N/A';
+                          })()}
+                       </span>
                     </div>
                  </Card>
                ))}
@@ -606,7 +649,13 @@ export default function ClientProfilePage() {
                        </div>
                        <div>
                           <p className="font-bold text-sm uppercase tracking-tight">{log.action?.replace(/_/g, ' ')}</p>
-                          <p className="text-[9px] font-black uppercase text-muted-foreground mt-1">{log.actorEmail} • {format(log.createdAt.toDate(), 'MMM dd, yyyy HH:mm:ss')}</p>
+                          <p className="text-[9px] font-black uppercase text-muted-foreground mt-1">
+                             {log.actorEmail} • 
+                             {(() => {
+                                const d = resolveDate(log.createdAt);
+                                return d ? format(d, 'MMM dd, yyyy HH:mm:ss') : 'LIVE';
+                             })()}
+                          </p>
                        </div>
                     </div>
                     <Badge variant="outline" className="text-[8px] font-mono opacity-40 uppercase">{log.displayId}</Badge>
