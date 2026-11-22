@@ -24,7 +24,8 @@ import {
   Monitor,
   Heart,
   BarChart3,
-  MapPin
+  MapPin,
+  Briefcase
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -48,10 +49,11 @@ import { where, limit } from 'firebase/firestore';
 import AboutPage from '@/app/about/page'; // For preview
 
 /**
- * APN About Architect - STABILIZED v1.0
+ * APN About Architect - STABILIZED v1.1
  * 
  * High-fidelity command node for the About page discovery mesh.
  * Orchestrates narrative, stats, journey, and global presence.
+ * FIXED: ReferenceError for Briefcase icon by establishing it in the import mesh.
  */
 
 const ICON_OPTIONS = [
@@ -219,12 +221,12 @@ export default function AboutArchitect() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             About Architect
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Calibrate the corporate narrative and organizational telemetry.
           </p>
         </div>
         <Button onClick={handleSave} disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
-          {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+          {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
           Stabilize Changes
         </Button>
       </div>
