@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -36,7 +37,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQueryMesh } from '@/hooks/use-db-client';
-import { where, limit, orderBy } from 'firebase/firestore';
+import { where, limit, orderBy, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/core/firebase/client';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -66,10 +68,11 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - STABILIZED v2.0
+ * APN About Architect - REAL-TIME SYNC v3.0
  * 
  * High-fidelity command node for the About page discovery mesh.
- * Hardened for robust binary propagation and real-time projection.
+ * Hardened with immediate Firestore synchronization for visual nodes.
+ * RECALIBRATED: Matches circular image preview design reference.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -93,7 +96,6 @@ export default function AboutArchitect() {
     'managed_content',
     [
       where('category', '==', 'ABOUT'), 
-      where('status', '==', 'published'),
       where('isDeleted', '==', false),
       orderBy('createdAt', 'desc'),
       limit(1)
@@ -153,6 +155,8 @@ export default function AboutArchitect() {
     setIsSaving(true);
     try {
       const { id: currentId, ...metadata } = form;
+      // Strip redundant ID from metadata to prevent persistence loop
+      if (metadata.id) delete metadata.id;
 
       const result = await stabilizeManagedNode({
         id: currentId,
@@ -175,11 +179,15 @@ export default function AboutArchitect() {
     }
   };
 
+  /**
+   * Technical Asset Propagation Mesh
+   * Forensicially uploads binary nodes and synchronizes with Firestore immediately.
+   */
   const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldPath: string) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    // Reset input value to allow re-uploading the same file if a previous attempt failed
+    // Reset input cycle
     e.target.value = '';
 
     setUploadProgress(prev => ({ ...prev, [fieldPath]: 1 }));
@@ -190,23 +198,31 @@ export default function AboutArchitect() {
       const result = await propagateMediaToRemote(formData, 'BRANDING');
       if (result.success && result.url) {
         const keys = fieldPath.split('.');
+        
+        // 1. Update Local UI State
         setForm((prev: any) => {
           const next = { ...prev };
           let current = next;
-          
           for (let i = 0; i < keys.length - 1; i++) {
             const key = keys[i];
-            const existing = current[key] || {};
-            current[key] = Array.isArray(existing) ? [...existing] : { ...existing };
+            current[key] = { ...(current[key] || {}) };
             current = current[key];
           }
-          
           current[keys[keys.length - 1]] = result.url;
           return next;
         });
-        toast({ title: "Binary Node Synchronized", description: "Identity visual node stabilized in remote storage." });
+
+        // 2. REAL-TIME DB SYNC: Immediate persistence if document exists
+        if (form.id && db) {
+          const updatePayload: any = {};
+          updatePayload[`metadata.${fieldPath}`] = result.url;
+          updatePayload.updatedAt = serverTimestamp();
+          await updateDoc(doc(db, 'managed_content', form.id), updatePayload);
+        }
+
+        toast({ title: "Binary Node Stabilized", description: "Identity visual node synced in real-time." });
       } else {
-        toast({ variant: "destructive", title: "Upload Refused", description: result.error || "Handshake rejected by remote node." });
+        toast({ variant: "destructive", title: "Upload Refused", description: result.error || "Handshake rejected." });
       }
     } catch (err: any) {
       toast({ variant: "destructive", title: "Technical Anomaly", description: err.message });
@@ -222,24 +238,10 @@ export default function AboutArchitect() {
     }));
   };
 
-  const removeStat = (idx: number) => {
-    setForm((prev: any) => ({
-      ...prev,
-      aboutStats: prev.aboutStats.filter((_: any, i: number) => i !== idx)
-    }));
-  };
-
   const addJourneyNode = () => {
     setForm((prev: any) => ({
       ...prev,
       journey: [...(prev.journey || []), { year: new Date().getFullYear().toString(), title: 'New Milestone' }]
-    }));
-  };
-
-  const removeJourneyNode = (idx: number) => {
-    setForm((prev: any) => ({
-      ...prev,
-      journey: prev.journey.filter((_: any, i: number) => i !== idx)
     }));
   };
 
@@ -288,15 +290,15 @@ export default function AboutArchitect() {
                        <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3"><Type className="w-5 h-5" /> Narrative Node</h3>
                        <div className="space-y-6">
                           <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Eyebrow Badge</Label>
+                             <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Eyebrow Badge</Label>
                              <Input value={form.aboutHero?.badge || ''} onChange={e => setForm({...form, aboutHero: {...form.aboutHero, badge: e.target.value}})} />
                           </div>
                           <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Main Heading</Label>
+                             <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Main Heading</Label>
                              <Textarea value={form.aboutHero?.title || ''} onChange={e => setForm({...form, aboutHero: {...form.aboutHero, title: e.target.value}})} className="text-xl font-black" />
                           </div>
                           <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Hero Subtitle</Label>
+                             <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Hero Subtitle</Label>
                              <Textarea value={form.aboutHero?.subtitle || ''} onChange={e => setForm({...form, aboutHero: {...form.aboutHero, subtitle: e.target.value}})} />
                           </div>
                        </div>
@@ -379,7 +381,7 @@ export default function AboutArchitect() {
                                   <Label className="text-[8px] font-black uppercase opacity-40">Label</Label>
                                   <Input value={stat.label} onChange={e => { const s = [...form.aboutStats]; s[idx].label = e.target.value; setForm({...form, aboutStats: s}); }} className="h-10" />
                                </div>
-                               <button onClick={() => removeStat(idx)} className="absolute top-2 right-2 p-1 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-3.5 h-3.5" /></button>
+                               <button onClick={() => setForm({...form, aboutStats: form.aboutStats.filter((_: any, i: number) => i !== idx)})} className="absolute top-2 right-2 p-1 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><X className="w-3.5 h-3.5" /></button>
                             </div>
                           ))}
                        </div>
@@ -406,39 +408,70 @@ export default function AboutArchitect() {
                           </div>
                        </div>
 
-                       <div className="pt-10 border-t border-border/20 space-y-8">
-                          <h4 className="text-[11px] font-black uppercase tracking-widest text-primary">Identity Visuals</h4>
+                       <div className="pt-10 border-t border-border/20 space-y-10">
+                          <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">Identity Visuals</h4>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                              <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase opacity-60">Primary Visual Node</Label>
-                                <div className="flex items-center gap-4 p-5 bg-secondary/5 rounded-3xl border border-border/50">
-                                   <div className="w-16 h-16 rounded-xl bg-background border border-border/50 overflow-hidden shrink-0 flex items-center justify-center">
-                                      {form.whoWeAre?.imageMain ? (
-                                         <img src={normalizeStorageUrl(form.whoWeAre.imageMain)} className="w-full h-full object-cover" />
-                                      ) : (
-                                         <ImageIcon className="w-6 h-6 text-muted-foreground/20" />
-                                      )}
+                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Primary Visual Node</Label>
+                                <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50 group hover:border-primary/20 transition-all">
+                                   <div className="relative shrink-0">
+                                      <div className="w-24 h-24 rounded-full bg-background border-2 border-border/50 overflow-hidden shrink-0 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform duration-500">
+                                         {form.whoWeAre?.imageMain ? (
+                                            <img src={normalizeStorageUrl(form.whoWeAre.imageMain)} className="w-full h-full object-cover" />
+                                         ) : (
+                                            <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                                         )}
+                                         {uploadProgress['whoWeAre.imageMain'] > 0 && (
+                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20 rounded-full">
+                                               <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                               <span className="text-[8px] font-black">{Math.round(uploadProgress['whoWeAre.imageMain'])}%</span>
+                                            </div>
+                                         )}
+                                      </div>
+                                      <button 
+                                        onClick={() => whoMainInputRef.current?.click()} 
+                                        className="absolute -bottom-1 -right-1 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+                                      >
+                                         <Upload className="w-4 h-4" />
+                                      </button>
+                                      <input ref={whoMainInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageMain')} />
                                    </div>
-                                   <Button variant="outline" size="sm" onClick={() => whoMainInputRef.current?.click()} className="h-9 rounded-lg text-[9px] font-black uppercase">
-                                      {uploadProgress['whoWeAre.imageMain'] > 0 ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
-                                   </Button>
-                                   <input ref={whoMainInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageMain')} />
+                                   <div className="flex-1 space-y-1 text-left">
+                                      <p className="text-xs font-black uppercase leading-tight">Master Image</p>
+                                      <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider opacity-60">Large circular profile visual.</p>
+                                   </div>
                                 </div>
                              </div>
+
                              <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase opacity-60">Contextual Node</Label>
-                                <div className="flex items-center gap-4 p-5 bg-secondary/5 rounded-3xl border border-border/50">
-                                   <div className="w-16 h-16 rounded-xl bg-background border border-border/50 overflow-hidden shrink-0 flex items-center justify-center">
-                                      {form.whoWeAre?.imageSecondary ? (
-                                         <img src={normalizeStorageUrl(form.whoWeAre.imageSecondary)} className="w-full h-full object-cover" />
-                                      ) : (
-                                         <ImageIcon className="w-6 h-6 text-muted-foreground/20" />
-                                      )}
+                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Contextual Node</Label>
+                                <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50 group hover:border-primary/20 transition-all">
+                                   <div className="relative shrink-0">
+                                      <div className="w-24 h-24 rounded-full bg-background border-2 border-border/50 overflow-hidden shrink-0 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform duration-500">
+                                         {form.whoWeAre?.imageSecondary ? (
+                                            <img src={normalizeStorageUrl(form.whoWeAre.imageSecondary)} className="w-full h-full object-cover" />
+                                         ) : (
+                                            <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                                         )}
+                                         {uploadProgress['whoWeAre.imageSecondary'] > 0 && (
+                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20 rounded-full">
+                                               <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                               <span className="text-[8px] font-black">{Math.round(uploadProgress['whoWeAre.imageSecondary'])}%</span>
+                                            </div>
+                                         )}
+                                      </div>
+                                      <button 
+                                        onClick={() => whoSecInputRef.current?.click()} 
+                                        className="absolute -bottom-1 -right-1 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+                                      >
+                                         <Upload className="w-4 h-4" />
+                                      </button>
+                                      <input ref={whoSecInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageSecondary')} />
                                    </div>
-                                   <Button variant="outline" size="sm" onClick={() => whoSecInputRef.current?.click()} className="h-9 rounded-lg text-[9px] font-black uppercase">
-                                      {uploadProgress['whoWeAre.imageSecondary'] > 0 ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
-                                   </Button>
-                                   <input ref={whoSecInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageSecondary')} />
+                                   <div className="flex-1 space-y-1 text-left">
+                                      <p className="text-xs font-black uppercase leading-tight">Detail Node</p>
+                                      <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider opacity-60">Supporting context circular visual.</p>
+                                   </div>
                                 </div>
                              </div>
                           </div>
@@ -465,7 +498,7 @@ export default function AboutArchitect() {
                                   <Label className="text-[8px] font-black uppercase opacity-40">Event Narrative</Label>
                                   <Input value={node.title} onChange={e => { const j = [...form.journey]; j[idx].title = e.target.value; setForm({...form, journey: j}); }} className="h-12 font-bold" />
                                </div>
-                               <button onClick={() => removeJourneyNode(idx)} className="absolute top-4 right-4 p-1 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><X className="w-4 h-4" /></button>
+                               <button onClick={() => setForm({...form, journey: form.journey.filter((_: any, i: number) => i !== idx)})} className="absolute top-4 right-4 p-1 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><X className="w-4 h-4" /></button>
                             </div>
                           ))}
                        </div>

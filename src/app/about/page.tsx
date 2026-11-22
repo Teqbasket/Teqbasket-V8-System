@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -34,7 +35,7 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v5.3
+ * APN About Us - Dynamic Orchestration v5.4
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
  * Hardened with real-time override support and forensic image normalization.
@@ -45,7 +46,6 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
     'managed_content',
     [
       where('category', '==', 'ABOUT'), 
-      where('status', '==', 'published'), 
       where('isDeleted', '==', false),
       orderBy('createdAt', 'desc'),
       limit(1)
