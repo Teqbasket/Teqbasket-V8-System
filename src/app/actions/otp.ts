@@ -7,13 +7,16 @@ import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Privileged OTP Actions
+ * APN Privileged OTP Actions - STABILIZED v2.0
  * 
  * Synchronized with the Universal Identity Mesh (users collection).
+ * Enforces SMTP propagation with clinical error logging.
  */
 
 export async function initiateEmailOtp(uid: string, email: string) {
   try {
+    if (!adminDb) throw new Error('Registry gateway offline.');
+
     // 1. Robust Rate Limiting: 3 requests per 10 mins
     const rateLimit = await checkRateLimit('otp_request', 3, 600, uid);
     if (!rateLimit.allowed) {
@@ -36,29 +39,37 @@ export async function initiateEmailOtp(uid: string, email: string) {
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // 3. Dispatch Email
-    await sendEmail(
-      email,
-      'APN Business OS: Identity Verification Token',
-      `Your verification token is: ${otp}\n\nThis token will expire in ${OTP_CONFIG.expiryMinutes} minutes. If you did not request this, please contact the Security Kernel.`
-    );
+    // 3. Dispatch Email via SMTP
+    // This calls the high-fidelity mail service in src/services/mail.ts
+    try {
+      await sendEmail(
+        email,
+        'APN Business OS: Identity Verification Token',
+        `Your verification token is: ${otp}\n\nThis token will expire in ${OTP_CONFIG.expiryMinutes} minutes. If you did not request this, please ignore this message.`
+      );
+    } catch (smtpError: any) {
+      console.error('[OTP KERNEL] SMTP propagation failed:', smtpError.message);
+      throw new Error('Ecosystem dispatch failure: Could not reach mail server.');
+    }
 
     // 4. Audit Log
     await adminDb.collection('auditLogs').add({
       uid,
       action: 'OTP_SENT',
       timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      metadata: { method: 'EMAIL' }
+      metadata: { method: 'EMAIL', target: email }
     });
 
     return { success: true };
   } catch (error: any) {
+    console.error('[OTP KERNEL] Initiation Error:', error.message);
     return { success: false, error: error.message };
   }
 }
 
 export async function verifyEmailOtp(uid: string, token: string) {
-  // Verifications are naturally limited by the challenge attempts field (max 5)
+  if (!adminDb) return { success: false, error: 'Registry offline.' };
+
   const otpRef = adminDb.collection('users').doc(uid).collection('otp_challenges').doc('current');
   const otpDoc = await otpRef.get();
 
@@ -67,7 +78,7 @@ export async function verifyEmailOtp(uid: string, token: string) {
   const { hash, attempts, createdAt } = otpDoc.data()!;
   const createdDate = (createdAt as admin.firestore.Timestamp).toDate();
 
-  // 1. Check Expiry
+  // 1. Check Expiry Node
   const now = new Date();
   const expiry = new Date(createdDate.getTime() + OTP_CONFIG.expiryMinutes * 60000);
   if (now > expiry) {
@@ -75,13 +86,13 @@ export async function verifyEmailOtp(uid: string, token: string) {
     return { success: false, error: 'Verification token expired.' };
   }
 
-  // 2. Check Attempts
+  // 2. Check Attempts Threshold
   if (attempts >= OTP_CONFIG.maxAttempts) {
     await otpRef.delete();
     return { success: false, error: 'Too many failed attempts. Session terminated.' };
   }
 
-  // 3. Verify Token
+  // 3. Verify Handshake Token
   const inputHash = hashOtp(token);
   if (inputHash === hash) {
     // Cleanup on success

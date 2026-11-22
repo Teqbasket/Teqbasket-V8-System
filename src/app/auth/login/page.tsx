@@ -18,9 +18,9 @@ import { useDocMesh } from '@/hooks/use-db-client';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * Sign In Page - BRAND HARDENED v2.2
+ * Sign In Page - SECURITY HARDENED v2.5
  * 
- * Recalibrated to use direct public URL propagation mesh.
+ * Orchestrates identity handshakes with support for MFA and OTP verification nodes.
  */
 function LoginContent() {
   const [email, setEmail] = useState('');
@@ -68,11 +68,25 @@ function LoginContent() {
 
       setStatusMessage("Redirecting...");
       
-      let finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) 
+      const finalRedirect = (redirectParam && isSafeRedirect(redirectParam)) 
         ? redirectParam 
         : '/dashboard';
 
-      // Use absolute redirect to clear any middleware loops
+      // --- SECURITY MESH REDIRECTION LOGIC ---
+      
+      // 1. Identity Verification Priority (Email OTP)
+      if (successData.requireVerification) {
+        window.location.href = `/auth/otp?redirect=${encodeURIComponent(finalRedirect)}`;
+        return;
+      }
+
+      // 2. Multi-Factor Authentication Priority (App Authenticator)
+      if (successData.mfaEnabled || successData.mfaEnforced) {
+        window.location.href = `/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`;
+        return;
+      }
+
+      // 3. Direct Entry
       window.location.href = finalRedirect;
     } catch (e: any) {
       console.error('[AUTH] Protocol failure:', e.message);
