@@ -14,9 +14,8 @@ import crypto from 'crypto';
 import type { ProjectShowcaseMetadata, OnboardingChecklistStatus } from '@/types/domain';
 
 /**
- * APN Project Management Kernel - DEFAULTS INTEGRATED v12.3
- * Orchestrates project lifecycles with authoritative partner linking.
- * Fixed bug in budget stabilization logic.
+ * APN Project Management Kernel - COMPLIANCE HARDENED v13.0
+ * Orchestrates project lifecycles with authoritative partner linking and legal gates.
  */
 
 export async function createProjectNode(data: any) {
@@ -38,7 +37,6 @@ export async function createProjectNode(data: any) {
     const clientData = clientDoc.data()!;
 
     // --- LICENSING INTELLIGENCE ---
-    // Resolve Licensing Requirement from Product/Service
     let requiresLicense = false;
     if (data.serviceId) {
       const serviceDoc = await adminDb.collection('managed_content').doc(data.serviceId).get();
@@ -64,7 +62,7 @@ export async function createProjectNode(data: any) {
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
-      requiresLicense, // Clinical field for software licensing
+      requiresLicense,
       onboardingChecklist: {
         business_info: 'PENDING',
         branding_assets: 'PENDING',
@@ -219,6 +217,10 @@ export async function updateProjectShowcase(projectId: string, metadata: Partial
   }
 }
 
+/**
+ * Executes clinical project activation.
+ * ENFORCEMENT: Checks for a COMPLETED agreement before allowing activation.
+ */
 export async function activateProjectNode(projectId: string) {
   try {
     const adminUid = await getVerifiedUid();
@@ -229,12 +231,25 @@ export async function activateProjectNode(projectId: string) {
 
     if (!adminDb) throw new Error('Database connection unavailable.');
 
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const projectRef = adminDb.collection('projects').doc(projectId);
     const projectDoc = await projectRef.get();
 
     if (!projectDoc.exists) throw new Error('Project not found.');
     const projectData = projectDoc.data()!;
+
+    // --- COMPLIANCE GATE: AGREEMENT CHECK ---
+    const agreementSnap = await adminDb.collection('agreements')
+      .where('projectId', '==', projectId)
+      .where('status', '==', 'COMPLETED')
+      .where('isDeleted', '==', false)
+      .limit(1)
+      .get();
+
+    if (agreementSnap.empty) {
+      throw new Error('Compliance Violation: Activation blocked. No signed agreement node resolved in registry.');
+    }
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
     await projectRef.update({
       status: 'ACTIVE',
@@ -259,10 +274,6 @@ export async function activateProjectNode(projectId: string) {
   }
 }
 
-/**
- * Executes high-fidelity completion for a project node.
- * Handshakes with the licensing mesh if applicable.
- */
 export async function completeProjectNode(projectId: string, productionUrl: string) {
   try {
     const adminUid = await getVerifiedUid();
@@ -290,7 +301,6 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
 
     // --- LICENSING INTEGRATION HANDSHAKE ---
     if (projectData.requiresLicense === true) {
-      // Trigger the readiness protocol for associated entitlements
       await promoteEntitlementToReady(projectId);
     }
 

@@ -64,7 +64,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { where } from 'firebase/firestore';
 
 /**
- * APN Agreement Hub
+ * APN Agreement Hub - COMPLIANCE HARDENED v3.0
  * Manage strategic instruments and legal compliance.
  */
 export default function AgreementRegistry() {
@@ -334,7 +334,7 @@ export default function AgreementRegistry() {
 
                <div className="space-y-8 pt-8 border-t border-border/10">
                   <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
-                    <Target className="w-4 h-4" /> Technical Narrative Mesh
+                    <Target className="w-4 h-4" /> Strategic Narrative Mesh
                   </h4>
                   <div className="grid grid-cols-1 gap-8">
                      <div className="space-y-2">
@@ -353,6 +353,36 @@ export default function AgreementRegistry() {
                         <div className="space-y-2">
                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Capital Terms</Label>
                            <Textarea placeholder="Define payment node..." value={form.sections.paymentTerms} onChange={e => setForm({...form, sections: {...form.sections, paymentTerms: e.target.value}})} className="min-h-[80px] rounded-2xl" />
+                        </div>
+                     </div>
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Revisions Policy</Label>
+                           <Textarea value={form.sections.revisions} onChange={e => setForm({...form, sections: {...form.sections, revisions: e.target.value}})} className="min-h-[80px] rounded-2xl" />
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Maintenance & Support</Label>
+                           <Textarea value={form.sections.maintenance} onChange={e => setForm({...form, sections: {...form.sections, maintenance: e.target.value}})} className="min-h-[80px] rounded-2xl" />
+                        </div>
+                     </div>
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Data Secrecy (Confidentiality)</Label>
+                           <Textarea value={form.sections.confidentiality} onChange={e => setForm({...form, sections: {...form.sections, confidentiality: e.target.value}})} className="min-h-[80px] rounded-2xl" />
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">IP Ownership Registry</Label>
+                           <Textarea value={form.sections.ipOwnership} onChange={e => setForm({...form, sections: {...form.sections, ipOwnership: e.target.value}})} className="min-h-[80px] rounded-2xl" />
+                        </div>
+                     </div>
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Operational Terminus (Termination)</Label>
+                           <Textarea value={form.sections.termination} onChange={e => setForm({...form, sections: {...form.sections, termination: e.target.value}})} className="min-h-[80px] rounded-2xl" />
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Master Service Conditions</Label>
+                           <Textarea value={form.sections.serviceTerms} onChange={e => setForm({...form, sections: {...form.sections, serviceTerms: e.target.value}})} className="min-h-[80px] rounded-2xl" />
                         </div>
                      </div>
                   </div>
