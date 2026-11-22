@@ -40,6 +40,7 @@ import { where, limit, orderBy, doc, updateDoc, serverTimestamp } from 'firebase
 import { db } from '@/core/firebase/client';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/use-user';
@@ -47,7 +48,6 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import AboutPage from '@/app/about/page';
-import { normalizeStorageUrl } from '@/lib/media-utils';
 
 const ICON_OPTIONS = [
   { id: 'Briefcase', icon: Briefcase },
@@ -67,10 +67,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - REAL-TIME SYNC v4.0
+ * APN About Architect - REAL-TIME SYNC v4.5
  * 
  * High-fidelity command node for the About page discovery mesh.
- * Hardened with authoritative URL resolution and real-time image synchronization.
+ * Hardened with deep-merge initialization and atomic image propagation.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -131,12 +131,17 @@ export default function AboutArchitect() {
     }
   });
 
+  // CLINICAL INITIALIZATION: Deep merge DB data with local defaults
   useEffect(() => {
     if (aboutNode && !loadedRef.current) {
       setForm((prev: any) => ({
         ...prev,
         ...aboutNode.metadata,
-        id: aboutNode.id 
+        id: aboutNode.id,
+        aboutHero: { ...prev.aboutHero, ...(aboutNode.metadata?.aboutHero || {}) },
+        whoWeAre: { ...prev.whoWeAre, ...(aboutNode.metadata?.whoWeAre || {}) },
+        backgroundConfig: { ...prev.backgroundConfig, ...(aboutNode.metadata?.backgroundConfig || {}) },
+        globalPresence: { ...prev.globalPresence, ...(aboutNode.metadata?.globalPresence || {}) }
       }));
       loadedRef.current = true;
     }
@@ -154,7 +159,6 @@ export default function AboutArchitect() {
     setIsSaving(true);
     try {
       const { id: currentId, ...metadata } = form;
-      // Strip redundant ID from metadata to prevent persistence loop
       if (metadata.id) delete metadata.id;
 
       const result = await stabilizeManagedNode({
@@ -192,6 +196,7 @@ export default function AboutArchitect() {
       if (result.success && result.url) {
         const keys = fieldPath.split('.');
         
+        // 1. Update local state
         setForm((prev: any) => {
           const next = { ...prev };
           let current = next;
@@ -204,7 +209,7 @@ export default function AboutArchitect() {
           return next;
         });
 
-        // REAL-TIME REGISTRY UPDATE
+        // 2. REAL-TIME REGISTRY SYNC: Perform atomic update using dot notation
         if (form.id && db) {
           const docRef = doc(db, 'managed_content', form.id);
           const updatePayload: any = {};
@@ -485,7 +490,7 @@ export default function AboutArchitect() {
                                   <Label className="text-[8px] font-black uppercase opacity-40">Event Narrative</Label>
                                   <Input value={node.title} onChange={e => { const j = [...form.journey]; j[idx].title = e.target.value; setForm({...form, journey: j}); }} className="h-12 font-bold" />
                                </div>
-                               <button onClick={() => setForm({...form, journey: form.journey.filter((_: any, i: number) => i !== idx)})} className="absolute top-4 right-4 p-1 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><X className="w-4 h-4" /></button>
+                               <button onClick={() => setForm({...form, journey: form.journey.filter((_: any, i: number) => i !== idx)})} className="absolute top-4 right-4 p-1 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><X className="w-3.5 h-3.5" /></button>
                             </div>
                           ))}
                        </div>

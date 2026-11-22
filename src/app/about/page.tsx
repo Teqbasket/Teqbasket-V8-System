@@ -34,10 +34,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v5.6
+ * APN About Us - Dynamic Orchestration v5.7
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Hardened with real-time override support and resilient fallback mesh.
+ * Hardened with real-time override support and resilient asset resolution mesh.
  */
 export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   // --- REGISTRY HANDSHAKE MESH ---
