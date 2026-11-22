@@ -47,7 +47,7 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v16.2
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v16.3
  * 
  * Clinical viewport for sector-specific solutions. 
  * Synchronized with the industries-configuration and managed_content industry nodes.
