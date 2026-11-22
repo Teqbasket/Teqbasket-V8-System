@@ -141,7 +141,7 @@ export default function NotificationSettingsPage() {
       ...prev,
       deadlineThresholds: prev.deadlineThresholds.includes(val)
         ? prev.deadlineThresholds.filter(v => v !== val)
-        : [...prev.deadlineThresholds, v]
+        : [...prev.deadlineThresholds, val]
     }));
   };
 
