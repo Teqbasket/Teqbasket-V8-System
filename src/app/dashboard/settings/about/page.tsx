@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -66,10 +65,11 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - STABILIZED v1.6
+ * APN About Architect - STABILIZED v1.7
  * 
  * High-fidelity command node for the About page discovery mesh.
  * Orchestrates narrative, stats, journey, and global presence.
+ * Recalibrated for absolute persistence and path revalidation.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -119,6 +119,7 @@ export default function AboutArchitect() {
     backgroundConfig: {
       type: 'gradient',
       imageUrl: '',
+      backgroundColor: '#051426',
       showDots: true,
       overlayOpacity: 0.4
     }
@@ -126,11 +127,11 @@ export default function AboutArchitect() {
 
   useEffect(() => {
     if (aboutNode && !loadedRef.current) {
-      setForm({
-        ...form,
-        id: aboutNode.id,
-        ...aboutNode.metadata
-      });
+      setForm((prev: any) => ({
+        ...prev,
+        ...aboutNode.metadata,
+        id: aboutNode.id // Explicitly pin the document ID
+      }));
       loadedRef.current = true;
     }
   }, [aboutNode]);
@@ -301,16 +302,25 @@ export default function AboutArchitect() {
                                    </SelectContent>
                                 </Select>
                              </div>
+                             
+                             <div className="space-y-4">
+                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Custom Background Color</Label>
+                                <div className="flex gap-2">
+                                   <Input type="color" value={form.backgroundConfig?.backgroundColor || '#051426'} onChange={e => setForm({...form, backgroundConfig: {...form.backgroundConfig, backgroundColor: e.target.value}})} className="w-12 p-1 h-12 rounded-xl" />
+                                   <Input value={form.backgroundConfig?.backgroundColor || ''} onChange={e => setForm({...form, backgroundConfig: {...form.backgroundConfig, backgroundColor: e.target.value}})} className="font-mono text-xs" placeholder="e.g. #051426" />
+                                </div>
+                             </div>
+
                              {form.backgroundConfig?.type === 'image' && (
-                               <div className="space-y-4 animate-fade-in-up">
+                               <div className="space-y-4 animate-fade-in-up col-span-full">
                                   <Label className="text-[10px] font-black uppercase opacity-60">Background Image</Label>
-                                  <div className="flex items-center gap-4">
-                                     <div className="w-10 h-10 rounded-lg bg-background border border-border/50 overflow-hidden shrink-0">
+                                  <div className="flex items-center gap-4 p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                                     <div className="w-16 h-16 rounded-lg bg-background border border-border/50 overflow-hidden shrink-0">
                                         {form.backgroundConfig.imageUrl && <img src={form.backgroundConfig.imageUrl} className="w-full h-full object-cover" />}
                                      </div>
                                      <Button variant="outline" size="sm" onClick={() => document.getElementById('bg-upload')?.click()} className="h-10 rounded-xl gap-2 text-[9px] font-black uppercase">
                                         {uploadProgress['backgroundConfig.imageUrl'] > 0 ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                                        Upload
+                                        Upload Image
                                      </Button>
                                      <input id="bg-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'backgroundConfig.imageUrl')} />
                                   </div>

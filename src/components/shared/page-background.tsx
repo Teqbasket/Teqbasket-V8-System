@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -7,14 +6,15 @@ import { cn } from '@/lib/utils';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Canonical Page Background - ATMOSPHERIC MESH v1.2
+ * APN Canonical Page Background - ATMOSPHERIC MESH v1.3
  * 
- * Hardened with clinical normalization for absolute binary reachability.
+ * Hardened with clinical normalization and dynamic color stabilization.
  */
 
 interface BackgroundConfig {
   type: 'gradient' | 'image';
   imageUrl?: string;
+  backgroundColor?: string;
   showDots?: boolean;
   overlayOpacity?: number;
 }
@@ -29,6 +29,7 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
   const { 
     type = 'gradient', 
     imageUrl = '', 
+    backgroundColor = '#051426',
     showDots = true, 
     overlayOpacity = 0.5 
   } = config || {};
@@ -38,7 +39,10 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
   return (
     <div className={cn("absolute inset-0 -z-10 overflow-hidden pointer-events-none select-none", className)}>
       {/* 1. LAYER ONE: COLOR BASE */}
-      <div className="absolute inset-0 bg-[#051426]" />
+      <div 
+        className="absolute inset-0 transition-colors duration-1000" 
+        style={{ backgroundColor: backgroundColor || '#051426' }} 
+      />
 
       {/* 2. LAYER TWO: DYNAMIC MESH */}
       {type === 'gradient' ? (

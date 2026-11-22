@@ -7,12 +7,14 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { generateAPNId } from '@/lib/id-generator';
 import { verifyLegalReadiness } from '@/lib/legal-mesh';
+import { revalidatePath } from 'next/cache';
 import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel - STABILIZED v1.1
+ * APN CMS Orchestration Kernel - STABILIZED v1.2
  * Handles privileged publication and lifecycle management for public assets.
+ * Hardened with authoritative path revalidation for Next.js 15.
  */
 
 export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
@@ -87,6 +89,18 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
       await ref.update(payload);
     }
 
+    // --- CACHE INVALIDATION MESH ---
+    // Force Next.js to drop stale RSC payloads for affected discovery nodes
+    revalidatePath('/about');
+    revalidatePath('/team');
+    revalidatePath('/services');
+    revalidatePath('/industries');
+    revalidatePath('/pricing');
+    revalidatePath('/portfolio');
+    revalidatePath('/blog');
+    revalidatePath('/dashboard/settings/about');
+    revalidatePath('/dashboard/settings/team-architect');
+
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'cms-admin',
@@ -144,6 +158,9 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
       version: admin.firestore.FieldValue.increment(1)
     });
 
+    revalidatePath('/about');
+    revalidatePath('/dashboard/cms/editor/' + nodeId);
+
     return { success: true, versionId: versionDoc.id };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -171,6 +188,9 @@ export async function rollbackNode(nodeId: string, versionId: string) {
       updatedAt: timestamp,
       version: admin.firestore.FieldValue.increment(1)
     });
+
+    revalidatePath('/about');
+    revalidatePath('/dashboard/cms/editor/' + nodeId);
 
     await logAuditEvent({
       actorUid: adminUid,
@@ -214,6 +234,8 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
       updatedAt: timestamp
     });
 
+    revalidatePath('/about');
+
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'cms-admin',
@@ -244,6 +266,8 @@ export async function purgeManagedNode(id: string) {
       isDeleted: true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
+
+    revalidatePath('/about');
 
     await logAuditEvent({
       actorUid: adminUid,
