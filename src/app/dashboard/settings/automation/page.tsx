@@ -26,7 +26,8 @@ import {
   Terminal,
   ExternalLink,
   Copy,
-  RotateCcw
+  RotateCcw,
+  PlusCircle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -78,7 +79,7 @@ const ACTION_OPTIONS = [
 export default function AutomationLab() {
   const { user } = useUser();
   const { toast } = useToast();
-  const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -175,6 +176,20 @@ export default function AutomationLab() {
     );
   };
 
+  const openNodeDialog = (rule: any = null) => {
+    if (rule) {
+      setForm({
+        name: rule.name || '',
+        trigger: rule.trigger || 'PROJECT_CREATED',
+        actions: rule.actions || [{ type: 'CREATE_NOTIFICATION', params: {} }],
+        isActive: rule.isActive ?? true
+      });
+    } else {
+      setForm({ name: '', trigger: 'PROJECT_CREATED', actions: [{ type: 'CREATE_NOTIFICATION', params: {} }], isActive: true });
+    }
+    setIsDialogOpen(true);
+  };
+
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -182,7 +197,7 @@ export default function AutomationLab() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Workflow Rules
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Set up automatic tasks and alerts for your business.
           </p>
         </div>
@@ -192,7 +207,7 @@ export default function AutomationLab() {
               <History className="w-5 h-5" /> View History
             </Button>
           </Link>
-          <Button onClick={() => setIsDialogOpen(true)} className="gap-2 h-14 rounded-2xl shadow-2xl shadow-primary/30">
+          <Button onClick={() => openNodeDialog()} className="gap-2 h-14 rounded-2xl shadow-2xl shadow-primary/30">
             <Plus className="w-5 h-5" /> Create Rule
           </Button>
         </div>
@@ -236,7 +251,7 @@ export default function AutomationLab() {
           </div>
         ) : queryError ? (
           <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
-             <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+             <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
              <div className="space-y-2">
                 <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
                 <p className="text-xs font-medium text-muted-foreground">A technical anomaly is preventing automation discovery.</p>
@@ -374,8 +389,4 @@ export default function AutomationLab() {
       </Dialog>
     </div>
   );
-}
-
-function openNodeDialog(rule: any) {
-  // Logic to handle opening edit dialog if needed
 }
