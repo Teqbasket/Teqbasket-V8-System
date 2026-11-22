@@ -39,7 +39,8 @@ import {
   Facebook,
   Instagram,
   Phone,
-  Twitter
+  Twitter,
+  Edit3
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -97,11 +98,11 @@ const SOCIAL_ICONS: Record<string, any> = {
 };
 
 /**
- * APN Portfolio Architect - STABILIZED v1.4
+ * APN Portfolio Architect - STABILIZED v1.5
  * 
  * High-fidelity command node for the corporate team discovery mesh.
  * Orchestrates page narrative, culture atmosphere, and personnel profiles.
- * FIXED: Missing icon imports causing ReferenceError.
+ * FIXED: ReferenceError for Edit3 icon.
  */
 export default function PortfolioArchitect() {
   const { toast } = useToast();
