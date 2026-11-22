@@ -3,88 +3,96 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { 
-  ArrowLeft, 
-  Briefcase, 
-  Loader2, 
-  CheckCircle2,
-  Clock,
-  Zap,
-  Target,
-  Rocket,
-  Globe,
-  Hammer,
-  Monitor,
-  MessageSquare,
-  FileText,
-  Layout,
-  Star,
   Activity,
-  Settings,
-  ShieldCheck,
-  Plus,
-  ClipboardCheck,
-  ChevronRight,
-  History,
-  Mail,
-  Inbox,
-  Send,
-  Paperclip,
-  CheckSquare,
-  Square,
-  UserPlus,
-  Timer,
   AlertCircle,
-  X,
-  SendHorizontal,
-  Layers,
-  Search,
-  Filter,
-  Play,
-  Pause,
-  StopCircle,
+  ArrowLeft, 
+  ArrowUpRight,
+  AtSign,
+  BadgeCheck,
+  Banknote,
+  BarChart3,
+  Bell,
+  Binary,
+  Box,
+  Briefcase, 
+  Building2,
+  Calculator,
+  Calendar,
+  CheckCircle2,
+  CheckSquare,
+  ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
+  Clock,
+  Cloud,
+  Code,
+  Cpu,
+  CreditCard,
   Download,
-  File,
+  DollarSign,
+  Edit3, 
+  ExternalLink,
   Eye,
   EyeOff,
-  User,
-  Users,
-  AtSign,
-  Shield,
-  ThumbsUp,
-  ThumbsDown,
-  ArrowUpRight,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  PieChart,
-  ShieldAlert,
-  Banknote,
-  Receipt,
-  TriangleAlert,
-  BarChart3,
+  File,
+  FileCheck,
+  FileEdit,
   FileSearch,
-  ExternalLink,
+  FileText,
+  Filter,
+  Globe,
+  Hammer,
+  History,
   ImageIcon,
-  Link as LinkIcon,
-  BadgeCheck,
-  Lock,
-  Binary,
-  Save,
-  Upload,
-  RotateCcw,
-  Cloud,
-  RefreshCcw,
+  Inbox,
   Info,
-  ChevronDown,
-  PlusCircle,
-  Calculator,
-  MonitorCheck,
-  Calendar,
-  Box,
-  Palette,
+  Layers,
+  Layout,
+  LayoutGrid,
+  Lock,
+  Loader2, 
+  Mail, 
   Megaphone,
-  Cpu,
-  FileCheck
+  MessageSquare,
+  Monitor,
+  MonitorCheck,
+  MoreVertical,
+  Palette,
+  Paperclip,
+  Pause,
+  PieChart,
+  Play,
+  Plus,
+  PlusCircle,
+  RefreshCcw,
+  Rocket,
+  RotateCcw,
+  Save,
+  Search,
+  Send,
+  SendHorizontal,
+  Settings,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
+  ShoppingCart,
+  Square,
+  Star,
+  StopCircle,
+  Target,
+  ThumbsDown,
+  ThumbsUp,
+  Timer,
+  TrendingDown,
+  TrendingUp,
+  TriangleAlert,
+  Upload,
+  User, 
+  UserPlus,
+  Users,
+  X,
+  Zap
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -580,16 +588,6 @@ export default function ProjectDetailNode() {
         ? current.filter(id => id !== techId) 
         : [...current, techId];
       return { ...prev, technologies: updated };
-    });
-  };
-
-  const toggleStaffMember = (uid: string) => {
-    setForm(prev => {
-      const current = prev.team || [];
-      const updated = current.includes(uid) 
-        ? current.filter(id => id !== uid) 
-        : [...current, uid];
-      return { ...prev, team: updated };
     });
   };
 
@@ -1180,7 +1178,7 @@ export default function ProjectDetailNode() {
                         <h4 className="text-lg font-black tracking-tight uppercase flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> Showcase Preview</h4>
                         <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-border/50 shadow-2xl bg-slate-900 group">
                            {project.image ? (
-                             <img src={normalizeStorageUrl(project.image)} alt="" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
+                             <img src={normalizeStorageUrl(project.image)} alt="" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
                            ) : (
                              <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5"><Briefcase className="w-12 h-12 text-white" /></div>
                            )}
@@ -1275,7 +1273,7 @@ export default function ProjectDetailNode() {
                                 </td>
                                 <td className="p-6">
                                    <div className="space-y-1">
-                                      <p className="text-xs font-bold text-foreground/80">{doc.type}</p>
+                                      <p className="text-xs font-bold text-foreground/70">{doc.type}</p>
                                       <p className="text-[9px] font-black text-muted-foreground uppercase">{doc.size}</p>
                                    </div>
                                 </td>
@@ -1351,7 +1349,9 @@ export default function ProjectDetailNode() {
               </div>
 
               <div className="p-6 bg-primary/5 rounded-3xl border border-primary/20 flex gap-4">
-                 <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                 <div className="w-5 h-5 text-primary shrink-0 mt-0.5">
+                    <Info className="w-5 h-5" />
+                 </div>
                  <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                    The artifact will be forensicially stored in the remote registry and automatically attributed to this mission node.
                  </p>
@@ -1483,7 +1483,7 @@ export default function ProjectDetailNode() {
                            <Plus className="w-3 h-3" /> Add Artifact
                         </div>
                       )}
-                      <input type="file" dummy-id="task-attachment" ref={attachmentInputRef} className="hidden" onChange={handleAttachmentUpload} />
+                      <input type="file" ref={attachmentInputRef} className="hidden" onChange={handleAttachmentUpload} />
                    </div>
                 </div>
              </div>
@@ -1698,4 +1698,3 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
-
