@@ -42,10 +42,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
 /**
- * APN Core Capabilities Mesh - REDESIGNED v4.0
+ * APN Core Capabilities Mesh - THEME ADAPTIVE v4.2
  * 
- * High-fidelity 6-column grid synchronized with the CMS Services registry.
- * Closely follows the provided reference image with top-glow card architecture.
+ * Recalibrated to support high-fidelity Light Mode while maintaining
+ * the dark navy "Brand Hub" aesthetic in Dark Mode.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -102,12 +102,12 @@ export function CoreCapabilities() {
   };
 
   return (
-    <section className="py-20 relative overflow-hidden bg-[#050b16]" id="solutions">
+    <section className="py-20 relative overflow-hidden bg-background dark:bg-[#050b16]" id="solutions">
       <div className="max-w-[1600px] mx-auto px-6">
         
         <div className="text-center md:text-left space-y-4 mb-16 animate-fade-in-up">
-           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none font-headline text-white">
-              Our Solutions: <span className="text-white/60">What we do</span>
+           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none font-headline text-foreground dark:text-white">
+              Our Solutions: <span className="text-muted-foreground dark:text-white/60">What we do</span>
            </h2>
         </div>
 
@@ -127,7 +127,7 @@ export function CoreCapabilities() {
         ) : services.length === 0 ? (
           <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
              <Zap className="w-12 h-12 mx-auto mb-4" />
-             <p className="text-xs font-black uppercase tracking-widest text-white">No services found in the current registry node.</p>
+             <p className="text-xs font-black uppercase tracking-widest text-foreground dark:text-white">No services found in the current registry node.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
@@ -145,8 +145,8 @@ export function CoreCapabilities() {
                 >
                   <Link href={`/services/${item.slug}`}>
                     <div className={cn(
-                      "relative h-full p-8 rounded-2xl flex flex-col items-start text-left gap-4 transition-all duration-500",
-                      "bg-[#0b121d] border border-white/5 hover:border-white/10 group shadow-2xl overflow-hidden",
+                      "relative h-full p-6 rounded-2xl flex flex-col items-start text-left gap-4 transition-all duration-500",
+                      "bg-card dark:bg-[#0b121d] border border-border dark:border-white/5 hover:border-primary/20 dark:hover:border-white/10 group shadow-lg dark:shadow-2xl overflow-hidden",
                       "hover:-translate-y-1",
                       // Top Glow Effect
                       "before:absolute before:top-0 before:left-0 before:right-0 before:h-[2px] before:transition-opacity",
@@ -155,33 +155,33 @@ export function CoreCapabilities() {
                         : "before:bg-[#A5BE12] before:shadow-[0_0_15px_#A5BE12]"
                     )}>
                       {/* Icon Node */}
-                      <div className="mb-4 shrink-0">
+                      <div className="mb-2 shrink-0">
                         <IconComp 
                           className={cn(
-                            "w-10 h-10 stroke-[1.5]", 
+                            "w-8 h-8 md:w-10 md:h-10 stroke-[1.5]", 
                             isCyan ? "text-[#0dafbe]" : "text-[#A5BE12]"
                           )} 
                         />
                       </div>
 
-                      <div className="space-y-3 flex-1">
-                        <h3 className="text-sm md:text-base font-black uppercase tracking-tight text-white leading-tight font-headline">
+                      <div className="space-y-2 flex-1">
+                        <h3 className="text-[13px] md:text-sm font-black uppercase tracking-tight text-foreground dark:text-white leading-tight font-headline">
                           {item.title}
                         </h3>
-                        <p className="text-[10px] md:text-xs font-medium text-white/50 leading-relaxed line-clamp-3">
+                        <p className="text-[10px] font-medium text-muted-foreground dark:text-white/50 leading-relaxed line-clamp-3">
                           {item.description}
                         </p>
                       </div>
 
                       {/* Bottom Right Arrow Node */}
-                      <div className="mt-auto w-full flex justify-end pt-4">
+                      <div className="mt-auto w-full flex justify-end pt-2">
                         <div className={cn(
-                          "w-8 h-8 rounded-full border border-white/5 flex items-center justify-center transition-all",
+                          "w-7 h-7 rounded-full border border-border dark:border-white/5 flex items-center justify-center transition-all",
                           isCyan ? "group-hover:border-[#0dafbe]/30" : "group-hover:border-[#A5BE12]/30"
                         )}>
                            <ArrowRight 
                              className={cn(
-                               "w-4 h-4 transition-transform group-hover:translate-x-1", 
+                               "w-3.5 h-3.5 transition-transform group-hover:translate-x-1", 
                                isCyan ? "text-[#0dafbe]" : "text-[#A5BE12]"
                              )} 
                            />
