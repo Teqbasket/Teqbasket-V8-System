@@ -7,10 +7,11 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENTS v17.2
+ * APN Portfolio Registry - SERVER COMPONENTS v17.3
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
  * Recalibrated for direct public URL propagation mesh.
+ * This file is a Server Component to support generateMetadata.
  */
 
 async function getPortfolioData() {
