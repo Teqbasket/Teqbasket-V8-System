@@ -35,6 +35,7 @@ import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, limit } from 'firebase/firestore';
 import images from '@/app/lib/placeholder-images.json';
@@ -77,7 +78,7 @@ const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [
  * 
  * High-fidelity command node for the About page discovery mesh.
  * Orchestrates narrative, stats, journey, and global presence.
- * FIXED: ReferenceError for Button component.
+ * FIXED: ReferenceError for Card component mesh.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -254,7 +255,7 @@ export default function AboutArchitect() {
                        <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3"><Type className="w-5 h-5" /> Narrative Node</h3>
                        <div className="space-y-6">
                           <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Hero Badge</Label>
+                             <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Eyebrow Badge</Label>
                              <Input value={form.aboutHero.badge} onChange={e => setForm({...form, aboutHero: {...form.aboutHero, badge: e.target.value}})} />
                           </div>
                           <div className="space-y-2">
