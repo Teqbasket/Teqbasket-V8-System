@@ -320,30 +320,73 @@ export default function IndustriesPage() {
                        <p className="text-sm font-black uppercase tracking-widest">No verticals resolved</p>
                     </div>
                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+                    <div className={cn(
+                      "grid gap-6 md:gap-8",
+                      viewMode === 'grid' ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3" : "grid-cols-1"
+                    )}>
                       {filteredIndustries.map((node: any, idx: number) => {
                         const IconComp = ICON_MAP[node.title] || ICON_MAP[node.icon] || Briefcase;
                         return (
-                          <motion.div key={node.id} initial={{ opacity: 0, y: 15 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05, duration: 0.6 }} viewport={{ once: true }}>
-                              <Link href={`/industries/${node.slug}`}>
-                                <GlassCard className="p-0 overflow-hidden group h-full flex flex-col bg-card/60 border-border/40 hover:border-primary/30 hover:-translate-y-1.5 transition-all duration-500 rounded-[2.5rem] shadow-xl relative">
-                                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-secondary/50">
-                                      {node.image ? <Image src={node.image} alt={node.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized /> : <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5"><IconComp className="w-16 h-16" /></div>}
-                                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-                                  </div>
-                                  <div className="absolute top-[40%] left-6 z-20">
-                                      <div className="w-12 h-12 rounded-full bg-background border-4 border-background shadow-2xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-500"><IconComp className="w-5 h-5" /></div>
-                                  </div>
-                                  <div className="p-8 pt-10 flex-1 flex flex-col gap-4">
-                                      <h3 className="text-xl font-black tracking-tight uppercase group-hover:text-primary transition-colors leading-none font-headline">{node.title}</h3>
-                                      <p className="text-xs font-medium text-muted-foreground leading-relaxed line-clamp-2">{node.description}</p>
-                                      <div className="pt-6 mt-auto border-t border-border/10 flex items-center justify-between">
-                                        <Badge variant="outline" className="text-[7px] font-black uppercase border-primary/20 bg-primary/5 text-primary">ID: {node.displayId}</Badge>
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2 hover:gap-3 transition-all">Explore <ArrowRight className="w-3.5 h-3.5" /></span>
+                          <motion.div 
+                            key={node.id} 
+                            initial={{ opacity: 0, y: 15 }} 
+                            whileInView={{ opacity: 1, y: 0 }} 
+                            transition={{ delay: idx * 0.05, duration: 0.6 }} 
+                            viewport={{ once: true }}
+                            className="h-full"
+                          >
+                            <Link href={`/industries/${node.slug}`} className="block h-full">
+                              <GlassCard className="p-0 overflow-hidden group h-full flex flex-col bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] shadow-xl">
+                                {/* Visual Area */}
+                                <div className="relative aspect-video w-full overflow-hidden bg-secondary/20 flex items-center justify-center p-6">
+                                    {node.image ? (
+                                      <Image 
+                                        src={node.image} 
+                                        alt={node.title} 
+                                        fill 
+                                        className="object-contain p-4 transition-transform duration-700 group-hover:scale-105" 
+                                        unoptimized 
+                                      />
+                                    ) : (
+                                      <IconComp className="w-16 h-16 opacity-10" />
+                                    )}
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/5 to-transparent pointer-events-none" />
+                                </div>
+                                
+                                {/* Content Area */}
+                                <div className="p-6 md:p-8 flex-1 flex flex-col">
+                                    {/* Icon + Title Mesh */}
+                                    <div className="flex items-center gap-4 mb-4">
+                                      <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0 group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-inner">
+                                        <IconComp className="w-6 h-6" />
                                       </div>
-                                  </div>
-                                </GlassCard>
-                              </Link>
+                                      <h3 className="text-xl md:text-2xl font-black uppercase tracking-tight leading-none font-headline group-hover:text-primary transition-colors truncate">
+                                        {node.title}
+                                      </h3>
+                                    </div>
+
+                                    {/* Description Narrative */}
+                                    <p className="text-sm font-medium text-muted-foreground leading-relaxed mb-8">
+                                      {node.description}
+                                    </p>
+                                    
+                                    {/* Footer Mesh */}
+                                    <div className="mt-auto pt-6 border-t border-border/10 flex items-center justify-between gap-4">
+                                      {/* Registry ID Node */}
+                                      <div className="whitespace-nowrap flex-shrink-0">
+                                        <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1.5 px-3 rounded-full">
+                                          {node.displayId}
+                                        </Badge>
+                                      </div>
+
+                                      {/* Action Node */}
+                                      <div className="flex items-center gap-2.5 px-6 py-2.5 bg-primary/90 text-primary-foreground rounded-full text-[10px] font-black uppercase tracking-widest shadow-xl group-hover:bg-primary transition-all">
+                                        Explore <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                                      </div>
+                                    </div>
+                                </div>
+                              </GlassCard>
+                            </Link>
                           </motion.div>
                         );
                       })}
