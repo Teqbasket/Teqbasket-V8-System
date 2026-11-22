@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Save, 
@@ -37,7 +38,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useQueryMesh } from '@/hooks/use-db-client';
-import { where, limit } from 'firebase/firestore';
+import { where, limit, orderBy } from 'firebase/firestore';
 import images from '@/app/lib/placeholder-images.json';
 import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 import { PageBackground } from '@/components/shared/page-background';
@@ -74,11 +75,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - STABILIZED v1.3
+ * APN About Architect - STABILIZED v1.5
  * 
  * High-fidelity command node for the About page discovery mesh.
  * Orchestrates narrative, stats, journey, and global presence.
- * FIXED: ReferenceError for Card component mesh.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -88,13 +88,20 @@ export default function AboutArchitect() {
   const [activeTab, setActiveTab] = useState('hero');
   const [isSaving, setIsSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  const isInitialLoad = useRef(true);
   
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
-  // Synchronize with the single ABOUT node
+  // Synchronize with the single ABOUT node - ENFORCED order and non-deleted
   const { data: nodes, loading: loadingRegistry } = useQueryMesh<any>(
     'managed_content',
-    [where('category', '==', 'ABOUT'), where('status', '==', 'published'), limit(1)]
+    [
+      where('category', '==', 'ABOUT'), 
+      where('status', '==', 'published'),
+      where('isDeleted', '==', false),
+      orderBy('createdAt', 'desc'),
+      limit(1)
+    ]
   );
 
   const aboutNode = nodes[0];
@@ -127,29 +134,48 @@ export default function AboutArchitect() {
   });
 
   useEffect(() => {
-    if (aboutNode) {
+    if (aboutNode && isInitialLoad.current) {
       setForm({
         ...form,
         id: aboutNode.id,
         ...aboutNode.metadata
       });
+      isInitialLoad.current = false;
     }
   }, [aboutNode]);
 
   const handleSave = async () => {
     if (!user || !canManage) return;
+    
+    // Check if any uploads are still active
+    const isUploading = Object.values(uploadProgress).some(p => p > 0);
+    if (isUploading) {
+      toast({ variant: "warning", title: "Wait for Uploads", description: "Binary assets are still being synchronized." });
+      return;
+    }
+
     setIsSaving(true);
     try {
+      // CLEANUP: Extract ID from metadata to prevent the "Empty ID Override" loop
+      const { id: _, ...metadata } = form;
+
       const result = await stabilizeManagedNode({
         id: form.id,
         title: 'About Page Configuration',
         category: 'ABOUT',
         status: 'published',
-        metadata: { ...form }
+        metadata
       });
+      
       if (result.success) {
         toast({ title: "Registry Stabilized", description: "About page configuration updated." });
+        // Update local ID if this was the first save
+        if (!form.id) {
+           setForm(prev => ({ ...prev, id: result.id }));
+        }
       }
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Save Failed", description: err.message });
     } finally {
       setIsSaving(false);
     }
@@ -212,7 +238,9 @@ export default function AboutArchitect() {
     }));
   };
 
-  if (loadingRegistry && !aboutNode) {
+  const isUploading = Object.values(uploadProgress).some(p => p > 0);
+
+  if (loadingRegistry && isInitialLoad.current) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -232,7 +260,7 @@ export default function AboutArchitect() {
             Calibrate the corporate narrative and organizational telemetry.
           </p>
         </div>
-        <Button onClick={handleSave} disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
+        <Button onClick={handleSave} disabled={isSaving || isUploading} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
           {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
           Stabilize Changes
         </Button>
@@ -256,15 +284,15 @@ export default function AboutArchitect() {
                        <div className="space-y-6">
                           <div className="space-y-2">
                              <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Eyebrow Badge</Label>
-                             <Input value={form.aboutHero.badge} onChange={e => setForm({...form, aboutHero: {...form.aboutHero, badge: e.target.value}})} />
+                             <Input value={form.aboutHero?.badge || ''} onChange={e => setForm({...form, aboutHero: {...form.aboutHero, badge: e.target.value}})} />
                           </div>
                           <div className="space-y-2">
                              <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Main Heading</Label>
-                             <Textarea value={form.aboutHero.title} onChange={e => setForm({...form, aboutHero: {...form.aboutHero, title: e.target.value}})} className="text-xl font-black" />
+                             <Textarea value={form.aboutHero?.title || ''} onChange={e => setForm({...form, aboutHero: {...form.aboutHero, title: e.target.value}})} className="text-xl font-black" />
                           </div>
                           <div className="space-y-2">
                              <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Hero Subtitle</Label>
-                             <Textarea value={form.aboutHero.subtitle} onChange={e => setForm({...form, aboutHero: {...form.aboutHero, subtitle: e.target.value}})} />
+                             <Textarea value={form.aboutHero?.subtitle || ''} onChange={e => setForm({...form, aboutHero: {...form.aboutHero, subtitle: e.target.value}})} />
                           </div>
                        </div>
 
@@ -273,7 +301,7 @@ export default function AboutArchitect() {
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                              <div className="space-y-4">
                                 <Label className="text-[10px] font-black uppercase opacity-60">Background Type</Label>
-                                <Select value={form.backgroundConfig.type} onValueChange={v => setForm({...form, backgroundConfig: {...form.backgroundConfig, type: v}})}>
+                                <Select value={form.backgroundConfig?.type || 'gradient'} onValueChange={v => setForm({...form, backgroundConfig: {...form.backgroundConfig, type: v}})}>
                                    <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
                                    <SelectContent className="rounded-xl">
                                       <SelectItem value="gradient">Neural Gradient</SelectItem>
@@ -281,12 +309,13 @@ export default function AboutArchitect() {
                                    </SelectContent>
                                 </Select>
                              </div>
-                             {form.backgroundConfig.type === 'image' && (
+                             {form.backgroundConfig?.type === 'image' && (
                                <div className="space-y-4 animate-fade-in-up">
                                   <Label className="text-[10px] font-black uppercase opacity-60">Background Image</Label>
                                   <div className="flex items-center gap-4">
                                      <Button variant="outline" size="sm" onClick={() => document.getElementById('bg-upload')?.click()} className="h-10 rounded-xl gap-2 text-[9px] font-black uppercase">
-                                        <Upload className="w-3.5 h-3.5" /> Upload
+                                        {uploadProgress['backgroundConfig.imageUrl'] > 0 ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                                        Upload
                                      </Button>
                                      <input id="bg-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'backgroundConfig.imageUrl')} />
                                   </div>
@@ -343,15 +372,15 @@ export default function AboutArchitect() {
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                              <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase opacity-60">Identity Badge</Label>
-                                <Input value={form.whoWeAre.badge} onChange={e => setForm({...form, whoWeAre: {...form.whoWeAre, badge: e.target.value}})} />
+                                <Input value={form.whoWeAre?.badge || ''} onChange={e => setForm({...form, whoWeAre: {...form.whoWeAre, badge: e.target.value}})} />
                              </div>
                              <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase opacity-60">Section Title</Label>
-                                <Input value={form.whoWeAre.title} onChange={e => setForm({...form, whoWeAre: {...form.whoWeAre, title: e.target.value}})} />
+                                <Input value={form.whoWeAre?.title || ''} onChange={e => setForm({...form, whoWeAre: {...form.whoWeAre, title: e.target.value}})} />
                              </div>
                              <div className="space-y-2 col-span-full">
                                 <Label className="text-[10px] font-black uppercase opacity-60">Identity Narrative</Label>
-                                <Textarea value={form.whoWeAre.description} onChange={e => setForm({...form, whoWeAre: {...form.whoWeAre, description: e.target.value}})} className="min-h-[120px]" />
+                                <Textarea value={form.whoWeAre?.description || ''} onChange={e => setForm({...form, whoWeAre: {...form.whoWeAre, description: e.target.value}})} className="min-h-[120px]" />
                              </div>
                           </div>
                        </div>
@@ -363,7 +392,7 @@ export default function AboutArchitect() {
                                 <Label className="text-[10px] font-black uppercase opacity-60">Primary Visual Node</Label>
                                 <div className="flex items-center gap-4 p-5 bg-secondary/5 rounded-3xl border border-border/50">
                                    <div className="w-16 h-16 rounded-xl bg-background border border-border/50 overflow-hidden shrink-0">
-                                      {form.whoWeAre.imageMain && <img src={form.whoWeAre.imageMain} className="w-full h-full object-cover" />}
+                                      {form.whoWeAre?.imageMain && <img src={form.whoWeAre.imageMain} className="w-full h-full object-cover" />}
                                    </div>
                                    <Button variant="outline" size="sm" onClick={() => document.getElementById('who-main')?.click()} className="h-9 rounded-lg text-[9px] font-black uppercase">
                                       {uploadProgress['whoWeAre.imageMain'] > 0 ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
@@ -375,7 +404,7 @@ export default function AboutArchitect() {
                                 <Label className="text-[10px] font-black uppercase opacity-60">Contextual Node</Label>
                                 <div className="flex items-center gap-4 p-5 bg-secondary/5 rounded-3xl border border-border/50">
                                    <div className="w-16 h-16 rounded-xl bg-background border border-border/50 overflow-hidden shrink-0">
-                                      {form.whoWeAre.imageSecondary && <img src={form.whoWeAre.imageSecondary} className="w-full h-full object-cover" />}
+                                      {form.whoWeAre?.imageSecondary && <img src={form.whoWeAre.imageSecondary} className="w-full h-full object-cover" />}
                                    </div>
                                    <Button variant="outline" size="sm" onClick={() => document.getElementById('who-sec')?.click()} className="h-9 rounded-lg text-[9px] font-black uppercase">
                                       {uploadProgress['whoWeAre.imageSecondary'] > 0 ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
@@ -420,11 +449,11 @@ export default function AboutArchitect() {
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                           <div className="space-y-2">
                              <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Section Title</Label>
-                             <Input value={form.globalPresence.title} onChange={e => setForm({...form, globalPresence: {...form.globalPresence, title: e.target.value}})} />
+                             <Input value={form.globalPresence?.title || ''} onChange={e => setForm({...form, globalPresence: {...form.globalPresence, title: e.target.value}})} />
                           </div>
                           <div className="space-y-2">
                              <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Section Narrative</Label>
-                             <Textarea value={form.globalPresence.description} onChange={e => setForm({...form, globalPresence: {...form.globalPresence, description: e.target.value}})} />
+                             <Textarea value={form.globalPresence?.description || ''} onChange={e => setForm({...form, globalPresence: {...form.globalPresence, description: e.target.value}})} />
                           </div>
                        </div>
                     </Card>

@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { 
   Play, 
@@ -25,7 +26,7 @@ import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { useQueryMesh } from '@/hooks/use-db-client';
-import { where, limit } from 'firebase/firestore';
+import { where, limit, orderBy } from 'firebase/firestore';
 import images from '@/app/lib/placeholder-images.json';
 import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 import { PageBackground } from '@/components/shared/page-background';
@@ -35,47 +36,57 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v4.5
+ * APN About Us - Dynamic Orchestration v4.6
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
+ * Hardened fallback mesh ensures content stability when fields are quiescent.
  */
 export default function AboutPage() {
+  // --- REGISTRY HANDSHAKE MESH ---
   const { data: nodes, loading } = useQueryMesh<any>(
     'managed_content',
-    [where('category', '==', 'ABOUT'), where('status', '==', 'published'), limit(1)]
+    [
+      where('category', '==', 'ABOUT'), 
+      where('status', '==', 'published'), 
+      where('isDeleted', '==', false),
+      orderBy('createdAt', 'desc'),
+      limit(1)
+    ]
   );
 
   const aboutNode = nodes[0];
   const meta = aboutNode?.metadata || {};
 
-  // Fallback defaults if no registry node is resolved
-  const hero = meta.aboutHero || { 
-    badge: 'ABOUT US', 
-    title: 'More Than a \nDevelopment Company', 
-    subtitle: 'APN WebWorks is a technology partner helping businesses around the world turn ideas into real solutions.'
+  // --- RESILIENT FALLBACK MESH ---
+  // Ensure that even if strings are empty in the registry, we project the high-fidelity defaults.
+  
+  const hero = {
+    badge: meta.aboutHero?.badge || 'ABOUT US',
+    title: meta.aboutHero?.title || 'More Than a \nDevelopment Company',
+    subtitle: meta.aboutHero?.subtitle || 'APN WebWorks is a technology partner helping businesses around the world turn ideas into real solutions.'
   };
   
-  const stats = meta.aboutStats || [
+  const stats = (meta.aboutStats && meta.aboutStats.length > 0) ? meta.aboutStats : [
     { label: 'Projects Delivered', value: '100+', icon: 'Briefcase' },
     { label: 'Happy Clients', value: '50+', icon: 'Users' },
     { label: 'Years Experience', value: '5+', icon: 'Trophy' },
     { label: 'Client Satisfaction', value: '99.9%', icon: 'ShieldCheck' },
   ];
 
-  const who = meta.whoWeAre || {
-    badge: '+ WHO WE ARE',
-    title: 'Building Digital Solutions for a Better Tomorrow',
-    description: 'APN WebWorks is a full-service IT solutions company focused on web development, mobile apps, ERP systems and digital growth solutions.',
-    imageMain: images['about-office'].url,
-    imageSecondary: images['about-team-work'].url,
-    pillars: [
+  const who = {
+    badge: meta.whoWeAre?.badge || '+ WHO WE ARE',
+    title: meta.whoWeAre?.title || 'Building Digital Solutions for a Better Tomorrow',
+    description: meta.whoWeAre?.description || 'APN WebWorks is a full-service IT solutions company focused on web development, mobile apps, ERP systems and digital growth solutions.',
+    imageMain: meta.whoWeAre?.imageMain || images['about-office'].url,
+    imageSecondary: meta.whoWeAre?.imageSecondary || images['about-team-work'].url,
+    pillars: (meta.whoWeAre?.pillars && meta.whoWeAre.pillars.length > 0) ? meta.whoWeAre.pillars : [
       { title: 'Our Mission', desc: 'To empower businesses with reliable and innovative technology solutions.', icon: 'Target' },
       { title: 'Our Vision', desc: 'To be a global leader in digital transformation for businesses of all sizes.', icon: 'Eye' },
       { title: 'Our Values', desc: 'Integrity, quality, innovation and long-term partnerships.', icon: 'Heart' },
     ]
   };
 
-  const timeline = meta.journey || [
+  const timeline = (meta.journey && meta.journey.length > 0) ? meta.journey : [
     { year: '2020', title: 'Started with a vision to help businesses go digital!' },
     { year: '2021', title: 'Delivered our first major projects' },
     { year: '2022', title: 'Expanded our team and services' },
@@ -83,11 +94,11 @@ export default function AboutPage() {
     { year: '2026', title: 'Continuing to build a smarter, more connected future' },
   ];
 
-  const globalPresence = meta.globalPresence || {
-    title: 'Working with Clients Worldwide',
-    description: "From local businesses to international brands, we're proud to support clients across the globe.",
-    bgImage: '',
-    locations: [
+  const globalPresence = {
+    title: meta.globalPresence?.title || 'Working with Clients Worldwide',
+    description: meta.globalPresence?.description || "From local businesses to international brands, we're proud to support clients across the globe.",
+    bgImage: meta.globalPresence?.bgImage || '',
+    locations: (meta.globalPresence?.locations && meta.globalPresence.locations.length > 0) ? meta.globalPresence.locations : [
       { country: 'Canada', count: '40+', flag: '🇨🇦' },
       { country: 'USA', count: '25+', flag: '🇺🇸' },
       { country: 'UK', count: '15+', flag: '🇬🇧' },
@@ -108,7 +119,7 @@ export default function AboutPage() {
     { name: 'Docker', img: images['tech-docker'] },
   ];
 
-  if (loading) {
+  if (loading && nodes.length === 0) {
     return (
       <PublicLayoutShell>
         <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
@@ -165,7 +176,7 @@ export default function AboutPage() {
 
         {/* PHASE 2: STATS BAR */}
         <section className="bg-background py-10 border-y border-border/40 relative z-20 -mt-10">
-          <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="max-w-7xl auto px-6 grid grid-cols-2 lg:grid-cols-4 gap-8">
             {stats.map((stat: any, i: number) => {
               const Icon = ICON_MAP[stat.icon] || Briefcase;
               return (
@@ -187,10 +198,10 @@ export default function AboutPage() {
         <section className="py-24 px-6 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
           <div className="relative group">
              <div className="relative aspect-[4/5] w-full rounded-[3rem] overflow-hidden shadow-2xl border-8 border-background z-10">
-                <Image src={who.imageMain || images['about-office'].url} alt="" fill className="object-cover" unoptimized />
+                <Image src={who.imageMain} alt="" fill className="object-cover" unoptimized />
              </div>
              <div className="absolute -bottom-10 -right-10 aspect-square w-2/3 rounded-[3rem] overflow-hidden shadow-3xl border-8 border-background z-20 hidden md:block">
-                <Image src={who.imageSecondary || images['about-team-work'].url} alt="" fill className="object-cover" unoptimized />
+                <Image src={who.imageSecondary} alt="" fill className="object-cover" unoptimized />
              </div>
              <div className="absolute bottom-6 left-6 z-30 bg-background/90 backdrop-blur-xl p-6 rounded-3xl border border-border/50 shadow-2xl flex items-center gap-4">
                 <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
@@ -239,7 +250,7 @@ export default function AboutPage() {
         <BlockRegistryMesh page="ABOUT" className="py-4" />
 
         {/* PHASE 4: OUR JOURNEY (TIMELINE) - COMPACT LOOPING ANIMATION */}
-        <section className="px-6 mb-16">
+        <section className="px-6 mb-16" id="journey">
           <div className="max-w-7xl mx-auto bg-[#051426] text-white py-12 px-10 md:px-20 rounded-[4rem] overflow-hidden shadow-3xl relative">
              <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-10">
                 <div className="space-y-4">
@@ -345,7 +356,6 @@ export default function AboutPage() {
 
               <div className="relative">
                  <div className="aspect-[4/3] w-full rounded-[3rem] overflow-hidden border border-border/50 relative bg-background/40 backdrop-blur-3xl p-12">
-                    {/* Dynamic Background Image Support */}
                     {globalPresence.bgImage ? (
                       <Image src={globalPresence.bgImage} alt="" fill className="object-cover opacity-20" unoptimized />
                     ) : (
