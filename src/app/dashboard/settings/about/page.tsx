@@ -67,10 +67,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - REAL-TIME SYNC v3.1
+ * APN About Architect - REAL-TIME SYNC v4.0
  * 
  * High-fidelity command node for the About page discovery mesh.
- * Hardened with authoritative URL resolution and clinical save logic.
+ * Hardened with authoritative URL resolution and real-time image synchronization.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -204,11 +204,13 @@ export default function AboutArchitect() {
           return next;
         });
 
+        // REAL-TIME REGISTRY UPDATE
         if (form.id && db) {
+          const docRef = doc(db, 'managed_content', form.id);
           const updatePayload: any = {};
           updatePayload[`metadata.${fieldPath}`] = result.url;
           updatePayload.updatedAt = serverTimestamp();
-          await updateDoc(doc(db, 'managed_content', form.id), updatePayload);
+          await updateDoc(docRef, updatePayload);
         }
 
         toast({ title: "Binary Node Stabilized", description: "Visual node synced successfully." });
@@ -278,7 +280,7 @@ export default function AboutArchitect() {
               <div className="mt-8">
                  <TabsContent value="hero" className="space-y-8 animate-fade-in-up">
                     <Card className="border-none glass-card p-10 space-y-8">
-                       <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3"><Type className="w-5 h-5" /> Narrative Node</h3>
+                       <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3"><Type className="w-5 h-5" /> Hero Node</h3>
                        <div className="space-y-6">
                           <div className="space-y-2">
                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Eyebrow Badge</Label>
@@ -403,66 +405,60 @@ export default function AboutArchitect() {
                           <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">Identity Visuals</h4>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                              <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Primary Visual Node</Label>
-                                <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50 group hover:border-primary/20 transition-all">
-                                   <div className="relative shrink-0">
-                                      <div className="w-24 h-24 rounded-full bg-background border-2 border-border/50 overflow-hidden shrink-0 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform duration-500">
+                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Primary Narrative Image (Large)</Label>
+                                <div className="flex flex-col items-center gap-6 p-8 bg-secondary/5 rounded-[3rem] border border-border/50 group hover:border-primary/20 transition-all">
+                                   <div className="relative group/img shrink-0">
+                                      <div className="w-48 h-32 rounded-[2rem] bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
                                          {form.whoWeAre?.imageMain ? (
                                             <img src={normalizeStorageUrl(form.whoWeAre.imageMain)} className="w-full h-full object-cover" />
                                          ) : (
-                                            <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                                            <ImageIcon className="w-10 h-10 text-muted-foreground/20" />
                                          )}
                                          {uploadProgress['whoWeAre.imageMain'] > 0 && (
-                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20 rounded-full">
+                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
                                                <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                                               <span className="text-[8px] font-black">{Math.round(uploadProgress['whoWeAre.imageMain'])}%</span>
                                             </div>
                                          )}
                                       </div>
                                       <button 
+                                        type="button"
                                         onClick={() => whoMainInputRef.current?.click()} 
-                                        className="absolute -bottom-1 -right-1 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+                                        className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
                                       >
                                          <Upload className="w-4 h-4" />
                                       </button>
                                       <input ref={whoMainInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageMain')} />
                                    </div>
-                                   <div className="flex-1 space-y-1 text-left">
-                                      <p className="text-xs font-black uppercase leading-tight">Master Image</p>
-                                      <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider opacity-60">Large circular profile visual.</p>
-                                   </div>
+                                   <p className="text-[9px] font-medium text-muted-foreground uppercase text-center leading-relaxed tracking-wider">Main portrait node visual. Max 20MB.</p>
                                 </div>
                              </div>
 
                              <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Contextual Node</Label>
-                                <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50 group hover:border-primary/20 transition-all">
-                                   <div className="relative shrink-0">
-                                      <div className="w-24 h-24 rounded-full bg-background border-2 border-border/50 overflow-hidden shrink-0 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform duration-500">
+                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Contextual Overlay Image (Small)</Label>
+                                <div className="flex flex-col items-center gap-6 p-8 bg-secondary/5 rounded-[3rem] border border-border/50 group hover:border-primary/20 transition-all">
+                                   <div className="relative group/img shrink-0">
+                                      <div className="w-32 h-32 rounded-[2rem] bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
                                          {form.whoWeAre?.imageSecondary ? (
                                             <img src={normalizeStorageUrl(form.whoWeAre.imageSecondary)} className="w-full h-full object-cover" />
                                          ) : (
-                                            <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                                            <ImageIcon className="w-10 h-10 text-muted-foreground/20" />
                                          )}
                                          {uploadProgress['whoWeAre.imageSecondary'] > 0 && (
-                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20 rounded-full">
+                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
                                                <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                                               <span className="text-[8px] font-black">{Math.round(uploadProgress['whoWeAre.imageSecondary'])}%</span>
                                             </div>
                                          )}
                                       </div>
                                       <button 
+                                        type="button"
                                         onClick={() => whoSecInputRef.current?.click()} 
-                                        className="absolute -bottom-1 -right-1 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+                                        className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
                                       >
                                          <Upload className="w-4 h-4" />
                                       </button>
                                       <input ref={whoSecInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageSecondary')} />
                                    </div>
-                                   <div className="flex-1 space-y-1 text-left">
-                                      <p className="text-xs font-black uppercase leading-tight">Detail Node</p>
-                                      <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider opacity-60">Supporting context circular visual.</p>
-                                   </div>
+                                   <p className="text-[9px] font-medium text-muted-foreground uppercase text-center leading-relaxed tracking-wider">Secondary overlapping visual node. Max 20MB.</p>
                                 </div>
                              </div>
                           </div>
