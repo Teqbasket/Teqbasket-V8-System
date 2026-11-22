@@ -53,11 +53,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v26.1
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v27.0
  * 
  * High-fidelity viewport for sector-specific solutions. 
- * Recalibrated for a 2-column desktop List view and 3-column desktop Grid view.
- * MOBILE OPTIMIZED: Titles scaled to text-sm on small viewports.
+ * MOBILE CUSTOMIZED: Optimized padding, icon scaling, and numbering for the 2-column mobile grid.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -326,7 +325,7 @@ export default function IndustriesPage() {
                             className="w-full"
                           >
                             <Link href={`/industries/${node.slug}`} className="block">
-                              <GlassCard className="p-0 md:p-0 overflow-hidden group h-auto flex flex-col items-stretch bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] shadow-xl w-full">
+                              <GlassCard className="p-0 md:p-0 overflow-hidden group h-auto flex flex-col items-stretch bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] shadow-xl w-full">
                                 
                                 {/* Image Port: Edge-to-Edge Visual Mesh */}
                                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary/10 shrink-0">
@@ -340,32 +339,32 @@ export default function IndustriesPage() {
                                       />
                                     ) : (
                                       <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
-                                         <IconComp className="w-12 h-12" />
+                                         <IconComp className="w-12 h-12 md:w-12 md:h-12 w-10 h-10" />
                                       </div>
                                     )}
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
                                     
-                                    {/* Sequential Node ID Overlay */}
-                                    <div className="absolute top-4 left-6 z-20">
-                                       <span className="text-3xl font-black text-white/40 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors leading-none">
+                                    {/* Sequential Node ID Overlay - Customized for mobile */}
+                                    <div className="absolute top-3 md:top-4 left-4 md:left-6 z-20">
+                                       <span className="text-2xl md:text-3xl font-black text-white/40 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors leading-none">
                                           {sequenceNumber}
                                        </span>
                                     </div>
                                 </div>
                                 
-                                {/* Content Mesh: Optimized Width & Spacing */}
-                                <div className="p-6 flex flex-col flex-1 space-y-6 items-stretch">
-                                    <div className="flex items-start gap-4">
-                                       {/* Icon Square Node */}
-                                       <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/20 transition-all">
-                                          <IconComp className="w-5 h-5 text-primary" />
+                                {/* Content Mesh: Optimized Padding for Mobile */}
+                                <div className="p-4 md:p-6 flex flex-col flex-1 space-y-4 md:space-y-6 items-stretch">
+                                    <div className="flex items-start gap-3 md:gap-4">
+                                       {/* Icon Square Node - Customized for mobile */}
+                                       <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/20 transition-all">
+                                          <IconComp className="w-4 h-4 md:w-5 md:h-5 text-primary" />
                                        </div>
-                                       <h3 className="text-sm lg:text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
+                                       <h3 className="text-sm md:text-base lg:text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
                                          {node.title}
                                        </h3>
                                     </div>
                                     
-                                    <p className="text-[11px] md:text-xs font-medium text-muted-foreground leading-relaxed">
+                                    <p className="text-[10px] md:text-xs font-medium text-muted-foreground leading-relaxed">
                                       {node.description}
                                     </p>
 
@@ -373,13 +372,13 @@ export default function IndustriesPage() {
                                     <div className="h-px w-full bg-border/20" />
                                     
                                     {/* Footer Registry Mesh: Balanced Alignment */}
-                                    <div className="flex items-center justify-between gap-4 mt-auto">
-                                      <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1.5 px-3 rounded-full shrink-0">
+                                    <div className="flex items-center justify-between gap-2 md:gap-4 mt-auto">
+                                      <Badge variant="outline" className="text-[7px] md:text-[8px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1 px-2.5 md:py-1.5 md:px-3 rounded-full shrink-0">
                                         {node.displayId}
                                       </Badge>
 
-                                      <div className="flex items-center justify-center gap-1.5 px-4 py-1.5 bg-primary text-primary-foreground rounded-xl text-[8px] font-black uppercase tracking-widest shadow-lg group-hover:bg-apn-cyan transition-all whitespace-nowrap shrink-0">
-                                        EXPLORE <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                                      <div className="flex items-center justify-center gap-1 md:gap-1.5 px-3 py-1.5 md:px-4 md:py-1.5 bg-primary text-primary-foreground rounded-lg md:rounded-xl text-[8px] font-black uppercase tracking-widest shadow-lg group-hover:bg-apn-cyan transition-all whitespace-nowrap shrink-0">
+                                        EXPLORE <ArrowRight className="w-2.5 h-2.5 md:w-3 md:h-3 group-hover:translate-x-0.5 transition-transform" />
                                       </div>
                                     </div>
                                 </div>
