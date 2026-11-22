@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -18,30 +17,17 @@ import {
   BadgeCheck,
   Award,
   Medal,
-  Crown
+  Crown,
+  ShieldCheck
 } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { useQueryMesh } from '@/hooks/use-db-client';
+import { where } from 'firebase/firestore';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
-import type { SocialMesh } from '@/types/domain';
-
-interface Founder {
-  id: string;
-  uid?: string;
-  name: string;
-  designation: string;
-  bio: string;
-  photoURL?: string;
-  status?: string;
-  socialMesh?: SocialMesh;
-}
-
-interface FoundersSectionProps {
-  founders: Founder[];
-  loading?: boolean;
-}
+import type { SocialMesh, StaffProfile } from '@/types/domain';
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
   <svg 
@@ -63,43 +49,25 @@ const SOCIAL_ICONS: Record<string, any> = {
   twitter: Twitter
 };
 
-const DEFAULT_FOUNDERS: Founder[] = [
-  {
-    id: 'f2',
-    name: 'Jeeva Anujan',
-    designation: 'CO-FOUNDER & CTO',
-    bio: 'Lead architect of V8 technical cycles.',
-    photoURL: 'https://picsum.photos/seed/jeeva/200/200',
-    status: 'offline',
-    socialMesh: {}
-  },
-  {
-    id: 'f3',
-    name: 'Nipun Atapattu',
-    designation: 'CO-FOUNDER & COO',
-    bio: 'Zero-latency production delivery.',
-    photoURL: 'https://picsum.photos/seed/nipun/200/200',
-    status: 'offline',
-    socialMesh: {}
-  },
-  {
-    id: 'f1',
-    name: 'Princepuneet Singh',
-    designation: 'CO-FOUNDER & CFO',
-    bio: 'Strategic financial orchestrator.',
-    photoURL: 'https://picsum.photos/seed/prince/200/200',
-    status: 'offline',
-    socialMesh: {}
-  }
-];
+/**
+ * APN Real-time Founders Section - REGISTRY SYNCHRONIZED v11.0
+ * Forensicially fetches and projects leadership identity nodes from Firestore.
+ * Implements client-side sorting for absolute sequence stability.
+ */
+export function FoundersSection() {
+  // --- REGISTRY HANDSHAKE MESH ---
+  const { data: rawFounders, loading } = useQueryMesh<StaffProfile>(
+    'staff_members',
+    [
+      where('category', '==', 'leadership'),
+      where('isPublic', '==', true),
+      where('isDeleted', '==', false)
+    ]
+  );
 
-export function FoundersSection({ founders, loading }: FoundersSectionProps) {
-  // --- REGISTRY RESOLUTION MESH ---
   const displayFounders = useMemo(() => {
-    if (loading) return [];
-    if (founders.length === 0) return DEFAULT_FOUNDERS;
-    return founders.slice(0, 3); // Standard triad display
-  }, [founders, loading]);
+    return [...rawFounders].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0)).slice(0, 3);
+  }, [rawFounders]);
 
   const getRoleStyles = (role: string) => {
     const r = (role || '').toUpperCase();
@@ -132,7 +100,6 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-6xl mx-auto animate-fade-in-up min-h-[84px]" aria-label="APN Leadership Registry">
       {loading ? (
-        // Render 3 blank placeholder items to reserve layout space while showing the normal background
         [0, 1, 2].map((_, i) => (
           <div key={i} className="w-full h-[84px] rounded-2xl bg-white/[0.02] dark:bg-white/[0.01] border border-white/5 animate-pulse" />
         ))
@@ -142,7 +109,7 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
             key={founder.id || idx}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 + (idx * 0.1), duration: 0.6 }}
+            transition={{ delay: idx * 0.1, duration: 0.6 }}
             className="w-full"
           >
             <GlassCard className={cn(
@@ -162,11 +129,9 @@ export function FoundersSection({ founders, loading }: FoundersSectionProps) {
               </div>
               
               <div className="flex-1 space-y-1 min-w-0 pr-2">
-                <div className="flex flex-col space-y-0.5">
-                  <h3 className="font-black text-[11px] uppercase tracking-tight text-foreground truncate leading-tight font-headline">
-                    {founder.name}
-                  </h3>
-                </div>
+                <h3 className="font-black text-[11px] uppercase tracking-tight text-foreground truncate leading-tight font-headline">
+                  {founder.name}
+                </h3>
                 
                 <div className="flex items-center justify-between">
                   <Badge variant="outline" className={cn("text-[6px] font-black uppercase tracking-[0.1em] px-1.5 py-0 h-auto rounded-md leading-none border-transparent", getRoleStyles(founder.designation))}>

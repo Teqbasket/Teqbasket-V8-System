@@ -11,16 +11,14 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 
 /**
- * APN Hero Section - DYNAMIC OVERRIDE v4.0
- * Recalibrated for data-driven color, image, and animation stabilization.
+ * APN Hero Section - DYNAMIC OVERRIDE v4.1
+ * Recalibrated for autonomous founders registry synchronization.
  */
 interface HeroSectionProps {
   data?: any;
-  founders: any[];
-  loading?: boolean;
 }
 
-export function HeroSection({ data, founders, loading }: HeroSectionProps) {
+export function HeroSection({ data }: HeroSectionProps) {
   // --- DYNAMIC STYLE MESH ---
   const sectionStyle = {
     backgroundColor: data?.backgroundColor || undefined,
@@ -79,7 +77,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
               
               <p 
                 style={{ color: data?.textColor ? `${data.textColor}99` : undefined }}
-                className="text-sm md:text-base text-muted-foreground font-medium max-w-xl mx-auto md:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0"
+                className="text-sm md:text-base text-muted-foreground font-medium max-xl mx-auto md:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0"
               >
                 {data?.subtitle || 'APN WebWorks helps businesses grow with modern websites, custom software, and reliable technical support.'}
               </p>
@@ -136,7 +134,7 @@ export function HeroSection({ data, founders, loading }: HeroSectionProps) {
         </div>
 
         <div className="w-full pt-6 mt-16 md:mt-0 border-t border-border/10">
-           <FoundersSection founders={founders} loading={loading} />
+           <FoundersSection />
         </div>
       </div>
     </section>
