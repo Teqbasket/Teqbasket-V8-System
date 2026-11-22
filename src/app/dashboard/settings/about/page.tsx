@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -68,10 +67,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - REAL-TIME SYNC v6.0
+ * APN About Architect - REAL-TIME SYNC v6.1
  * 
  * High-fidelity command node for the About page discovery mesh.
- * Hardened with real-time registry synchronization and persistent visual node resolution.
+ * Hardened with real-time registry synchronization and index-aligned queries.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -81,7 +80,7 @@ export default function AboutArchitect() {
   const [activeTab, setActiveTab] = useState('hero');
   const [isSaving, setIsSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
-  const [isInitialized, setIsInitialized] = useState(false);
+  const loadedIdRef = useRef<string | null>(null);
 
   // --- REGISTRY REFS ---
   const bgInputRef = useRef<HTMLInputElement>(null);
@@ -92,11 +91,13 @@ export default function AboutArchitect() {
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
   // Synchronize with the single ABOUT node using the real-time query hook
+  // Updated to include 'status' to match composite index
   const { data: nodes, loading: loadingRegistry } = useQueryMesh<any>(
     'managed_content',
     [
       where('category', '==', 'ABOUT'), 
       where('isDeleted', '==', false),
+      where('status', '==', 'published'),
       orderBy('createdAt', 'desc'),
       limit(1)
     ]
@@ -133,9 +134,8 @@ export default function AboutArchitect() {
   });
 
   // REAL-TIME SYNCHRONIZATION: Update form state when the registry node changes
-  // only if the user hasn't started making manual edits (initialized check).
   useEffect(() => {
-    if (aboutNode && !isInitialized) {
+    if (aboutNode && aboutNode.id !== loadedIdRef.current) {
       setForm((prev: any) => ({
         ...prev,
         ...aboutNode.metadata,
@@ -143,11 +143,13 @@ export default function AboutArchitect() {
         aboutHero: { ...prev.aboutHero, ...(aboutNode.metadata?.aboutHero || {}) },
         whoWeAre: { ...prev.whoWeAre, ...(aboutNode.metadata?.whoWeAre || {}) },
         backgroundConfig: { ...prev.backgroundConfig, ...(aboutNode.metadata?.backgroundConfig || {}) },
-        globalPresence: { ...prev.globalPresence, ...(aboutNode.metadata?.globalPresence || {}) }
+        globalPresence: { ...prev.globalPresence, ...(aboutNode.metadata?.globalPresence || {}) },
+        aboutStats: aboutNode.metadata?.aboutStats || [],
+        journey: aboutNode.metadata?.journey || []
       }));
-      setIsInitialized(true);
+      loadedIdRef.current = aboutNode.id;
     }
-  }, [aboutNode, isInitialized]);
+  }, [aboutNode]);
 
   const handleSave = async () => {
     if (!user || !canManage) return;
@@ -176,6 +178,7 @@ export default function AboutArchitect() {
         toast({ title: "Registry Stabilized", description: "About page configuration updated." });
         if (!form.id) {
            setForm((prev: any) => ({ ...prev, id: result.id }));
+           loadedIdRef.current = result.id;
         }
       }
     } catch (err: any) {
@@ -293,7 +296,7 @@ export default function AboutArchitect() {
     );
   };
 
-  if (loadingRegistry && !isInitialized) {
+  if (loadingRegistry && !loadedIdRef.current) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />

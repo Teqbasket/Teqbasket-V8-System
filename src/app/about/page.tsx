@@ -34,18 +34,20 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v5.9
+ * APN About Us - Dynamic Orchestration v6.0
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Hardened with authoritative visual node resolution for remote assets.
+ * Hardened with authoritative visual node resolution and index-aligned queries.
  */
 export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   // --- REGISTRY HANDSHAKE MESH ---
+  // Updated to include 'status' to match composite index: category + isDeleted + status + createdAt
   const { data: nodes, loading } = useQueryMesh<any>(
     'managed_content',
     [
       where('category', '==', 'ABOUT'), 
       where('isDeleted', '==', false),
+      where('status', '==', 'published'),
       orderBy('createdAt', 'desc'),
       limit(1)
     ],
