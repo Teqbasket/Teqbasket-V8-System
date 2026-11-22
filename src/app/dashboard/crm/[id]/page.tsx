@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo } from 'react';
@@ -37,7 +38,10 @@ import {
   Info,
   History,
   Archive,
-  ArrowUpRight
+  ArrowUpRight,
+  Terminal,
+  Copy,
+  RotateCcw
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -53,18 +57,25 @@ import { cn } from '@/lib/utils';
 import type { EmailMessage } from '@/types/domain';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Progress } from '@/components/ui/progress';
+import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/use-permissions';
 
 /**
- * APN Client Command Center - STABILIZED v5.1
+ * APN Client Command Center - STABILIZED v6.0
  * 
  * Clinical 360-degree viewport for enterprise relationships.
  * Orchestrates real-time registry nodes across 11 strategic tabs.
  * FIXED: Projects loading hang resolved via index-aligned synchronization.
+ * HARDENED: Diagnostic mesh implemented for missing registry indexes.
  */
 export default function ClientProfilePage() {
   const { id } = useParams();
   const router = useRouter();
+  const { toast } = useToast();
+  const { profile: currentUserProfile, isLoaded: permissionsLoaded } = usePermissions();
   
+  const isStaffMember = permissionsLoaded && currentUserProfile?.roles?.some((r: string) => r !== 'CLIENT');
+
   // 1. Core Identity Registry Handshake
   const { data: client, loading: clientLoading } = useDocMesh<any>('clients', id as string);
   
@@ -76,21 +87,64 @@ export default function ClientProfilePage() {
   ], [id]);
 
   // 3. Multi-Registry Real-time Synchronization
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', standardConstraints);
-  const { data: invoices, loading: loadingInvoices } = useQueryMesh<any>('invoices', standardConstraints);
-  const { data: payments, loading: loadingPayments } = useQueryMesh<any>('income', standardConstraints);
-  const { data: agreements, loading: loadingAgreements } = useQueryMesh<any>('agreements', standardConstraints);
-  const { data: documents, loading: loadingDocuments } = useQueryMesh<any>('documents', standardConstraints);
-  const { data: emails, loading: loadingEmails } = useQueryMesh<any>('emails', standardConstraints);
-  const { data: reviews, loading: loadingReviews } = useQueryMesh<any>('reviews', standardConstraints);
+  const { data: projects, loading: loadingProjects, error: errorProjects } = useQueryMesh<any>('projects', standardConstraints);
+  const { data: invoices, loading: loadingInvoices, error: errorInvoices } = useQueryMesh<any>('invoices', standardConstraints);
+  const { data: payments, loading: loadingPayments, error: errorPayments } = useQueryMesh<any>('income', standardConstraints);
+  const { data: agreements, loading: loadingAgreements, error: errorAgreements } = useQueryMesh<any>('agreements', standardConstraints);
+  const { data: documents, loading: loadingDocuments, error: errorDocuments } = useQueryMesh<any>('documents', standardConstraints);
+  const { data: emails, loading: loadingEmails, error: errorEmails } = useQueryMesh<any>('emails', standardConstraints);
+  const { data: reviews, loading: loadingReviews, error: errorReviews } = useQueryMesh<any>('reviews', standardConstraints);
   
   // Specialized Mesh Queries
-  const { data: smsLogs, loading: loadingSms } = useQueryMesh<any>('sms_ledger', [where('recipientUid', '==', id), orderBy('createdAt', 'desc')]);
-  const { data: activityLogs, loading: loadingActivity } = useQueryMesh<any>('auditLogs', [
+  const { data: smsLogs, loading: loadingSms, error: errorSms } = useQueryMesh<any>('sms_ledger', [
+    where('recipientUid', '==', id), 
+    orderBy('createdAt', 'desc')
+  ]);
+  const { data: activityLogs, loading: loadingActivity, error: errorActivity } = useQueryMesh<any>('auditLogs', [
     where('metadata.clientId', '==', id),
     where('isDeleted', '==', false),
     orderBy('createdAt', 'desc')
   ]);
+
+  // --- DIAGNOSTIC HELPERS ---
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-4 p-6 bg-destructive/5 rounded-2xl border border-destructive/20 space-y-4 text-left max-w-xl mx-auto">
+        <div className="flex items-center gap-3 border-b border-destructive/10 pb-3">
+           <Terminal className="w-4 h-4 text-destructive" />
+           <h4 className="text-[10px] font-black uppercase tracking-widest text-destructive">Technical Discovery Node</h4>
+        </div>
+        <div className="p-3 bg-background/50 rounded-lg border border-destructive/10">
+           <p className="text-[9px] font-black uppercase opacity-60 mb-1">Narrative</p>
+           <p className="text-[11px] font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} variant="outline" size="sm" className="h-9 px-4 border-destructive/20 text-destructive text-[9px] font-black uppercase">
+                <ExternalLink className="w-3.5 h-3.5 mr-2" /> Create Index
+             </Button>
+           )}
+           <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => {
+              navigator.clipboard.writeText(msg);
+              toast({ title: "Diagnostics Copied" });
+            }}
+            className="h-9 px-4 text-destructive text-[9px] font-black uppercase"
+           >
+              <Copy className="w-3.5 h-3.5 mr-2" /> Copy
+           </Button>
+        </div>
+      </div>
+    );
+  };
 
   if (clientLoading) {
     return (
@@ -118,15 +172,15 @@ export default function ClientProfilePage() {
 
   const tabItems = [
     { id: 'overview', label: 'Overview', icon: User },
-    { id: 'projects', label: 'Projects', icon: Briefcase },
-    { id: 'invoices', label: 'Invoices', icon: FileText },
-    { id: 'payments', label: 'Payments', icon: CreditCard },
-    { id: 'agreements', label: 'Agreements', icon: ShieldCheck },
-    { id: 'documents', label: 'Documents', icon: FileSearch },
-    { id: 'emails', label: 'Emails', icon: Mail },
-    { id: 'sms', label: 'SMS', icon: Smartphone },
-    { id: 'reviews', label: 'Reviews', icon: Star },
-    { id: 'activity', label: 'Activity', icon: History },
+    { id: 'projects', label: 'Projects', icon: Briefcase, error: errorProjects },
+    { id: 'invoices', label: 'Invoices', icon: FileText, error: errorInvoices },
+    { id: 'payments', label: 'Payments', icon: CreditCard, error: errorPayments },
+    { id: 'agreements', label: 'Agreements', icon: ShieldCheck, error: errorAgreements },
+    { id: 'documents', label: 'Documents', icon: FileSearch, error: errorDocuments },
+    { id: 'emails', label: 'Emails', icon: Mail, error: errorEmails },
+    { id: 'sms', label: 'SMS', icon: Smartphone, error: errorSms },
+    { id: 'reviews', label: 'Reviews', icon: Star, error: errorReviews },
+    { id: 'activity', label: 'Activity', icon: History, error: errorActivity },
     { id: 'notes', label: 'Notes', icon: StickyNote },
   ];
 
@@ -186,9 +240,13 @@ export default function ClientProfilePage() {
             <TabsTrigger 
               key={item.id} 
               value={item.id} 
-              className="px-6 py-3 rounded-[1.5rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-[10px] uppercase tracking-widest"
+              className={cn(
+                "px-6 py-3 rounded-[1.5rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-[10px] uppercase tracking-widest",
+                item.error && "text-destructive"
+              )}
             >
               <item.icon className="w-4 h-4" /> {item.label}
+              {item.error && <AlertCircle className="w-3 h-3 animate-pulse" />}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -240,6 +298,12 @@ export default function ClientProfilePage() {
         <TabsContent value="projects" className="animate-fade-in-up">
            {loadingProjects ? (
              <div className="flex justify-center p-24"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>
+           ) : errorProjects ? (
+             <div className="py-12 text-center">
+                <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+                {renderDiagnosticPanel(errorProjects)}
+             </div>
            ) : projects.length === 0 ? (
              <EmptyState icon={Briefcase} title="Registry Quiescent" description="No project nodes resolved for this identity." />
            ) : (
@@ -280,6 +344,12 @@ export default function ClientProfilePage() {
         <TabsContent value="invoices" className="animate-fade-in-up">
            {loadingInvoices ? (
              <div className="flex justify-center p-24"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>
+           ) : errorInvoices ? (
+              <div className="py-12 text-center">
+                 <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                 <p className="text-sm font-black uppercase tracking-widest text-destructive">Ledger Synchronization Failure</p>
+                 {renderDiagnosticPanel(errorInvoices)}
+              </div>
            ) : invoices.length === 0 ? (
              <EmptyState icon={FileText} title="Ledger Quiescent" description="No invoice nodes resolved for this identity." />
            ) : (
@@ -309,6 +379,12 @@ export default function ClientProfilePage() {
         <TabsContent value="payments" className="animate-fade-in-up">
            {loadingPayments ? (
              <div className="flex justify-center p-24"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>
+           ) : errorPayments ? (
+              <div className="py-12 text-center">
+                 <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                 <p className="text-sm font-black uppercase tracking-widest text-destructive">Settlement Mesh Failure</p>
+                 {renderDiagnosticPanel(errorPayments)}
+              </div>
            ) : payments.length === 0 ? (
              <EmptyState icon={CreditCard} title="Settlement Ledger Empty" description="No verified payment handshakes recorded yet." />
            ) : (
@@ -336,6 +412,12 @@ export default function ClientProfilePage() {
         <TabsContent value="agreements" className="animate-fade-in-up">
            {loadingAgreements ? (
              <div className="flex justify-center p-24"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>
+           ) : errorAgreements ? (
+              <div className="py-12 text-center">
+                 <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                 <p className="text-sm font-black uppercase tracking-widest text-destructive">Instrument Registry Failure</p>
+                 {renderDiagnosticPanel(errorAgreements)}
+              </div>
            ) : agreements.length === 0 ? (
              <EmptyState icon={FileSignature} title="No Instruments Resolved" description="No strategic agreements have been initialized." />
            ) : (
@@ -365,6 +447,12 @@ export default function ClientProfilePage() {
         <TabsContent value="documents" className="animate-fade-in-up">
            {loadingDocuments ? (
              <div className="flex justify-center p-24"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>
+           ) : errorDocuments ? (
+              <div className="py-12 text-center">
+                 <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                 <p className="text-sm font-black uppercase tracking-widest text-destructive">Document Registry Failure</p>
+                 {renderDiagnosticPanel(errorDocuments)}
+              </div>
            ) : documents.length === 0 ? (
              <EmptyState icon={FileSearch} title="Registry Quiescent" description="No technical artifacts or reports found." />
            ) : (
@@ -397,6 +485,12 @@ export default function ClientProfilePage() {
         <TabsContent value="emails" className="animate-fade-in-up">
            {loadingEmails ? (
              <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>
+           ) : errorEmails ? (
+              <div className="py-12 text-center">
+                 <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                 <p className="text-sm font-black uppercase tracking-widest text-destructive">Correspondence Mesh Failure</p>
+                 {renderDiagnosticPanel(errorEmails)}
+              </div>
            ) : emails.length === 0 ? (
              <EmptyState icon={Inbox} title="No Correspondence" description="No email logs found for this identity." />
            ) : (
@@ -428,6 +522,12 @@ export default function ClientProfilePage() {
         <TabsContent value="sms" className="animate-fade-in-up">
            {loadingSms ? (
              <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>
+           ) : errorSms ? (
+              <div className="py-12 text-center">
+                 <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                 <p className="text-sm font-black uppercase tracking-widest text-destructive">SMS Registry Failure</p>
+                 {renderDiagnosticPanel(errorSms)}
+              </div>
            ) : smsLogs.length === 0 ? (
              <EmptyState icon={Smartphone} title="No Text Logs" description="No SMS dispatches resolved for this identity." />
            ) : (
@@ -454,6 +554,12 @@ export default function ClientProfilePage() {
         <TabsContent value="reviews" className="animate-fade-in-up">
            {loadingReviews ? (
              <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>
+           ) : errorReviews ? (
+              <div className="py-12 text-center">
+                 <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                 <p className="text-sm font-black uppercase tracking-widest text-destructive">Reputation Mesh Failure</p>
+                 {renderDiagnosticPanel(errorReviews)}
+              </div>
            ) : reviews.length === 0 ? (
              <EmptyState icon={Star} title="No Feedback" description="No public reviews or feedback nodes resolved." />
            ) : (
@@ -481,6 +587,12 @@ export default function ClientProfilePage() {
         <TabsContent value="activity" className="animate-fade-in-up">
            {loadingActivity ? (
              <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>
+           ) : errorActivity ? (
+              <div className="py-12 text-center">
+                 <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                 <p className="text-sm font-black uppercase tracking-widest text-destructive">Audit Mesh Failure</p>
+                 {renderDiagnosticPanel(errorActivity)}
+              </div>
            ) : activityLogs.length === 0 ? (
              <EmptyState icon={History} title="No History Found" description="No audit log nodes resolved for this identity." />
            ) : (
