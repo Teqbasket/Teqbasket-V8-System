@@ -67,10 +67,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - REAL-TIME SYNC v6.1
+ * APN About Architect - REAL-TIME REGISTRY SYNC v7.0
  * 
  * High-fidelity command node for the About page discovery mesh.
- * Hardened with real-time registry synchronization and index-aligned queries.
+ * Hardened for absolute persistence and real-time synchronization.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -79,8 +79,8 @@ export default function AboutArchitect() {
   
   const [activeTab, setActiveTab] = useState('hero');
   const [isSaving, setIsSaving] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
-  const loadedIdRef = useRef<string | null>(null);
 
   // --- REGISTRY REFS ---
   const bgInputRef = useRef<HTMLInputElement>(null);
@@ -90,8 +90,7 @@ export default function AboutArchitect() {
   
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
-  // Synchronize with the single ABOUT node using the real-time query hook
-  // Updated to include 'status' to match composite index
+  // Synchronize with the latest ABOUT node using the real-time query mesh
   const { data: nodes, loading: loadingRegistry } = useQueryMesh<any>(
     'managed_content',
     [
@@ -133,13 +132,13 @@ export default function AboutArchitect() {
     }
   });
 
-  // REAL-TIME SYNCHRONIZATION: Update form state when the registry node changes
+  // REAL-TIME SYNCHRONIZATION: Initialize form from registry exactly once on load
   useEffect(() => {
-    if (aboutNode && aboutNode.id !== loadedIdRef.current) {
+    if (aboutNode && !hasLoaded) {
       setForm((prev: any) => ({
         ...prev,
-        ...aboutNode.metadata,
         id: aboutNode.id,
+        ...aboutNode.metadata,
         aboutHero: { ...prev.aboutHero, ...(aboutNode.metadata?.aboutHero || {}) },
         whoWeAre: { ...prev.whoWeAre, ...(aboutNode.metadata?.whoWeAre || {}) },
         backgroundConfig: { ...prev.backgroundConfig, ...(aboutNode.metadata?.backgroundConfig || {}) },
@@ -147,27 +146,28 @@ export default function AboutArchitect() {
         aboutStats: aboutNode.metadata?.aboutStats || [],
         journey: aboutNode.metadata?.journey || []
       }));
-      loadedIdRef.current = aboutNode.id;
+      setHasLoaded(true);
     }
-  }, [aboutNode]);
+  }, [aboutNode, hasLoaded]);
 
   const handleSave = async () => {
     if (!user || !canManage) return;
     
-    const isUploading = Object.values(uploadProgress).some(p => p > 0);
-    if (isUploading) {
-      toast({ variant: "warning", title: "Wait for Uploads", description: "Binary assets are still being synchronized." });
-      return;
-    }
-
     setIsSaving(true);
     try {
-      const { id: currentId, ...metadata } = form;
-      // Clinical removal of internal IDs to prevent registry pollution
-      if (metadata.id) delete metadata.id;
+      // 1. Technical Payload Synthesis
+      // We extract only the business metadata for clinical stabilization.
+      const metadata = {
+        aboutHero: form.aboutHero,
+        aboutStats: form.aboutStats,
+        whoWeAre: form.whoWeAre,
+        journey: form.journey,
+        globalPresence: form.globalPresence,
+        backgroundConfig: form.backgroundConfig
+      };
 
       const result = await stabilizeManagedNode({
-        id: currentId || aboutNode?.id,
+        id: form.id || aboutNode?.id,
         title: 'About Page Configuration',
         category: 'ABOUT',
         status: 'published',
@@ -175,11 +175,8 @@ export default function AboutArchitect() {
       });
       
       if (result.success) {
-        toast({ title: "Registry Stabilized", description: "About page configuration updated." });
-        if (!form.id) {
-           setForm((prev: any) => ({ ...prev, id: result.id }));
-           loadedIdRef.current = result.id;
-        }
+        toast({ title: "Registry Stabilized", description: "About page parameters synchronized." });
+        if (!form.id) setForm((prev: any) => ({ ...prev, id: result.id }));
       }
     } catch (err: any) {
       toast({ variant: "destructive", title: "Save Failed", description: err.message });
@@ -192,32 +189,28 @@ export default function AboutArchitect() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    e.target.value = '';
     setUploadProgress(prev => ({ ...prev, [fieldPath]: 1 }));
     const formData = new FormData();
     formData.append('file', file);
 
     try {
-      // 1. Technical Propagation Mesh
       const result = await propagateMediaToRemote(formData, 'BRANDING');
       
       if (result.success && result.url) {
         const keys = fieldPath.split('.');
         
-        // 2. Update local state (Optimistic Projection)
+        // 1. Optimistic State Update
         setForm((prev: any) => {
-          const next = JSON.parse(JSON.stringify(prev)); // Deep clone for safe mutation
+          const next = JSON.parse(JSON.stringify(prev));
           let current = next;
           for (let i = 0; i < keys.length - 1; i++) {
-            const key = keys[i];
-            current[key] = { ...(current[key] || {}) };
-            current = current[key];
+            current = current[keys[i]];
           }
           current[keys[keys.length - 1]] = result.url;
           return next;
         });
 
-        // 3. REAL-TIME REGISTRY SYNC: Authoritative atomic update
+        // 2. Authoritative Atomic Registry Sync
         const targetId = form.id || aboutNode?.id;
         if (targetId && db) {
           const docRef = doc(db, 'managed_content', targetId);
@@ -227,14 +220,13 @@ export default function AboutArchitect() {
           await updateDoc(docRef, updatePayload);
         }
 
-        toast({ title: "Binary Node Stabilized", description: "Identity visual node synced successfully." });
-      } else {
-        toast({ variant: "destructive", title: "Upload Refused", description: result.error || "Handshake rejected." });
+        toast({ title: "Binary Node Stabilized" });
       }
     } catch (err: any) {
-      toast({ variant: "destructive", title: "Technical Anomaly", description: err.message });
+      toast({ variant: "destructive", title: "Upload Failed", description: err.message });
     } finally {
       setUploadProgress(prev => ({ ...prev, [fieldPath]: 0 }));
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -296,7 +288,7 @@ export default function AboutArchitect() {
     );
   };
 
-  if (loadingRegistry && !loadedIdRef.current) {
+  if (loadingRegistry && !hasLoaded) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -313,7 +305,7 @@ export default function AboutArchitect() {
              <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
                 About Architect
              </h1>
-             <StatusIndicator status="success" label="Active Registry Sync" showDot />
+             <StatusIndicator status={hasLoaded ? "success" : "pending"} label={hasLoaded ? "Active Registry Sync" : "Syncing..."} showDot />
           </div>
           <p className="text-muted-foreground text-lg font-medium max-xl">
             Calibrate the corporate narrative and organizational telemetry in real-time.
@@ -561,7 +553,7 @@ export default function AboutArchitect() {
               </div>
 
               <div className="p-1 rounded-[3.5rem] bg-secondary/10 border-2 border-border/30 overflow-hidden shadow-3xl">
-                 <div className="bg-background rounded-[3.4rem] overflow-hidden scale-[0.45] origin-top h-[1100px] -mb-[600px] pointer-events-none select-none">
+                 <div className="bg-background rounded-[3.4rem] overflow-hidden scale-[0.45] origin-top h-[1200px] -mb-[650px] pointer-events-none select-none">
                     <AboutPage dataOverride={form} />
                  </div>
               </div>
