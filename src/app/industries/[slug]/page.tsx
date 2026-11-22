@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { 
@@ -25,10 +24,10 @@ import { format } from 'date-fns';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industry Detail Node - RESILIENT RESOLUTION v16.1
+ * APN Industry Detail Node - COMPACT ORCHESTRATION v17.0
  * 
- * Orchestrates clinical discovery using a slug-primary resolution mesh.
- * Projects authoritative backgrounds from the metadata registry.
+ * Clinical public viewport for strategic sector specifications.
+ * Recalibrated for auto-growing height and compact narrative mesh.
  */
 
 interface PageProps {
@@ -98,44 +97,6 @@ export default async function IndustryDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  const previewContent = `
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <style>
-          body { 
-            margin: 0; 
-            padding: 60px 40px; 
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
-            color: #1a1a1a; 
-            background: transparent; 
-            line-height: 1.8;
-            font-size: 18px;
-          }
-          h1, h2, h3 { color: #082A52; margin-top: 2em; letter-spacing: -0.02em; }
-          p { margin-bottom: 1.5em; color: #444; }
-          ul, ol { margin-bottom: 1.5em; padding-left: 1.5rem; }
-          li { margin-bottom: 0.5em; }
-          img { max-width: 100%; border-radius: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.1); margin: 2em 0; }
-          .accent { color: #0C92A1; font-weight: 800; }
-          @media (prefers-color-scheme: dark) {
-            body { color: #e2e8f0; }
-            h1, h2, h3 { color: #38bdf8; }
-            p { color: #94a3b8; }
-          }
-          ${industry.body.css || ''}
-        </style>
-      </head>
-      <body>
-        <div id="industry-payload">
-          ${industry.body.html || ''}
-        </div>
-      </body>
-    </html>
-  `;
-
   return (
     <PublicLayoutShell>
       <div className="min-h-screen flex flex-col">
@@ -188,16 +149,24 @@ export default async function IndustryDetailPage({ params }: PageProps) {
           </div>
         </section>
 
-        <main className="flex-1 w-full max-w-7xl mx-auto px-6 pb-32 mt-12">
-          <div className="bg-white/60 dark:bg-black/20 backdrop-blur-3xl rounded-[3.5rem] border border-border/40 shadow-2xl overflow-hidden min-h-[800px] relative">
-            <iframe 
-              className="w-full h-full min-h-[1000px] border-none"
-              title={`${industry.title} Sector Specification`}
-              srcDoc={previewContent}
-              sandbox="allow-same-origin"
+        <main className="flex-1 w-full max-w-5xl mx-auto px-6 pb-32 mt-12">
+          <div className="bg-white/60 dark:bg-black/20 backdrop-blur-3xl rounded-[2.5rem] border border-border/40 shadow-xl relative transition-all duration-700 hover:shadow-primary/5 p-8 md:p-12 lg:p-16 h-auto">
+            <style dangerouslySetInnerHTML={{ __html: `
+              .industry-content h1, .industry-content h2, .industry-content h3 { color: #082A52; margin-top: 1.5em; margin-bottom: 0.5em; font-weight: 800; line-height: 1.2; }
+              .dark .industry-content h1, .dark .industry-content h2, .dark .industry-content h3 { color: #38bdf8; }
+              .industry-content p { margin-bottom: 1.25em; }
+              .industry-content ul, .industry-content ol { margin-bottom: 1.25em; padding-left: 1.25rem; }
+              .industry-content li { margin-bottom: 0.5em; }
+              .industry-content img { max-width: 100%; border-radius: 1.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin: 1.5em 0; }
+              ${industry.body.css || ''}
+            `}} />
+            
+            <div 
+              className="industry-content text-[15px] leading-relaxed text-muted-foreground font-medium"
+              dangerouslySetInnerHTML={{ __html: industry.body.html || '' }} 
             />
             
-            <div className="absolute bottom-10 right-10 flex items-center gap-3 px-6 py-3 bg-background/90 dark:bg-black/80 backdrop-blur-2xl rounded-2xl border border-border/50 shadow-2xl opacity-60 hover:opacity-100 transition-opacity">
+            <div className="absolute bottom-6 right-8 flex items-center gap-3 px-5 py-2 bg-background/90 dark:bg-black/80 backdrop-blur-2xl rounded-2xl border border-border/50 shadow-2xl opacity-60 hover:opacity-100 transition-opacity pointer-events-none">
                <Lock className="w-4 h-4 text-primary" />
                <span className="text-[9px] font-black uppercase tracking-[0.3em] text-foreground">Secure Vertical Propagation</span>
             </div>
@@ -210,7 +179,7 @@ export default async function IndustryDetailPage({ params }: PageProps) {
                <div className="h-px w-24 bg-foreground" />
             </div>
             <p className="text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground/40 max-w-lg mx-auto leading-loose">
-              APN-INDUSTRY-ID: {industry.displayId} • ENCRYPTED VERTICAL • GLOBAL BUSINESS OS REGISTRY
+              APN-INDUSTRY-ID: {industry.displayId} • ENCRYPTED PROJECTION • ZERO-TRUST ARCHITECTURE • STABILIZED IN REGISTRY NODE 01
             </p>
           </div>
         </main>
