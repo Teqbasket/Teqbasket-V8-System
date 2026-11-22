@@ -196,11 +196,6 @@ export function RequirementsShowcase() {
              ))}
           </div>
         </div>
-
-        <div className="mt-20 text-center opacity-30 select-none">
-           <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
-           <p className="text-[9px] font-black uppercase tracking-[0.6em] text-foreground">APN-WORKFLOW-REGISTRY • MISSION CONTROL V8.5</p>
-        </div>
       </div>
 
       <style jsx global>{`
