@@ -55,11 +55,11 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v23.0
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v25.0
  * 
  * High-fidelity viewport for sector-specific solutions. 
- * Recalibrated for edge-to-edge top images and full-width content mesh.
- * FIXED: Resolved narrow content column and overlapping footer buttons.
+ * Recalibrated for edge-to-edge top images by neutralizing base GlassCard padding.
+ * Implements a balanced 3-column desktop mesh and 2-column mobile mesh.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -328,7 +328,7 @@ export default function IndustriesPage() {
                             className="w-full"
                           >
                             <Link href={`/industries/${node.slug}`} className="block">
-                              <GlassCard className="p-0 overflow-hidden group h-auto flex flex-col items-stretch bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] shadow-xl w-full">
+                              <GlassCard className="p-0 md:p-0 overflow-hidden group h-auto flex flex-col items-stretch bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] shadow-xl w-full">
                                 
                                 {/* Image Port: Edge-to-Edge Visual Mesh */}
                                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary/10 shrink-0">
