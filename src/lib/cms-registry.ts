@@ -2,7 +2,7 @@ import {
   Cpu, Binary, Zap, Lightbulb, Briefcase, GraduationCap, 
   Layers, Layout, Package, Tags, BadgeCheck, ClipboardList, 
   FileText, Shield, CreditCard, ListTree, Box, Rocket,
-  Paintbrush, Info, Users, Banknote, ListTodo, Star
+  Paintbrush, Info, Users, Banknote, ListTodo, Star, HelpCircle
 } from 'lucide-react';
 import { ManagedCategory } from '@/types/domain';
 
@@ -38,6 +38,8 @@ export const CMS_REGISTRY: CMSCategoryConfig[] = [
   { id: 'INDUSTRIES_PAGE', label: 'Industries Page', icon: Briefcase, desc: 'High-fidelity Industries page hero and sub-bar orchestration.', group: 'CONTENT' },
   { id: 'PRICING_PAGE', label: 'Pricing Page', icon: Banknote, desc: 'High-fidelity Pricing page hero, trust nodes, and add-ons orchestration.', group: 'CONTENT' },
   { id: 'PORTFOLIO_PAGE', label: 'Portfolio Page', icon: Layout, desc: 'High-fidelity Portfolio page hero, stats, and case study orchestration.', group: 'CONTENT' },
+  { id: 'FAQ', label: 'FAQs', icon: HelpCircle, desc: 'Frequently asked questions for the support hub.', group: 'CONTENT' },
+  { id: 'FAQ_CATEGORY', label: 'FAQ Categories', icon: ListTodo, desc: 'Categories for grouping frequently asked questions.', group: 'CONTENT' },
   
   { id: 'PACKAGES', label: 'Packages', icon: Box, desc: 'Strategic investment tiers and service bundles.', group: 'BUSINESS' },
   { id: 'PACKAGE_CATEGORY', label: 'Package Categories', icon: ListTodo, desc: 'Manual categorization mesh for investment tiers.', group: 'BUSINESS' },
