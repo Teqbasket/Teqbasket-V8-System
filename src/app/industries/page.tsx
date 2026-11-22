@@ -55,10 +55,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v19.5
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v19.6
  * 
  * Clinical viewport for sector-specific solutions. 
- * Recalibrated to match high-fidelity 4-column reference mesh.
+ * Recalibrated to a 3-column desktop grid for optimal visual balance.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -113,7 +113,7 @@ export default function IndustriesPage() {
   const renderDiagnosticPanel = (error: any) => {
     if (!error || !isStaffMember) return null;
     
-    const msg = error.message || '';
+    const msg = err.message || '';
     const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
     const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
 
@@ -311,7 +311,7 @@ export default function IndustriesPage() {
                  ) : (
                     <div className={cn(
                       "grid gap-6 md:gap-8 items-start",
-                      viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1"
+                      viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1"
                     )}>
                       {filteredIndustries.map((node: any, idx: number) => {
                         const sequenceNumber = (idx + 1).toString().padStart(2, '0');
@@ -327,10 +327,10 @@ export default function IndustriesPage() {
                             className="w-full"
                           >
                             <Link href={`/industries/${node.slug}`} className="block">
-                              <GlassCard className="p-0 overflow-hidden group h-auto flex flex-col bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2rem] md:rounded-[2.5rem] shadow-xl w-full min-w-0">
+                              <GlassCard className="p-0 overflow-hidden group h-auto flex flex-col bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] shadow-xl w-full min-w-0">
                                 
                                 {/* Image Port: Center-Contain Visual Mesh */}
-                                <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary/10 shrink-0 flex items-center justify-center p-6">
+                                <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary/10 shrink-0 flex items-center justify-center p-6">
                                     {node.image ? (
                                       <Image 
                                         src={node.image} 
