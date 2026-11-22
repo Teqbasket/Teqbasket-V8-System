@@ -47,11 +47,11 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v16.0
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v16.2
  * 
  * Clinical viewport for sector-specific solutions. 
  * Synchronized with the industries-configuration and managed_content industry nodes.
- * Updated: Edge-to-edge visuals and sequential numbering mesh.
+ * Updated: 4-column desktop grid and logo-safe containment mesh.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -207,7 +207,7 @@ export default function IndustriesPage() {
                 {hero.subtitle}
               </p>
 
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-8 pt-6 border-t border-white/10">
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 pt-6 border-t border-white/10">
                  {subBar.map((item: any, i: number) => {
                    const Icon = ICON_MAP[item.icon] || Zap;
                    return (
@@ -323,7 +323,7 @@ export default function IndustriesPage() {
                  ) : (
                     <div className={cn(
                       "grid gap-6 md:gap-8",
-                      viewMode === 'grid' ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3" : "grid-cols-1"
+                      viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1"
                     )}>
                       {filteredIndustries.map((node: any, idx: number) => {
                         const sequenceNumber = (idx + 1).toString().padStart(2, '0');
@@ -336,57 +336,55 @@ export default function IndustriesPage() {
                             whileInView={{ opacity: 1, y: 0 }} 
                             transition={{ delay: idx * 0.05, duration: 0.6 }} 
                             viewport={{ once: true }}
-                            className="h-full"
+                            className="h-full w-full min-w-0"
                           >
                             <Link href={`/industries/${node.slug}`} className="block h-full">
-                              <GlassCard className="p-0 overflow-hidden group h-full flex flex-col bg-card/60 border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] shadow-xl">
+                              <GlassCard className="p-0 overflow-hidden group h-full flex flex-col bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] shadow-xl w-full min-w-0">
                                 
-                                {/* Image Port: Edge-to-EdgeCover Protocol */}
-                                <div className="relative aspect-video w-full overflow-hidden bg-secondary/10 shrink-0">
+                                {/* Image Port: Edge-to-Edge containment mesh */}
+                                <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary/10 shrink-0 flex items-center justify-center">
                                     {node.image ? (
                                       <Image 
                                         src={node.image} 
                                         alt={node.title} 
                                         fill 
-                                        className="object-cover transition-transform duration-1000 group-hover:scale-110" 
+                                        className="object-contain p-6 transition-transform duration-1000 group-hover:scale-105" 
                                         unoptimized 
                                       />
                                     ) : (
                                       <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
-                                         <IconComp className="w-16 h-16" />
+                                         <IconComp className="w-12 h-12" />
                                       </div>
                                     )}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
                                     
                                     {/* Sequential Node ID */}
                                     <div className="absolute top-4 left-6 z-20">
-                                       <span className="text-3xl font-black text-white/30 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors leading-none">
+                                       <span className="text-2xl font-black text-white/40 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors leading-none">
                                           {sequenceNumber}
                                        </span>
                                     </div>
                                 </div>
                                 
                                 {/* Content Mesh */}
-                                <div className="p-8 flex-1 flex flex-col">
-                                    <div className="space-y-4 mb-10">
-                                      <h3 className="text-2xl font-black uppercase tracking-tight leading-none font-headline group-hover:text-primary transition-colors">
+                                <div className="p-6 flex-1 flex flex-col justify-between">
+                                    <div className="space-y-4 mb-6">
+                                      <h3 className="text-lg font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors">
                                         {node.title}
                                       </h3>
-                                      <p className="text-sm font-medium text-muted-foreground leading-relaxed">
+                                      <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">
                                         {node.description}
                                       </p>
                                     </div>
                                     
                                     {/* Footer Registry Mesh */}
-                                    <div className="mt-auto pt-8 border-t border-border/10 flex items-center justify-between gap-4">
-                                      <div className="flex items-center gap-3 min-w-0">
-                                        <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1 px-3 rounded-full truncate max-w-[120px]">
-                                          {node.displayId}
-                                        </Badge>
-                                      </div>
+                                    <div className="mt-auto pt-6 border-t border-border/10 flex flex-wrap items-center justify-between gap-4">
+                                      <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1 px-3 rounded-full shrink-0">
+                                        {node.displayId}
+                                      </Badge>
 
-                                      <div className="flex items-center gap-2.5 px-6 py-2.5 bg-primary text-primary-foreground rounded-full text-[10px] font-black uppercase tracking-widest shadow-xl group-hover:shadow-primary/20 transition-all">
-                                        Explore <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                                      <div className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-full text-[9px] font-black uppercase tracking-widest shadow-xl group-hover:shadow-primary/20 transition-all">
+                                        EXPLORE <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                                       </div>
                                     </div>
                                 </div>
