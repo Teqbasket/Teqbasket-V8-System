@@ -4,11 +4,12 @@
 import React from 'react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Canonical Page Background - ATMOSPHERIC MESH v1.1
+ * APN Canonical Page Background - ATMOSPHERIC MESH v1.2
  * 
- * Hardened with defensive image source checking to prevent object-as-src anomalies.
+ * Hardened with clinical normalization for absolute binary reachability.
  */
 
 interface BackgroundConfig {
@@ -32,6 +33,8 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
     overlayOpacity = 0.5 
   } = config || {};
 
+  const normalizedUrl = normalizeStorageUrl(imageUrl);
+
   return (
     <div className={cn("absolute inset-0 -z-10 overflow-hidden pointer-events-none select-none", className)}>
       {/* 1. LAYER ONE: COLOR BASE */}
@@ -42,9 +45,9 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,_#0dafbe33,_transparent_70%)] animate-pulse duration-[10s]" />
       ) : (
         <>
-          {typeof imageUrl === 'string' && imageUrl && (
+          {typeof normalizedUrl === 'string' && normalizedUrl && (
             <Image 
-              src={imageUrl} 
+              src={normalizedUrl} 
               alt="" 
               fill 
               className="object-cover opacity-100" 

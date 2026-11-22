@@ -1,12 +1,10 @@
 
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Save, 
   Loader2, 
-  Info, 
   Target, 
   Trophy, 
   ShieldCheck, 
@@ -17,7 +15,6 @@ import {
   Upload, 
   Globe, 
   Plus, 
-  Trash2, 
   History, 
   Users, 
   ChevronRight,
@@ -30,27 +27,20 @@ import {
   Briefcase,
   X
 } from 'lucide-react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
-import { GlassCard, GlassButton } from '@/components/shared/glass';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, limit, orderBy } from 'firebase/firestore';
-import images from '@/app/lib/placeholder-images.json';
-import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
-import { PageBackground } from '@/components/shared/page-background';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -75,7 +65,7 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - STABILIZED v1.5
+ * APN About Architect - STABILIZED v1.6
  * 
  * High-fidelity command node for the About page discovery mesh.
  * Orchestrates narrative, stats, journey, and global presence.
@@ -88,12 +78,11 @@ export default function AboutArchitect() {
   const [activeTab, setActiveTab] = useState('hero');
   const [isSaving, setIsSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
-  const isInitialLoad = useRef(true);
   const loadedRef = useRef(false);
   
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
-  // Synchronize with the single ABOUT node - ENFORCED order and non-deleted
+  // Synchronize with the single ABOUT node
   const { data: nodes, loading: loadingRegistry } = useQueryMesh<any>(
     'managed_content',
     [
@@ -148,7 +137,6 @@ export default function AboutArchitect() {
   const handleSave = async () => {
     if (!user || !canManage) return;
     
-    // Check if any uploads are still active
     const isUploading = Object.values(uploadProgress).some(p => p > 0);
     if (isUploading) {
       toast({ variant: "warning", title: "Wait for Uploads", description: "Binary assets are still being synchronized." });
@@ -170,9 +158,8 @@ export default function AboutArchitect() {
       
       if (result.success) {
         toast({ title: "Registry Stabilized", description: "About page configuration updated." });
-        // Update local ID if this was the first save
         if (!form.id) {
-           setForm(prev => ({ ...prev, id: result.id }));
+           setForm((prev: any) => ({ ...prev, id: result.id }));
         }
       }
     } catch (err: any) {
@@ -193,13 +180,16 @@ export default function AboutArchitect() {
     try {
       const result = await propagateMediaToRemote(formData, 'BRANDING');
       if (result.success && result.url) {
-        // Deep update for nested objects
         const keys = fieldPath.split('.');
         setForm((prev: any) => {
+          // CLONING Mesh for Immutability
           const next = { ...prev };
           let current = next;
           for (let i = 0; i < keys.length - 1; i++) {
-            current = current[keys[i]];
+            const key = keys[i];
+            if (!current[key]) current[key] = {};
+            current[key] = { ...current[key] };
+            current = current[key];
           }
           current[keys[keys.length - 1]] = result.url;
           return next;
@@ -241,7 +231,7 @@ export default function AboutArchitect() {
 
   const isUploading = Object.values(uploadProgress).some(p => p > 0);
 
-  if (loadingRegistry && isInitialLoad.current) {
+  if (loadingRegistry && !loadedRef.current) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -478,7 +468,7 @@ export default function AboutArchitect() {
 
               <div className="p-1 rounded-[3.5rem] bg-secondary/10 border-2 border-border/30 overflow-hidden shadow-3xl">
                  <div className="bg-background rounded-[3.4rem] overflow-hidden scale-[0.45] origin-top h-[1100px] -mb-[600px] pointer-events-none select-none">
-                    <AboutPage />
+                    <AboutPage dataOverride={form} />
                  </div>
               </div>
 
