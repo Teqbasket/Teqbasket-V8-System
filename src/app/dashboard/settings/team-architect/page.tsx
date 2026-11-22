@@ -1,41 +1,112 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
 import { 
-  Save, 
-  Loader2, 
-  Users, 
-  Monitor, 
-  Smartphone, 
-  Zap, 
-  Palette, 
-  Type, 
-  History, 
-  Globe, 
-  Plus, 
-  Edit3, 
-  ShieldCheck, 
-  ChevronRight, 
-  Eye, 
-  RefreshCcw,
+  AlertCircle,
+  Archive,
+  ArrowLeft,
+  ArrowRight,
+  BadgeAlert,
+  BarChart3,
+  Bell,
+  Binary,
+  Box,
+  Briefcase, 
+  Building2,
+  Calculator,
+  Calendar,
   Camera,
-  Upload,
-  Heart,
-  Target,
-  Trophy,
-  Scale,
-  TrendingUp,
-  Linkedin,
-  Github,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  Cloud,
+  Code,
+  Copy,
+  Contact,
+  Cpu,
+  CreditCard,
+  Database,
+  Download,
+  Edit3, 
+  ExternalLink,
+  Eye,
+  EyeOff,
   Facebook,
+  FileCode,
+  FileEdit,
+  FileSearch,
+  FileText,
+  Filter,
+  Fingerprint,
+  Flame,
+  Globe,
+  Github,
+  Hammer,
+  Heart,
+  History,
+  ImageIcon,
+  Inbox,
+  Info,
   Instagram,
+  Layers,
+  Layout,
+  LayoutDashboard,
+  LayoutGrid,
+  Link as LinkIcon,
+  Linkedin,
+  ListTodo,
+  Loader2, 
+  Lock,
+  Mail, 
+  MapPin,
+  Medal,
+  Megaphone,
+  Menu,
+  MessageSquare,
+  Monitor,
+  MonitorCheck,
+  MoreVertical,
+  MousePointer2,
+  Palette,
+  Paperclip,
   Phone,
-  Mail,
+  Play,
+  Plus,
+  PlusCircle,
+  RefreshCcw,
+  RotateCcw,
+  Save,
+  Scale,
+  Search,
+  SearchCode,
+  Send,
+  SendHorizontal,
+  Settings,
+  Settings2,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Target,
+  Terminal,
+  Trophy,
+  TrendingUp,
+  Twitter,
+  Upload,
+  User, 
+  UserPlus,
+  Users,
   X,
   XCircle,
-  Briefcase,
-  AlertCircle
+  Zap,
+  ZapOff
 } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -67,8 +138,6 @@ import TeamPage from '@/app/team/page';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 
-const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
-
 const ICON_OPTIONS = [
   { id: 'Users', icon: Users },
   { id: 'ShieldCheck', icon: ShieldCheck },
@@ -83,11 +152,21 @@ const ICON_OPTIONS = [
 
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
+const SOCIAL_ICONS: Record<string, any> = {
+  linkedin: Linkedin,
+  github: Github,
+  facebook: Facebook,
+  instagram: Instagram,
+  whatsapp: Phone,
+  twitter: Twitter
+};
+
 /**
- * APN Team Architect - STABILIZED v1.1
+ * APN Team Architect - STABILIZED v1.2
  * 
  * High-fidelity command node for the corporate team discovery mesh.
  * Orchestrates page narrative, culture atmosphere, and personnel profiles.
+ * FIXED: ReferenceError for Twitter icon.
  */
 export default function TeamArchitect() {
   const { toast } = useToast();
@@ -246,7 +325,6 @@ export default function TeamArchitect() {
     if (!user || !memberForm.name) return;
     setIsProcessingMember(true);
     try {
-      // Logic Node: We use the HR Parameters kernel for high-fidelity profile synchronization
       const res = await updateHRParameters(selectedMember?.id || `new_${Date.now()}`, {
         ...memberForm,
         role: memberForm.designation,
@@ -620,12 +698,3 @@ export default function TeamArchitect() {
     </div>
   );
 }
-
-const SOCIAL_ICONS: Record<string, any> = {
-  linkedin: Linkedin,
-  github: Github,
-  facebook: Facebook,
-  instagram: Instagram,
-  whatsapp: Phone,
-  twitter: Twitter
-};
