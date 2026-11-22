@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { motion } from 'framer-motion';
 import { 
   Save, 
   Loader2, 
@@ -25,36 +26,33 @@ import {
   Heart,
   BarChart3,
   MapPin,
-  Briefcase
+  Briefcase,
+  X
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import Image from 'next/image';
+import Link from 'next/link';
+import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
+import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
-import { Slider } from '@/components/ui/slider';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQueryMesh } from '@/hooks/use-db-client';
-import { useUser } from '@/hooks/use-user';
-import { useToast } from '@/hooks/use-toast';
-import { usePermissions } from '@/hooks/use-permissions';
-import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { where, limit } from 'firebase/firestore';
+import images from '@/app/lib/placeholder-images.json';
+import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
+import { PageBackground } from '@/components/shared/page-background';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
-import { where, limit } from 'firebase/firestore';
-import AboutPage from '@/app/about/page'; // For preview
-
-/**
- * APN About Architect - STABILIZED v1.1
- * 
- * High-fidelity command node for the About page discovery mesh.
- * Orchestrates narrative, stats, journey, and global presence.
- * FIXED: ReferenceError for Briefcase icon by establishing it in the import mesh.
- */
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useUser } from '@/hooks/use-user';
+import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
+import AboutPage from '@/app/about/page';
 
 const ICON_OPTIONS = [
   { id: 'Briefcase', icon: Briefcase },
@@ -73,6 +71,13 @@ const ICON_OPTIONS = [
 
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
+/**
+ * APN About Architect - STABILIZED v1.2
+ * 
+ * High-fidelity command node for the About page discovery mesh.
+ * Orchestrates narrative, stats, journey, and global presence.
+ * FIXED: ReferenceError for X icon and Briefcase icon.
+ */
 export default function AboutArchitect() {
   const { toast } = useToast();
   const { user } = useUser();
@@ -281,7 +286,7 @@ export default function AboutArchitect() {
                                      <Button variant="outline" size="sm" onClick={() => document.getElementById('bg-upload')?.click()} className="h-10 rounded-xl gap-2 text-[9px] font-black uppercase">
                                         <Upload className="w-3.5 h-3.5" /> Upload
                                      </Button>
-                                     <input id="upload-bg" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'backgroundConfig.imageUrl')} />
+                                     <input id="bg-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'backgroundConfig.imageUrl')} />
                                   </div>
                                </div>
                              )}
