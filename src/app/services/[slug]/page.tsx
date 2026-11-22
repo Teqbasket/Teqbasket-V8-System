@@ -24,11 +24,11 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Service Detail Node - COMPACT ORCHESTRATION v17.0
+ * APN Service Detail Node - COMPACT ORCHESTRATION v17.1
  * 
  * Clinical public viewport for technical specifications.
  * Recalibrated for compact narrative display with auto-growing height.
- * FIXED: Removed fixed-height iframe in favor of direct registry projection.
+ * FIXED: Reduced title font size for improved visual balance.
  */
 
 interface PageProps {
@@ -129,11 +129,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
              </div>
 
              <div className="space-y-6">
-                <div className="inline-flex items-center gap-3 px-5 py-2 bg-primary/5 rounded-full border border-primary/20 text-[10px] font-black text-apn-cyan uppercase tracking-[0.4em] backdrop-blur-md">
+                <div className="inline-flex items-center gap-3 px-5 py-2 bg-primary/5 rounded-full border border-primary/10 text-[10px] font-black text-apn-cyan uppercase tracking-[0.4em] backdrop-blur-md">
                    <Zap className="w-4 h-4 fill-current" /> Technical Delivery Mesh
                 </div>
                 
-                <h1 className="text-5xl md:text-8xl font-black tracking-tighter text-white uppercase leading-[0.85] font-headline">
+                <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase leading-[0.85] font-headline">
                   {service.title}
                 </h1>
                 
