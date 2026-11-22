@@ -76,6 +76,7 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
+import { StatusIndicator } from '@/components/shared/status-indicator';
 
 const MAX_LOGO_SIZE = 2 * 1024 * 1024; // 2MB
 
@@ -238,7 +239,7 @@ export default function CRMPage() {
         id: selectedClient?.id
       });
       if (result.success) {
-        toast({ title: selectedClient ? 'Client Updated' : 'Client Added' });
+        toast({ title: client ? 'Client Updated' : 'Client Added' });
         setIsClientDialogOpen(false);
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
