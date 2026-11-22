@@ -105,6 +105,8 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
+import { GlassCard } from '@/components/shared/glass';
+import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { cn } from '@/lib/utils';
 import { format, isBefore, startOfToday } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
@@ -126,7 +128,7 @@ import { retryEntitlementSyncAction } from '@/app/actions/license-ops';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import Image from 'next/image';
+import Link from 'next/link';
 
 const lifecycleNodes = [
   { id: 'PLANNING', label: 'Planning', icon: Target },
@@ -202,6 +204,7 @@ export default function ProjectDetailNode() {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
     if (val instanceof Date) return val;
+    // Handle plain objects with _seconds if passed from server serialization
     if (val._seconds !== undefined) return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
     return new Date(val);
   };
@@ -726,7 +729,7 @@ export default function ProjectDetailNode() {
                     </div>
                     <div className="space-y-2">
                        <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Error</p>
-                       <p className="text-xs font-mono text-destructive/80 leading-relaxed max-w-md mx-auto">Failed to resolve tasks: {tasksError.message}</p>
+                       <p className="text-xs font-mono text-destructive/80 leading-relaxed max-md mx-auto">Failed to resolve tasks: {tasksError.message}</p>
                     </div>
                  </div>
                ) : tasks.length === 0 ? (
