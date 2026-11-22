@@ -67,10 +67,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - REAL-TIME SYNC v4.5
+ * APN About Architect - STABILIZED v5.0
  * 
  * High-fidelity command node for the About page discovery mesh.
- * Hardened with deep-merge initialization and atomic image propagation.
+ * Hardened with real-time registry synchronization and persistent visual node resolution.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -131,7 +131,7 @@ export default function AboutArchitect() {
     }
   });
 
-  // CLINICAL INITIALIZATION: Deep merge DB data with local defaults
+  // CLINICAL INITIALIZATION: Synchronize with the latest registry node
   useEffect(() => {
     if (aboutNode && !loadedRef.current) {
       setForm((prev: any) => ({
@@ -186,17 +186,20 @@ export default function AboutArchitect() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
+    // Reset input for repeat selections
     e.target.value = '';
     setUploadProgress(prev => ({ ...prev, [fieldPath]: 1 }));
     const formData = new FormData();
     formData.append('file', file);
 
     try {
+      // 1. Technical Propagation Mesh
       const result = await propagateMediaToRemote(formData, 'BRANDING');
+      
       if (result.success && result.url) {
         const keys = fieldPath.split('.');
         
-        // 1. Update local state
+        // 2. Update local state (Optimistic Projection)
         setForm((prev: any) => {
           const next = { ...prev };
           let current = next;
@@ -209,16 +212,18 @@ export default function AboutArchitect() {
           return next;
         });
 
-        // 2. REAL-TIME REGISTRY SYNC: Perform atomic update using dot notation
-        if (form.id && db) {
-          const docRef = doc(db, 'managed_content', form.id);
+        // 3. REAL-TIME REGISTRY SYNC: Authoritative atomic update
+        // We prioritize the ID from the query result to ensure synchronization with the live database node.
+        const targetId = form.id || aboutNode?.id;
+        if (targetId && db) {
+          const docRef = doc(db, 'managed_content', targetId);
           const updatePayload: any = {};
           updatePayload[`metadata.${fieldPath}`] = result.url;
           updatePayload.updatedAt = serverTimestamp();
           await updateDoc(docRef, updatePayload);
         }
 
-        toast({ title: "Binary Node Stabilized", description: "Visual node synced successfully." });
+        toast({ title: "Binary Node Stabilized", description: "Identity visual node synced successfully." });
       } else {
         toast({ variant: "destructive", title: "Upload Refused", description: result.error || "Handshake rejected." });
       }
@@ -267,7 +272,7 @@ export default function AboutArchitect() {
         </div>
         <Button onClick={handleSave} disabled={isSaving || isUploading} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
           {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
-          Stabilize Changes
+          Stabilize Registry
         </Button>
       </div>
 
@@ -325,7 +330,7 @@ export default function AboutArchitect() {
 
                              {form.backgroundConfig?.type === 'image' && (
                                <div className="space-y-4 animate-fade-in-up col-span-full">
-                                  <Label className="text-[10px] font-black uppercase opacity-60">Background Image</Label>
+                                  <Label className="text-[10px] font-black uppercase opacity-60">Background Image Node</Label>
                                   <div className="flex items-center gap-4 p-4 bg-secondary/5 rounded-2xl border border-border/50">
                                      <div className="w-16 h-16 rounded-lg bg-background border border-border/50 overflow-hidden shrink-0 flex items-center justify-center">
                                         {form.backgroundConfig.imageUrl ? (
@@ -336,7 +341,7 @@ export default function AboutArchitect() {
                                      </div>
                                      <Button variant="outline" size="sm" onClick={() => bgInputRef.current?.click()} className="h-10 rounded-xl gap-2 text-[9px] font-black uppercase">
                                         {uploadProgress['backgroundConfig.imageUrl'] > 0 ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                                        Upload Image
+                                        Select Background
                                      </Button>
                                      <input ref={bgInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'backgroundConfig.imageUrl')} />
                                   </div>
@@ -407,10 +412,10 @@ export default function AboutArchitect() {
                        </div>
 
                        <div className="pt-10 border-t border-border/20 space-y-10">
-                          <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">Identity Visuals</h4>
+                          <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">Identity Visual Mesh</h4>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                              <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Primary Narrative Image (Large)</Label>
+                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Primary Image (Main)</Label>
                                 <div className="flex flex-col items-center gap-6 p-8 bg-secondary/5 rounded-[3rem] border border-border/50 group hover:border-primary/20 transition-all">
                                    <div className="relative group/img shrink-0">
                                       <div className="w-48 h-32 rounded-[2rem] bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
@@ -420,7 +425,7 @@ export default function AboutArchitect() {
                                             <ImageIcon className="w-10 h-10 text-muted-foreground/20" />
                                          )}
                                          {uploadProgress['whoWeAre.imageMain'] > 0 && (
-                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
+                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
                                                <Loader2 className="w-5 h-5 animate-spin text-primary" />
                                             </div>
                                          )}
@@ -434,22 +439,22 @@ export default function AboutArchitect() {
                                       </button>
                                       <input ref={whoMainInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageMain')} />
                                    </div>
-                                   <p className="text-[9px] font-medium text-muted-foreground uppercase text-center leading-relaxed tracking-wider">Main portrait node visual. Max 20MB.</p>
+                                   <p className="text-[9px] font-medium text-muted-foreground uppercase text-center leading-relaxed tracking-wider">Primary narrative visual node. Max 20MB.</p>
                                 </div>
                              </div>
 
                              <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Contextual Overlay Image (Small)</Label>
+                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Contextual Image (Small)</Label>
                                 <div className="flex flex-col items-center gap-6 p-8 bg-secondary/5 rounded-[3rem] border border-border/50 group hover:border-primary/20 transition-all">
                                    <div className="relative group/img shrink-0">
-                                      <div className="w-32 h-32 rounded-[2rem] bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
+                                      <div className="w-32 h-32 rounded-full bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
                                          {form.whoWeAre?.imageSecondary ? (
                                             <img src={normalizeStorageUrl(form.whoWeAre.imageSecondary)} className="w-full h-full object-cover" />
                                          ) : (
                                             <ImageIcon className="w-10 h-10 text-muted-foreground/20" />
                                          )}
                                          {uploadProgress['whoWeAre.imageSecondary'] > 0 && (
-                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
+                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
                                                <Loader2 className="w-5 h-5 animate-spin text-primary" />
                                             </div>
                                          )}
@@ -463,7 +468,7 @@ export default function AboutArchitect() {
                                       </button>
                                       <input ref={whoSecInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageSecondary')} />
                                    </div>
-                                   <p className="text-[9px] font-medium text-muted-foreground uppercase text-center leading-relaxed tracking-wider">Secondary overlapping visual node. Max 20MB.</p>
+                                   <p className="text-[9px] font-medium text-muted-foreground uppercase text-center leading-relaxed tracking-wider">Overlapping identity node. Max 20MB.</p>
                                 </div>
                              </div>
                           </div>
@@ -561,7 +566,7 @@ export default function AboutArchitect() {
                     <p className="text-[10px] font-black uppercase text-primary tracking-widest">Calibration Context</p>
                  </div>
                  <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider opacity-80">
-                   The preview projections mirror the final stabilized output as seen in the public registry. Edits are staged until stabilization.
+                   The preview projections mirror the final stabilized output as seen in the public registry. Edits are staged until synchronization.
                  </p>
               </div>
            </div>

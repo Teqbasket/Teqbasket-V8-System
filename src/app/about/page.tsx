@@ -34,10 +34,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v5.7
+ * APN About Us - Dynamic Orchestration v5.8
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Hardened with real-time override support and resilient asset resolution mesh.
+ * Hardened with authoritative visual node resolution for remote assets.
  */
 export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   // --- REGISTRY HANDSHAKE MESH ---
@@ -199,7 +199,7 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
            <div className="relative aspect-[4/5] w-full rounded-[3rem] overflow-hidden shadow-2xl border-8 border-background z-10">
               <Image src={who.imageMain} alt="" fill className="object-cover" unoptimized />
            </div>
-           <div className="absolute -bottom-10 -right-10 aspect-square w-2/3 rounded-[3rem] overflow-hidden shadow-3xl border-8 border-background z-20 hidden md:block">
+           <div className="absolute -bottom-10 -right-10 aspect-square w-2/3 rounded-full overflow-hidden shadow-3xl border-8 border-background z-20 hidden md:block">
               <Image src={who.imageSecondary} alt="" fill className="object-cover" unoptimized />
            </div>
            <div className="absolute bottom-6 left-6 z-30 bg-background/90 backdrop-blur-xl p-6 rounded-3xl border border-border/50 shadow-2xl flex items-center gap-4">
