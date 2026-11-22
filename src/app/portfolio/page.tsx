@@ -7,7 +7,7 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Portfolio Registry - SERVER COMPONENT v18.0
+ * APN Portfolio Registry - SERVER COMPONENT v19.0
  * 
  * Orchestrates clinical discovery and dynamic SEO for the Portfolio Hub.
  * Strictly decoupled from client-side interactive logic to satisfy build protocols.

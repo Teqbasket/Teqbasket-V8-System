@@ -16,17 +16,21 @@ import {
   Loader2,
   Box,
   Plus,
-  X,
-  ChevronRight,
-  ChevronLeft
+  X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import images from '@/app/lib/placeholder-images.json';
 import { PageBackground } from '@/components/shared/page-background';
+
+/**
+ * APN Portfolio Discovery Hub - CLIENT MESH v20.0
+ * 
+ * Orchestrates interactive filtering, search, and infinite pagination.
+ * Decoupled from server-side SEO logic for optimized propagation.
+ */
 
 const CATEGORIES = [
   { id: 'all', label: 'ALL PROJECTS' },
@@ -60,7 +64,7 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
     badge: "OUR PORTFOLIO",
     title: "Finished Projects.<br/><span class=\"text-apn-cyan\">Real Impact.</span>",
     subtitle: "A gallery of successful projects and digital solutions built for our partners.",
-    bgImage: images['dashboard-preview'].url
+    bgImage: ''
   };
 
   const filteredPortfolio = useMemo(() => {
@@ -294,5 +298,17 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
     </main>
+  );
+}
+
+function StatusIndicator({ status, label, className, showDot = true }: { status: string, label: string, className?: string, showDot?: boolean }) {
+  return (
+    <Badge 
+      variant="success" 
+      className={cn("gap-1.5 px-2 py-0.5 font-black text-[7px] uppercase tracking-tighter", className)}
+    >
+      {showDot && <span className="h-1 w-1 rounded-full bg-green-500 animate-pulse" />}
+      {label}
+    </Badge>
   );
 }
