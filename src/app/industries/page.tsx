@@ -30,7 +30,8 @@ import {
   Terminal,
   ExternalLink,
   Copy,
-  Box
+  Box,
+  ArrowUpRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -46,11 +47,11 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v15.5
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v16.0
  * 
  * Clinical viewport for sector-specific solutions. 
  * Synchronized with the industries-configuration and managed_content industry nodes.
- * Hardened with diagnostic reporting for Administrators.
+ * Updated: Edge-to-edge visuals and sequential numbering mesh.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -195,7 +196,7 @@ export default function IndustriesPage() {
             <div className="space-y-6 max-w-2xl animate-fade-in-up text-center lg:text-left">
               <p className="text-apn-cyan text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
               <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase leading-[0.95] whitespace-pre-wrap font-headline">
-                {hero.title?.split('\n').map((line: string, i: number) => (
+                {hero.title?.split('\n').map((line: string, i: number, arr: any[]) => (
                   <React.Fragment key={i}>
                     {i === 0 ? line : <span className="text-apn-cyan">{line}</span>}
                     {i < (hero.title.split('\n').length - 1) && <br />}
@@ -325,7 +326,9 @@ export default function IndustriesPage() {
                       viewMode === 'grid' ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3" : "grid-cols-1"
                     )}>
                       {filteredIndustries.map((node: any, idx: number) => {
+                        const sequenceNumber = (idx + 1).toString().padStart(2, '0');
                         const IconComp = ICON_MAP[node.title] || ICON_MAP[node.icon] || Briefcase;
+                        
                         return (
                           <motion.div 
                             key={node.id} 
@@ -336,52 +339,54 @@ export default function IndustriesPage() {
                             className="h-full"
                           >
                             <Link href={`/industries/${node.slug}`} className="block h-full">
-                              <GlassCard className="p-0 overflow-hidden group h-full flex flex-col bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] shadow-xl">
-                                {/* Visual Area */}
-                                <div className="relative aspect-video w-full overflow-hidden bg-secondary/20 flex items-center justify-center p-6">
+                              <GlassCard className="p-0 overflow-hidden group h-full flex flex-col bg-card/60 border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] shadow-xl">
+                                
+                                {/* Image Port: Edge-to-EdgeCover Protocol */}
+                                <div className="relative aspect-video w-full overflow-hidden bg-secondary/10 shrink-0">
                                     {node.image ? (
                                       <Image 
                                         src={node.image} 
                                         alt={node.title} 
                                         fill 
-                                        className="object-contain p-4 transition-transform duration-700 group-hover:scale-105" 
+                                        className="object-cover transition-transform duration-1000 group-hover:scale-110" 
                                         unoptimized 
                                       />
                                     ) : (
-                                      <IconComp className="w-16 h-16 opacity-10" />
+                                      <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
+                                         <IconComp className="w-16 h-16" />
+                                      </div>
                                     )}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/5 to-transparent pointer-events-none" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                                    
+                                    {/* Sequential Node ID */}
+                                    <div className="absolute top-4 left-6 z-20">
+                                       <span className="text-3xl font-black text-white/30 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors leading-none">
+                                          {sequenceNumber}
+                                       </span>
+                                    </div>
                                 </div>
                                 
-                                {/* Content Area */}
-                                <div className="p-6 md:p-8 flex-1 flex flex-col">
-                                    {/* Icon + Title Mesh */}
-                                    <div className="flex items-center gap-4 mb-4">
-                                      <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0 group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-inner">
-                                        <IconComp className="w-6 h-6" />
-                                      </div>
-                                      <h3 className="text-xl md:text-2xl font-black uppercase tracking-tight leading-none font-headline group-hover:text-primary transition-colors truncate">
+                                {/* Content Mesh */}
+                                <div className="p-8 flex-1 flex flex-col">
+                                    <div className="space-y-4 mb-10">
+                                      <h3 className="text-2xl font-black uppercase tracking-tight leading-none font-headline group-hover:text-primary transition-colors">
                                         {node.title}
                                       </h3>
+                                      <p className="text-sm font-medium text-muted-foreground leading-relaxed">
+                                        {node.description}
+                                      </p>
                                     </div>
-
-                                    {/* Description Narrative */}
-                                    <p className="text-sm font-medium text-muted-foreground leading-relaxed mb-8">
-                                      {node.description}
-                                    </p>
                                     
-                                    {/* Footer Mesh */}
-                                    <div className="mt-auto pt-6 border-t border-border/10 flex items-center justify-between gap-4">
-                                      {/* Registry ID Node */}
-                                      <div className="whitespace-nowrap flex-shrink-0">
-                                        <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1.5 px-3 rounded-full">
+                                    {/* Footer Registry Mesh */}
+                                    <div className="mt-auto pt-8 border-t border-border/10 flex items-center justify-between gap-4">
+                                      <div className="flex items-center gap-3 min-w-0">
+                                        <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1 px-3 rounded-full truncate max-w-[120px]">
                                           {node.displayId}
                                         </Badge>
                                       </div>
 
-                                      {/* Action Node */}
-                                      <div className="flex items-center gap-2.5 px-6 py-2.5 bg-primary/90 text-primary-foreground rounded-full text-[10px] font-black uppercase tracking-widest shadow-xl group-hover:bg-primary transition-all">
-                                        Explore <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                                      <div className="flex items-center gap-2.5 px-6 py-2.5 bg-primary text-primary-foreground rounded-full text-[10px] font-black uppercase tracking-widest shadow-xl group-hover:shadow-primary/20 transition-all">
+                                        Explore <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                                       </div>
                                     </div>
                                 </div>
@@ -398,7 +403,7 @@ export default function IndustriesPage() {
 
         <div className="py-12 text-center opacity-30 select-none border-t border-border/20">
            <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
-           <p className="text-[10px] font-black uppercase tracking-[0.6em] text-foreground">APN-INDUSTRIAL-REGISTRY • GLOBAL VERTICALS MESH</p>
+           <p className="text-[9px] font-black uppercase tracking-[0.6em] text-foreground">APN-INDUSTRIAL-REGISTRY • GLOBAL VERTICALS MESH</p>
         </div>
       </main>
     </PublicLayoutShell>
