@@ -1,9 +1,9 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FileText, 
   Loader2, 
@@ -21,8 +21,7 @@ import {
   Filter,
   Image as ImageIcon
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
+import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard } from '@/components/shared/glass';
@@ -38,13 +37,11 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Blog Hub - CINEMATIC REDESIGN v29.0
+ * APN Blog Hub - THEME STABILIZED v30.0
  * 
- * Synchronized with design reference:
- * 1. Huge "OUR BLOG." centered header.
- * 2. Cyan-obsidian radial glow background.
- * 3. Featured 50/50 landscape card.
- * 4. Categorical ribbon filters.
+ * Orchestrates clinical discovery of technical articles.
+ * Hardened for absolute contrast across Light and Dark themes.
+ * Recalibrated image resolution mesh for remote asset reachability.
  */
 
 const BLOG_CATEGORIES = [
@@ -130,32 +127,32 @@ export default function BlogListingPage() {
 
   return (
     <PublicLayoutShell>
-      <main className="flex flex-col bg-[#050b16] text-white min-h-screen">
+      <main className="flex flex-col bg-background text-foreground min-h-screen">
         
         {/* PHASE 1: CINEMATIC HERO */}
         <section className="relative pt-32 pb-16 flex items-center justify-center overflow-hidden">
-          {/* Atmospheric Glow Mesh from design reference */}
+          {/* Atmospheric Glow Mesh - Recalibrated for Light Mode compatibility */}
           <div className="absolute inset-0 z-0">
-             <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[70%] bg-apn-cyan/20 blur-[140px] rounded-full animate-pulse" />
-             <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[60%] bg-apn-cyan/15 blur-[150px] rounded-full" />
-             <div className="absolute top-[20%] right-[10%] w-[30%] h-[40%] bg-apn-lime/10 blur-[120px] rounded-full" />
+             <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[70%] bg-apn-cyan/10 dark:bg-apn-cyan/20 blur-[140px] rounded-full animate-pulse" />
+             <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[60%] bg-apn-cyan/5 dark:bg-apn-cyan/15 blur-[150px] rounded-full" />
+             <div className="absolute top-[20%] right-[10%] w-[30%] h-[40%] bg-apn-lime/5 dark:bg-apn-lime/10 blur-[120px] rounded-full" />
           </div>
 
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 text-center space-y-8 animate-fade-in-up">
             <div className="space-y-4">
-              <h1 className="text-6xl md:text-8xl font-black tracking-tighter text-white leading-none font-headline uppercase select-none">
+              <h1 className="text-6xl md:text-8xl font-black tracking-tighter text-foreground leading-none font-headline uppercase select-none">
                 OUR BLOG.
               </h1>
-              <p className="text-base md:text-xl text-white/70 max-w-xl mx-auto font-medium leading-relaxed">
+              <p className="text-base md:text-xl text-muted-foreground dark:text-white/70 max-w-xl mx-auto font-medium leading-relaxed">
                 Advice, guides, and business tips from our team to help your business grow.
               </p>
             </div>
 
             <div className="max-w-xl mx-auto relative group mt-12">
-               <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30 group-focus-within:text-apn-cyan transition-colors" />
+               <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/40 group-focus-within:text-primary transition-colors" />
                <Input 
                 placeholder="Search articles..." 
-                className="pl-14 h-14 rounded-full bg-white/[0.03] border-white/10 text-white font-bold focus:border-apn-cyan/60 focus:bg-white/[0.05] transition-all shadow-inner placeholder:text-white/20" 
+                className="pl-14 h-14 rounded-full bg-secondary/20 border-border focus:border-primary/60 transition-all shadow-inner placeholder:text-muted-foreground/30" 
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                />
@@ -167,10 +164,10 @@ export default function BlogListingPage() {
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
                   className={cn(
-                    "px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-300",
+                    "px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-300 border border-transparent",
                     selectedCategory === cat 
-                      ? "bg-apn-cyan text-white shadow-[0_0_25px_rgba(13,175,190,0.4)]" 
-                      : "bg-white/5 text-white/40 hover:text-white hover:bg-white/10"
+                      ? "bg-primary text-primary-foreground shadow-xl" 
+                      : "bg-secondary/40 text-muted-foreground hover:text-foreground hover:bg-secondary/60 hover:border-border/50"
                   )}
                  >
                    {cat}
@@ -184,7 +181,7 @@ export default function BlogListingPage() {
         <section className="pb-16 px-6 max-w-7xl mx-auto w-full">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-24 gap-4">
-              <Loader2 className="w-10 h-10 text-apn-cyan animate-spin" />
+              <Loader2 className="w-10 h-10 text-primary animate-spin" />
               <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Syncing Registry...</p>
             </div>
           ) : error ? (
@@ -198,7 +195,7 @@ export default function BlogListingPage() {
                <Button 
                 variant="outline" 
                 onClick={() => window.location.reload()}
-                className="rounded-full h-12 px-10 gap-3 font-black uppercase text-xs tracking-widest border-white/10 hover:bg-white/5 transition-all"
+                className="rounded-full h-12 px-10 gap-3 font-black uppercase text-xs tracking-widest border-border hover:bg-secondary/5 transition-all"
                >
                  <RotateCcw className="w-4 h-4" /> Retry Handshake
                </Button>
@@ -210,9 +207,9 @@ export default function BlogListingPage() {
               transition={{ duration: 0.8 }}
             >
               <Link href={`/blog/${featuredPost.slug}`}>
-                <Card className="border-none bg-[#0a111a] hover:bg-[#0d1726] transition-all duration-700 rounded-[2rem] md:rounded-[3rem] overflow-hidden flex flex-col md:flex-row group border-2 border-white/5 hover:border-apn-cyan/20 shadow-3xl">
+                <Card className="border-none bg-card hover:bg-secondary/10 transition-all duration-700 rounded-[2rem] md:rounded-[3rem] overflow-hidden flex flex-col md:flex-row group border border-border/40 hover:border-primary/20 shadow-3xl">
                    {/* Visual Port */}
-                   <div className="relative w-full md:w-[60%] h-64 md:h-[420px] overflow-hidden bg-slate-900 shrink-0">
+                   <div className="relative w-full md:w-[60%] h-64 md:h-[420px] overflow-hidden bg-secondary/20 shrink-0">
                       {featuredPost.image ? (
                         <Image 
                           src={normalizeStorageUrl(featuredPost.image)} 
@@ -223,37 +220,37 @@ export default function BlogListingPage() {
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center opacity-10">
-                          <ImageIcon className="w-20 h-20 text-white" />
+                          <ImageIcon className="w-20 h-20 text-muted-foreground" />
                         </div>
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[#0a111a]/80 hidden md:block" />
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent to-card/80 hidden md:block" />
                    </div>
                    
                    {/* Content Mesh */}
                    <div className="flex-1 p-8 md:p-14 flex flex-col justify-center space-y-8">
                       <div className="flex items-center justify-between">
-                         <Badge variant="outline" className="bg-apn-cyan/5 text-apn-cyan border-apn-cyan/20 font-mono text-[9px] px-4 h-8 flex items-center uppercase tracking-widest">
+                         <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 font-mono text-[9px] px-4 h-8 flex items-center uppercase tracking-widest">
                            {featuredPost.displayId || 'BLOG-01'}
                          </Badge>
-                         <div className="flex items-center gap-2 text-[10px] font-black uppercase text-white/30 tracking-widest">
-                            <Clock className="w-3.5 h-3.5 text-apn-cyan" />
+                         <div className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground tracking-widest">
+                            <Clock className="w-3.5 h-3.5 text-primary" />
                             {featuredPost.lastPublishedAt ? format(featuredPost.lastPublishedAt.toDate(), 'MMM dd, yyyy') : 'Recently'}
                          </div>
                       </div>
 
-                      <h2 className="text-4xl md:text-5xl font-black tracking-tighter leading-[0.95] font-headline uppercase group-hover:text-apn-cyan transition-colors">
+                      <h2 className="text-4xl md:text-5xl font-black tracking-tighter leading-[0.95] font-headline uppercase group-hover:text-primary transition-colors">
                         {featuredPost.title}
                       </h2>
                       
-                      <p className="text-sm md:text-base text-white/50 font-medium leading-relaxed line-clamp-3">
+                      <p className="text-sm md:text-base text-muted-foreground font-medium leading-relaxed line-clamp-3">
                         {featuredPost.description}
                       </p>
 
                       <div className="flex items-center justify-between pt-6">
-                         <span className="text-xs font-black uppercase tracking-[0.3em] text-apn-cyan flex items-center gap-4 group-hover:gap-6 transition-all">
+                         <span className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-4 group-hover:gap-6 transition-all">
                            READ ARTICLE <ArrowRight className="w-4 h-4" />
                          </span>
-                         <ShieldCheck className="w-6 h-6 text-white/5 group-hover:text-apn-cyan transition-colors" />
+                         <ShieldCheck className="w-6 h-6 text-muted-foreground/10 group-hover:text-primary transition-colors" />
                       </div>
                    </div>
                 </Card>
@@ -267,15 +264,15 @@ export default function BlogListingPage() {
            <div className="flex items-center justify-between">
               <h3 className="text-2xl font-black tracking-tighter font-headline uppercase flex items-center gap-4">
                  MORE INSIGHTS
-                 <div className="h-px w-24 md:w-64 bg-white/10" />
+                 <div className="h-px w-24 md:w-64 bg-border/40" />
               </h3>
-              <Link href="/blog" className="text-[10px] font-black uppercase tracking-widest text-apn-cyan hover:gap-4 transition-all flex items-center gap-2 group">
+              <Link href="/blog" className="text-[10px] font-black uppercase tracking-widest text-primary hover:gap-4 transition-all flex items-center gap-2 group">
                  ALL POSTS <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1" />
               </Link>
            </div>
 
            {otherPosts.length === 0 ? (
-             <div className="py-24 text-center border-2 border-dashed border-white/5 rounded-[3rem] opacity-30">
+             <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-30">
                 <p className="text-xs font-black uppercase tracking-widest">No additional insights resolved</p>
              </div>
            ) : (
@@ -289,8 +286,8 @@ export default function BlogListingPage() {
                   viewport={{ once: true }}
                  >
                    <Link href={`/blog/${post.slug}`}>
-                     <Card className="border-none bg-white/[0.02] hover:bg-white/[0.05] transition-all duration-500 rounded-[2.5rem] overflow-hidden group border border-white/5 hover:border-apn-cyan/20 shadow-2xl h-full flex flex-col">
-                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900 shrink-0">
+                     <Card className="border-none bg-card hover:bg-secondary/10 transition-all duration-500 rounded-[2.5rem] overflow-hidden group border border-border/40 hover:border-primary/20 shadow-2xl h-full flex flex-col">
+                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-secondary/30 shrink-0">
                            {post.image ? (
                              <Image 
                               src={normalizeStorageUrl(post.image)} 
@@ -301,31 +298,31 @@ export default function BlogListingPage() {
                              />
                            ) : (
                              <div className="w-full h-full flex items-center justify-center opacity-10">
-                                <ImageIcon className="w-12 h-12 text-white" />
+                                <ImageIcon className="w-12 h-12 text-muted-foreground" />
                              </div>
                            )}
-                           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                           <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
                         </div>
                         
                         <div className="p-8 space-y-6 flex-1 flex flex-col">
                            <div className="flex justify-between items-start">
-                              <Badge variant="outline" className="text-[7px] font-black uppercase text-apn-cyan border-apn-cyan/20 px-2.5 h-5">{post.metadata?.blogCategory || 'UPDATE'}</Badge>
-                              <span className="text-[8px] font-black text-white/30 uppercase tracking-widest">{post.lastPublishedAt ? format(post.lastPublishedAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</span>
+                              <Badge variant="outline" className="text-[7px] font-black uppercase text-primary border-primary/20 px-2.5 h-5">{post.metadata?.blogCategory || 'UPDATE'}</Badge>
+                              <span className="text-[8px] font-black text-muted-foreground/60 uppercase tracking-widest">{post.lastPublishedAt ? format(post.lastPublishedAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</span>
                            </div>
                            
-                           <h4 className="text-lg font-black tracking-tight leading-tight uppercase group-hover:text-apn-cyan transition-colors">
+                           <h4 className="text-lg font-black tracking-tight leading-tight uppercase group-hover:text-primary transition-colors">
                               {post.title}
                            </h4>
                            
-                           <p className="text-[11px] font-medium text-white/40 leading-relaxed line-clamp-3">
+                           <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-3">
                               {post.description}
                            </p>
 
-                           <div className="pt-6 mt-auto border-t border-white/5 flex items-center justify-between">
-                              <span className="text-[9px] font-black uppercase tracking-widest text-white/60 group-hover:text-apn-cyan transition-colors flex items-center gap-2">
+                           <div className="pt-6 mt-auto border-t border-border/10 flex items-center justify-between">
+                              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors flex items-center gap-2">
                                  EXPLORE <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                               </span>
-                              <ShieldCheck className="w-4 h-4 text-white/5 group-hover:text-apn-cyan transition-colors" />
+                              <ShieldCheck className="w-4 h-4 text-muted-foreground/10 group-hover:text-primary transition-colors" />
                            </div>
                         </div>
                      </Card>
@@ -339,4 +336,3 @@ export default function BlogListingPage() {
     </PublicLayoutShell>
   );
 }
-
