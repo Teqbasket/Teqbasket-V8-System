@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -38,7 +39,6 @@ import {
   Monitor
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,9 +63,9 @@ import { format } from 'date-fns';
 import { Slider } from '@/components/ui/slider';
 
 /**
- * APN Remote Storage Orchestration Node - STABILIZED v5.0
+ * APN Remote Storage Orchestration Node - STABILIZED v5.1
  * 
- * Fixed: Illegal constructor error by importing Image correctly.
+ * Resolved "Illegal constructor" error by removing unused Image import.
  * Hardened for robust cPanel path resolution. Uses <img> for diagnostic previews.
  */
 export default function RemoteStoragePage() {

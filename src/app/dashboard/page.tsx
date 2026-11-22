@@ -1,9 +1,11 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
   TrendingUp, 
-  Users, 
+  TrendingDown, 
+  DollarSign, 
   Plus,
   Briefcase,
   AlertCircle,
@@ -20,7 +22,7 @@ import {
   ClipboardCheck,
   History,
   TriangleAlert,
-  DollarSign,
+  DollarSign as MoneyIcon,
   ArrowDownRight,
   ShieldAlert,
   Activity,
@@ -69,12 +71,6 @@ import {
   Pie,
   Cell
 } from 'recharts';
-import images from '@/app/lib/placeholder-images.json';
-
-/**
- * APN Main Dashboard - STABILIZED v1.6
- * Fixed: Illegal constructor error by adding missing next/image import.
- */
 
 function ActivityPanel({ userId, isStaff }: { userId: string; isStaff: boolean }) {
   const constraints = useMemo(() => {
@@ -367,7 +363,7 @@ function ExecutiveHub({
           { label: 'Revenue', value: `$${revenue.toLocaleString()}`, icon: TrendingUp, bgColor: 'bg-primary/10', borderColor: 'border-primary/20', iconColor: 'text-primary' },
           { label: 'Expenses', value: `$${totalExpenses.toLocaleString()}`, icon: ArrowDownRight, bgColor: 'bg-destructive/10', borderColor: 'border-destructive/20', iconColor: 'text-destructive' },
           { label: 'Net Profit', value: `$${profit.toLocaleString()}`, icon: Zap, bgColor: 'bg-green-500/10', borderColor: 'border-green-500/20', iconColor: 'text-green-500' },
-          { label: 'Active Projects', value: projects.filter(p => p.status === 'ACTIVE').length.toString(), icon: DollarSign, bgColor: 'bg-accent/10', borderColor: 'border-accent/20', iconColor: 'text-accent' },
+          { label: 'Active Projects', value: projects.filter(p => p.status === 'ACTIVE').length.toString(), icon: MoneyIcon, bgColor: 'bg-accent/10', borderColor: 'border-accent/20', iconColor: 'text-accent' },
         ].map((stat, i) => (
           <Card key={i} className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden">
             <CardContent className="p-10">

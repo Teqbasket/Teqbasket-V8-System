@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -18,7 +19,6 @@ import {
   Lock,
   Info
 } from 'lucide-react';
-import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -36,11 +36,10 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { useTheme } from 'next-themes';
 
 /**
- * APN Branding Hub - LANDSCAPE OPTIMIZED v3.2
+ * APN Branding Hub - LANDSCAPE OPTIMIZED v3.3
  * 
- * Manage visual assets and business identity. Updated for wide landscape logos.
+ * Resolved "Illegal constructor" error by removing unused Image import.
  * Recalibrated to use direct public URL propagation mesh.
- * FIXED: ReferenceError for Input and Illegal constructor for Image.
  */
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
@@ -334,10 +333,13 @@ export default function BrandingSettingsPage() {
         </div>
 
         <div className="space-y-8">
-          <div className="p-8 bg-primary/5 rounded-[3rem] border border-primary/20 space-y-8">
-            <h4 className="text-lg font-black tracking-tight uppercase flex items-center gap-3">
-              <Monitor className="w-6 h-6 text-primary" /> Live Sync Preview
-            </h4>
+          <div className="p-8 bg-primary/5 rounded-[3rem] border border-primary/20 space-y-6">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
+                 <Zap className="w-6 h-6 text-primary" />
+              </div>
+              <h4 className="text-lg font-black tracking-tight uppercase leading-tight">Live Sync Preview</h4>
+            </div>
             
             <div className="space-y-10">
                <div className="space-y-3">
