@@ -28,12 +28,13 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PageBackground } from '@/components/shared/page-background';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Portfolio Discovery Hub - CLIENT MESH v2.0
+ * APN Portfolio Discovery Hub - CLIENT MESH v2.1
  * 
  * Orchestrates interactive filtering, search, and infinite pagination.
- * RECALIBRATED: Now forensicially projects all Technical Attributes, Tags, and Tools.
+ * RECALIBRATED: Hardened image resolution mesh for absolute endpoint reachability.
  */
 
 const CATEGORIES = [
@@ -119,7 +120,7 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
           <div className="lg:col-span-5 relative hidden lg:flex justify-end">
              <div className="relative w-full max-w-sm aspect-video bg-gray-900 rounded-[2rem] border-4 border-gray-800 shadow-3xl overflow-hidden">
                 {typeof hero.bgImage === 'string' && hero.bgImage && (
-                  <Image src={hero.bgImage} alt="" fill className="object-cover opacity-50" unoptimized />
+                  <Image src={normalizeStorageUrl(hero.bgImage)} alt="" fill className="object-cover opacity-50" unoptimized />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent" />
                 <div className="absolute bottom-4 right-4"><Cpu className="w-6 h-6 text-apn-cyan" /></div>
@@ -197,7 +198,11 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
                  </div>
                ) : visiblePortfolio.map((node, idx) => {
                  const baseProject = initialProjects.find(p => p.id === node.metadata?.showcaseProjectId);
-                 const displayImage = node.image || baseProject?.image || null;
+                 
+                 // STABILIZED VISUAL RESOLUTION: Wrap in normalization mesh
+                 const displayImageRaw = node.image || baseProject?.image || null;
+                 const displayImage = normalizeStorageUrl(displayImageRaw);
+                 
                  const displayTitle = node.title || baseProject?.title || 'Mission Node';
                  const meta = node.metadata || {};
                  const sequenceNumber = (idx + 1).toString().padStart(2, '0');
