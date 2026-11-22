@@ -34,7 +34,7 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v5.5
+ * APN About Us - Dynamic Orchestration v5.6
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
  * Hardened with real-time override support and resilient fallback mesh.
@@ -171,25 +171,27 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
         </div>
       </section>
 
-      {/* PHASE 2: STATS BAR */}
-      <section className="bg-background py-10 border-y border-border/40 relative z-20 -mt-10">
-        <div className="max-w-7xl auto px-6 grid grid-cols-2 lg:grid-cols-4 gap-8">
-          {stats.map((stat: any, i: number) => {
-            const Icon = ICON_MAP[stat.icon] || Briefcase;
-            return (
-              <div key={i} className="flex items-center gap-5 group">
-                <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 group-hover:bg-primary transition-all duration-500 shadow-inner">
-                  <Icon className="w-6 h-6 text-primary group-hover:text-white transition-colors" />
+      {/* PHASE 2: STATS BAR - CONSTRAINED & ALIGNED */}
+      <div className="max-w-7xl mx-auto w-full px-6 relative z-20 -mt-10">
+        <section className="bg-background py-10 border border-border/40 rounded-[2.5rem] shadow-xl overflow-hidden">
+          <div className="px-6 md:px-12 grid grid-cols-2 lg:grid-cols-4 gap-8">
+            {stats.map((stat: any, i: number) => {
+              const Icon = ICON_MAP[stat.icon] || Briefcase;
+              return (
+                <div key={i} className="flex items-center gap-5 group">
+                  <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 group-hover:bg-primary transition-all duration-500 shadow-inner">
+                    <Icon className="w-6 h-6 text-primary group-hover:text-white transition-colors" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="text-2xl font-black tracking-tighter text-foreground">{stat.value}</p>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-80">{stat.label}</p>
+                  </div>
                 </div>
-                <div className="space-y-0.5">
-                  <p className="text-2xl font-black tracking-tighter text-foreground">{stat.value}</p>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest opacity-80">{stat.label}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              );
+            })}
+          </div>
+        </section>
+      </div>
 
       {/* PHASE 3: WHO WE ARE */}
       <section className="py-24 px-6 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
