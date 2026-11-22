@@ -17,7 +17,10 @@ import {
   Box,
   Plus,
   X,
-  ChevronRight
+  ChevronRight,
+  Target,
+  FileCode,
+  Tags as TagsIcon
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -27,10 +30,10 @@ import { Card } from '@/components/ui/card';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Portfolio Discovery Hub - CLIENT MESH
+ * APN Portfolio Discovery Hub - CLIENT MESH v2.0
  * 
  * Orchestrates interactive filtering, search, and infinite pagination.
- * Decoupled from server-side SEO logic for optimized propagation.
+ * RECALIBRATED: Now forensicially projects all Technical Attributes, Tags, and Tools.
  */
 
 const CATEGORIES = [
@@ -199,6 +202,12 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
                  const meta = node.metadata || {};
                  const sequenceNumber = (idx + 1).toString().padStart(2, '0');
 
+                 // Technical Attributes Mesh
+                 const projectType = meta.projectType || baseProject?.priority || 'Registry Node';
+                 const projectFocus = meta.projectFocus || 'Technical Delivery';
+                 const tags = meta.tags || [];
+                 const tools = [...(meta.tools || []), ...(meta.customTools || [])];
+
                  return (
                    <motion.div 
                      key={node.id} 
@@ -206,8 +215,8 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
                      whileInView={{ opacity: 1, y: 0 }} 
                      viewport={{ once: true }}
                    >
-                     <Card className="p-0 overflow-hidden flex flex-row h-[160px] md:h-[180px] border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] bg-card/60 shadow-xl group">
-                        <div className="relative w-[30%] sm:w-[35%] h-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10">
+                     <Card className="p-0 overflow-hidden flex flex-row h-auto min-h-[220px] md:min-h-[240px] border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] bg-card/60 shadow-xl group">
+                        <div className="relative w-[30%] sm:w-[35%] h-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10 min-h-full">
                            <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-110">
                               {displayImage ? (
                                 <Image src={displayImage} alt={displayTitle} fill className="object-cover" unoptimized />
@@ -225,8 +234,8 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
                            </div>
                         </div>
 
-                        <div className="flex-1 p-4 md:p-5 flex flex-col bg-card justify-between overflow-hidden">
-                           <div className="space-y-2 md:space-y-3">
+                        <div className="flex-1 p-4 md:p-6 flex flex-col bg-card justify-between overflow-hidden">
+                           <div className="space-y-4">
                               <div className="flex justify-between items-start">
                                  <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 text-[7px] md:text-[8px] font-black uppercase tracking-[0.2em] px-2.5 py-0.5 rounded-full h-auto leading-none">
                                     {meta.portfolioCategory || 'TECHNICAL PROTOCOL'}
@@ -236,29 +245,57 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
                                     <span className="text-[6px] md:text-[7px] font-black uppercase">Active</span>
                                  </div>
                               </div>
-                              <div className="space-y-0.5">
-                                <h3 className="text-sm md:text-base lg:text-lg font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-none font-headline truncate">
+
+                              <div className="space-y-1">
+                                <h3 className="text-base md:text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors leading-none font-headline truncate">
                                   {displayTitle}
                                 </h3>
-                                <p className="text-[8px] md:text-[9px] font-medium text-muted-foreground leading-relaxed line-clamp-1 opacity-70">
+                                <p className="text-[9px] md:text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-70">
                                   {node.description}
                                 </p>
                               </div>
+
+                              {/* Technical Attributes Mesh */}
+                              <div className="flex flex-col gap-1.5 pt-1">
+                                 <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-1.5 bg-secondary/30 px-2 py-0.5 rounded-md border border-border/40">
+                                       <Target className="w-2.5 h-2.5 text-primary/60" />
+                                       <span className="text-[8px] font-black uppercase text-foreground/80">{projectType}</span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 bg-secondary/30 px-2 py-0.5 rounded-md border border-border/40">
+                                       <Zap className="w-2.5 h-2.5 text-apn-lime" />
+                                       <span className="text-[8px] font-black uppercase text-foreground/80">{projectFocus}</span>
+                                    </div>
+                                 </div>
+                                 
+                                 {/* Strategic Visual Tags */}
+                                 {tags.length > 0 && (
+                                   <div className="flex flex-wrap gap-1.5 mt-1">
+                                      {tags.slice(0, 3).map((tag: string) => (
+                                         <div key={tag} className="flex items-center gap-1 px-2 py-0.5 bg-primary/5 rounded-full border border-primary/10">
+                                            <TagsIcon className="w-2 h-2 text-primary" />
+                                            <span className="text-[7px] font-black uppercase tracking-tighter text-primary/80">{tag}</span>
+                                         </div>
+                                      ))}
+                                   </div>
+                                 )}
+                              </div>
                            </div>
-                           <div className="pt-2 md:pt-3 border-t border-border/10 flex items-center justify-between">
-                              <div className="flex flex-wrap gap-1.5 md:gap-2 overflow-hidden max-h-6">
-                                 {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 3).map((tag: string) => (
+
+                           <div className="pt-4 mt-4 border-t border-border/10 flex items-center justify-between">
+                              <div className="flex flex-wrap gap-1.5 md:gap-2 overflow-hidden">
+                                 {tools.slice(0, 4).map((tag: string) => (
                                    <div key={tag} className="flex items-center gap-1.5 px-2 py-0.5 md:px-3 md:py-1 bg-secondary/30 rounded-full border border-transparent group-hover:border-primary/20 transition-all">
-                                      <Zap className="w-2 h-2 md:w-2.5 md:h-2.5 text-[#0dafbe] fill-[#0dafbe]" />
+                                      <FileCode className="w-2.5 h-2.5 text-[#0dafbe]" />
                                       <span className="text-[7px] md:text-[8px] font-black uppercase tracking-widest text-foreground">{tag}</span>
                                    </div>
                                  ))}
                               </div>
                               <Link 
                                 href={`/portfolio/${node.slug}`}
-                                className="inline-flex items-center justify-center p-2 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all group/btn shrink-0"
+                                className="inline-flex items-center justify-center p-2 rounded-xl bg-primary/5 text-primary hover:bg-primary hover:text-white transition-all group/btn shrink-0 ml-2"
                               >
-                                 <ArrowUpRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                                 <ArrowUpRight className="w-4 h-4 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
                               </Link>
                            </div>
                         </div>
