@@ -60,7 +60,8 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory, BillingAvailability } from '@/types/domain';
-import { where, orderBy } from 'firebase/firestore';
+import { where, orderBy, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
+import { db } from '@/core/firebase/client';
 import { Slider } from '@/components/ui/slider';
 
 const SERVICE_ICONS = [
@@ -111,6 +112,14 @@ const ICON_MAP: Record<string, any> = {
   Cpu, Layers, Database, Briefcase, MessageSquare, Layout, FileText, Zap, ShieldCheck, Target, Lightbulb, Rocket, MousePointer2, Smartphone, List, Star, Box, ClipboardList, TargetIcon: Target
 };
 
+const BLOG_CATEGORIES = [
+  'Development',
+  'Design',
+  'Business',
+  'Technology',
+  'News'
+];
+
 interface CMSCategoryManagerProps {
   category: ManagedCategory | 'HERO';
 }
@@ -153,6 +162,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: [], customTools: [],
       shortIntro: '', visitUrl: '', overview: '', challenge: '', solution: '', liveHtml: '',
       portfolioCategory: 'WEBSITE',
+      blogCategory: 'News',
       keyFeatures: [], ctaHeading: '', ctaDesc: '', ctaButtonLabel: '', ctaUrl: '',
       backgroundConfig: {
         type: 'gradient',
@@ -214,6 +224,17 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         else if (path === 'background.image') setForm((prev: any) => ({ ...prev, metadata: { ...prev.metadata, backgroundConfig: { ...prev.metadata.backgroundConfig, imageUrl: result.url } } }));
         else if (path.startsWith('seo.')) setForm((prev: any) => ({ ...prev, seo: { ...prev.seo, [path.split('.')[1]]: result.url } }));
         
+        // REAL-TIME DB SYNC: If editing existing node
+        if (selectedNode?.id && db) {
+           const docRef = doc(db, 'managed_content', selectedNode.id);
+           const updatePayload: any = {};
+           if (path === 'image') updatePayload.image = result.url;
+           else if (path === 'background.image') updatePayload['metadata.backgroundConfig.imageUrl'] = result.url;
+           else if (path.startsWith('seo.')) updatePayload[`seo.${path.split('.')[1]}`] = result.url;
+           updatePayload.updatedAt = serverTimestamp();
+           await updateDoc(docRef, updatePayload);
+        }
+
         // Wait a small bit before clearing local preview to avoid flicker
         setTimeout(() => {
           setLocalPreviewMesh(prev => {
@@ -323,6 +344,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           solution: node.metadata?.solution || '',
           liveHtml: node.metadata?.liveHtml || '',
           portfolioCategory: node.metadata?.portfolioCategory || 'WEBSITE',
+          blogCategory: node.metadata?.blogCategory || 'News',
           keyFeatures: node.metadata?.keyFeatures || [],
           ctaHeading: node.metadata?.ctaHeading || 'Have a similar project in mind?',
           ctaDesc: node.metadata?.ctaDesc || "Let's discuss your requirements and build a solution tailored to your needs.",
@@ -367,6 +389,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: [], customTools: [],
           shortIntro: '', visitUrl: '', overview: '', challenge: '', solution: '', liveHtml: '',
           portfolioCategory: 'WEBSITE',
+          blogCategory: 'News',
           keyFeatures: [], ctaHeading: '', ctaDesc: '', ctaButtonLabel: '', ctaUrl: '',
           backgroundConfig: {
             type: 'gradient',
@@ -539,6 +562,23 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label><Input value={form.slug || ''} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" /></div>
                 </div>
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Description</Label><Textarea value={form.description || ''} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[80px]" /></div>
+                
+                {form.category === 'BLOG' && (
+                  <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-6 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><FileText className="w-6 h-6 text-primary" /> Blog Parameters</h3>
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Blog Category</Label>
+                       <Select value={form.metadata.blogCategory} onValueChange={v => setForm(prev => ({...prev, metadata: {...prev.metadata, blogCategory: v}}))}>
+                          <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                             {BLOG_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c.toUpperCase()}</SelectItem>)}
+                          </SelectContent>
+                       </Select>
+                       <p className="text-[9px] font-bold text-muted-foreground uppercase ml-1 opacity-60">This category drives the filtering mesh in the public blog hub.</p>
+                    </div>
+                  </div>
+                )}
+
                 {form.category === 'PORTFOLIO' && (
                   <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Zap className="w-6 h-6 text-primary" /> Technical Portfolio Attributes</h3>
