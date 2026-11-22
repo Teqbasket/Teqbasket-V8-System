@@ -42,12 +42,12 @@ import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
 /**
- * APN Core Capabilities Mesh - THEME ADAPTIVE v4.3
+ * APN Core Capabilities Mesh - THEME ADAPTIVE v4.5
  * 
  * Recalibrated to support high-fidelity Light Mode while maintaining
  * the dark navy "Brand Hub" aesthetic in Dark Mode.
- * FIXED: Aligned container width to global 7xl mesh to resolve misalignment.
- * UPDATED: Applied text-gradient to primary heading.
+ * UPDATED: Enforced 2-column mobile grid for high-density mission discovery.
+ * FIXED: Optimized internal card padding for smaller column widths.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -132,7 +132,7 @@ export function CoreCapabilities() {
              <p className="text-xs font-black uppercase tracking-widest text-foreground dark:text-white">No services found in the current registry node.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 md:gap-4">
             {services.slice(0, 6).map((item, idx) => {
               const IconComp = ICON_MAP[item.icon || 'Zap'] || Zap;
               const isCyan = idx % 2 === 0;
@@ -147,7 +147,7 @@ export function CoreCapabilities() {
                 >
                   <Link href={`/services/${item.slug}`}>
                     <div className={cn(
-                      "relative h-full p-6 rounded-2xl flex flex-col items-start text-left gap-4 transition-all duration-500",
+                      "relative h-full p-4 md:p-6 rounded-2xl flex flex-col items-start text-left gap-4 transition-all duration-500",
                       "bg-card dark:bg-[#0b121d] border border-border dark:border-white/5 hover:border-primary/20 dark:hover:border-white/10 group shadow-lg dark:shadow-2xl overflow-hidden",
                       "hover:-translate-y-1",
                       // Top Glow Effect
@@ -167,10 +167,10 @@ export function CoreCapabilities() {
                       </div>
 
                       <div className="space-y-2 flex-1">
-                        <h3 className="text-[13px] md:text-sm font-black uppercase tracking-tight text-foreground dark:text-white leading-tight font-headline">
+                        <h3 className="text-[12px] sm:text-[13px] md:text-sm font-black uppercase tracking-tight text-foreground dark:text-white leading-tight font-headline">
                           {item.title}
                         </h3>
-                        <p className="text-[10px] font-medium text-muted-foreground dark:text-white/50 leading-relaxed line-clamp-3">
+                        <p className="text-[9px] md:text-[10px] font-medium text-muted-foreground dark:text-white/50 leading-relaxed line-clamp-3">
                           {item.description}
                         </p>
                       </div>
