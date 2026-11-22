@@ -78,7 +78,8 @@ import {
   ChevronDown,
   PlusCircle,
   Calculator,
-  MonitorCheck
+  MonitorCheck,
+  Calendar
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
@@ -705,7 +706,7 @@ export default function ProjectDetailNode() {
                         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 relative z-10">
                            <div className="space-y-4">
                               <h3 className="text-2xl font-black tracking-tight uppercase">License Mesh Status</h3>
-                              <p className="text-sm font-medium text-muted-foreground max-w-md leading-relaxed">Verification of the external APN License Platform synchronization node.</p>
+                              <p className="text-sm font-medium text-muted-foreground max-md leading-relaxed">Verification of the external APN License Platform synchronization node.</p>
                            </div>
                            <div className="flex flex-col items-end gap-3 shrink-0">
                               {entitlement ? (
@@ -915,38 +916,174 @@ export default function ProjectDetailNode() {
         </DialogContent>
       </Dialog>
 
+      {/* --- TASK VIEW MODAL (DETAILS) --- */}
       <Dialog open={isTaskDetailOpen} onOpenChange={setIsTaskDetailOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[80vh]">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[80vh] shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
           {selectedTask && (
             <>
               <header className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex justify-between items-start">
-                 <div className="space-y-2 flex-1">
-                    <Badge variant="outline" className="text-primary border-primary/20 uppercase font-black">{selectedTask.displayId}</Badge>
-                    <DialogTitle className="text-3xl font-black">{selectedTask.title}</DialogTitle>
+                 <div className="space-y-3 flex-1">
+                    <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black text-[9px] tracking-widest">{selectedTask.displayId}</Badge>
+                    <DialogTitle className="text-3xl font-black tracking-tight leading-tight">{selectedTask.title}</DialogTitle>
                  </div>
-                 <Button variant="ghost" size="icon" onClick={() => setIsTaskDetailOpen(false)} className="rounded-xl"><X className="w-6 h-6" /></Button>
               </header>
               <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-                 <div className="flex-1 overflow-y-auto p-8 space-y-8 border-r border-border/30">
+                 <div className="flex-1 overflow-y-auto p-8 md:p-10 space-y-12 border-r border-border/30 custom-scrollbar">
+                    {/* Description Section */}
                     <div className="space-y-4">
-                       <h3 className="text-xs font-black uppercase text-primary">Task Description</h3>
-                       <p className="text-sm font-medium leading-relaxed bg-secondary/5 p-6 rounded-2xl">{selectedTask.description}</p>
+                       <h3 className="text-xs font-black uppercase text-primary tracking-widest flex items-center gap-2">
+                          <FileText className="w-4 h-4" /> Task Description
+                       </h3>
+                       <p className="text-sm font-medium leading-relaxed bg-secondary/5 p-8 rounded-[2rem] border border-border/30 italic text-muted-foreground">
+                          {selectedTask.description || "No technical narrative established for this node."}
+                       </p>
+                    </div>
+
+                    {/* Task Parameters Detail Section */}
+                    <div className="space-y-8 pt-10 border-t border-border/10">
+                       <h3 className="text-xs font-black uppercase text-primary tracking-widest flex items-center gap-2">
+                          <Settings className="w-4 h-4" /> Task Parameters
+                       </h3>
+                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-8 gap-x-12">
+                          <div className="space-y-1.5">
+                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Parent Project</p>
+                             <p className="text-sm font-bold truncate text-foreground/80">{project?.title || 'Not set'}</p>
+                          </div>
+                          <div className="space-y-1.5">
+                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Current Status</p>
+                             <div className="flex pt-1"><StatusIndicator status={selectedTask.status} label={selectedTask.status} /></div>
+                          </div>
+                          <div className="space-y-1.5">
+                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Priority Protocol</p>
+                             <Badge variant="outline" className="text-[10px] font-black uppercase border-primary/20 bg-primary/5 text-primary">{selectedTask.priority || 'Not set'}</Badge>
+                          </div>
+                          <div className="space-y-1.5">
+                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Authorizing Identity</p>
+                             <div className="flex items-center gap-3">
+                                <Avatar className="h-6 w-6 border border-border/50">
+                                   <AvatarFallback className="text-[8px] font-black bg-primary/10 text-primary">
+                                      {staffMembers.find(s => s.uid === selectedTask.creatorId || s.id === selectedTask.creatorId)?.name?.charAt(0) || 'U'}
+                                   </AvatarFallback>
+                                </Avatar>
+                                <p className="text-sm font-bold">{staffMembers.find(s => s.uid === selectedTask.creatorId || s.id === selectedTask.creatorId)?.name || 'Not set'}</p>
+                             </div>
+                          </div>
+                          <div className="space-y-1.5">
+                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Mission Assignees</p>
+                             <div className="flex flex-wrap gap-2 pt-1">
+                                {selectedTask.assignees?.length > 0 ? selectedTask.assignees.map((uid: string) => {
+                                  const member = staffMembers.find(s => s.uid === uid || s.id === uid);
+                                  return (
+                                    <div key={uid} className="flex items-center gap-2 bg-secondary/10 px-2.5 py-1 rounded-lg border border-border/50">
+                                       <Avatar className="h-4 w-4"><AvatarFallback className="text-[6px] font-black">{member?.name?.charAt(0) || '?'}</AvatarFallback></Avatar>
+                                       <span className="text-[10px] font-bold">{member?.name || 'Unknown'}</span>
+                                    </div>
+                                  );
+                                }) : <span className="text-xs font-medium text-muted-foreground italic">Not set</span>}
+                             </div>
+                          </div>
+                          <div className="space-y-1.5">
+                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Temporal Window</p>
+                             <div className="flex items-center gap-4 text-xs font-bold mt-1">
+                                <span className="flex items-center gap-2 bg-background/50 px-3 py-1 rounded-lg border border-border/30"><Calendar className="w-3.5 h-3.5 text-primary" /> {selectedTask.startDate ? format(resolveDate(selectedTask.startDate)!, 'MMM dd') : 'Not set'}</span>
+                                <span className="opacity-30">→</span>
+                                <span className="flex items-center gap-2 bg-background/50 px-3 py-1 rounded-lg border border-border/30"><Target className="w-3.5 h-3.5 text-accent" /> {selectedTask.dueDate ? format(resolveDate(selectedTask.dueDate)!, 'MMM dd, yyyy') : 'Not set'}</span>
+                             </div>
+                          </div>
+                          <div className="space-y-1.5">
+                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Resource Intensity</p>
+                             <div className="flex items-center gap-10 mt-1">
+                                <div>
+                                   <p className="text-[8px] font-black text-muted-foreground opacity-40 uppercase tracking-widest">Estimated</p>
+                                   <p className="text-base font-black text-foreground">{selectedTask.estimatedHours || 'Not set'}{selectedTask.estimatedHours ? 'h' : ''}</p>
+                                </div>
+                                <div className="h-8 w-px bg-border/20" />
+                                <div>
+                                   <p className="text-[8px] font-black text-muted-foreground opacity-40 uppercase tracking-widest">Spent</p>
+                                   <p className="text-base font-black text-primary">{selectedTask.trackedHours?.toFixed(2) || '0.00'}h</p>
+                                </div>
+                             </div>
+                          </div>
+                          <div className="space-y-1.5">
+                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Dependencies</p>
+                             <div className="flex items-center gap-2 mt-1">
+                                <ShieldCheck className="w-3.5 h-3.5 text-muted-foreground/30" />
+                                <p className="text-xs font-medium text-muted-foreground italic">{selectedTask.dependencies?.join(', ') || 'Not set'}</p>
+                             </div>
+                          </div>
+                       </div>
+
+                       <div className="space-y-4 pt-6 border-t border-border/10">
+                          <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Technical Artifacts</p>
+                          {selectedTask.attachments?.length > 0 ? (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                               {selectedTask.attachments.map((at: any) => (
+                                 <div key={at.id} className="p-4 bg-background border border-border/50 rounded-2xl flex items-center justify-between group hover:border-primary/40 transition-all shadow-sm">
+                                    <div className="flex items-center gap-4 min-w-0">
+                                       <div className="w-9 h-9 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
+                                          <File className="w-4.5 h-4.5 text-primary opacity-60" />
+                                       </div>
+                                       <div className="min-w-0">
+                                          <p className="text-xs font-bold truncate">{at.fileName}</p>
+                                          <p className="text-[8px] font-black uppercase text-muted-foreground opacity-40">Artifact node</p>
+                                       </div>
+                                    </div>
+                                    <Button variant="ghost" size="icon" onClick={() => window.open(at.url, '_blank')} className="h-9 w-9 rounded-xl hover:bg-primary hover:text-white transition-all"><Download className="w-4 h-4" /></Button>
+                                 </div>
+                               ))}
+                            </div>
+                          ) : (
+                            <div className="p-10 text-center border-2 border-dashed border-border/30 rounded-[2rem] opacity-30">
+                               <FileSearch className="w-8 h-8 mx-auto mb-2" />
+                               <p className="text-[10px] font-black uppercase tracking-widest">No artifacts stabilized</p>
+                            </div>
+                          )}
+                       </div>
                     </div>
                  </div>
-                 <div className="w-full md:w-80 flex flex-col bg-secondary/5">
-                    <header className="p-4 border-b border-border/30 font-black text-[10px] uppercase">Task Messages</header>
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4" ref={chatScrollRef}>
-                       {taskComments.map((c) => (
-                         <div key={c.id} className={cn("p-3 rounded-xl text-xs", c.authorUid === user?.uid ? "bg-primary text-primary-foreground ml-4" : "bg-card border border-border/50 mr-4")}>
-                            <p className="font-bold text-[9px] mb-1">{c.authorName}</p>
-                            {c.content}
-                         </div>
-                       ))}
+
+                 {/* Messages Panel */}
+                 <div className="w-full md:w-96 flex flex-col bg-secondary/10 border-l border-border/30">
+                    <header className="p-6 border-b border-border/30 flex items-center gap-3">
+                       <MessageSquare className="w-4 h-4 text-primary" />
+                       <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-foreground">Task Intelligence</h3>
+                    </header>
+                    <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar" ref={chatScrollRef}>
+                       {taskComments.length === 0 ? (
+                          <div className="flex-1 flex flex-col items-center justify-center p-8 opacity-20 text-center space-y-4">
+                             <div className="w-16 h-16 rounded-[2rem] border-2 border-dashed border-foreground/30 flex items-center justify-center">
+                                <MessageSquare className="w-8 h-8" />
+                             </div>
+                             <p className="text-[10px] font-black uppercase tracking-[0.2em]">No intelligence nodes recorded</p>
+                          </div>
+                       ) : (
+                          taskComments.map((c) => (
+                            <div key={c.id} className={cn(
+                              "p-4 rounded-2xl text-xs relative", 
+                              c.authorUid === user?.uid 
+                                ? "bg-primary text-primary-foreground ml-6 rounded-tr-none shadow-xl" 
+                                : "bg-card border border-border/50 mr-6 rounded-tl-none"
+                            )}>
+                               <p className="font-black text-[9px] uppercase tracking-widest mb-2 opacity-60">{c.authorName}</p>
+                               <div className="leading-relaxed font-medium">{c.content}</div>
+                               <span className="absolute bottom-2 right-4 text-[7px] font-black opacity-30">
+                                  {c.createdAt ? format(c.createdAt.toDate(), 'HH:mm') : 'Sync'}
+                               </span>
+                            </div>
+                          ))
+                       )}
                     </div>
-                    <footer className="p-4 border-t border-border/30">
-                       <form onSubmit={handleAddComment} className="flex gap-2">
-                          <Input placeholder="Message..." value={newComment} onChange={e => setNewComment(e.target.value)} className="h-9 text-xs rounded-lg" />
-                          <Button type="submit" size="icon" className="h-9 w-9 rounded-lg"><SendHorizontal className="w-4 h-4" /></Button>
+                    <footer className="p-6 border-t border-border/30 bg-background/50">
+                       <form onSubmit={handleAddComment} className="relative group">
+                          <Input 
+                            placeholder="Add intelligence node..." 
+                            value={newComment} 
+                            onChange={e => setNewComment(e.target.value)} 
+                            className="h-12 pr-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-medium text-xs" 
+                          />
+                          <Button type="submit" size="icon" disabled={!newComment.trim()} className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 rounded-xl shadow-lg">
+                             <SendHorizontal className="w-4 h-4" />
+                          </Button>
                        </form>
                     </footer>
                  </div>
