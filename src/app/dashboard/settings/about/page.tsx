@@ -67,7 +67,7 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - STABILIZED v5.0
+ * APN About Architect - STABILIZED v5.5
  * 
  * High-fidelity command node for the About page discovery mesh.
  * Hardened with real-time registry synchronization and persistent visual node resolution.
@@ -250,6 +250,48 @@ export default function AboutArchitect() {
 
   const isUploading = Object.values(uploadProgress).some(p => p > 0);
 
+  const AssetBox = ({ label, field, desc, icon: Icon, inputRef }: { label: string; field: string; desc: string; icon: any; inputRef: React.RefObject<HTMLInputElement | null> }) => {
+    const keys = field.split('.');
+    let val = form;
+    for (const key of keys) {
+      val = val?.[key];
+    }
+    const displayUrl = normalizeStorageUrl(val);
+    const progress = uploadProgress[field] || 0;
+
+    return (
+      <div className="flex flex-col items-center gap-6 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 group hover:border-primary/20 transition-all">
+        <div className="relative group/photo shrink-0">
+          <div className="w-48 h-32 rounded-[2rem] bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
+            {displayUrl ? (
+              <img src={displayUrl} alt={label} className="w-full h-full object-cover" />
+            ) : (
+              <Icon className="w-10 h-10 text-muted-foreground/20" />
+            )}
+            {progress > 0 && (
+              <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20 rounded-[2rem]">
+                <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                <span className="text-[8px] font-black">{Math.round(progress)}%</span>
+              </div>
+            )}
+          </div>
+          <button 
+            type="button"
+            onClick={() => inputRef.current?.click()} 
+            className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+          >
+            <Upload className="w-4 h-4" />
+          </button>
+          <input ref={inputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, field)} />
+        </div>
+        <div className="flex-1 space-y-1 text-center">
+          <p className="text-xs font-black uppercase tracking-tight">{label}</p>
+          <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider">{desc}</p>
+        </div>
+      </div>
+    );
+  };
+
   if (loadingRegistry && !loadedRef.current) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
@@ -413,64 +455,21 @@ export default function AboutArchitect() {
 
                        <div className="pt-10 border-t border-border/20 space-y-10">
                           <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">Identity Visual Mesh</h4>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                             <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Primary Image (Main)</Label>
-                                <div className="flex flex-col items-center gap-6 p-8 bg-secondary/5 rounded-[3rem] border border-border/50 group hover:border-primary/20 transition-all">
-                                   <div className="relative group/img shrink-0">
-                                      <div className="w-48 h-32 rounded-[2rem] bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
-                                         {form.whoWeAre?.imageMain ? (
-                                            <img src={normalizeStorageUrl(form.whoWeAre.imageMain)} className="w-full h-full object-cover" />
-                                         ) : (
-                                            <ImageIcon className="w-10 h-10 text-muted-foreground/20" />
-                                         )}
-                                         {uploadProgress['whoWeAre.imageMain'] > 0 && (
-                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
-                                               <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                                            </div>
-                                         )}
-                                      </div>
-                                      <button 
-                                        type="button"
-                                        onClick={() => whoMainInputRef.current?.click()} 
-                                        className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
-                                      >
-                                         <Upload className="w-4 h-4" />
-                                      </button>
-                                      <input ref={whoMainInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageMain')} />
-                                   </div>
-                                   <p className="text-[9px] font-medium text-muted-foreground uppercase text-center leading-relaxed tracking-wider">Primary narrative visual node. Max 20MB.</p>
-                                </div>
-                             </div>
-
-                             <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Contextual Image (Small)</Label>
-                                <div className="flex flex-col items-center gap-6 p-8 bg-secondary/5 rounded-[3rem] border border-border/50 group hover:border-primary/20 transition-all">
-                                   <div className="relative group/img shrink-0">
-                                      <div className="w-32 h-32 rounded-full bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
-                                         {form.whoWeAre?.imageSecondary ? (
-                                            <img src={normalizeStorageUrl(form.whoWeAre.imageSecondary)} className="w-full h-full object-cover" />
-                                         ) : (
-                                            <ImageIcon className="w-10 h-10 text-muted-foreground/20" />
-                                         )}
-                                         {uploadProgress['whoWeAre.imageSecondary'] > 0 && (
-                                            <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
-                                               <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                                            </div>
-                                         )}
-                                      </div>
-                                      <button 
-                                        type="button"
-                                        onClick={() => whoSecInputRef.current?.click()} 
-                                        className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
-                                      >
-                                         <Upload className="w-4 h-4" />
-                                      </button>
-                                      <input ref={whoSecInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageSecondary')} />
-                                   </div>
-                                   <p className="text-[9px] font-medium text-muted-foreground uppercase text-center leading-relaxed tracking-wider">Overlapping identity node. Max 20MB.</p>
-                                </div>
-                             </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                            <AssetBox 
+                              label="Primary Image (Main)" 
+                              field="whoWeAre.imageMain" 
+                              desc="Primary narrative visual node. Max 20MB." 
+                              icon={ImageIcon} 
+                              inputRef={whoMainInputRef} 
+                            />
+                            <AssetBox 
+                              label="Contextual Image (Small)" 
+                              field="whoWeAre.imageSecondary" 
+                              desc="Overlapping identity node. Max 20MB." 
+                              icon={ImageIcon} 
+                              inputRef={whoSecInputRef} 
+                            />
                           </div>
                        </div>
                     </Card>

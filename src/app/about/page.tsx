@@ -34,7 +34,7 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v5.8
+ * APN About Us - Dynamic Orchestration v5.9
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
  * Hardened with authoritative visual node resolution for remote assets.
