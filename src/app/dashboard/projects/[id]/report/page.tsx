@@ -46,6 +46,16 @@ export default function ProjectCompletionReport() {
   const { data: tasks } = useQueryMesh<any>('tasks', [where('projectId', '==', id), orderBy('createdAt', 'asc')]);
   const { data: invoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id)]);
 
+  // --- TEMPORAL RESOLUTION MESH ---
+  const resolveDate = (val: any) => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    // Handle plain objects with _seconds if passed from server serialization
+    if (val._seconds !== undefined) return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    return new Date(val);
+  };
+
   const handlePrint = () => window.print();
 
   if (projectLoading || clientLoading) {
@@ -144,11 +154,11 @@ export default function ProjectCompletionReport() {
                 <div className="grid grid-cols-2 gap-8">
                   <div>
                     <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Initialization</p>
-                    <p className="font-bold text-sm">{project.startDate ? format(project.startDate.toDate(), 'MMM dd, yyyy') : 'N/A'}</p>
+                    <p className="font-bold text-sm">{project.startDate ? format(resolveDate(project.startDate)!, 'MMM dd, yyyy') : 'N/A'}</p>
                   </div>
                   <div>
                     <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Stabilization</p>
-                    <p className="font-bold text-sm text-primary">{project.actualCompletionDate ? format(project.actualCompletionDate.toDate(), 'MMM dd, yyyy') : 'Recently'}</p>
+                    <p className="font-bold text-sm text-primary">{project.actualCompletionDate ? format(resolveDate(project.actualCompletionDate)!, 'MMM dd, yyyy') : 'Recently'}</p>
                   </div>
                 </div>
               </div>
@@ -217,7 +227,7 @@ export default function ProjectCompletionReport() {
                       <p className="text-xs font-bold">{milestone.title}</p>
                     </div>
                     <p className="text-[9px] font-black uppercase text-muted-foreground">
-                      Stabilized: {milestone.updatedAt ? format(milestone.updatedAt.toDate(), 'MMM dd, yyyy') : 'N/A'}
+                      Stabilized: {milestone.updatedAt ? format(resolveDate(milestone.updatedAt)!, 'MMM dd, yyyy') : 'N/A'}
                     </p>
                   </div>
                 ))}
@@ -250,7 +260,7 @@ export default function ProjectCompletionReport() {
                <div className="space-y-4">
                   <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary border-b border-primary/10 pb-2">Support & Maintenance Mesh</h3>
                   <div className="text-[11px] font-medium text-muted-foreground leading-relaxed">
-                     This production node includes a 30-day clinical stability monitoring cycle. Post-propagation support is active until {project.actualCompletionDate ? format(new Date(project.actualCompletionDate.toDate().getTime() + 30 * 86400000), 'MMMM dd, yyyy') : 'TBD'}.
+                     This production node includes a 30-day clinical stability monitoring cycle. Post-propagation support is active until {project.actualCompletionDate ? format(new Date(resolveDate(project.actualCompletionDate)!.getTime() + 30 * 86400000), 'MMMM dd, yyyy') : 'TBD'}.
                   </div>
                </div>
                <div className="space-y-4">
