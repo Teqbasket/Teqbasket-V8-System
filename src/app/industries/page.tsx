@@ -55,10 +55,11 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v20.0
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v21.0
  * 
  * Clinical viewport for sector-specific solutions. 
  * Recalibrated for Full-Cover top images and a 3-column desktop grid.
+ * Fixed: Content squeezing and excessive empty space issues.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -355,32 +356,32 @@ export default function IndustriesPage() {
                                 </div>
                                 
                                 {/* Content Mesh: Full Width Narrative */}
-                                <div className="p-5 md:p-6 flex flex-col flex-1">
-                                    <div className="flex items-start gap-4 mb-4">
+                                <div className="p-4 md:p-5 flex flex-col flex-1 space-y-4">
+                                    <div className="flex items-start gap-4">
                                        {/* Icon Square Node */}
-                                       <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/20 transition-all">
-                                          <IconComp className="w-6 h-6 text-primary" />
+                                       <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/20 transition-all">
+                                          <IconComp className="w-5 h-5 text-primary" />
                                        </div>
                                        <h3 className="text-sm md:text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
                                          {node.title}
                                        </h3>
                                     </div>
                                     
-                                    <p className="text-[10px] md:text-xs font-medium text-muted-foreground leading-relaxed mb-6 flex-1">
+                                    <p className="text-[10px] md:text-xs font-medium text-muted-foreground leading-relaxed">
                                       {node.description}
                                     </p>
 
                                     {/* Registry Divider */}
-                                    <div className="h-px w-full bg-border/20 mb-6" />
+                                    <div className="h-px w-full bg-border/20" />
                                     
                                     {/* Footer Registry Mesh */}
-                                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
-                                      <Badge variant="outline" className="text-[7px] md:text-[8px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1.5 px-3 rounded-full shrink-0">
+                                    <div className="flex items-center justify-between gap-3 pt-1">
+                                      <Badge variant="outline" className="text-[7px] md:text-[8px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1 px-3 rounded-full shrink-0">
                                         {node.displayId}
                                       </Badge>
 
-                                      <div className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl text-[8px] md:text-[9px] font-black uppercase tracking-widest shadow-xl group-hover:shadow-primary/20 group-hover:bg-apn-cyan transition-all">
-                                        EXPLORE <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                                      <div className="flex items-center gap-2 px-3 py-1.5 bg-primary text-primary-foreground rounded-xl text-[8px] md:text-[9px] font-black uppercase tracking-widest shadow-xl group-hover:shadow-primary/20 group-hover:bg-apn-cyan transition-all whitespace-nowrap">
+                                        EXPLORE <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                                       </div>
                                     </div>
                                 </div>
