@@ -17,7 +17,7 @@ import {
   Megaphone,
   Cpu,
   Layers,
-  MessageSquare,
+  MessageSquare, 
   FileText,
   Zap,
   Target,
@@ -47,6 +47,7 @@ import Link from 'next/link';
  * Recalibrated to support high-fidelity Light Mode while maintaining
  * the dark navy "Brand Hub" aesthetic in Dark Mode.
  * FIXED: Aligned container width to global 7xl mesh to resolve misalignment.
+ * UPDATED: Applied text-gradient to primary heading.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -107,8 +108,8 @@ export function CoreCapabilities() {
       <div className="max-w-7xl mx-auto px-6">
         
         <div className="text-center md:text-left space-y-4 mb-16 animate-fade-in-up">
-           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none font-headline text-foreground dark:text-white">
-              Our Solutions: <span className="text-muted-foreground dark:text-white/60">What we do</span>
+           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none font-headline text-gradient">
+              Our Solutions: What we do
            </h2>
         </div>
 
