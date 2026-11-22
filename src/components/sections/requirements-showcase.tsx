@@ -22,11 +22,11 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Project Workflow Mesh - SERPENTINE ARCHITECTURE v4.0
+ * APN Project Workflow Mesh - SERPENTINE ARCHITECTURE v4.5
  * 
  * Orchestrates a 13-node technical discovery and production cycle.
- * Features a kinetic path marker and high-density grid layout.
- * Rows: 01-07 (LTR) -> 08-13 (RTL).
+ * Mobile Layout: Vertical full-width rows with kinetic connector.
+ * Desktop Layout: 7-column serpentine loop.
  */
 
 const WORKFLOW_STAGES = [
@@ -46,10 +46,7 @@ const WORKFLOW_STAGES = [
 ];
 
 export function RequirementsShowcase() {
-  // Logic: Map stages to grid positions to satisfy serpentine requirement
-  // Row 1: 01-07 (Cols 1-7)
-  // Row 2: 13-08 (Cols 2-7) - Note: 08 is under 07, 13 is under 02
-  
+  // Logic: Map stages to grid positions for desktop serpentine flow
   const gridMap = [
     { col: 1, row: 1, item: WORKFLOW_STAGES[0] },  // 01
     { col: 2, row: 1, item: WORKFLOW_STAGES[1] },  // 02
@@ -80,11 +77,11 @@ export function RequirementsShowcase() {
            </h2>
         </div>
 
-        {/* 13-Node Serpentine Mesh */}
+        {/* 13-Node Mesh Grid */}
         <div className="relative">
-          {/* Desktop/Tablet Path Mesh */}
+          {/* 1. DESKTOP/TABLET MESH (Unchanged) */}
           <div className="hidden md:grid grid-cols-7 gap-y-12 gap-x-4 relative z-10">
-             {gridMap.map((cell, idx) => {
+             {gridMap.map((cell) => {
                const Icon = cell.item.icon;
                
                return (
@@ -99,7 +96,6 @@ export function RequirementsShowcase() {
                      gridRowStart: cell.row
                    }}
                  >
-                    {/* Node Visual Hub */}
                     <div className="relative group w-full max-w-[130px]">
                        <div className="p-5 rounded-[2rem] bg-card dark:bg-[#051426] border-2 border-border dark:border-white/10 flex flex-col items-center gap-3 shadow-xl transition-all duration-500 hover:border-primary/40 dark:hover:border-apn-cyan/40 hover:-translate-y-1 aspect-square justify-center">
                           <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary dark:bg-apn-cyan text-white text-[9px] font-black px-3 py-0.5 rounded-full shadow-lg z-20">
@@ -120,7 +116,7 @@ export function RequirementsShowcase() {
              })}
           </div>
 
-          {/* Path Animation Overlay */}
+          {/* Desktop Path Animation Overlay */}
           <div className="absolute inset-0 pointer-events-none z-0 hidden lg:block opacity-30">
              <svg className="w-full h-full" viewBox="0 0 1000 360" preserveAspectRatio="none">
                 <defs>
@@ -131,7 +127,6 @@ export function RequirementsShowcase() {
                    </linearGradient>
                 </defs>
                 
-                {/* Serpentine Path Blueprint: Optimized for 7 columns */}
                 <path 
                   id="serpentinePath"
                   d="M 71,90 H 928 V 270 H 214 L 71,90" 
@@ -142,7 +137,6 @@ export function RequirementsShowcase() {
                   className="text-primary/20 dark:text-apn-cyan/20"
                 />
 
-                {/* Moving Arrow Marker */}
                 <motion.path
                   d="M -8,-4 L 0,0 L -8,4"
                   fill="none"
@@ -163,17 +157,69 @@ export function RequirementsShowcase() {
              </svg>
           </div>
 
-          {/* Mobile Fallback Mesh (Stacked) */}
-          <div className="grid md:hidden grid-cols-2 gap-4">
-             {WORKFLOW_STAGES.map((item) => (
-               <div key={item.id} className="p-4 rounded-[1.5rem] bg-card dark:bg-[#051426] border border-border dark:border-white/10 flex flex-col items-center text-center gap-3">
-                  <Badge variant="outline" className="text-primary dark:text-apn-cyan border-primary/20 dark:border-apn-cyan/40 bg-primary/5 dark:bg-apn-cyan/5 text-[8px] font-black">{item.id}</Badge>
-                  <div className="w-8 h-8 rounded-lg bg-secondary/50 dark:bg-white/5 flex items-center justify-center">
-                    {React.createElement(item.icon, { className: "w-4 h-4 text-primary dark:text-white" })}
-                  </div>
-                  <p className="text-[9px] font-black uppercase text-foreground dark:text-white/80">{item.title}</p>
-               </div>
-             ))}
+          {/* 2. MOBILE MESH (Recalibrated to match reference) */}
+          <div className="md:hidden relative flex flex-col gap-3">
+             {/* Animated Connector Line for Mobile */}
+             <div className="absolute left-[34px] top-6 bottom-6 w-[2px] z-0">
+               <svg className="h-full overflow-visible" style={{ width: '40px' }} viewBox="0 0 40 1000" preserveAspectRatio="none">
+                  <path 
+                    d="M 2,0 V 1000" 
+                    fill="none" 
+                    stroke="currentColor" 
+                    className="text-primary/20 dark:text-apn-cyan/20" 
+                    strokeWidth="2"
+                  />
+                  <motion.path
+                    d="M -4,-6 L 2,0 L -4,6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    className="text-primary dark:text-apn-cyan"
+                    animate={{ offsetDistance: ["0%", "100%"] }}
+                    transition={{ 
+                      duration: 10, 
+                      repeat: Infinity, 
+                      ease: "linear" 
+                    }}
+                    style={{ 
+                      offsetPath: "path('M 2,0 V 1000')",
+                    }}
+                  />
+               </svg>
+             </div>
+
+             {WORKFLOW_STAGES.map((item, idx) => {
+               const Icon = item.icon;
+               return (
+                 <motion.div
+                   key={item.id}
+                   initial={{ opacity: 0, x: -10 }}
+                   whileInView={{ opacity: 1, x: 0 }}
+                   transition={{ delay: idx * 0.05 }}
+                   viewport={{ once: true }}
+                   className="relative z-10 flex items-center bg-card dark:bg-[#051426] border border-border dark:border-white/10 rounded-[1.2rem] h-16 px-4 gap-4 shadow-sm group hover:border-primary/40 transition-all"
+                 >
+                    {/* Number Node */}
+                    <div className="w-10 h-10 rounded-full bg-primary/5 dark:bg-apn-cyan/10 flex items-center justify-center shrink-0 border border-primary/10 dark:border-apn-cyan/20">
+                       <span className="text-xs font-black text-primary dark:text-apn-cyan">{item.id}</span>
+                    </div>
+
+                    <div className="h-8 w-px bg-border/40" />
+
+                    {/* Icon Node */}
+                    <div className="w-9 h-9 rounded-full bg-secondary/20 dark:bg-white/5 flex items-center justify-center shrink-0 border border-border/50 dark:border-white/10">
+                       <Icon className="w-4 h-4 text-primary dark:text-white/60 group-hover:text-primary transition-colors" />
+                    </div>
+
+                    <div className="h-8 w-px bg-border/40" />
+
+                    {/* Title Node */}
+                    <p className="text-[11px] font-black uppercase text-foreground dark:text-white tracking-widest truncate flex-1">
+                      {item.title}
+                    </p>
+                 </motion.div>
+               );
+             })}
           </div>
         </div>
       </div>
