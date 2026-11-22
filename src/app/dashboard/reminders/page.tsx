@@ -28,9 +28,9 @@ import {
   TriangleAlert,
   Save,
   Users,
-  Monitor
+  Monitor,
+  FileCheck
 } from 'lucide-react';
-import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -60,7 +60,8 @@ import {
   completeReminderInstance, 
   snoozeReminder, 
   purgeReminderNode, 
-  processDueReminders 
+  processDueReminders,
+  initializeRenewalReminders
 } from '@/app/actions/reminder-management';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { 
@@ -74,7 +75,7 @@ import {
 } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
-import type { Reminder, RecurrenceFrequency } from '@/types/domain';
+import type { Reminder, RecurrenceFrequency, NotificationChannel } from '@/types/domain';
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -104,7 +105,10 @@ const DAYS_OF_WEEK = [
 ];
 
 /**
- * APN Reminder Control Center - STABILIZED v2.1
+ * APN Reminder Control Center - STABILIZED v2.5
+ * 
+ * FIXED: TypeError: Illegal constructor resolved by purging unused Image import.
+ * UPDATED: Integrated Renewal Protocol (Milestones) with duplicate prevention.
  */
 export default function ReminderControlCenter() {
   const [activeTab, setActiveTab] = useState('pending');
@@ -145,11 +149,12 @@ export default function ReminderControlCenter() {
   const { data: clients } = useFetchMesh<any>('clients', clientConstraints, 50, permissionsLoaded && isStaffMember);
   const { data: projects } = useFetchMesh<any>('projects', clientConstraints, 50, permissionsLoaded && !!profile);
 
-  const [form, setForm] = useState<Partial<Reminder>>({
+  const [form, setForm] = useState<Partial<Reminder & { protocol?: string }>>({
     title: '',
     description: '',
     scheduledTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
     type: 'ONE_TIME',
+    protocol: 'CUSTOM',
     recurrence: { frequency: 'DAILY', interval: 1, daysOfWeek: [] },
     channels: ['IN_APP'],
     participants: [],
@@ -210,16 +215,37 @@ export default function ReminderControlCenter() {
     if (!user) return;
     setIsProcessing('save');
     try {
-      const result = await stabilizeReminderNode(form);
-      if (result.success) {
-        toast({ title: "Reminder Synchronized" });
-        setIsDialogOpen(false);
-        setForm({
-          title: '', description: '', scheduledTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
-          type: 'ONE_TIME', recurrence: { frequency: 'DAILY', interval: 1, daysOfWeek: [] },
-          channels: ['IN_APP'], participants: [], clientId: 'NONE', projectId: 'NONE', visibility: 'INTERNAL'
-        });
+      if (form.protocol === 'RENEWAL_MILESTONES') {
+        if (form.projectId === 'NONE') throw new Error('Mission node association required for renewal protocol.');
+        
+        const res = await initializeRenewalReminders(
+          user.uid, 
+          form.projectId!, 
+          form.channels || ['IN_APP']
+        );
+
+        if (res.success) {
+          toast({ title: "Protocol Stabilized", description: `${res.count} milestone nodes propagated to registry.` });
+        } else {
+          throw new Error(res.error);
+        }
+      } else {
+        const result = await stabilizeReminderNode(form);
+        if (result.success) {
+          toast({ title: "Reminder Synchronized" });
+        } else {
+          throw new Error(result.error);
+        }
       }
+
+      setIsDialogOpen(false);
+      setForm({
+        title: '', description: '', scheduledTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
+        type: 'ONE_TIME', protocol: 'CUSTOM', recurrence: { frequency: 'DAILY', interval: 1, daysOfWeek: [] },
+        channels: ['IN_APP'], participants: [], clientId: 'NONE', projectId: 'NONE', visibility: 'INTERNAL'
+      });
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Action Refused", description: err.message });
     } finally {
       setIsProcessing(null);
     }
@@ -455,23 +481,24 @@ export default function ReminderControlCenter() {
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Temporal Start Node</Label>
-                   <Input type="datetime-local" value={form.scheduledTime} onChange={e => setForm({...form, scheduledTime: e.target.value})} className="h-12 rounded-2xl" />
+                   <Input type="datetime-local" value={form.scheduledTime} onChange={e => setForm({...form, scheduledTime: e.target.value})} className="h-12 rounded-2xl" disabled={form.protocol === 'RENEWAL_MILESTONES'} />
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Recurrence Protocol</Label>
-                   <Select value={form.type || 'ONE_TIME'} onValueChange={(v: any) => setForm({...form, type: v})}>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Reminder Protocol</Label>
+                   <Select value={form.protocol || 'CUSTOM'} onValueChange={(v: any) => setForm({...form, protocol: v, type: v === 'RECURRING' ? 'RECURRING' : 'ONE_TIME'})}>
                       <SelectTrigger className="rounded-2xl h-12">
                          <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
-                         <SelectItem value="ONE_TIME">SINGLE DISPATCH</SelectItem>
+                         <SelectItem value="CUSTOM">ONE-TIME DISPATCH</SelectItem>
                          <SelectItem value="RECURRING">RECURRING MESH</SelectItem>
+                         <SelectItem value="RENEWAL_MILESTONES">RENEWAL PROTOCOL (30, 14, 7, 3, 1d)</SelectItem>
                       </SelectContent>
                    </Select>
                 </div>
              </div>
 
-             {form.type === 'RECURRING' && (
+             {form.protocol === 'RECURRING' && (
                <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-8 animate-fade-in-up">
                   <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Recurrence Architecture</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -625,20 +652,35 @@ export default function ReminderControlCenter() {
              <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
                 <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                 <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                  Stabilizing a recurring reminder node automatically generates future occurrences in the temporal registry. Idempotency is maintained via the lastDispatchedAt node.
+                  {form.protocol === 'RENEWAL_MILESTONES' 
+                    ? 'The Renewal Protocol will automatically generate milestone nodes at 30, 14, 7, 3, and 1-day intervals based on the mission target date.' 
+                    : 'Stabilizing a recurring reminder node automatically generates future occurrences in the temporal registry. Idempotency is maintained via the lastDispatchedAt node.'}
                 </p>
              </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-xl px-8">Abort</Button>
-             <Button onClick={handleSave} disabled={isProcessing !== null || !form.title} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-[0.1em] bg-primary text-white">
+             <Button onClick={handleSave} disabled={isProcessing !== null || (!form.title && form.protocol !== 'RENEWAL_MILESTONES')} className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-[0.1em] bg-primary text-white">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                Stabilize Reminder
+                {form.protocol === 'RENEWAL_MILESTONES' ? 'Stabilize Protocol' : 'Stabilize Reminder'}
              </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <div className="pt-20 text-center space-y-8 opacity-40">
+        <div className="space-y-2">
+          <p className="text-[8px] font-black uppercase tracking-[0.5em]">
+            APN-REM-INST-VERIFIED • REGISTRY NODE 01 • GLOBAL BUSINESS OS
+          </p>
+          <div className="flex items-center justify-center gap-6">
+            <div className="h-[1px] w-20 bg-border" />
+            <FileCheck className="w-4 h-4" />
+            <div className="h-[1px] w-20 bg-border" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

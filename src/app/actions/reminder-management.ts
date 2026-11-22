@@ -14,7 +14,7 @@ import {
   isAfter, 
   isBefore
 } from 'date-fns';
-import type { Reminder } from '@/types/domain';
+import type { Reminder, RecurrenceRule, NotificationChannel } from '@/types/domain';
 
 /**
  * APN Reminder & Recurrence Kernel
@@ -57,8 +57,8 @@ export async function stabilizeReminderNode(data: Partial<Reminder>, scope: 'INS
       updatedAt: timestamp,
       isDeleted: false,
       participants,
-      clientId: data.clientId || null,
-      projectId: data.projectId || null,
+      clientId: data.clientId === 'NONE' ? null : data.clientId,
+      projectId: data.projectId === 'NONE' ? null : data.projectId,
       visibility: data.visibility || 'INTERNAL',
       isSeriesMaster: isNew ? (data.type === 'RECURRING') : data.isSeriesMaster,
       lastDispatchedAt: data.lastDispatchedAt || null,
@@ -92,13 +92,100 @@ export async function stabilizeReminderNode(data: Partial<Reminder>, scope: 'INS
 }
 
 /**
+ * MISSION CRITICAL: Automatically initializes renewal milestones for a mission node.
+ * Follows APN Guide: 30, 14, 7, 3, 1 day milestones.
+ * Includes explicit collision prevention mesh.
+ */
+export async function initializeRenewalReminders(adminUid: string, projectId: string, channels: NotificationChannel[]) {
+  try {
+    if (!adminDb) throw new Error('Registry gateway offline.');
+
+    const projectRef = adminDb.collection('projects').doc(projectId);
+    const projectDoc = await projectRef.get();
+    if (!projectDoc.exists) throw new Error('Project node not resolved.');
+    const project = projectDoc.data()!;
+    
+    if (!project.targetDate) throw new Error('Temporal Anomaly: Target date missing for renewal calculation.');
+    
+    const targetDate = project.targetDate.toDate();
+    const milestones = [30, 14, 7, 3, 1];
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    
+    const batch = adminDb.batch();
+    let createdCount = 0;
+
+    for (const days of milestones) {
+      const reminderDate = new Date(targetDate);
+      reminderDate.setDate(reminderDate.getDate() - days);
+      
+      // Ensure we don't schedule in the past
+      if (reminderDate < new Date()) continue;
+
+      // DUPLICATE CHECK: Verify if this milestone node already exists for this project
+      // We use a deterministic ID: REM_[PROJECT_ID]_[DAYS] to prevent redundancy
+      const deterministicId = `REM_${projectId}_${days}`;
+      const existingRef = adminDb.collection('reminders').doc(deterministicId);
+      const existingDoc = await existingRef.get();
+      
+      if (existingDoc.exists && !existingDoc.data()?.isDeleted) {
+        console.log(`[REMINDER KERNEL] Node ${deterministicId} already stabilized. Skipping.`);
+        continue;
+      }
+
+      const serial = Math.floor(Math.random() * 1000000);
+      const displayId = generateAPNId('DOC', serial).replace('DOC', 'REM');
+
+      batch.set(existingRef, {
+        id: deterministicId,
+        displayId,
+        userId: adminUid,
+        title: `Renewal: ${project.title} (${days}d)`,
+        description: `Automatic milestone reminder for project ${project.displayId} reaching terminus in ${days} days.`,
+        scheduledTime: admin.firestore.Timestamp.fromDate(reminderDate),
+        nextOccurrence: admin.firestore.Timestamp.fromDate(reminderDate),
+        status: 'PENDING',
+        type: 'ONE_TIME',
+        isSeriesMaster: false,
+        channels: channels || ['IN_APP'],
+        participants: project.team || [],
+        clientId: project.clientId,
+        projectId,
+        visibility: 'INTERNAL',
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false
+      });
+      
+      createdCount++;
+    }
+
+    await batch.commit();
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-temporal',
+      action: 'RENEWAL_REMINDERS_INITIALIZED',
+      resource: 'reminders',
+      resourceId: projectId,
+      status: 'success',
+      metadata: { count: createdCount, milestones }
+    });
+
+    return { success: true, count: createdCount };
+  } catch (error: any) {
+    console.error('[REMINDER KERNEL] Renewal Initialization Failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
  * High-Fidelity Dispatcher Mesh
  * Scans for due reminders and propagates dispatches across configured channels.
  * Enforces absolute idempotency via lastDispatchedAt tracking.
  */
 export async function processDueReminders(adminUid: string) {
   try {
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_READ); // Basic staff check
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_READ); 
     if (!isAuthorized) throw new Error('Unauthorized');
 
     const now = new Date();
