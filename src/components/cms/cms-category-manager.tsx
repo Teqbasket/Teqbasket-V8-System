@@ -151,6 +151,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       onboardingKey: '', instructionalNarrative: '', isMandatory: true,
       projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: [], customTools: [],
       shortIntro: '', visitUrl: '', overview: '', challenge: '', solution: '', liveHtml: '',
+      portfolioCategory: 'WEBSITE',
       keyFeatures: [], ctaHeading: '', ctaDesc: '', ctaButtonLabel: '', ctaUrl: '',
       backgroundConfig: {
         type: 'gradient',
@@ -314,6 +315,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           challenge: node.metadata?.challenge || '',
           solution: node.metadata?.solution || '',
           liveHtml: node.metadata?.liveHtml || '',
+          portfolioCategory: node.metadata?.portfolioCategory || 'WEBSITE',
           keyFeatures: node.metadata?.keyFeatures || [],
           ctaHeading: node.metadata?.ctaHeading || 'Have a similar project in mind?',
           ctaDesc: node.metadata?.ctaDesc || "Let's discuss your requirements and build a solution tailored to your needs.",
@@ -357,6 +359,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           onboardingKey: '', instructionalNarrative: '', isMandatory: true,
           projectType: '', projectFocus: '', liveUrl: '', tagline: '', tools: [], customTools: [],
           shortIntro: '', visitUrl: '', overview: '', challenge: '', solution: '', liveHtml: '',
+          portfolioCategory: 'WEBSITE',
           keyFeatures: [], ctaHeading: '', ctaDesc: '', ctaButtonLabel: '', ctaUrl: '',
           backgroundConfig: {
             type: 'gradient',
@@ -464,7 +467,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       ) : (
         <Card className="border-none glass-card overflow-hidden shadow-2xl">
           <Table>
-            <TableHeader><TableRow><TableHead>Identity Node</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Identity Node</TableHead>TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
             <TableBody>
               {loadingNodes ? (
                 <TableRow><TableCell colSpan={3} className="text-center p-12"><Loader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow>
@@ -539,7 +542,15 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                        </div>
                        <div className="space-y-6">
                           <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visit Project URL</Label><Input placeholder="https://..." value={form.metadata.visitUrl || ''} onChange={e => setForm({...form, metadata: {...form.metadata, visitUrl: e.target.value}})} /></div>
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Category Label</Label><Input placeholder="e.g. TECHNICAL PROTOCOL" value={form.metadata.portfolioCategory || ''} onChange={e => setForm({...form, metadata: {...form.metadata, portfolioCategory: e.target.value}})} /></div>
+                          <div className="space-y-2">
+                             <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Category</Label>
+                             <Select value={form.metadata.portfolioCategory} onValueChange={(v: string) => setForm(prev => ({...prev, metadata: {...prev.metadata, portfolioCategory: v}}))}>
+                                <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                                <SelectContent className="rounded-xl">
+                                   {['WEBSITE', 'ECOMMERCE', 'ERP', 'CRM', 'MOBILE', 'AI', 'CUSTOM'].map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                </SelectContent>
+                             </Select>
+                          </div>
                        </div>
                     </div>
                     <div className="space-y-6 pt-6 border-t border-border/10">
@@ -627,7 +638,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                           {form.metadata.backgroundConfig.type === 'image' && (
                             <div className="space-y-4 animate-fade-in-up">
                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Remote Background Visual</Label>
-                              <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50"><div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl) ? (<img src={normalizeStorageUrl(localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl)} alt="" className="w-full h-full object-cover" />) : (<ImageIcon className="w-8 h-8 text-muted-foreground/20" />)}{uploadProgressMesh['background.image'] > 0 && (<div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>)}</div><div className="flex-1 space-y-4"><Button variant="outline" size="sm" onClick={() => document.getElementById('bg-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Select Image</Button><input id="bg-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'background.image')} /></div></div>
+                              <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50"><div className="relative w-24 h-24 bg-background rounded-2xl border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl) ? (<img src={normalizeStorageUrl(localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl)} alt="" className="w-full h-full object-cover" />) : (<ImageIcon className="w-8 h-8 text-muted-foreground/20" />)}{uploadProgressMesh['background.image'] > 0 && (<div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>)}</div><div className="flex-1 space-y-4"><Button variant="outline" size="sm" onClick={() => document.getElementById('bg-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Select Image</Button><input id="bg-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'background.image')} /></div></div>
                               <div className="space-y-4 pt-4"><div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase opacity-60">Obsidian Overlay Opacity</Label><span className="text-[10px] font-black text-primary">{Math.round(form.metadata.backgroundConfig.overlayOpacity * 100)}%</span></div><Slider value={[form.metadata.backgroundConfig.overlayOpacity * 100]} onValueChange={([v]) => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, overlayOpacity: v / 100}}})} max={100} step={1} /></div>
                             </div>
                           )}
