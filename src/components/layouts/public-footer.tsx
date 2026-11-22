@@ -20,9 +20,10 @@ import { useTheme } from 'next-themes';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Global Public Footer - BRAND HARDENED v12.2
+ * APN Global Public Footer - BRAND HARDENED v12.3
  * 
  * Recalibrated to use direct public URL propagation mesh.
+ * Integrated FAQ discovery node.
  */
 export function PublicFooter() {
   const { theme } = useTheme();
@@ -40,6 +41,7 @@ export function PublicFooter() {
       { label: 'Pricing', href: '/pricing' },
       { label: 'Portfolio', href: '/portfolio' },
       { label: 'Blog', href: '/blog' },
+      { label: 'FAQ', href: '/faq' },
     ],
     intelligence: [
       { label: 'Onboarding', href: '/#onboarding-mesh' },
