@@ -26,6 +26,9 @@ import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 
@@ -39,10 +42,11 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN Public FAQ Discovery Hub - STABILIZED v1.0
+ * APN Public FAQ Discovery Hub - STABILIZED v1.1
  * 
  * Clinical public viewport for high-fidelity support orchestration.
  * Features neural search, category filtering, and theme-adaptive accordions.
+ * FIXED: Missing Button, Card and EmptyState component imports.
  */
 export default function FaqPage() {
   const [searchQuery, setSearchQuery] = useState('');
