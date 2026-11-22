@@ -1,5 +1,5 @@
 /**
- * APN Media Utilities - STABILIZED v1.5
+ * APN Media Utilities - STABILIZED v1.6
  * 
  * Shared logic for URL construction and normalization across the ecosystem.
  * Hardened to resolve "Unauthorized Retrieval Protocol Rejected" anomalies.
@@ -39,6 +39,7 @@ export function constructRemoteUrl(base: string, path: string): string {
 /**
  * Normalizes an image URL to bypass file.php and use direct paths for public assets.
  * Forensicially converts legacy Firestore records to the stabilized direct endpoint mesh.
+ * RECALIBRATED: Trust authoritative registry paths. Never guess or prefix.
  */
 export function normalizeStorageUrl(url: string | null | undefined): string {
   if (!url || typeof url !== 'string') return '';
@@ -56,10 +57,9 @@ export function normalizeStorageUrl(url: string | null | undefined): string {
         const base = cleanUrl.split('/file.php')[0];
         const cleanBase = base.replace(/\/+$/, '');
         
-        // Technical Handshake: We map to the direct public/uploads/ mesh
-        // If filename contains a path segment (e.g. branding/logo.png), we use it directly.
-        const pathPart = filename.includes('/') ? filename : `public/uploads/${filename}`;
-        return `${cleanBase}/${pathPart.replace(/^\/+/, '')}`;
+        // Technical Handshake: Use the exact path provided in the query string.
+        // Prepending "public/uploads" or guessing is strictly prohibited.
+        return `${cleanBase}/${filename.replace(/^\/+/, '')}`;
       }
     } catch (e) {
       return cleanUrl;

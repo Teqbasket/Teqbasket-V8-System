@@ -11,11 +11,11 @@ import { constructRemoteUrl } from '@/lib/media-utils';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Remote Media Propagation Kernel - STABILIZED v18.0
+ * APN Remote Media Propagation Kernel - STABILIZED v19.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Hardened for robust cPanel path resolution.
- * STRATEGY: Strip filesystem roots (public_html) but PRESERVE public segments.
+ * STRATEGY: Trust the remote registry's destination path instead of guessing.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -121,27 +121,38 @@ export async function propagateMediaToRemote(
       throw new Error(`Remote node error: ${resData.message || resData.error || 'Unknown Registry Error'}`);
     }
 
-    // 4. URL Resolution Mesh - PRIORITIZE DIRECT PATHS FOR PUBLIC ASSETS
-    let returnedPath = '';
+    // 4. URL Resolution Mesh - TRUST THE REMOTE REGISTRY RESPONSE
+    let finalUrl = '';
+    let storagePath = '';
     
-    // Technical Decision Node: If public, prefer the relative path from the server
-    if (catConfig.isPublic === 1) {
-      const candidatePath = resData.path || resData.filepath || resData.filename || resData.stored_name;
-      if (typeof candidatePath === 'string' && candidatePath) {
-        returnedPath = candidatePath;
-        // If just a filename, prepend the category subPath
-        if (!returnedPath.includes('/') && !returnedPath.includes('\\')) {
-          returnedPath = `${catConfig.subPath}/${returnedPath}`;
+    // Logic Node: Inspect potential response nodes for a valid path or URL
+    const candidates = [
+      { val: resData.url, type: 'URL' },
+      { val: resData.path, type: 'PATH' },
+      { val: resData.filepath, type: 'PATH' },
+      { val: resData.filename, type: 'PATH' },
+      { val: resData.stored_name, type: 'PATH' }
+    ];
+
+    for (const entry of candidates) {
+      const node = entry.val;
+      if (typeof node === 'string' && node) {
+        if (node.startsWith('http')) {
+          finalUrl = node;
+          storagePath = node;
+          break;
         }
-      } else {
-        returnedPath = `${catConfig.subPath}/${storedName}`;
+        if (node.includes('/') || node.includes('\\')) {
+          storagePath = node;
+          finalUrl = constructRemoteUrl(config.publicBaseUrl, node);
+          break;
+        }
       }
-    } else {
-      // For private assets, use the resolved URL (likely file.php proxy)
-      returnedPath = resData.url || resData.path || storedName;
     }
 
-    const finalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
+    if (!finalUrl) {
+      throw new Error('Infrastructure Anomaly: The remote registry response did not return a valid destination path or absolute URL. A filename alone is insufficient for reliable resolution. Received: ' + JSON.stringify(resData));
+    }
 
     // 5. Stabilize Metadata in Registry
     const serial = Math.floor(Math.random() * 1000000);
@@ -151,7 +162,7 @@ export async function propagateMediaToRemote(
       displayId,
       fileName: file.name,
       storedName: resData.filename || resData.stored_name || storedName,
-      storagePath: returnedPath,
+      storagePath,
       url: finalUrl,
       mimeType: file.type,
       size: file.size,

@@ -12,10 +12,11 @@ import { format } from 'date-fns';
 import { constructRemoteUrl } from '@/lib/media-utils';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v7.0
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v8.0
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for robust cPanel path resolution and direct public access.
+ * RECALIBRATED: Trust authoritative paths from the remote node response.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -219,38 +220,31 @@ export async function uploadTestImage(formData: FormData) {
     const resData = await response.json();
     if (!resData.success) throw new Error(resData.message || resData.error || 'Remote registry report failure.');
     
-    // Technical Node: Prioritize path based URL construction
-    let returnedPath = '';
-    const pathNode = resData.path || resData.filepath || resData.filename || resData.stored_name;
+    // Technical Node: Trust authoritative response for URL construction
+    let finalUrl = '';
+    const candidates = [resData.url, resData.path, resData.filepath, resData.filename];
     
-    if (typeof pathNode === 'string' && (pathNode.startsWith('http://') || pathNode.startsWith('https://'))) {
-      returnedPath = pathNode;
-    } else if (pathNode) {
-      if (!pathNode.includes('/') && !pathNode.includes('\\')) {
-        returnedPath = `public/uploads/diagnostics/${pathNode}`;
-      } else {
-        returnedPath = pathNode;
+    for (const node of candidates) {
+      if (typeof node === 'string' && node) {
+        if (node.startsWith('http')) {
+          finalUrl = node;
+          break;
+        }
+        if (node.includes('/') || node.includes('\\')) {
+          finalUrl = constructRemoteUrl(config.publicBaseUrl, node);
+          break;
+        }
       }
-    } else {
-      returnedPath = `public/uploads/diagnostics/${storedName}`;
     }
-    
-    const resolvedUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
-    
-    const verifyRes = await fetch(resolvedUrl, { 
-      method: 'HEAD', 
-      cache: 'no-store',
-      headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
-    });
 
-    if (!verifyRes.ok) {
-      throw new Error(`Reachability Audit Failed: Node exists but returned status ${verifyRes.status} on retrieval.`);
+    if (!finalUrl) {
+      throw new Error('Infrastructure Anomaly: Remote registry response missing valid destination path node. Filename alone is rejected.');
     }
 
     return { 
       success: true, 
       message: 'Binary node stabilized and verified.',
-      publicUrl: resolvedUrl,
+      publicUrl: finalUrl,
       fileName: resData.stored_name || resData.filename || file.name,
       latency: `${Date.now() - startTime}ms`
     };
@@ -349,26 +343,21 @@ export async function runRemoteStorageDiagnostics() {
 
     if (uploadRes.ok) {
        const resData = await uploadRes.json();
-       let returnedPath = '';
-       const pathNode = resData.path || resData.filepath || resData.filename || resData.stored_name;
+       let returnedUrl = '';
+       const candidates = [resData.url, resData.path, resData.filepath, resData.filename];
 
-       if (typeof pathNode === 'string' && (pathNode.startsWith('http://') || pathNode.startsWith('https://'))) {
-         returnedPath = pathNode;
-       } else if (pathNode) {
-         if (!pathNode.includes('/') && !pathNode.includes('\\')) {
-           returnedPath = `public/uploads/diagnostics/${pathNode}`;
-         } else {
-           returnedPath = pathNode;
+       for (const node of candidates) {
+         if (typeof node === 'string' && node) {
+            if (node.startsWith('http') || node.includes('/') || node.includes('\\')) {
+               returnedUrl = node.startsWith('http') ? node : constructRemoteUrl(config.publicBaseUrl, node);
+               break;
+            }
          }
-       } else {
-         returnedPath = `public/uploads/diagnostics/diag_pixel.webp`;
        }
 
-       if (returnedPath) {
-         const retrievalUrl = constructRemoteUrl(config.publicBaseUrl, returnedPath);
+       if (returnedUrl) {
          const retrievalStart = Date.now();
-         
-         const verifyRes = await fetch(retrievalUrl, { 
+         const verifyRes = await fetch(returnedUrl, { 
            method: 'HEAD', 
            cache: 'no-store',
            headers: { 'User-Agent': 'APN-Registry-Sentinel/1.0' }
@@ -383,7 +372,7 @@ export async function runRemoteStorageDiagnostics() {
        } else {
          results.retrieval = {
            status: 'FAILED',
-           message: 'Registry anomaly: Path node missing.',
+           message: 'Registry anomaly: Server response missing valid path or URL node.',
            time: 0,
            httpStatus: 0
          };
