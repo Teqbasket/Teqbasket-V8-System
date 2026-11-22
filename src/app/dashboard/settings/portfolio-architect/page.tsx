@@ -29,7 +29,17 @@ import {
   X,
   FileText,
   Layers,
-  Code
+  Code,
+  Heart,
+  TrendingUp,
+  Trophy,
+  Scale,
+  Linkedin,
+  Github,
+  Facebook,
+  Instagram,
+  Phone,
+  Twitter
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -87,11 +97,11 @@ const SOCIAL_ICONS: Record<string, any> = {
 };
 
 /**
- * APN Portfolio Architect - STABILIZED v1.3
+ * APN Portfolio Architect - STABILIZED v1.4
  * 
  * High-fidelity command node for the corporate team discovery mesh.
  * Orchestrates page narrative, culture atmosphere, and personnel profiles.
- * FIXED: Decoupled Server Page import to resolve Build Error.
+ * FIXED: Missing icon imports causing ReferenceError.
  */
 export default function PortfolioArchitect() {
   const { toast } = useToast();
@@ -585,9 +595,9 @@ export default function PortfolioArchitect() {
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
-             <Button variant="ghost" onClick={() => setIsProjectDialogOpen(false)} disabled={isProcessingMember} className="rounded-xl h-12">Abort</Button>
-             <Button onClick={handleSaveProjectNode} disabled={isProcessingMember || !projectForm.title} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
-                {isProcessingMember ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+             <Button variant="ghost" onClick={() => setIsProjectDialogOpen(false)} disabled={isProcessingProject} className="rounded-xl h-12">Abort</Button>
+             <Button onClick={handleSaveProjectNode} disabled={isProcessingProject || !projectForm.title} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
+                {isProcessingProject ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Profile
              </Button>
           </DialogFooter>
