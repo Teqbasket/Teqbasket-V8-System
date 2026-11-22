@@ -193,7 +193,7 @@ export function PortfolioClient({ initialConfig, initialNodes, initialProjects }
                     <p className="text-sm font-black uppercase tracking-widest">No showcase nodes resolved</p>
                  </div>
                ) : visiblePortfolio.map((node, idx) => {
-                 const baseProject = dbProjects.find(p => p.id === node.metadata?.showcaseProjectId);
+                 const baseProject = initialProjects.find(p => p.id === node.metadata?.showcaseProjectId);
                  const displayImage = node.image || baseProject?.image || null;
                  const displayTitle = node.title || baseProject?.title || 'Mission Node';
                  const meta = node.metadata || {};
