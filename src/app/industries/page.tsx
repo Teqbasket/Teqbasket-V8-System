@@ -10,13 +10,14 @@ import {
   List, 
   Home, 
   ShoppingCart, 
+  HardHat, 
   Factory, 
-  GraduationCap, 
-  Bed, 
-  Utensils, 
   Truck, 
-  Cpu, 
-  ChevronRight, 
+  Utensils, 
+  GraduationCap, 
+  Flower2, 
+  Landmark, 
+  Droplets, 
   ArrowRight, 
   ShieldCheck, 
   Zap, 
@@ -33,13 +34,10 @@ import {
   Box,
   ArrowUpRight,
   Scale,
-  HardHat,
-  Flower2,
-  Landmark,
-  Droplets,
   Building2,
   Stethoscope,
-  Hammer
+  Hammer,
+  ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -192,7 +190,7 @@ export default function IndustriesPage() {
                   </React.Fragment>
                 ))}
               </h1>
-              <p className="text-sm md:text-base text-white/70 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">
+              <p className="text-sm md:text-base text-white/70 font-medium leading-relaxed max-xl mx-auto lg:mx-0">
                 {hero.subtitle}
               </p>
 
@@ -380,8 +378,8 @@ export default function IndustriesPage() {
                                         {node.displayId}
                                       </Badge>
 
-                                      <div className="flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-[9px] font-black uppercase tracking-widest shadow-xl group-hover:bg-apn-cyan transition-all whitespace-nowrap">
-                                        EXPLORE <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                                      <div className="flex items-center justify-center gap-1.5 px-4 py-1.5 bg-primary text-primary-foreground rounded-xl text-[8px] font-black uppercase tracking-widest shadow-lg group-hover:bg-apn-cyan transition-all whitespace-nowrap shrink-0">
+                                        EXPLORE <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                                       </div>
                                     </div>
                                 </div>
