@@ -53,11 +53,11 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v25.0
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v26.0
  * 
  * High-fidelity viewport for sector-specific solutions. 
- * Recalibrated for edge-to-edge top images by neutralizing base GlassCard padding.
- * Implements a balanced 3-column desktop mesh and 2-column mobile mesh.
+ * Recalibrated for a 2-column desktop List view and 3-column desktop Grid view.
+ * Ensures consistent 20px padding and edge-to-edge visuals.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -310,7 +310,7 @@ export default function IndustriesPage() {
                  ) : (
                     <div className={cn(
                       "grid gap-6 md:gap-8 items-start",
-                      viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1"
+                      viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1 lg:grid-cols-2"
                     )}>
                       {filteredIndustries.map((node: any, idx: number) => {
                         const sequenceNumber = (idx + 1).toString().padStart(2, '0');
