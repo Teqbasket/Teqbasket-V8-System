@@ -108,10 +108,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Desk - REAL-TIME SYNC v3.8
+ * APN Project Desk - REAL-TIME SYNC v3.9
  * 
- * FIXED: BarChart3 and Monitor definitions established in import registry.
- * HARDENED: Reliable next/image node import to prevent constructor collision.
+ * FIXED: Security Mesh Node Access Denied for Projects listing.
+ * HARDENED: Enforced clientEmail filter and enabled flag synchronization for non-staff users.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -144,15 +144,22 @@ export default function ProjectDesk() {
   };
 
   const projectConstraints = useMemo(() => {
-    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
+    // 1. Logic Node: Unauthenticated / Pre-Load Boundary
+    if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
+    
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
+    
+    // 2. Logic Node: Client Data Isolation Mesh
+    // Strictly enforces the filter to satisfy Firestore Security Rules for non-staff.
     if (!isStaffMember) {
+      if (!user.email) return [where('isDeleted', '==', true)];
       base.push(where('clientEmail', '==', user.email));
     }
     return base;
-  }, [isStaffMember, user?.email, permissionsLoaded]);
+  }, [isStaffMember, user?.email, user?.uid, profile, permissionsLoaded]);
 
-  const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded);
+  // TECHNICAL STABILIZATION: We wait for !!profile to ensure the identity node is forensicially resolved.
+  const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded && !!profile);
   const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
   const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
   const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE'), where('status', '==', 'published')], 100, permissionsLoaded);
@@ -569,7 +576,7 @@ export default function ProjectDesk() {
                                </Avatar>
                                <div className="min-w-0">
                                   <p className="text-[10px] font-black uppercase truncate">{member.name}</p>
-                                  <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
+                                  <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.description}</p>
                                </div>
                             </div>
                             <Checkbox checked={isSelected || false} onCheckedChange={() => toggleStaffMember(uid)} />
@@ -721,7 +728,7 @@ export default function ProjectDesk() {
                                </Avatar>
                                <div className="min-w-0">
                                   <p className="text-[10px] font-black uppercase truncate">{member.name}</p>
-                                  <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
+                                  <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.description}</p>
                                </div>
                             </div>
                             <Checkbox checked={isSelected || false} onCheckedChange={() => toggleStaffMember(uid)} />

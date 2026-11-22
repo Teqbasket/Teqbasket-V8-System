@@ -104,10 +104,10 @@ const DAYS_OF_WEEK = [
 ];
 
 /**
- * APN Reminder Control Center - STABILIZED v1.9
- * FIXED: Illegal constructor crash by importing next/image and ensuring all lucide icons are established.
- * REMOVED: Malformed SVG fragment that was causing render-cycle corruption.
- * HARDENED: Select items correctly mapped to authorized UI primitives.
+ * APN Reminder Control Center - STABILIZED v2.0
+ * 
+ * FIXED: Security Mesh Node Access Denied for Projects listing.
+ * HARDENED: Enforced profile-aware constraint mesh to prevent broad collection listing for non-staff users.
  */
 export default function ReminderControlCenter() {
   const [activeTab, setActiveTab] = useState('pending');
@@ -120,32 +120,39 @@ export default function ReminderControlCenter() {
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
 
-  const isStaffMember = profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   const isClient = profile?.roles?.includes('CLIENT');
 
   const reminderConstraints = useMemo(() => {
-    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
+    if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
     if (isStaffMember) return [];
     return [where('participants', 'array-contains', user.uid)];
-  }, [user?.uid, isStaffMember, permissionsLoaded]);
+  }, [user?.uid, isStaffMember, profile, permissionsLoaded]);
 
   const { data: reminders, loading } = useQueryMesh<Reminder>(
     'reminders', 
     reminderConstraints, 
     50, 
-    !!user && permissionsLoaded
+    !!user && permissionsLoaded && !!profile
   );
   
   const { data: staff } = useFetchMesh<any>('staff_members', [where('isDeleted', '==', false)], 50, isStaffMember);
   
   const clientConstraints = useMemo(() => {
-    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
+    // Logic Node: Identity Handshake Boundary
+    if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
+    
+    // Logic Node: Client Data Isolation Mesh
     if (isClient) return [where('clientId', '==', user.uid)];
+    
+    // If not client and not staff (unauthenticated flicker), deny listing.
+    if (!isStaffMember) return [where('isDeleted', '==', true)];
+    
     return [];
-  }, [isClient, user?.uid, permissionsLoaded]);
+  }, [isClient, isStaffMember, user?.uid, profile, permissionsLoaded]);
 
   const { data: clients } = useFetchMesh<any>('clients', clientConstraints, 50, permissionsLoaded && isStaffMember);
-  const { data: projects } = useFetchMesh<any>('projects', clientConstraints, 50, permissionsLoaded);
+  const { data: projects } = useFetchMesh<any>('projects', clientConstraints, 50, permissionsLoaded && !!profile);
 
   const [form, setForm] = useState<Partial<Reminder>>({
     title: '',
@@ -624,7 +631,7 @@ export default function ReminderControlCenter() {
                 </div>
              </div>
 
-             <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/10 flex gap-4">
+             <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
                 <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                 <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                   Stabilizing a recurring reminder node automatically generates future occurrences in the temporal registry. Idempotency is maintained via the lastDispatchedAt node.

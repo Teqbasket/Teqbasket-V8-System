@@ -13,11 +13,13 @@ service cloud.firestore {
     }
 
     function isStaff() {
-      // High-performance token check followed by document fallback
+      // High-performance token check followed by document fallback mesh
       return isSignedIn() && (
         (request.auth.token.role != null && request.auth.token.role != 'CLIENT' && request.auth.token.role != 'client') ||
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
-        exists(/databases/(default)/documents/staff_members/$(request.auth.uid))
+        exists(/databases/(default)/documents/staff_members/$(request.auth.uid)) ||
+        (exists(/databases/(default)/documents/users/$(request.auth.uid)) && 
+         get(/databases/(default)/documents/users/$(request.auth.uid)).data.roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE', 'admin', 'super_admin', 'owner']))
       );
     }
 

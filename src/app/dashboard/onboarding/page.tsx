@@ -101,6 +101,12 @@ function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; cl
   );
 }
 
+/**
+ * APN Onboarding Hub v1.2
+ * 
+ * FIXED: Projects listing denied due to broad constraints.
+ * HARDENED: Enforced profile-aware initialization mesh.
+ */
 export default function OnboardingHub() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<any>(null);
@@ -125,22 +131,25 @@ export default function OnboardingHub() {
   );
 
   const onboardingConstraints = useMemo(() => {
-    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
+    // 1. Logic Node: Identity Handshake Boundary
+    if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
     
     const constraints = [
       where('status', 'in', ['PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS']),
       where('isDeleted', '==', false)
     ];
 
-    // SECURE: Strictly enforce clientEmail filter for non-staff users
+    // 2. Logic Node: Client Data Isolation Mesh
+    // Strictly enforces the filter to satisfy Firestore Security Rules for non-staff.
     if (!isStaffMember) {
+      if (!user.email) return [where('isDeleted', '==', true)];
       constraints.push(where('clientEmail', '==', user.email));
     }
 
     return constraints;
-  }, [isStaffMember, user?.email, permissionsLoaded]);
+  }, [isStaffMember, user?.email, user?.uid, profile, permissionsLoaded]);
 
-  const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded);
+  const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded && !!profile);
   const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
 
   const stats = useMemo(() => {
@@ -468,7 +477,7 @@ export default function OnboardingHub() {
                          projectId={selectedProject.id} 
                        />
                     </div>
-                    <footer className="p-6 border-t border-border/30">
+                    <footer className="p-6 pt-0">
                        <Link href={`/dashboard/projects/${selectedProject.id}`} className="w-full">
                           <Button className="w-full h-12 rounded-xl shadow-xl bg-primary text-primary-foreground font-black uppercase text-[10px] tracking-widest gap-3">
                              Open Project Hub <ArrowRight className="w-4 h-4" />
