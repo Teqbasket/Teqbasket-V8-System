@@ -6,6 +6,7 @@ import type { NextRequest } from 'next/server';
  * 
  * Orchestrates clinical session detection and zero-trust authentication.
  * Standardized on path-based routing for Localhost and Production deployments.
+ * UPDATED: Propagates x-pathname for high-level maintenance enforcement.
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -48,7 +49,14 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  const response = NextResponse.next();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-pathname', pathname);
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
 
   /**
    * PRIVATE PORTAL CACHE GUARD

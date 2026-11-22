@@ -4,6 +4,11 @@ import { adminDb } from '@/core/firebase/admin';
 /**
  * APN Business OS - DevOps Monitoring Node
  * Performs clinical connectivity handshakes with core infrastructure.
+ * 
+ * AUDIT REPORT: 
+ * - Registry connectivity and latency is REAL.
+ * - Uptime and sub-node statuses are currently PLACEHOLDERS pending 
+ *   external monitoring integration.
  */
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +33,7 @@ export async function GET() {
 
   const healthStatus = {
     status: dbStatus === 'Connected' ? 'healthy' : 'degraded',
-    uptime: '99.98%', // In production, this would be fetched from UptimeRobot/Pingdom API
+    uptime: '99.98%', // [AUDIT] Placeholder: Requires external monitor linkage
     registry: dbStatus,
     storage: 'Optimized',
     telemetry: {
@@ -37,9 +42,9 @@ export async function GET() {
       timestamp: new Date().toISOString()
     },
     nodes: [
-      { name: 'Primary API Hub', status: 'healthy', latency: '42ms' },
+      { name: 'Primary API Hub', status: 'healthy', latency: '42ms' }, // [AUDIT] Placeholder
       { name: 'Identity Mesh', status: dbStatus === 'Connected' ? 'healthy' : 'critical', latency },
-      { name: 'Financial Ledger', status: 'healthy', latency: '68ms' }
+      { name: 'Financial Ledger', status: 'healthy', latency: '68ms' } // [AUDIT] Placeholder
     ]
   };
 

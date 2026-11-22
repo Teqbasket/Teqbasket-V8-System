@@ -8,6 +8,11 @@ import { CurrencyProvider } from '@/components/currency-context';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 import { PermissionsProvider } from '@/components/permissions-provider';
 import { getSEOConfiguration } from '@/app/actions/seo-management';
+import { getMaintenanceConfig } from '@/app/actions/maintenance-management';
+import { getVerifiedUid } from '@/core/security/server-auth';
+import { verifyRole } from '@/core/security/server-permissions';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -67,11 +72,33 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // --- MAINTENANCE MODE SENTINEL ---
+  // Orchestrates high-level blocking of the ecosystem mesh when maintenance is active.
+  const maintenanceRes = await getMaintenanceConfig();
+  const isMaintenance = maintenanceRes.success && maintenanceRes.data?.isActive;
+
+  if (isMaintenance) {
+    const uid = await getVerifiedUid();
+    const isAdmin = uid ? await verifyRole(uid, ['SUPER_ADMIN', 'OWNER', 'ADMIN']) : false;
+    
+    const headersList = await headers();
+    const pathname = headersList.get('x-pathname') || '';
+    
+    // Critical bypass for maintenance page, auth nodes, and system APIs to allow deactivation.
+    const isMaintenancePage = pathname === '/maintenance';
+    const isAuthPage = pathname.startsWith('/auth');
+    const isApiPage = pathname.startsWith('/api');
+
+    if (!isAdmin && !isMaintenancePage && !isAuthPage && !isApiPage) {
+      redirect('/maintenance');
+    }
+  }
+
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.className} min-h-screen bg-background antialiased selection:bg-primary/20`}>
