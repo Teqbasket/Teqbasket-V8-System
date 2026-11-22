@@ -46,10 +46,11 @@ import images from '@/app/lib/placeholder-images.json';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Services Hub - DYNAMIC REGISTRY SYNC v3.0
+ * APN Services Hub - DYNAMIC REGISTRY SYNC v3.1
  * 
  * High-fidelity clinical viewport synchronized with the CMS services-configuration
  * and published service nodes. Implements real-time category filtering.
+ * UPDATED: Implemented resilient client-side sorting to prevent document exclusion.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -63,16 +64,16 @@ export default function ServicesPage() {
 
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'services-configuration');
   
-  // 1. Registry Handshake: Categories
-  const { data: categories, loading: loadingCategories } = useQueryMesh<any>(
+  // 1. Registry Handshake: Categories (Resilient Query)
+  const { data: rawCategories, loading: loadingCategories } = useQueryMesh<any>(
     'managed_content',
-    [where('category', '==', 'SERVICE_CATEGORY'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
+    [where('category', '==', 'SERVICE_CATEGORY'), where('status', '==', 'published')]
   );
 
-  // 2. Registry Handshake: Services (PUBLISHED ONLY)
-  const { data: services, loading: loadingServices } = useQueryMesh<any>(
+  // 2. Registry Handshake: Services (Resilient Query)
+  const { data: rawServices, loading: loadingServices } = useQueryMesh<any>(
     'managed_content',
-    [where('category', '==', 'SERVICE'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
+    [where('category', '==', 'SERVICE'), where('status', '==', 'published')]
   );
 
   const hero = config || {
@@ -89,19 +90,33 @@ export default function ServicesPage() {
     { label: 'Satisfaction', value: '98%', icon: 'ShieldCheck' }
   ];
 
+  // Technical Node: Resilient Sequencing
+  const sortedCategories = useMemo(() => {
+    return [...rawCategories].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+  }, [rawCategories]);
+
+  const sortedServices = useMemo(() => {
+    return [...rawServices].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+  }, [rawServices]);
+
   const SIDEBAR_ITEMS = useMemo(() => {
      const base = [{ label: 'All Services', icon: LayoutGrid, id: 'all' }];
-     return [...base, ...categories.map(c => ({ label: c.title, icon: ICON_MAP[c.icon] || Target, id: c.id }))];
-  }, [categories]);
+     const mapped = sortedCategories.map(c => ({ 
+       label: c.title, 
+       icon: ICON_MAP[c.icon] || Target, 
+       id: c.id 
+     }));
+     return [...base, ...mapped];
+  }, [sortedCategories]);
 
   const filteredServices = useMemo(() => {
-    if (activeCategoryId === 'all') return services;
-    return services.filter(s => s.metadata?.serviceCategoryId === activeCategoryId);
-  }, [services, activeCategoryId]);
+    if (activeCategoryId === 'all') return sortedServices;
+    return sortedServices.filter(s => s.metadata?.serviceCategoryId === activeCategoryId);
+  }, [sortedServices, activeCategoryId]);
 
   const loading = loadingConfig || loadingServices || loadingCategories;
 
-  if (loading && services.length === 0) {
+  if (loading && rawServices.length === 0) {
     return (
       <PublicLayoutShell>
         <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
@@ -220,7 +235,7 @@ export default function ServicesPage() {
                        </div>
                        <Link href="/bookings/new" className="block relative z-10">
                           <button className="w-full h-11 bg-primary text-white rounded-xl font-black uppercase text-[9px] tracking-widest gap-2 flex items-center justify-center shadow-lg hover:bg-apn-cyan transition-all group">
-                             Start Consultation <ArrowRight className="w-3 h-3 group-hover:translate-x-1" />
+                             Start Consultation <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1" />
                           </button>
                        </Link>
                     </Card>
@@ -254,7 +269,7 @@ export default function ServicesPage() {
                                 </div>
                                 <div className="p-8 space-y-6 flex-1 flex flex-col">
                                   <div className="space-y-2">
-                                      <p className="text-primary text-[8px] font-black uppercase tracking-[0.2em]">{categories.find((c: any) => c.id === node.metadata?.serviceCategoryId)?.title || 'TECHNICAL'}</p>
+                                      <p className="text-primary text-[8px] font-black uppercase tracking-[0.2em]">{rawCategories.find((c: any) => c.id === node.metadata?.serviceCategoryId)?.title || 'TECHNICAL'}</p>
                                       <h3 className="text-xl font-black tracking-tight leading-tight uppercase font-headline">{node.title}</h3>
                                       <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2">{node.description}</p>
                                   </div>
