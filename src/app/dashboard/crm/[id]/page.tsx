@@ -1,8 +1,8 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { 
   ArrowLeft, 
   Briefcase, 
@@ -61,12 +61,13 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 
 /**
- * APN Client Command Center - STABILIZED v6.0
+ * APN Client Command Center - STABILIZED v6.1
  * 
  * Clinical 360-degree viewport for enterprise relationships.
  * Orchestrates real-time registry nodes across 11 strategic tabs.
  * FIXED: Projects loading hang resolved via index-aligned synchronization.
  * HARDENED: Diagnostic mesh implemented for missing registry indexes.
+ * RESOLVED: ReferenceError: Link is not defined.
  */
 export default function ClientProfilePage() {
   const { id } = useParams();
@@ -327,7 +328,7 @@ export default function ClientProfilePage() {
                            <Progress value={prj.progress} className="h-1.5" />
                         </div>
                         <div className="flex items-center justify-between pt-6 border-t border-border/10">
-                           <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60">
+                           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
                               <CalendarDays className="w-3.5 h-3.5" /> {prj.targetDate ? format(prj.targetDate.toDate(), 'MMM dd, yyyy') : 'TBD'}
                            </div>
                            <ChevronRight className="w-4 h-4 opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
@@ -584,9 +585,9 @@ export default function ClientProfilePage() {
         </TabsContent>
 
         {/* --- 10. ACTIVITY --- */}
-        <TabsContent value="activity" className="animate-fade-in-up">
+        <TabsContent value="activity" className="animate-fade-in-up space-y-8">
            {loadingActivity ? (
-             <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>
+             <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>
            ) : errorActivity ? (
               <div className="py-12 text-center">
                  <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
