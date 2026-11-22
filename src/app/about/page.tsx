@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -35,10 +34,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v5.4
+ * APN About Us - Dynamic Orchestration v5.5
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Hardened with real-time override support and forensic image normalization.
+ * Hardened with real-time override support and resilient fallback mesh.
  */
 export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   // --- REGISTRY HANDSHAKE MESH ---

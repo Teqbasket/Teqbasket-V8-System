@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -68,11 +67,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - REAL-TIME SYNC v3.0
+ * APN About Architect - REAL-TIME SYNC v3.1
  * 
  * High-fidelity command node for the About page discovery mesh.
- * Hardened with immediate Firestore synchronization for visual nodes.
- * RECALIBRATED: Matches circular image preview design reference.
+ * Hardened with authoritative URL resolution and clinical save logic.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -88,6 +86,7 @@ export default function AboutArchitect() {
   const bgInputRef = useRef<HTMLInputElement>(null);
   const whoMainInputRef = useRef<HTMLInputElement>(null);
   const whoSecInputRef = useRef<HTMLInputElement>(null);
+  const globalBgInputRef = useRef<HTMLInputElement>(null);
   
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
@@ -179,17 +178,11 @@ export default function AboutArchitect() {
     }
   };
 
-  /**
-   * Technical Asset Propagation Mesh
-   * Forensicially uploads binary nodes and synchronizes with Firestore immediately.
-   */
   const handleAssetUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldPath: string) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    // Reset input cycle
     e.target.value = '';
-
     setUploadProgress(prev => ({ ...prev, [fieldPath]: 1 }));
     const formData = new FormData();
     formData.append('file', file);
@@ -199,7 +192,6 @@ export default function AboutArchitect() {
       if (result.success && result.url) {
         const keys = fieldPath.split('.');
         
-        // 1. Update Local UI State
         setForm((prev: any) => {
           const next = { ...prev };
           let current = next;
@@ -212,7 +204,6 @@ export default function AboutArchitect() {
           return next;
         });
 
-        // 2. REAL-TIME DB SYNC: Immediate persistence if document exists
         if (form.id && db) {
           const updatePayload: any = {};
           updatePayload[`metadata.${fieldPath}`] = result.url;
@@ -220,7 +211,7 @@ export default function AboutArchitect() {
           await updateDoc(doc(db, 'managed_content', form.id), updatePayload);
         }
 
-        toast({ title: "Binary Node Stabilized", description: "Identity visual node synced in real-time." });
+        toast({ title: "Binary Node Stabilized", description: "Visual node synced successfully." });
       } else {
         toast({ variant: "destructive", title: "Upload Refused", description: result.error || "Handshake rejected." });
       }
@@ -518,6 +509,29 @@ export default function AboutArchitect() {
                              <Textarea value={form.globalPresence?.description || ''} onChange={e => setForm({...form, globalPresence: {...form.globalPresence, description: e.target.value}})} />
                           </div>
                        </div>
+                       
+                       <div className="pt-8 border-t border-border/20 space-y-6">
+                          <h4 className="text-[11px] font-black uppercase tracking-widest text-primary">Regional Atmosphere</h4>
+                          <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                             <div className="relative shrink-0">
+                                <div className="w-20 h-20 rounded-2xl bg-background border border-border/50 overflow-hidden shrink-0 flex items-center justify-center shadow-inner">
+                                   {form.globalPresence?.bgImage ? (
+                                      <img src={normalizeStorageUrl(form.globalPresence.bgImage)} className="w-full h-full object-cover" />
+                                   ) : (
+                                      <ImageIcon className="w-6 h-6 text-muted-foreground/20" />
+                                   )}
+                                </div>
+                                <Button variant="outline" size="sm" onClick={() => globalBgInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30">
+                                   <Upload className="w-3.5 h-3.5" />
+                                </Button>
+                                <input ref={globalBgInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'globalPresence.bgImage')} />
+                             </div>
+                             <div className="flex-1 space-y-1 text-left">
+                                <p className="text-sm font-black uppercase">Presence Background</p>
+                                <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider opacity-60">High-fidelity binary node for the global presence section.</p>
+                             </div>
+                          </div>
+                       </div>
                     </Card>
                  </TabsContent>
               </div>
@@ -546,7 +560,7 @@ export default function AboutArchitect() {
                     <p className="text-[10px] font-black uppercase text-primary tracking-widest">Calibration Context</p>
                  </div>
                  <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider opacity-80">
-                   The preview projections mirror the final stabilized output as seen in the public registry. All edits are temporarily staged until finalization.
+                   The preview projections mirror the final stabilized output as seen in the public registry. Edits are staged until stabilization.
                  </p>
               </div>
            </div>
