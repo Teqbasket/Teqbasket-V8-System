@@ -7,14 +7,14 @@ import {
   FileText, Plus, Search, Edit3, Layout, Zap, Loader2, Globe, Briefcase, FileCode, Code, Cpu, Lightbulb, Binary, 
   Link as LinkIcon, Eye, ImageIcon, Sparkles, Save, Rocket, BadgeCheck, X, RefreshCcw, Upload, Layers, Move, 
   Package as PackageIcon, ChevronRight, SearchCode, ShieldAlert, ArrowRight, Terminal, Database, Smartphone, Trash2, 
-  ListOrdered, CheckCircle2, PlusCircle, Star, DollarSign, Share2, Banknote, Box, LayoutTemplate, Monitor, 
+  CheckCircle2, PlusCircle, Star, DollarSign, Share2, Banknote, Box, LayoutTemplate, Monitor, 
   LayoutDashboard, AtSign, AlertCircle, RotateCcw, Tags as TagsIcon, GraduationCap, Paintbrush, ArrowLeft, Heart, 
   Target, Trophy, ShieldCheck, Play, Users, Scale, TrendingUp, Headset, Megaphone, Palette, History, 
-  Phone, ListTodo, ExternalLink, Info, CreditCard, Type, Bold, Italic, Underline, List as ListIcon, AlignLeft, 
+  Phone, ListTodo, ExternalLink, Info, CreditCard, Type, Bold, Italic, Underline, List, AlignLeft, 
   AlignCenter, AlignRight, Heading1, Heading2, Heading3, Undo2, Redo2, Table as TableIcon, MousePointer2, ListPlus, 
   HelpCircle, Check, BarChart3, Building2, Lock, BadgeAlert, ClipboardList, Mail, ShoppingCart, TriangleAlert, Cloud, 
   LayoutGrid, Stethoscope, Home, Factory, Bed, Utensils, Truck, Landmark, Flower2, HeartPulse, MessageSquare,
-  Copy, List as ListUI, SendHorizontal
+  Copy, SendHorizontal
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -107,7 +107,7 @@ const INDUSTRY_ICONS = [
 const ICON_MAP: Record<string, any> = {
   ...Object.fromEntries(SERVICE_ICONS.map(i => [i.id, i.icon])),
   ...Object.fromEntries(INDUSTRY_ICONS.map(i => [i.id, i.icon])),
-  Cpu, Layers, Database, Briefcase, MessageSquare, Layout, FileText, Zap, ShieldCheck, Target, Lightbulb, Rocket, MousePointer2, Smartphone, ListUI, Star, Box, ClipboardList, TargetIcon: Target
+  Cpu, Layers, Database, Briefcase, MessageSquare, Layout, FileText, Zap, ShieldCheck, Target, Lightbulb, Rocket, MousePointer2, Smartphone, List, Star, Box, ClipboardList, TargetIcon: Target
 };
 
 interface CMSCategoryManagerProps {
@@ -156,6 +156,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         imageUrl: '',
         showDots: true,
         overlayOpacity: 0.4
+      },
+      portfolioHero: {
+        badge: 'OUR PORTFOLIO',
+        title: 'Finished Projects.<br/><span class="text-apn-cyan">Real Impact.</span>',
+        subtitle: 'A gallery of successful projects and digital solutions built for our partners.'
       }
     }
   });
@@ -318,6 +323,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             imageUrl: '',
             showDots: true,
             overlayOpacity: 0.4
+          },
+          portfolioHero: node.metadata?.portfolioHero || {
+            badge: 'OUR PORTFOLIO',
+            title: 'Finished Projects.<br/><span class="text-apn-cyan">Real Impact.</span>',
+            subtitle: 'A gallery of successful projects and digital solutions built for our partners.'
           }
         }, 
         seo: {
@@ -352,6 +362,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             imageUrl: '',
             showDots: true,
             overlayOpacity: 0.4
+          },
+          portfolioHero: {
+            badge: 'OUR PORTFOLIO',
+            title: 'Finished Projects.<br/><span class="text-apn-cyan">Real Impact.</span>',
+            subtitle: 'A gallery of successful projects and digital solutions built for our partners.'
           }
         }
       });
@@ -461,7 +476,15 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     <TableRow key={n.id}>
                       <TableCell><div className="flex items-center gap-4"><div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10"><IconComp className="w-5 h-5 text-primary" /></div><div><p className="font-bold">{n.title}</p><p className="text-[10px] font-mono opacity-60 uppercase">{n.slug}</p></div></div></TableCell>
                       <TableCell><StatusIndicator status={n.status} label={n.status} /></TableCell>
-                      <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button><Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl" disabled={isProcessing === n.id}>{isProcessing === n.id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}</Button></TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                           <Link href={`/dashboard/cms/editor/${n.id}`}>
+                              <Button variant="ghost" size="icon" className="rounded-xl" title="Open Architect Editor"><Terminal className="w-4 h-4" /></Button>
+                           </Link>
+                           <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button>
+                           <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl" disabled={isProcessing === n.id}>{isProcessing === n.id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}</Button>
+                        </div>
+                      </TableCell>
                     </TableRow>
                   );
                 })
@@ -488,7 +511,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 </>
               )}
               {isPageCategory && (
-                <TabsTrigger value="background" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Background</TabsTrigger>
+                <>
+                  <TabsTrigger value="hero" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Hero & Strategy</TabsTrigger>
+                  <TabsTrigger value="background" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Background</TabsTrigger>
+                </>
               )}
               <TabsTrigger value="content" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Content</TabsTrigger>
               <TabsTrigger value="seo" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">SEO</TabsTrigger>
@@ -569,27 +595,48 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
               )}
 
               {isPageCategory && (
-                <TabsContent value="background" className="space-y-10 mt-0 animate-fade-in-up">
-                  <div className="space-y-8">
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                      <div className="space-y-2"><h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> Page Atmosphere</h3><p className="text-sm font-medium text-muted-foreground">Define the base visual protocol for this discovery node.</p></div>
-                      <div className="flex bg-secondary/10 p-1.5 rounded-2xl border border-border/50"><Button variant="ghost" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'gradient'}}})} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'gradient' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}><Zap className="w-3.5 h-3.5 mr-2" /> Gradient</Button><Button variant="ghost" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'image'}}})} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'image' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}><ImageIcon className="w-3.5 h-3.5 mr-2" /> Image</Button></div>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                      <div className="space-y-8">
-                        {form.metadata.backgroundConfig.type === 'image' && (
-                          <div className="space-y-4 animate-fade-in-up">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Remote Background Visual</Label>
-                            <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50"><div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl) ? (<img src={normalizeStorageUrl(localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl)} alt="" className="w-full h-full object-cover" />) : (<ImageIcon className="w-8 h-8 text-muted-foreground/20" />)}{uploadProgressMesh['background.image'] > 0 && (<div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>)}</div><div className="flex-1 space-y-4"><Button variant="outline" size="sm" onClick={() => document.getElementById('bg-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Select Image</Button><input id="bg-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'background.image')} /></div></div>
-                            <div className="space-y-4 pt-4"><div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase opacity-60">Obsidian Overlay Opacity</Label><span className="text-[10px] font-black text-primary">{Math.round(form.metadata.backgroundConfig.overlayOpacity * 100)}%</span></div><Slider value={[form.metadata.backgroundConfig.overlayOpacity * 100]} onValueChange={([v]) => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, overlayOpacity: v / 100}}})} max={100} step={1} /></div>
-                          </div>
-                        )}
-                        <div className="p-6 bg-background/50 border border-border/40 rounded-2xl flex items-center justify-between"><div className="space-y-0.5"><Label className="text-[10px] font-black uppercase tracking-widest">Forensic Dot Pattern</Label><p className="text-[8px] font-bold text-muted-foreground uppercase">Apply a low-intensity geometric grid layer.</p></div><Switch checked={form.metadata.backgroundConfig.showDots} onCheckedChange={c => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, showDots: c}}})} /></div>
+                <>
+                  <TabsContent value="hero" className="space-y-8 mt-0 animate-fade-in-up">
+                    <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8">
+                      <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><LayoutDashboard className="w-6 h-6 text-primary" /> Hero Configuration</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Badge Text</Label>
+                           <Input placeholder="e.g. OUR PORTFOLIO" value={form.metadata.portfolioHero?.badge || ''} onChange={e => setForm({...form, metadata: {...form.metadata, portfolioHero: {...form.metadata.portfolioHero, badge: e.target.value}}})} />
+                        </div>
+                        <div className="space-y-2">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Hero Title (HTML Supported)</Label>
+                           <Input placeholder="e.g. Finished Projects." value={form.metadata.portfolioHero?.title || ''} onChange={e => setForm({...form, metadata: {...form.metadata, portfolioHero: {...form.metadata.portfolioHero, title: e.target.value}}})} />
+                        </div>
+                        <div className="space-y-2 col-span-full">
+                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Subtitle Narrative</Label>
+                           <Textarea value={form.metadata.portfolioHero?.subtitle || ''} onChange={e => setForm({...form, metadata: {...form.metadata, portfolioHero: {...form.metadata.portfolioHero, subtitle: e.target.value}}})} />
+                        </div>
                       </div>
-                      <div className="space-y-6"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Defaults</Label><div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 space-y-4 text-center"><p className="text-xs font-medium text-muted-foreground leading-relaxed">You can clinically reset the background protocol to the baseline APN Navy/Cyan gradient node.</p><Button variant="outline" size="sm" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {type: 'gradient', imageUrl: '', showDots: true, overlayOpacity: 0.4}}})} className="rounded-xl h-10 px-6 font-black uppercase text-[9px] tracking-widest"><RotateCcw className="w-3.5 h-3.5 mr-2" /> Reset to Default</Button></div></div>
                     </div>
-                  </div>
-                </TabsContent>
+                  </TabsContent>
+                  <TabsContent value="background" className="space-y-10 mt-0 animate-fade-in-up">
+                    <div className="space-y-8">
+                      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                        <div className="space-y-2"><h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> Page Atmosphere</h3><p className="text-sm font-medium text-muted-foreground">Define the base visual protocol for this discovery node.</p></div>
+                        <div className="flex bg-secondary/10 p-1.5 rounded-2xl border border-border/50"><Button variant="ghost" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'gradient'}}})} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'gradient' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}><Zap className="w-3.5 h-3.5 mr-2" /> Gradient</Button><Button variant="ghost" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'image'}}})} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'image' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}><ImageIcon className="w-3.5 h-3.5 mr-2" /> Image</Button></div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                        <div className="space-y-8">
+                          {form.metadata.backgroundConfig.type === 'image' && (
+                            <div className="space-y-4 animate-fade-in-up">
+                              <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Remote Background Visual</Label>
+                              <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2.5rem] border border-border/50"><div className="relative w-24 h-24 bg-background rounded-2xl border border-border/50 overflow-hidden shadow-inner flex items-center justify-center">{(localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl) ? (<img src={normalizeStorageUrl(localPreviewMesh['background.image'] || form.metadata.backgroundConfig.imageUrl)} alt="" className="w-full h-full object-cover" />) : (<ImageIcon className="w-8 h-8 text-muted-foreground/20" />)}{uploadProgressMesh['background.image'] > 0 && (<div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>)}</div><div className="flex-1 space-y-4"><Button variant="outline" size="sm" onClick={() => document.getElementById('bg-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2"><Upload className="w-3.5 h-3.5" /> Select Image</Button><input id="bg-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'background.image')} /></div></div>
+                              <div className="space-y-4 pt-4"><div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase opacity-60">Obsidian Overlay Opacity</Label><span className="text-[10px] font-black text-primary">{Math.round(form.metadata.backgroundConfig.overlayOpacity * 100)}%</span></div><Slider value={[form.metadata.backgroundConfig.overlayOpacity * 100]} onValueChange={([v]) => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, overlayOpacity: v / 100}}})} max={100} step={1} /></div>
+                            </div>
+                          )}
+                          <div className="p-6 bg-background/50 border border-border/40 rounded-2xl flex items-center justify-between"><div className="space-y-0.5"><Label className="text-[10px] font-black uppercase tracking-widest">Forensic Dot Pattern</Label><p className="text-[8px] font-bold text-muted-foreground uppercase">Apply a low-intensity geometric grid layer.</p></div><Switch checked={form.metadata.backgroundConfig.showDots} onCheckedChange={c => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, showDots: c}}})} /></div>
+                        </div>
+                        <div className="space-y-6"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Defaults</Label><div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 space-y-4 text-center"><p className="text-xs font-medium text-muted-foreground leading-relaxed">You can clinically reset the background protocol to the baseline APN Navy/Cyan gradient node.</p><Button variant="outline" size="sm" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {type: 'gradient', imageUrl: '', showDots: true, overlayOpacity: 0.4}}})} className="rounded-xl h-10 px-6 font-black uppercase text-[9px] tracking-widest"><RotateCcw className="w-3.5 h-3.5 mr-2" /> Reset to Default</Button></div></div>
+                      </div>
+                    </div>
+                  </TabsContent>
+                </>
               )}
 
               <TabsContent value="content" className="h-full mt-0 animate-fade-in-up">
