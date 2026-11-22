@@ -17,8 +17,8 @@ export async function initiateEmailOtp(uid: string, email: string) {
   try {
     if (!adminDb) throw new Error('Registry gateway offline.');
 
-    // 1. Robust Rate Limiting: 3 requests per 10 mins
-    const rateLimit = await checkRateLimit('otp_request', 3, 600, uid);
+    // 1. Robust Rate Limiting: 5 requests per 10 mins
+    const rateLimit = await checkRateLimit('otp_request', 5, 600, uid);
     if (!rateLimit.allowed) {
       return { 
         success: false, 

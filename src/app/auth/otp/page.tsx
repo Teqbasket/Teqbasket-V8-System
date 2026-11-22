@@ -14,6 +14,7 @@ import { verifyEmailOtp, initiateEmailOtp } from '@/app/actions/otp';
  * APN OTP Challenge Node - STABILIZED v2.2
  * 
  * Secondary identity gate for email verification.
+ * Recalibrated to trigger initial dispatch upon mount.
  */
 function OtpContent() {
   const [token, setToken] = useState('');
@@ -27,6 +28,25 @@ function OtpContent() {
   const redirect = searchParams.get('redirect') || '/dashboard';
   const { user, loading: userLoading } = useUser();
   const { toast } = useToast();
+
+  const handleResend = async (silent = false) => {
+    if (!user || (!silent && cooldown > 0)) return;
+    
+    if (!silent) setIsResending(true);
+    try {
+      const result = await initiateEmailOtp(user.uid, user.email!);
+      if (result.success) {
+        if (!silent) toast({ title: "Token Dispatched", description: "Check your corporate inbox." });
+        setCooldown(60);
+      } else if (!silent) {
+        toast({ variant: "destructive", title: "Resend Blocked", description: result.error });
+      }
+    } catch (error) {
+      if (!silent) toast({ variant: "destructive", title: "System Error", description: "Could not dispatch token." });
+    } finally {
+      if (!silent) setIsResending(false);
+    }
+  };
 
   // Initial OTP Dispatch Mesh
   useEffect(() => {
@@ -54,7 +74,11 @@ function OtpContent() {
       if (result.success) {
         toast({ title: "Identity Confirmed", description: "Email node stabilized. Redirecting to hub..." });
         
-        // Using window.location to force fresh session state
+        /**
+         * CLINICAL REDIRECT:
+         * Using window.location.href ensures a full reload after identity stabilization, 
+         * preventing Next.js hydration or RSC fetch anomalies post-login.
+         */
         window.location.href = redirect;
       } else {
         toast({ 
@@ -67,25 +91,6 @@ function OtpContent() {
       toast({ variant: "destructive", title: "System Error", description: "Security Kernel timeout." });
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const handleResend = async (silent = false) => {
-    if (!user || (!silent && cooldown > 0)) return;
-    
-    if (!silent) setIsResending(true);
-    try {
-      const result = await initiateEmailOtp(user.uid, user.email!);
-      if (result.success) {
-        if (!silent) toast({ title: "Token Dispatched", description: "Check your corporate inbox." });
-        setCooldown(60);
-      } else if (!silent) {
-        toast({ variant: "destructive", title: "Resend Blocked", description: result.error });
-      }
-    } catch (error) {
-      if (!silent) toast({ variant: "destructive", title: "System Error", description: "Could not dispatch token." });
-    } finally {
-      if (!silent) setIsResending(false);
     }
   };
 

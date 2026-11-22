@@ -113,12 +113,16 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
   }
 }
 
+/**
+ * FINALIZES IDENTITY HANDSHAKE
+ * Hardened to ensure consistent schema propagation to the client gateway.
+ */
 export async function reportAuthSuccess(uid: string) {
   try {
-    if (!uid) return { success: false, mfaEnabled: false, roles: [] };
+    if (!uid) return { success: false, mfaEnabled: false, roles: [], error: "Missing UID" };
     
     if (!adminDb) {
-      return { success: true, mfaEnabled: false, roles: [] };
+      return { success: true, mfaEnabled: false, mfaEnforced: false, requireVerification: false, roles: [] };
     }
 
     // 1. Resolve Global Security Policy
@@ -180,7 +184,14 @@ export async function reportAuthSuccess(uid: string) {
     };
   } catch (error: any) {
     console.error('[SECURITY] Auth Success Error:', error.message);
-    return { success: false, mfaEnabled: false, roles: [] };
+    return { 
+      success: false, 
+      mfaEnabled: false, 
+      mfaEnforced: false, 
+      requireVerification: false, 
+      roles: [], 
+      error: error.message 
+    };
   }
 }
 

@@ -18,9 +18,10 @@ import { useDocMesh } from '@/hooks/use-db-client';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * Sign In Page - SECURITY HARDENED v2.5
+ * Sign In Page - SECURITY HARDENED v2.6
  * 
  * Orchestrates identity handshakes with support for MFA and OTP verification nodes.
+ * FIXED: Resolved 'undefined' property access on successData.
  */
 function LoginContent() {
   const [email, setEmail] = useState('');
@@ -64,7 +65,14 @@ function LoginContent() {
       setStatusMessage("Verifying Identity...");
       const successData = await reportAuthSuccess(user.uid);
       
-      if (!successData.success) throw new Error("Registry Access Refused.");
+      // --- DEFENSIVE REGISTRY HANDSHAKE ---
+      if (!successData || typeof successData !== 'object') {
+        throw new Error("Security Mesh: Handshake response invalid.");
+      }
+
+      if (!successData.success) {
+        throw new Error(successData.error || "Registry Access Refused.");
+      }
 
       setStatusMessage("Redirecting...");
       
@@ -76,13 +84,13 @@ function LoginContent() {
       
       // 1. Identity Verification Priority (Email OTP)
       if (successData.requireVerification) {
-        window.location.href = `/auth/otp?redirect=${encodeURIComponent(finalRedirect)}`;
+        router.push(`/auth/otp?redirect=${encodeURIComponent(finalRedirect)}`);
         return;
       }
 
       // 2. Multi-Factor Authentication Priority (App Authenticator)
       if (successData.mfaEnabled || successData.mfaEnforced) {
-        window.location.href = `/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`;
+        router.push(`/auth/mfa?redirect=${encodeURIComponent(finalRedirect)}`);
         return;
       }
 
