@@ -146,7 +146,7 @@ export default function OnboardingHub() {
   }, [isStaffMember, user?.email, user?.uid, profile, permissionsLoaded]);
 
   const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded && !!profile);
-  const { data: clients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
+  const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
   const { data: agreements } = useQueryMesh<any>('agreements', [where('isDeleted', '==', false)], 500, permissionsLoaded);
 
   const stats = useMemo(() => {
