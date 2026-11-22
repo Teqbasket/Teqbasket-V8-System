@@ -140,7 +140,8 @@ const lifecycleNodes = [
 ];
 
 export default function ProjectDetailNode() {
-  const { id } = useParams();
+  const params = useParams();
+  const id = params?.id as string;
   const router = useRouter();
   const { user } = useUser();
   const { toast } = useToast();
@@ -178,7 +179,7 @@ export default function ProjectDetailNode() {
     technologies: [] as string[]
   });
 
-  const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id as string);
+  const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
   
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
@@ -192,7 +193,8 @@ export default function ProjectDetailNode() {
   };
 
   const tasksConstraints = useMemo(() => {
-    if (!permissionsLoaded || !user) return [where('isDeleted', '==', true)];
+    // Logic Node: Identity Handshake Boundary
+    if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
     
     const base = [
       where('projectId', '==', id),
@@ -200,24 +202,30 @@ export default function ProjectDetailNode() {
       orderBy('createdAt', 'desc')
     ];
 
+    // Logic Node: Client Data Isolation Mesh
     if (!isStaffMember) {
       base.push(where('clientId', '==', user.uid));
     }
     return base;
-  }, [id, isStaffMember, user?.uid, permissionsLoaded]);
+  }, [id, isStaffMember, user?.uid, profile, permissionsLoaded]);
 
-  const { data: tasks, loading: tasksLoading, error: tasksError } = useQueryMesh<any>('tasks', tasksConstraints, 100, permissionsLoaded);
+  const { data: tasks, loading: tasksLoading, error: tasksError } = useQueryMesh<any>(
+    'tasks', 
+    tasksConstraints, 
+    100, 
+    permissionsLoaded && !!profile && !!id
+  );
   
   const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
   
   const projectConstraints = useMemo(() => {
-    if (!user || !permissionsLoaded) return [where('isDeleted', '==', true)];
+    if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false)];
     if (!isStaffMember) {
       base.push(where('clientId', '==', user.uid));
     }
     return base;
-  }, [isStaffMember, user?.uid, permissionsLoaded]);
+  }, [isStaffMember, user?.uid, profile, permissionsLoaded]);
 
   const { data: allProjects } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded && isStaffMember);
   const { data: allClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
@@ -267,7 +275,7 @@ export default function ProjectDetailNode() {
     dueDate: '',
     systemId: '',
     checklist: [] as any[],
-    projectId: id as string,
+    projectId: id,
     clientId: ''
   });
 
@@ -346,7 +354,7 @@ export default function ProjectDetailNode() {
     const isRunning = activeEntry?.status === 'RUNNING';
     try {
       if (isRunning) { await pauseTimer(user.uid, task.id); triggerSound('RECEIVED'); }
-      else { await startTimer(user.uid, task.id, id as string); triggerSound('SENT'); }
+      else { await startTimer(user.uid, task.id, id); triggerSound('SENT'); }
     } finally { setTimerLoading(false); }
   };
 
@@ -389,9 +397,7 @@ export default function ProjectDetailNode() {
     <div className="space-y-12 pb-32">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
         <div className="space-y-4">
-          <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group">
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Back
-          </button>
+          <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group"><ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Back</button>
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">{project?.title}</h1>
           <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">{client?.company || 'Loading Entity...'}</p>
         </div>
@@ -541,7 +547,7 @@ export default function ProjectDetailNode() {
                      <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><ImageIcon className="w-4 h-4" /> Project Visual</h3>
                      <div className="relative aspect-[3/2] w-full bg-secondary/10 rounded-2xl overflow-hidden border border-border/50 group/img shadow-inner">
                         {project.image ? (
-                          <Image src={project.image} alt="" fill className="object-cover" />
+                          <Image src={project.image} alt="" fill className="object-cover" unoptimized />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center opacity-20"><ImageIcon className="w-12 h-12" /></div>
                         )}
@@ -573,9 +579,18 @@ export default function ProjectDetailNode() {
                  </div>
                ) : tasksError ? (
                  <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-4">
-                    <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
-                    <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Error</p>
-                    <p className="text-xs font-medium text-muted-foreground">Failed to resolve tasks for this project node.</p>
+                    <div className="w-16 h-16 bg-destructive/10 rounded-[1.5rem] flex items-center justify-center border border-destructive/20 mx-auto">
+                        <AlertCircle className="w-8 h-8 text-destructive" />
+                    </div>
+                    <div className="space-y-2">
+                       <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Error</p>
+                       <p className="text-xs font-mono text-destructive/80 leading-relaxed max-w-md mx-auto">
+                          Failed to resolve tasks for this project node: {tasksError.message}
+                       </p>
+                    </div>
+                    <Button variant="outline" onClick={() => window.location.reload()} className="mt-4 border-destructive/20 text-destructive h-10 px-8 rounded-xl font-black uppercase text-[10px] tracking-widest">
+                       <RefreshCcw className="w-4 h-4 mr-2" /> Retry Handshake
+                    </Button>
                  </div>
                ) : tasks.length === 0 ? (
                  <EmptyState icon={ClipboardCheck} title="Registry Quiescent" description="No tasks have been initialized for this project." />
@@ -792,7 +807,7 @@ export default function ProjectDetailNode() {
              <DialogTitle className="text-2xl font-black">Add New Task</DialogTitle>
           </DialogHeader>
           <div className="py-6 space-y-6">
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
+             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Title</Label><Input value={taskForm.title || ''} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
              <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Description</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
           </div>
           <DialogFooter><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Cancel</Button><Button onClick={handleCreateTask} disabled={isProcessing === true || !taskForm.title} className="shadow-2xl">Create Task Node</Button></DialogFooter>

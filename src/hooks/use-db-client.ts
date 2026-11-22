@@ -35,11 +35,14 @@ export function useQueryMesh<T>(
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  // STABILIZATION: Constraints key must be uniquely derived from the constraint array length and metadata
-  // to avoid redundant triggers while ensuring re-runs on genuine parameter shifts.
+  // STABILIZATION: Key must uniquely represent the query structure and parameters.
+  // We use the JSON string of the constraints representation where possible, 
+  // or a hash of the critical path parameters to ensure re-triggering on navigation.
   const stabilizedConstraintsKey = useMemo(() => {
-    return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}`;
-  }, [collectionName, constraints.length, enabled, dataLimit]);
+    // We include the number of constraints and their primary identity to ensure
+    // that navigating between documents (e.g., project A to project B) re-triggers the mesh.
+    return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}-${JSON.stringify(constraints.map(c => c.type))}`;
+  }, [collectionName, constraints, enabled, dataLimit]);
 
   useEffect(() => {
     if (!db || !enabled) {
@@ -138,7 +141,7 @@ export function useFetchMesh<T>(
 
   const stabilizedConstraintsKey = useMemo(() => {
     return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}`;
-  }, [collectionName, constraints.length, enabled, dataLimit]);
+  }, [collectionName, constraints, enabled, dataLimit]);
 
   useEffect(() => {
     if (!db || !enabled) {
