@@ -53,11 +53,11 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v26.0
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v26.1
  * 
  * High-fidelity viewport for sector-specific solutions. 
  * Recalibrated for a 2-column desktop List view and 3-column desktop Grid view.
- * Ensures consistent 20px padding and edge-to-edge visuals.
+ * MOBILE OPTIMIZED: Titles scaled to text-sm on small viewports.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -360,7 +360,7 @@ export default function IndustriesPage() {
                                        <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/20 transition-all">
                                           <IconComp className="w-5 h-5 text-primary" />
                                        </div>
-                                       <h3 className="text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
+                                       <h3 className="text-sm lg:text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
                                          {node.title}
                                        </h3>
                                     </div>
