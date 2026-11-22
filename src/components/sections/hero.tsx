@@ -11,8 +11,11 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 
 /**
- * APN Hero Section - DYNAMIC OVERRIDE v4.1
- * Recalibrated for autonomous founders registry synchronization.
+ * APN Hero Section - DYNAMIC OVERRIDE v4.2
+ * 
+ * Synchronized with requested branding:
+ * - Primary: "Get a Quote" -> /bookings/new
+ * - Secondary: "Our Team" -> /team
  */
 interface HeroSectionProps {
   data?: any;
@@ -94,12 +97,12 @@ export function HeroSection({ data }: HeroSectionProps) {
                   <span className="relative z-10">{data?.primaryCtaText || 'Get a Quote'}</span>
                 </button>
               </Link>
-              <Link href={data?.secondaryCtaLink || "/#solutions"} className="w-full sm:w-auto">
+              <Link href={data?.secondaryCtaLink || "/team"} className="w-full sm:w-auto">
                 <GlassButton 
                   style={secondaryBtnStyle}
                   className="w-full sm:w-auto px-8 md:px-12 h-14 bg-background/20 hover:bg-primary/10 text-foreground dark:text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full gap-4 group transition-all duration-500"
                 >
-                  {data?.secondaryCtaText || 'Our Work'}
+                  {data?.secondaryCtaText || 'Our Team'}
                 </GlassButton>
               </Link>
             </div>

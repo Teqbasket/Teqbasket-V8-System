@@ -42,9 +42,9 @@ import { cn } from '@/lib/utils';
 import { where } from 'firebase/firestore';
 
 /**
- * APN Home Hero Architect - STABILIZED v1.1
- * High-fidelity command node for the primary discovery interface.
- * FIXED: ReferenceError for StatusIndicator.
+ * APN Home Hero Architect - STABILIZED v1.2
+ * 
+ * Fixed: Server Action serialization error by stripping non-plain Firestore objects before save.
  */
 export default function HomeHeroArchitect() {
   const { toast } = useToast();
@@ -89,7 +89,12 @@ export default function HomeHeroArchitect() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const result = await updateHeroConfiguration(form);
+      // TECHNICAL RESOLUTION: Only plain objects can be passed to Server Functions.
+      // We forensicially strip Firestore-specific nodes (Timestamps, IDs) before dispatch to prevent
+      // "Objects with toJSON methods are not supported" anomalies.
+      const { id, updatedAt, createdAt, ...cleanData } = form;
+      
+      const result = await updateHeroConfiguration(cleanData);
       if (result.success) {
         toast({ title: "Architecture Stabilized", description: "Home Hero registry updated." });
       } else {
@@ -137,7 +142,7 @@ export default function HomeHeroArchitect() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Hero Architect
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Calibrate the primary discovery node for the APN Business OS.
           </p>
         </div>
@@ -333,7 +338,7 @@ export default function HomeHeroArchitect() {
 
               <div className="p-1 rounded-[3.5rem] bg-secondary/10 border-2 border-border/30 overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.3)]">
                  <div className="bg-background rounded-[3.4rem] overflow-hidden scale-[0.6] origin-top h-[750px] -mb-[300px]">
-                    <HeroSection data={form} founders={founders} loading={false} />
+                    <HeroSection data={form} />
                  </div>
               </div>
 
