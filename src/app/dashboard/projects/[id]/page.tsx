@@ -74,7 +74,10 @@ import {
   Cloud,
   RefreshCcw,
   Info,
-  ChevronDown
+  ChevronDown,
+  PlusCircle,
+  Calculator,
+  MonitorCheck
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
@@ -628,11 +631,11 @@ export default function ProjectDetailNode() {
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Start Terminus</Label>
-                   <Input type="date" value={taskForm.startDate} onChange={e => setTaskForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-xl" />
+                   <Input type="date" value={form.startDate} onChange={e => setTaskForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-xl" />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Terminus</Label>
-                   <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl" />
+                   <Input type="date" value={form.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl" />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Est. Hours</Label>
