@@ -467,7 +467,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       ) : (
         <Card className="border-none glass-card overflow-hidden shadow-2xl">
           <Table>
-            <TableHeader><TableRow><TableHead>Identity Node</TableHead>TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Identity Node</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
             <TableBody>
               {loadingNodes ? (
                 <TableRow><TableCell colSpan={3} className="text-center p-12"><Loader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow>
