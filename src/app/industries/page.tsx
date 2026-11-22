@@ -55,17 +55,16 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v19.0
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v19.5
  * 
  * Clinical viewport for sector-specific solutions. 
- * Synchronized with the industries-configuration and managed_content industry nodes.
- * STABILIZED: 3-Column Desktop Mesh / 2-Column Mobile.
+ * Recalibrated to match high-fidelity 4-column reference mesh.
  */
 
 const ICON_MAP: Record<string, any> = {
   HeartPulse, Scale, Home, ShoppingCart, HardHat, Factory, Truck, Utensils, 
   GraduationCap, Flower2, Landmark, Droplets, Zap, Briefcase, Building2, 
-  Stethoscope, Hammer
+  Stethoscope, Hammer, Healthcare: Stethoscope, Medical: HeartPulse
 };
 
 export default function IndustriesPage() {
@@ -78,14 +77,13 @@ export default function IndustriesPage() {
 
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'industries-configuration');
 
-  // REGISTRY HANDSHAKE: Aligning query with composite index [category, isDeleted, status, displayOrder]
+  // REGISTRY HANDSHAKE: Resilient discovery query
   const { data: industries, loading: loadingIndustries, error: queryError } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
       where('category', '==', 'INDUSTRY'),
       where('isDeleted', '==', false),
-      where('status', '==', 'published'),
-      orderBy('displayOrder', 'asc')
+      where('status', '==', 'published')
     ]
   );
 
@@ -104,34 +102,19 @@ export default function IndustriesPage() {
   ];
 
   const filteredIndustries = useMemo(() => {
-    return industries.filter(n => 
-      n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      n.description.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    return [...industries]
+      .filter(n => 
+        n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        n.description.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+      .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
   }, [industries, searchQuery]);
-
-  const extractIndexUrl = (error: any): string | null => {
-    if (!error?.message) return null;
-    const match = error.message.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/);
-    return match ? match[0] : null;
-  };
-
-  const copyErrorToClipboard = (error: any) => {
-    if (!error) return;
-    const payload = JSON.stringify({
-      code: error.code || 'UNKNOWN',
-      message: error.message,
-      timestamp: new Date().toISOString()
-    }, null, 2);
-    
-    navigator.clipboard.writeText(payload);
-    toast({ title: "Diagnostics Copied" });
-  };
 
   const renderDiagnosticPanel = (error: any) => {
     if (!error || !isStaffMember) return null;
     
-    const indexUrl = extractIndexUrl(error);
+    const msg = error.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
     const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
 
     return (
@@ -164,7 +147,11 @@ export default function IndustriesPage() {
            )}
            <Button 
             variant="outline" 
-            onClick={() => copyErrorToClipboard(error)}
+            onClick={() => {
+              const payload = JSON.stringify({ code: errorCode, message: msg }, null, 2);
+              navigator.clipboard.writeText(payload);
+              toast({ title: "Diagnostics Copied" });
+            }}
             className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
            >
               <Copy className="w-4 h-4" /> Copy Error Details
@@ -324,7 +311,7 @@ export default function IndustriesPage() {
                  ) : (
                     <div className={cn(
                       "grid gap-6 md:gap-8 items-start",
-                      viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1"
+                      viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1"
                     )}>
                       {filteredIndustries.map((node: any, idx: number) => {
                         const sequenceNumber = (idx + 1).toString().padStart(2, '0');
@@ -337,13 +324,13 @@ export default function IndustriesPage() {
                             whileInView={{ opacity: 1, y: 0 }} 
                             transition={{ delay: idx * 0.05, duration: 0.6 }} 
                             viewport={{ once: true }}
-                            className="w-full min-w-0 h-auto"
+                            className="w-full"
                           >
                             <Link href={`/industries/${node.slug}`} className="block">
-                              <GlassCard className="p-0 overflow-hidden group h-auto flex flex-col bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] shadow-xl w-full min-w-0">
+                              <GlassCard className="p-0 overflow-hidden group h-auto flex flex-col bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2rem] md:rounded-[2.5rem] shadow-xl w-full min-w-0">
                                 
-                                {/* Image Port: Edge-to-Edge containment mesh */}
-                                <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary/10 shrink-0 flex items-center justify-center">
+                                {/* Image Port: Center-Contain Visual Mesh */}
+                                <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary/10 shrink-0 flex items-center justify-center p-6">
                                     {node.image ? (
                                       <Image 
                                         src={node.image} 
@@ -367,25 +354,33 @@ export default function IndustriesPage() {
                                     </div>
                                 </div>
                                 
-                                {/* Content Mesh: Normalized Padding */}
-                                <div className="p-5 flex flex-col justify-between w-full h-auto">
-                                    <div className="space-y-4 mb-6">
-                                      <h3 className="text-sm font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors">
-                                        {node.title}
-                                      </h3>
-                                      <p className="text-[10px] font-medium text-muted-foreground leading-relaxed">
-                                        {node.description}
-                                      </p>
+                                {/* Content Mesh: Full Width Narrative */}
+                                <div className="p-5 md:p-6 flex flex-col flex-1">
+                                    <div className="flex items-start gap-4 mb-4">
+                                       {/* Icon Square Node */}
+                                       <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/20 transition-all">
+                                          <IconComp className="w-6 h-6 text-primary" />
+                                       </div>
+                                       <h3 className="text-sm md:text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
+                                         {node.title}
+                                       </h3>
                                     </div>
                                     
-                                    {/* Footer Registry Mesh: Flexible Row */}
-                                    <div className="mt-auto pt-4 border-t border-border/10 flex flex-wrap items-center justify-between gap-3">
-                                      <Badge variant="outline" className="text-[7px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-0.5 px-2 rounded-full shrink-0">
+                                    <p className="text-[10px] md:text-xs font-medium text-muted-foreground leading-relaxed mb-6 flex-1">
+                                      {node.description}
+                                    </p>
+
+                                    {/* Registry Divider */}
+                                    <div className="h-px w-full bg-border/20 mb-6" />
+                                    
+                                    {/* Footer Registry Mesh */}
+                                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
+                                      <Badge variant="outline" className="text-[7px] md:text-[8px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1.5 px-3 rounded-full shrink-0">
                                         {node.displayId}
                                       </Badge>
 
-                                      <div className="flex items-center gap-2 px-3 py-1.5 bg-primary text-primary-foreground rounded-full text-[8px] font-black uppercase tracking-widest shadow-xl group-hover:shadow-primary/20 transition-all">
-                                        EXPLORE <ArrowUpRight className="w-3 h-3 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                                      <div className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl text-[8px] md:text-[9px] font-black uppercase tracking-widest shadow-xl group-hover:shadow-primary/20 group-hover:bg-apn-cyan transition-all">
+                                        EXPLORE <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                                       </div>
                                     </div>
                                 </div>
