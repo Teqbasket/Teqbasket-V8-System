@@ -11,8 +11,9 @@ import * as admin from 'firebase-admin';
 import type { TaskStatus, Task, ChecklistItem, TaskComment } from '@/types/domain';
 
 /**
- * APN Task Management Kernel
+ * APN Task Management Kernel - STABILIZED v2.0
  * Orchestrates clinical task lifecycles with intelligent entity resolution and forensic logging.
+ * Updated: Respected provided status and priority nodes.
  */
 
 export async function createTaskNode(data: Partial<Task>) {
@@ -27,11 +28,13 @@ export async function createTaskNode(data: Partial<Task>) {
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('TSK', serial);
 
+    // --- REGISTRY STABILIZATION MESH ---
+    // Ensure that provided status and priority are preserved while maintaining mandatory defaults
     const docRef = await adminDb.collection('tasks').add({
       ...data,
       displayId,
       creatorId: actorUid,
-      status: 'TODO',
+      status: data.status || 'TODO',
       reviewState: 'PENDING',
       progress: 0,
       trackedHours: 0,

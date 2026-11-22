@@ -73,7 +73,8 @@ import {
   RotateCcw,
   Cloud,
   RefreshCcw,
-  Info
+  Info,
+  ChevronDown
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
@@ -93,14 +94,14 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, isBefore, startOfToday } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -117,10 +118,10 @@ import {
 } from '@/app/actions/task-management';
 import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { retryEntitlementSyncAction } from '@/app/actions/license-ops';
+import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Image from 'next/image';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { optimizeImageToWebP } from '@/lib/image-optimization';
 
 const lifecycleNodes = [
   { id: 'PLANNING', label: 'Planning', icon: Target },
@@ -139,6 +140,14 @@ const lifecycleNodes = [
   { id: 'MAINTENANCE', label: 'Maintenance', icon: Settings },
 ];
 
+const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED'];
+const TASK_PRIORITY_OPTIONS = [
+  { id: 'LOW', label: 'Low' },
+  { id: 'NORMAL', label: 'Medium' },
+  { id: 'HIGH', label: 'High' },
+  { id: 'URGENT', label: 'Urgent' }
+];
+
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
@@ -148,8 +157,8 @@ export default function ProjectDetailNode() {
   const { triggerSound } = useAudio();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const chatScrollRef = useRef<HTMLDivElement>(null);
-  const logoInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const attachmentInputRef = useRef<HTMLInputElement>(null);
   
   const [activeTab, setActiveTab] = useState('overview');
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
@@ -159,7 +168,6 @@ export default function ProjectDetailNode() {
   const [timerLoading, setTimerLoading] = useState(false);
   
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [productionUrl, setProductionUrl] = useState('');
   const [selectedTask, setSelectedTask] = useState<any>(null);
@@ -193,24 +201,15 @@ export default function ProjectDetailNode() {
   };
 
   const tasksConstraints = useMemo(() => {
-    // 1. Logic Node: Identity Handshake Boundary
     if (!user || !permissionsLoaded || !profile || !id) return [where('isDeleted', '==', true)];
-    
-    // 2. Technical Protocol: Construct constraints mesh with strict order-of-operations.
-    // Firestore requires all equality filters to precede any ordering constraints.
     const constraints = [
       where('projectId', '==', id),
       where('isDeleted', '==', false)
     ];
-
-    // 3. Logic Node: Client Data Isolation Mesh
     if (!isStaffMember) {
       constraints.push(where('clientId', '==', user.uid));
     }
-
-    // 4. Temporal Sorting Mesh
     constraints.push(orderBy('createdAt', 'desc'));
-
     return constraints;
   }, [id, isStaffMember, user?.uid, profile, permissionsLoaded]);
 
@@ -221,7 +220,7 @@ export default function ProjectDetailNode() {
     permissionsLoaded && !!profile && !!id
   );
   
-  const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
+  const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded);
   
   const projectConstraints = useMemo(() => {
     if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
@@ -232,8 +231,7 @@ export default function ProjectDetailNode() {
     return base;
   }, [isStaffMember, user?.email, profile, permissionsLoaded]);
 
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded && isStaffMember);
-  const { data: allClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded && !!profile);
   
   const { data: entitlements } = useQueryMesh<any>('purchase_entitlements', [where('projectId', '==', id)], 1, permissionsLoaded);
   const entitlement = entitlements?.[0];
@@ -242,6 +240,26 @@ export default function ProjectDetailNode() {
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd'))
   ], 10, permissionsLoaded);
+
+  const [taskForm, setTaskForm] = useState({ 
+    title: '', 
+    description: '', 
+    priority: 'NORMAL', 
+    status: 'TODO',
+    assignees: [] as string[],
+    estimatedHours: '',
+    startDate: '',
+    dueDate: '',
+    attachments: [] as any[],
+    projectId: id,
+    clientId: ''
+  });
+
+  useEffect(() => {
+    if (project) {
+      setTaskForm(prev => ({ ...prev, projectId: project.id, clientId: project.clientId }));
+    }
+  }, [project]);
 
   useEffect(() => {
     if (project?.showcaseMetadata) {
@@ -270,43 +288,16 @@ export default function ProjectDetailNode() {
   const { data: projectExpenses } = useQueryMesh<any>('expenses', isStaffMember ? [where('projectId', '==', id)] : [where('isDeleted', '==', true)], 100, permissionsLoaded);
   const { data: projectInvoices } = useQueryMesh<any>('invoices', financeConstraints, 100, permissionsLoaded);
 
-  const [taskForm, setTaskForm] = useState({ 
-    title: '', 
-    description: '', 
-    priority: 'NORMAL', 
-    assignees: [] as string[],
-    estimatedHours: 0,
-    startDate: '',
-    dueDate: '',
-    systemId: '',
-    checklist: [] as any[],
-    projectId: id,
-    clientId: ''
-  });
-
-  useEffect(() => {
-    if (project) {
-      setTaskForm(prev => ({ ...prev, projectId: project.id, clientId: project.clientId }));
-    }
-  }, [project]);
-
   useEffect(() => {
     if (!selectedTask?.id || !user || !permissionsLoaded) return;
-
     markTaskCommentsRead(selectedTask.id);
-
-    const q = query(
-      collection(db, 'tasks', selectedTask.id, 'comments'),
-      orderBy('createdAt', 'asc')
-    );
-    
+    const q = query(collection(db, 'tasks', selectedTask.id, 'comments'), orderBy('createdAt', 'asc'));
     const unsub = onSnapshot(q, (snap) => {
       const comments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       const filtered = isStaffMember ? comments : comments.filter((c: any) => !c.isInternal);
       setTaskComments(filtered);
       setTimeout(() => chatScrollRef.current?.scrollTo({ top: chatScrollRef.current.scrollHeight, behavior: 'smooth' }), 100);
     });
-
     return () => unsub();
   }, [selectedTask?.id, user?.uid, isStaffMember, permissionsLoaded]);
 
@@ -324,23 +315,64 @@ export default function ProjectDetailNode() {
     const outstanding = projectInvoices.filter(i => i.status !== 'PAID').reduce((acc, curr) => acc + (curr.balance || 0), 0);
     const projectCost = project?.cost || 0;
     const totalBudget = project?.budget || 0;
-
     return { totalIncome, totalExpenses, grossProfit, margin, outstanding, projectCost, totalBudget };
   }, [projectIncome, projectExpenses, projectInvoices, project]);
 
   const handleCreateTask = async () => {
     if (!user || !taskForm.projectId) return;
-    setIsProcessing(true);
-    const result = await createTaskNode({ 
-      ...taskForm, 
-      projectTitle: project?.title || 'Unknown',
-      clientName: client?.company || 'Unknown'
-    });
-    if (result.success) {
-      toast({ title: "Task Created" });
-      setIsTaskDialogOpen(false);
+    setIsProcessing('save_task');
+    try {
+      const result = await createTaskNode({ 
+        ...taskForm, 
+        estimatedHours: parseFloat(taskForm.estimatedHours) || 0,
+        projectTitle: project?.title || 'Unknown',
+        clientName: client?.company || 'Unknown'
+      });
+      if (result.success) {
+        toast({ title: "Task Initialized", description: "Technical mission node stabilized." });
+        setIsTaskDialogOpen(false);
+        setTaskForm({ 
+          title: '', description: '', priority: 'NORMAL', status: 'TODO', assignees: [], 
+          estimatedHours: '', startDate: '', dueDate: '', attachments: [], 
+          projectId: id, clientId: project?.clientId || '' 
+        });
+      } else {
+        toast({ variant: "destructive", title: "Error", description: result.error });
+      }
+    } finally {
+      setIsProcessing(false);
     }
-    setIsProcessing(false);
+  };
+
+  const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    
+    setUploadProgress(1);
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      const result = await propagateMediaToRemote(formData);
+      if (result.success && result.url) {
+        const attachment = {
+          id: Math.random().toString(36).slice(2),
+          fileName: file.name,
+          url: result.url,
+          size: file.size,
+          mimeType: file.type,
+          uploadedBy: user.uid,
+          uploadedAt: new Date().toISOString()
+        };
+        setTaskForm(prev => ({ ...prev, attachments: [...prev.attachments, attachment] }));
+        toast({ title: "Artifact Synchronized" });
+      }
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Upload Failed', description: err.message });
+    } finally {
+      setUploadProgress(0);
+      if (attachmentInputRef.current) attachmentInputRef.current.value = '';
+    }
   };
 
   const handleAddComment = async (e: React.FormEvent) => {
@@ -386,15 +418,14 @@ export default function ProjectDetailNode() {
     setIsProcessing(entitlement.id);
     try {
       const result = await retryEntitlementSyncAction(entitlement.id);
-      if (result.success) {
-        toast({ title: "Sync Synchronized", description: "Handshake propagated to License Platform." });
-      } else {
-        toast({ variant: "destructive", title: "Sync Refused", description: result.error });
-      }
-    } finally {
-      setIsProcessing(false);
-    }
+      if (result.success) toast({ title: "Sync Synchronized" });
+    } finally { setIsProcessing(false); }
   };
+
+  const projectMembers = useMemo(() => {
+    if (!project?.team || staffMembers.length === 0) return [];
+    return staffMembers.filter((s: any) => project.team.includes(s.uid || s.id));
+  }, [project?.team, staffMembers]);
 
   if (projectLoading || !permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
@@ -449,84 +480,9 @@ export default function ProjectDetailNode() {
                        <p className="text-[9px] font-black uppercase text-muted-foreground">Status</p>
                        <Badge variant="outline" className="mt-1 w-full justify-center py-1.5 bg-background font-black border-primary/20 text-primary">{project.status}</Badge>
                     </div>
-                    <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                       <p className="text-[9px] font-black uppercase text-muted-foreground">Target Date</p>
-                       <p className="text-sm font-bold mt-1">
-                         {project.targetDate ? format(resolveDate(project.targetDate)!, 'MMM dd, yyyy') : 'Not set'}
-                       </p>
-                    </div>
                  </div>
               </div>
            </Card>
-           
-           <Card className="border-none glass-card p-8">
-              <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2"><DollarSign className="w-4 h-4" /> Finances</h3>
-              <div className="space-y-6">
-                 <div className="flex justify-between items-center">
-                    <span className="text-[9px] font-black uppercase text-muted-foreground">Outstanding</span>
-                    <span className={cn("font-black text-sm", financeMetrics.outstanding > 0 ? "text-destructive" : "text-green-500")}>
-                       ${financeMetrics.outstanding.toLocaleString()}
-                    </span>
-                 </div>
-                 <div className="flex justify-between items-center">
-                    <span className="text-[9px] font-black uppercase text-muted-foreground">Project Fee</span>
-                    <span className="font-black text-sm">${financeMetrics.projectCost.toLocaleString()}</span>
-                 </div>
-              </div>
-           </Card>
-
-           {isStaffMember && (
-             <Card className="border-none glass-card p-8 border-l-4 border-primary animate-fade-in-up">
-                <h3 className="text-xs font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2">
-                   <Cloud className="w-4 h-4" /> License Platform
-                </h3>
-                <div className="space-y-6">
-                   <div className="space-y-1.5">
-                      <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Sync Status</p>
-                      <StatusIndicator 
-                        status={!project.requiresLicense ? 'SECONDARY' : (entitlement?.syncStatus || 'not_sent')} 
-                        label={!project.requiresLicense ? 'Not Required' : (entitlement?.syncStatus === 'not_sent' ? 'Not Sent' : entitlement?.syncStatus === 'synced' ? 'Synced' : entitlement?.syncStatus === 'failed' ? 'Failed' : 'Processing')} 
-                      />
-                   </div>
-
-                   {entitlement?.syncStatus === 'synced' && (
-                      <div className="space-y-4 pt-4 border-t border-border/10 animate-fade-in-up">
-                         <div className="space-y-1">
-                            <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Platform Reference</p>
-                            <p className="text-[10px] font-mono font-bold truncate opacity-80">{entitlement.licensePlatformReferenceId || 'SYNC_NODE_V8'}</p>
-                         </div>
-                         <div className="space-y-1">
-                            <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">Last Handshake</p>
-                            <p className="text-[10px] font-bold opacity-60">
-                               {entitlement.lastSyncAt ? format(resolveDate(entitlement.lastSyncAt)!, 'MMM dd, HH:mm') : '---'}
-                            </p>
-                         </div>
-                      </div>
-                   )}
-
-                   {entitlement?.syncStatus === 'failed' && (
-                      <div className="space-y-4 pt-4 border-t border-border/10 animate-fade-in-up">
-                         <div className="p-3 bg-destructive/10 rounded-xl border border-destructive/20 flex gap-2 items-start">
-                            <AlertCircle className="w-3.5 h-3.5 text-destructive shrink-0" />
-                            <p className="text-[9px] font-bold text-destructive leading-tight uppercase">
-                               {entitlement.lastSyncError || 'Handshake rejected by Platform.'}
-                            </p>
-                         </div>
-                         <Button 
-                          onClick={handleRetrySync} 
-                          disabled={isProcessing === entitlement.id}
-                          variant="outline" 
-                          size="sm" 
-                          className="w-full rounded-xl gap-2 font-black uppercase text-[8px] h-9 border-destructive/20 text-destructive hover:bg-destructive/5"
-                         >
-                            {isProcessing === entitlement.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCcw className="w-3 h-3" />}
-                            Retry Propagation
-                         </Button>
-                      </div>
-                   )}
-                </div>
-             </Card>
-           )}
         </div>
 
         <div className="lg:col-span-3">
@@ -534,41 +490,9 @@ export default function ProjectDetailNode() {
             <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto">
               <TabsTrigger value="overview" className="px-8 py-3 rounded-xl font-bold gap-2">Overview</TabsTrigger>
               <TabsTrigger value="tasks" className="px-8 py-3 rounded-xl font-bold gap-2">Tasks</TabsTrigger>
-              {isStaffMember && canSeeFinance && <TabsTrigger value="finance" className="px-8 py-3 rounded-xl font-bold gap-2">Finance</TabsTrigger>}
-              {isStaffMember && <TabsTrigger value="showcase" className="px-8 py-3 rounded-xl font-bold gap-2">Showcase</TabsTrigger>}
               <TabsTrigger value="docs" className="px-8 py-3 rounded-xl font-bold gap-2">Documents</TabsTrigger>
             </TabsList>
             
-            <TabsContent value="overview" className="animate-fade-in-up space-y-8">
-               <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-                  <Card className="xl:col-span-2 border-none glass-card p-10 space-y-10">
-                     <div className="space-y-6">
-                        <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Rocket className="w-6 h-6 text-primary" /> Description</h3>
-                        <p className="text-lg font-medium text-muted-foreground leading-relaxed">{project.description || 'No project description.'}</p>
-                     </div>
-                  </Card>
-
-                  <Card className="border-none glass-card p-8 space-y-8">
-                     <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><ImageIcon className="w-4 h-4" /> Project Visual</h3>
-                     <div className="relative aspect-[3/2] w-full bg-secondary/10 rounded-2xl overflow-hidden border border-border/50 group/img shadow-inner">
-                        {project.image ? (
-                          <Image src={project.image} alt="" fill className="object-cover" unoptimized />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center opacity-20"><ImageIcon className="w-12 h-12" /></div>
-                        )}
-                        {isStaffMember && (
-                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
-                             <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="text-white border-white/50 hover:bg-white/10 rounded-xl font-black text-[9px] uppercase tracking-widest">
-                               Replace Visual
-                             </Button>
-                          </div>
-                        )}
-                     </div>
-                     <input type="file" ref={imageInputRef} className="hidden" accept="image/*" />
-                  </Card>
-               </div>
-            </TabsContent>
-
             <TabsContent value="tasks" className="animate-fade-in-up space-y-8">
                <div className="flex justify-between items-center">
                   <h3 className="text-2xl font-black tracking-tight">Project Tasks</h3>
@@ -589,16 +513,11 @@ export default function ProjectDetailNode() {
                     </div>
                     <div className="space-y-2">
                        <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Error</p>
-                       <p className="text-xs font-mono text-destructive/80 leading-relaxed max-w-md mx-auto">
-                          Failed to resolve tasks for this project node: {tasksError.message}
-                       </p>
+                       <p className="text-xs font-mono text-destructive/80 leading-relaxed max-w-md mx-auto">Failed to resolve tasks: {tasksError.message}</p>
                     </div>
-                    <Button variant="outline" onClick={() => window.location.reload()} className="mt-4 border-destructive/20 text-destructive h-10 px-8 rounded-xl font-black uppercase text-[10px] tracking-widest">
-                       <RefreshCcw className="w-4 h-4 mr-2" /> Retry Handshake
-                    </Button>
                  </div>
                ) : tasks.length === 0 ? (
-                 <EmptyState icon={ClipboardCheck} title="Registry Quiescent" description="No tasks have been initialized for this project." />
+                 <EmptyState icon={ClipboardCheck} title="Registry Quiescent" description="No tasks found." />
                ) : (
                  <div className="grid grid-cols-1 gap-4">
                   {tasks.map((task: any) => (
@@ -623,147 +542,150 @@ export default function ProjectDetailNode() {
                 </div>
                )}
             </TabsContent>
-
-            {isStaffMember && canSeeFinance && (
-              <TabsContent value="finance" className="animate-fade-in-up space-y-8">
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <Card className="border-none glass-card p-10 space-y-10 bg-primary/[0.02] border-primary/10">
-                       <div className="flex justify-between items-start">
-                          <div className="space-y-1">
-                             <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 font-headline">
-                                <ShieldCheck className="w-6 h-6 text-primary" /> Margin Telemetry
-                             </h3>
-                             <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Confidential Data Node</p>
-                          </div>
-                          <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest text-primary border-primary/30">CONFIDENTIAL</Badge>
-                       </div>
-
-                       <div className="grid grid-cols-2 gap-x-12 gap-y-10">
-                          <div className="space-y-1">
-                             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Selling Total</p>
-                             <p className="text-3xl font-black tracking-tighter">${financeMetrics.projectCost.toLocaleString()}</p>
-                          </div>
-                          <div className="space-y-1 text-right">
-                             <p className="text-[10px] font-black uppercase tracking-widest text-accent">Realized Revenue</p>
-                             <p className="text-3xl font-black tracking-tighter text-accent">${financeMetrics.totalIncome.toLocaleString()}</p>
-                          </div>
-                          <div className="space-y-1">
-                             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Gross Profit</p>
-                             <p className={cn("text-3xl font-black tracking-tighter", financeMetrics.grossProfit >= 0 ? "text-green-500" : "text-destructive")}>
-                                ${financeMetrics.grossProfit.toLocaleString()}
-                             </p>
-                          </div>
-                          <div className="space-y-1 text-right">
-                             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Profit Margin %</p>
-                             <div className="flex flex-col items-end gap-1">
-                                <span className={cn("text-3xl font-black tracking-tighter", financeMetrics.margin >= 20 ? "text-green-500" : "text-orange-500")}>
-                                   {financeMetrics.margin.toFixed(1)}%
-                                </span>
-                                <Progress value={Math.min(100, Math.max(0, financeMetrics.margin))} className="h-1.5 w-24" />
-                             </div>
-                          </div>
-                       </div>
-
-                       <div className="p-6 bg-secondary/10 rounded-[2rem] border border-border/50 flex gap-4">
-                          <Info className="w-5 h-5 text-primary shrink-0" />
-                          <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                             This telemetry node is clinically isolated from the client portal. It represents the verified capital stabilization for this mission.
-                          </p>
-                       </div>
-                    </Card>
-
-                    <Card className="border-none glass-card p-10 space-y-10">
-                        <div className="space-y-1">
-                           <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 font-headline">
-                              <BarChart3 className="w-6 h-6 text-primary" /> Budget Utilization
-                           </h3>
-                           <p className="text-sm font-medium text-muted-foreground">Monitoring approved expenses against mission budget.</p>
-                        </div>
-
-                        <div className="space-y-6">
-                           <div className="space-y-2">
-                              <div className="flex justify-between items-end mb-1">
-                                 <span className="text-[10px] font-black uppercase opacity-60">Budget Burndown</span>
-                                 <span className="text-xl font-black">{((financeMetrics.totalExpenses / (financeMetrics.totalBudget || 1)) * 100).toFixed(1)}%</span>
-                              </div>
-                              <Progress value={(financeMetrics.totalExpenses / (financeMetrics.totalBudget || 1)) * 100} className="h-2" />
-                           </div>
-
-                           <div className="grid grid-cols-2 gap-6 pt-4">
-                              <div className="p-5 bg-secondary/5 rounded-[1.5rem] border border-border/50">
-                                 <p className="text-[9px] font-black uppercase text-muted-foreground">Total Budget</p>
-                                 <p className="text-xl font-black mt-1">${financeMetrics.totalBudget.toLocaleString()}</p>
-                              </div>
-                              <div className="p-5 bg-secondary/5 rounded-[1.5rem] border border-border/50">
-                                 <p className="text-[9px] font-black uppercase text-muted-foreground">Actual Spent</p>
-                                 <p className="text-xl font-black mt-1">${financeMetrics.totalExpenses.toLocaleString()}</p>
-                              </div>
-                           </div>
-                        </div>
-                    </Card>
-                 </div>
-              </TabsContent>
-            )}
-
-            <TabsContent value="showcase" className="animate-fade-in-up space-y-8">
-               <Card className="border-none glass-card p-12 space-y-10">
-                  <div className="flex justify-between items-start">
-                     <div className="space-y-2">
-                        <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><Globe className="w-6 h-6 text-primary" /> Showcase Settings</h3>
-                        <p className="text-sm font-medium text-muted-foreground">Configure how this project appears on the public website.</p>
-                     </div>
-                     <div className="flex items-center gap-3 p-4 bg-secondary/10 rounded-2xl border border-border/50">
-                        <Label htmlFor="showcase-enabled" className="text-[10px] font-black uppercase tracking-widest">Show in Portfolio</Label>
-                        <Switch id="showcase-enabled" checked={showcaseForm.isEnabled} onCheckedChange={(c) => setShowcaseForm({...showcaseForm, isEnabled: c})} />
-                     </div>
-                  </div>
-                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-10">
-                     <div className="space-y-8">
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Public Name</Label>
-                           <Input value={showcaseForm.publicDisplayName} onChange={e => setShowcaseForm({...showcaseForm, publicDisplayName: e.target.value})} />
-                        </div>
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Tagline</Label>
-                           <Input value={showcaseForm.tagline} onChange={e => showcaseForm.tagline = e.target.value} />
-                        </div>
-                        <div className="space-y-4">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Client Logo</Label>
-                           <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-2xl border border-border/50">
-                              <div className="relative w-16 h-16 bg-background rounded-xl flex items-center justify-center overflow-hidden border border-border/50 shadow-inner">
-                                 {showcaseForm.clientLogo ? <Image src={showcaseForm.clientLogo} alt="" fill className="object-contain p-2" unoptimized /> : <ImageIcon className="w-6 h-6 opacity-20" />}
-                              </div>
-                              <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} className="rounded-xl h-10 px-4 text-[10px] uppercase font-black tracking-widest"><Upload className="w-3.5 h-3.5 mr-2" /> Upload Logo</Button>
-                              <input type="file" ref={logoInputRef} className="hidden" accept="image/*" />
-                           </div>
-                        </div>
-                     </div>
-                     <div className="space-y-8">
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary">Link Type</Label>
-                           <Select value={showcaseForm.linkType} onValueChange={(v: any) => setShowcaseForm({...showcaseForm, linkType: v})}>
-                              <SelectTrigger className="rounded-2xl h-12"><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                 <SelectItem value="PRODUCTION_URL">Live URL</SelectItem>
-                                 <SelectItem value="CUSTOM">Custom Link</SelectItem>
-                              </SelectContent>
-                           </Select>
-                        </div>
-                        <Button onClick={handleUpdateShowcase} disabled={isProcessing === true} className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Save className="w-4 h-4 mr-2" /> Save Showcase Attributes</Button>
-                        {(project.status === 'COMPLETED' || project.status === 'PUBLISHED') && showcaseForm.isEnabled && (
-                          <Button onClick={handlePublish} disabled={isProcessing === true} variant="secondary" className="w-full h-12 rounded-xl uppercase font-black tracking-widest text-[10px] shadow-lg"><Globe className="w-4 h-4 mr-2" /> Publish Now</Button>
-                        )}
-                     </div>
-                  </div>
-               </Card>
-            </TabsContent>
-
+            
             <TabsContent value="docs" className="animate-fade-in-up">
-               <EmptyState icon={FileText} title="Project Documents" description="All project-related artifacts are stored in the Document Center." actionLabel="Go to Documents" onAction={() => router.push('/dashboard/documents')} />
+               <EmptyState icon={FileText} title="Documents" description="Stored in Document Center." actionLabel="Go to Documents" onAction={() => router.push('/dashboard/documents')} />
             </TabsContent>
           </Tabs>
         </div>
       </div>
+
+      {/* --- ADD TASK DIALOG --- */}
+      <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
+          <DialogHeader className="p-8 border-b bg-secondary/5 space-y-2">
+             <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
+                   <PlusCircle className="w-7 h-7 text-primary" />
+                </div>
+                <div>
+                   <DialogTitle className="text-2xl font-black uppercase tracking-tight">New Mission Task</DialogTitle>
+                   <DialogDescription className="text-xs font-medium text-muted-foreground">Define and delegate a new technical node.</DialogDescription>
+                </div>
+             </div>
+          </DialogHeader>
+
+          <div className="p-8 space-y-8 overflow-y-auto max-h-[60vh] custom-scrollbar">
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Task Narrative (Title)</Label>
+                <Input placeholder="e.g. Logic Mesh Refinement" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 rounded-xl font-bold" />
+             </div>
+
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Description</Label>
+                <Textarea placeholder="Define objectives..." value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Protocol</Label>
+                   <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}>
+                      <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Active Status</Label>
+                   <Select value={taskForm.status} onValueChange={v => setTaskForm({...taskForm, status: v})}>
+                      <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                         {TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                </div>
+             </div>
+
+             <div className="space-y-4">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Assignees</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-secondary/5 rounded-[1.5rem] border border-border/50 max-h-40 overflow-y-auto custom-scrollbar">
+                   {projectMembers.map(member => (
+                     <div 
+                      key={member.uid || member.id}
+                      onClick={() => {
+                        const uid = member.uid || member.id;
+                        const current = taskForm.assignees;
+                        const updated = current.includes(uid) ? current.filter(id => id !== uid) : [...current, uid];
+                        setTaskForm({...taskForm, assignees: updated});
+                      }}
+                      className={cn(
+                        "flex items-center gap-3 p-2 rounded-xl border transition-all cursor-pointer",
+                        taskForm.assignees.includes(member.uid || member.id) ? "bg-primary/10 border-primary/30" : "bg-background/50 border-transparent hover:border-border/30"
+                      )}
+                     >
+                        <Avatar className="h-7 w-7 border-border/50">
+                           <AvatarImage src={member.photoURL} />
+                           <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <span className="text-[10px] font-bold truncate flex-1">{member.name}</span>
+                        {taskForm.assignees.includes(member.uid || member.id) && <CheckCircle2 className="w-3 h-3 text-primary" />}
+                     </div>
+                   ))}
+                </div>
+             </div>
+
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Start Terminus</Label>
+                   <Input type="date" value={taskForm.startDate} onChange={e => setTaskForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-xl" />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Terminus</Label>
+                   <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl" />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Est. Hours</Label>
+                   <Input type="number" placeholder="0.0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: e.target.value})} className="h-11 rounded-xl" />
+                </div>
+             </div>
+
+             <div className="space-y-4 pt-4 border-t border-border/20">
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                   <Paperclip className="w-3.5 h-3.5" /> Technical Artifacts
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                   {taskForm.attachments.map((file, idx) => (
+                     <div key={idx} className="flex items-center justify-between p-3 bg-primary/5 rounded-xl border border-primary/10">
+                        <div className="flex items-center gap-3 truncate">
+                           <File className="w-4 h-4 text-primary opacity-40" />
+                           <span className="text-[10px] font-bold truncate">{file.fileName}</span>
+                        </div>
+                        <button onClick={() => setTaskForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="text-destructive hover:bg-destructive/10 p-1 rounded-lg">
+                           <X className="w-3 h-3" />
+                        </button>
+                     </div>
+                   ))}
+                   <div 
+                    onClick={() => attachmentInputRef.current?.click()}
+                    className="flex items-center justify-center p-3 rounded-xl border-2 border-dashed border-border/50 bg-secondary/5 hover:bg-secondary/10 hover:border-primary/30 transition-all cursor-pointer group"
+                   >
+                      {uploadProgress > 0 ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                      ) : (
+                        <div className="flex items-center gap-2 text-[10px] font-black uppercase opacity-40 group-hover:opacity-100 transition-opacity">
+                           <Plus className="w-3 h-3" /> Add Artifact
+                        </div>
+                      )}
+                      <input type="file" ref={attachmentInputRef} className="hidden" onChange={handleAttachmentUpload} />
+                   </div>
+                </div>
+             </div>
+          </div>
+
+          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5">
+             <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} disabled={isProcessing !== false}>Abort</Button>
+             <Button 
+              onClick={handleCreateTask} 
+              disabled={isProcessing !== false || !taskForm.title}
+              className="px-12 shadow-3xl h-12 rounded-xl font-black uppercase text-xs tracking-widest bg-primary"
+             >
+                {isProcessing === 'save_task' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                Stabilize Task Node
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isTaskDetailOpen} onOpenChange={setIsTaskDetailOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[80vh]">
@@ -806,19 +728,6 @@ export default function ProjectDetailNode() {
         </DialogContent>
       </Dialog>
       
-      <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
-          <DialogHeader className="space-y-4">
-             <DialogTitle className="text-2xl font-black">Add New Task</DialogTitle>
-          </DialogHeader>
-          <div className="py-6 space-y-6">
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Title</Label><Input value={taskForm.title || ''} onChange={e => setTaskForm({...taskForm, title: e.target.value})} /></div>
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Description</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} /></div>
-          </div>
-          <DialogFooter><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)}>Cancel</Button><Button onClick={handleCreateTask} disabled={isProcessing === true || !taskForm.title} className="shadow-2xl">Create Task Node</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
           <DialogHeader className="space-y-4">
