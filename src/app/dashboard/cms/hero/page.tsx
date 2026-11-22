@@ -37,12 +37,14 @@ import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
 import { updateHeroConfiguration } from '@/app/actions/hero-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { HeroSection } from '@/components/sections/hero';
+import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import { where } from 'firebase/firestore';
 
 /**
- * APN Home Hero Architect - STABILIZED v1.0
+ * APN Home Hero Architect - STABILIZED v1.1
  * High-fidelity command node for the primary discovery interface.
+ * FIXED: ReferenceError for StatusIndicator.
  */
 export default function HomeHeroArchitect() {
   const { toast } = useToast();
@@ -119,8 +121,6 @@ export default function HomeHeroArchitect() {
     }
   };
 
-  const activePreset = HERO_ANIMATIONS.find(a => a.id === form.animationPreset);
-
   if (loadingHero) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
@@ -190,7 +190,7 @@ export default function HomeHeroArchitect() {
                              <div className="space-y-2">
                                 <Label className="text-[10px] font-black opacity-60">Label</Label>
                                 <Input value={form.primaryCtaText} onChange={e => setForm({...form, primaryCtaText: e.target.value})} />
-                             </div>
+                          </div>
                              <div className="space-y-2">
                                 <Label className="text-[10px] font-black opacity-60">Link (Protocol)</Label>
                                 <Input value={form.primaryCtaLink} onChange={e => setForm({...form, primaryCtaLink: e.target.value})} className="font-mono text-xs" />
