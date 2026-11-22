@@ -94,6 +94,7 @@ import {
   Trophy,
   TrendingUp,
   Twitter,
+  Type,
   Upload,
   User, 
   UserPlus,
@@ -166,7 +167,7 @@ const SOCIAL_ICONS: Record<string, any> = {
  * 
  * High-fidelity command node for the corporate team discovery mesh.
  * Orchestrates page narrative, culture atmosphere, and personnel profiles.
- * FIXED: ReferenceError for Twitter icon.
+ * FIXED: ReferenceError for Type icon.
  */
 export default function TeamArchitect() {
   const { toast } = useToast();
