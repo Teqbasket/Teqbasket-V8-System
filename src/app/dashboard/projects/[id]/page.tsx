@@ -79,7 +79,11 @@ import {
   PlusCircle,
   Calculator,
   MonitorCheck,
-  Calendar
+  Calendar,
+  Box,
+  Palette,
+  Megaphone,
+  Cpu
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
@@ -114,7 +118,7 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useAudio } from '@/hooks/use-audio';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { completeProjectNode, updateProjectShowcase, publishProjectNode } from '@/app/actions/project-management';
+import { completeProjectNode, updateProjectShowcase, publishProjectNode, updateProjectTeam } from '@/app/actions/project-management';
 import { 
   createTaskNode, 
   submitTaskForReview, 
@@ -153,6 +157,18 @@ const TASK_PRIORITY_OPTIONS = [
   { id: 'NORMAL', label: 'Medium' },
   { id: 'HIGH', label: 'High' },
   { id: 'URGENT', label: 'Urgent' }
+];
+
+const ICON_MAP: Record<string, any> = {
+  Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
+  Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
+  MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase
+};
+
+const PROJECT_STATUSES = [
+  'PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 
+  'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'PUBLISHED',
+  'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
 export default function ProjectDetailNode() {
@@ -256,6 +272,15 @@ export default function ProjectDetailNode() {
     5,
     permissionsLoaded && !!id
   );
+
+  const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE'), where('status', '==', 'published')], 100, permissionsLoaded);
+  
+  const { data: techStack } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'TECHNOLOGY'),
+    where('status', '==', 'published'),
+    where('isDeleted', '==', false),
+    orderBy('displayOrder', 'asc')
+  ], 100, permissionsLoaded);
 
   const [taskForm, setTaskForm] = useState({ 
     title: '', 
@@ -442,6 +467,16 @@ export default function ProjectDetailNode() {
       const result = await retryEntitlementSyncAction(entitlement.id);
       if (result.success) toast({ title: "Sync Synchronized" });
     } finally { setIsProcessing(false); }
+  };
+
+  const toggleShowcaseTechnology = (techId: string) => {
+    setShowcaseForm(prev => {
+      const current = prev.technologies || [];
+      const updated = current.includes(techId) 
+        ? current.filter(id => id !== techId) 
+        : [...current, techId];
+      return { ...prev, technologies: updated };
+    });
   };
 
   const projectMembers = useMemo(() => {
@@ -946,6 +981,30 @@ export default function ProjectDetailNode() {
                            </div>
                         </div>
 
+                        <div className="space-y-6 pt-6 border-t border-border/10">
+                           <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-3">
+                              <Zap className="w-4 h-4" /> Portfolio Technical Stack
+                           </h4>
+                           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                              {techStack.map(tech => {
+                                 const isSelected = showcaseForm.technologies?.includes(tech.id);
+                                 return (
+                                    <div 
+                                       key={tech.id} 
+                                       onClick={() => toggleShowcaseTechnology(tech.id)}
+                                       className={cn(
+                                          "p-4 rounded-2xl border transition-all cursor-pointer flex items-center gap-3",
+                                          isSelected ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/30"
+                                       )}
+                                    >
+                                       <Checkbox checked={isSelected || false} />
+                                       <span className="text-[9px] font-black uppercase tracking-widest truncate">{tech.title}</span>
+                                    </div>
+                                 );
+                              })}
+                           </div>
+                        </div>
+
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-border/10">
                            <div className="space-y-2">
                               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Portfolio Destination URL</Label>
@@ -1029,6 +1088,14 @@ export default function ProjectDetailNode() {
                            <div className="flex justify-between items-center text-xs">
                               <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Quality Audit</span>
                               <Badge variant={showcaseForm.isApproved ? 'success' : 'warning'} className="font-black uppercase">{showcaseForm.isApproved ? 'VERIFIED' : 'PENDING'}</Badge>
+                           </div>
+                           <div className="flex justify-between items-center text-xs pt-4 border-t border-border/10">
+                              <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Service Node</span>
+                              <span className="font-black text-primary uppercase text-[10px]">{services.find(s => s.id === project.serviceId)?.title || 'Discovery'}</span>
+                           </div>
+                           <div className="flex justify-between items-center text-xs">
+                              <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Stabilized Date</span>
+                              <span className="font-black text-foreground uppercase text-[10px]">{project.actualCompletionDate ? format(resolveDate(project.actualCompletionDate)!, 'MMM dd, yyyy') : 'IN PROGRESS'}</span>
                            </div>
                         </div>
                         <div className="pt-6 border-t border-border/20">
