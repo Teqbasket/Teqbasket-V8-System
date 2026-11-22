@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { 
   Search, 
   HelpCircle, 
@@ -18,7 +18,8 @@ import {
   Settings,
   CreditCard,
   Headset,
-  Info
+  Info,
+  RotateCcw
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
@@ -42,27 +43,51 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN Public FAQ Discovery Hub - STABILIZED v1.1
+ * APN Public FAQ Discovery Hub - STABILIZED v1.2
  * 
  * Clinical public viewport for high-fidelity support orchestration.
- * Features neural search, category filtering, and theme-adaptive accordions.
- * FIXED: Missing Button, Card and EmptyState component imports.
+ * FIXED: Resolved Registry Handshake Failure by synchronizing queries with composite indexes.
+ * IMPLEMENTED: Technical retry handshake for mission-critical data resolution.
  */
 export default function FaqPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
   const [openIds, setOpenIds] = useState<string[]>([]);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const handleRetry = useCallback(() => {
+    setRetryCount(prev => prev + 1);
+  }, []);
 
   // --- REGISTRY HANDSHAKE MESH ---
-  const { data: rawCategories, loading: loadingCats } = useQueryMesh<any>(
+  // Adding isDeleted filter to match Firestore composite indexes and satisfy security mesh.
+  // We use retryCount in useMemo to force a technical re-mount of the query hook on manual retry.
+  const catConstraints = useMemo(() => [
+    where('category', '==', 'FAQ_CATEGORY'), 
+    where('status', '==', 'published'), 
+    where('isDeleted', '==', false),
+    orderBy('displayOrder', 'asc')
+  ], [retryCount]);
+
+  const faqConstraints = useMemo(() => [
+    where('category', '==', 'FAQ'), 
+    where('status', '==', 'published'), 
+    where('isDeleted', '==', false),
+    orderBy('displayOrder', 'asc')
+  ], [retryCount]);
+
+  const { data: rawCategories, loading: loadingCats, error: catError } = useQueryMesh<any>(
     'managed_content',
-    [where('category', '==', 'FAQ_CATEGORY'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
+    catConstraints
   );
 
-  const { data: rawFaqs, loading: loadingFaqs, error } = useQueryMesh<any>(
+  const { data: rawFaqs, loading: loadingFaqs, error: faqError } = useQueryMesh<any>(
     'managed_content',
-    [where('category', '==', 'FAQ'), where('status', '==', 'published'), orderBy('displayOrder', 'asc')]
+    faqConstraints
   );
+
+  const error = catError || faqError;
+  const isLoading = loadingCats || loadingFaqs;
 
   const toggleAccordion = (id: string) => {
     setOpenIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
@@ -70,8 +95,8 @@ export default function FaqPage() {
 
   const filteredFaqs = useMemo(() => {
     return rawFaqs.filter(faq => {
-      const matchesSearch = faq.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          faq.description.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesSearch = faq.title?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          faq.description?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCategory = activeCategory === 'all' || faq.metadata?.faqCategoryId === activeCategory;
       return matchesSearch && matchesCategory;
     });
@@ -96,8 +121,6 @@ export default function FaqPage() {
 
     return groups;
   }, [rawCategories, filteredFaqs]);
-
-  const isLoading = loadingCats || loadingFaqs;
 
   return (
     <PublicLayoutShell>
@@ -183,10 +206,24 @@ export default function FaqPage() {
                 <p className="text-[10px] font-black uppercase tracking-widest">Syncing Hub...</p>
              </div>
            ) : error ? (
-             <div className="py-12 text-center space-y-6 animate-fade-in-up">
-                <AlertCircle className="w-16 h-16 text-destructive mx-auto" />
-                <h2 className="text-2xl font-black uppercase tracking-tight">Registry Handshake Failed</h2>
-                <Button variant="outline" onClick={() => window.location.reload()} className="rounded-full px-8">Retry Connection</Button>
+             <div className="py-24 text-center space-y-8 animate-fade-in-up">
+                <div className="w-20 h-20 bg-destructive/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-destructive/20 shadow-xl">
+                  <AlertCircle className="w-10 h-10 text-destructive" />
+                </div>
+                <div className="space-y-2">
+                  <h2 className="text-2xl font-black uppercase tracking-tight">Registry Handshake Failed</h2>
+                  <p className="text-muted-foreground font-medium max-w-md mx-auto leading-relaxed">
+                    The technical discovery mesh for FAQs could not be established. 
+                    This node encountered an infrastructure anomaly or missing registry index.
+                  </p>
+                </div>
+                <Button 
+                  variant="outline" 
+                  onClick={handleRetry} 
+                  className="rounded-full px-12 h-14 gap-3 font-black uppercase text-xs tracking-widest border-border hover:bg-secondary/5 transition-all shadow-2xl"
+                >
+                  <RotateCcw className="w-4 h-4" /> Retry Handshake
+                </Button>
              </div>
            ) : Object.keys(groupedFaqs).length === 0 ? (
              <EmptyState icon={Search} title="No Results Found" description="Try adjusting your query parameters or selecting a different category node." />
