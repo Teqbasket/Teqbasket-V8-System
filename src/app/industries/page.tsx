@@ -377,8 +377,8 @@ export default function IndustriesPage() {
                                         {node.displayId}
                                       </Badge>
 
-                                      <div className="flex items-center justify-center gap-1 md:gap-1.5 px-3 py-1.5 md:px-4 md:py-1.5 bg-primary text-primary-foreground rounded-lg md:rounded-xl text-[8px] font-black uppercase tracking-widest shadow-lg group-hover:bg-apn-cyan transition-all whitespace-nowrap shrink-0">
-                                        EXPLORE <ArrowRight className="w-2.5 h-2.5 md:w-3 md:h-3 group-hover:translate-x-0.5 transition-transform" />
+                                      <div className="flex items-center justify-center gap-1 md:gap-2 px-3 py-1.5 md:px-6 md:py-2.5 bg-primary text-primary-foreground rounded-lg md:rounded-xl text-[8px] md:text-[10px] font-black uppercase tracking-widest shadow-lg group-hover:bg-apn-cyan transition-all whitespace-nowrap shrink-0">
+                                        EXPLORE <ArrowRight className="w-2.5 h-2.5 md:w-4 md:h-4 group-hover:translate-x-0.5 transition-transform" />
                                       </div>
                                     </div>
                                 </div>
