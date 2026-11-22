@@ -490,7 +490,7 @@ export default function ProjectDetailNode() {
 
         <div className="lg:col-span-3">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-            <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/50 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto">
+            <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar">
               <TabsTrigger value="overview" className="px-8 py-3 rounded-xl font-bold gap-2">Overview</TabsTrigger>
               <TabsTrigger value="tasks" className="px-8 py-3 rounded-xl font-bold gap-2">Tasks</TabsTrigger>
               <TabsTrigger value="docs" className="px-8 py-3 rounded-xl font-bold gap-2">Documents</TabsTrigger>
@@ -603,39 +603,41 @@ export default function ProjectDetailNode() {
              <div className="space-y-4">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Assignees</Label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-secondary/5 rounded-[1.5rem] border border-border/50 max-h-40 overflow-y-auto custom-scrollbar">
-                   {projectMembers.map(member => (
-                     <div 
-                      key={member.uid || member.id}
-                      onClick={() => {
-                        const uid = member.uid || member.id;
-                        const current = taskForm.assignees;
-                        const updated = current.includes(uid) ? current.filter(id => id !== uid) : [...current, uid];
-                        setTaskForm({...taskForm, assignees: updated});
-                      }}
-                      className={cn(
-                        "flex items-center gap-3 p-2 rounded-xl border transition-all cursor-pointer",
-                        taskForm.assignees.includes(member.uid || member.id) ? "bg-primary/10 border-primary/30" : "bg-background/50 border-transparent hover:border-border/30"
-                      )}
-                     >
+                   {projectMembers.map(member => {
+                     const uid = member.uid || member.id;
+                     return (
+                      <div 
+                        key={uid}
+                        onClick={() => {
+                          const current = taskForm.assignees;
+                          const updated = current.includes(uid) ? current.filter(id => id !== uid) : [...current, uid];
+                          setTaskForm({...taskForm, assignees: updated});
+                        }}
+                        className={cn(
+                          "flex items-center gap-3 p-2 rounded-xl border transition-all cursor-pointer",
+                          taskForm.assignees.includes(uid) ? "bg-primary/10 border-primary/30" : "bg-background/50 border-transparent hover:border-border/30"
+                        )}
+                      >
                         <Avatar className="h-7 w-7 border-border/50">
                            <AvatarImage src={member.photoURL} />
                            <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <span className="text-[10px] font-bold truncate flex-1">{member.name}</span>
-                        {taskForm.assignees.includes(member.uid || member.id) && <CheckCircle2 className="w-3 h-3 text-primary" />}
-                     </div>
-                   ))}
+                        {taskForm.assignees.includes(uid) && <CheckCircle2 className="w-3 h-3 text-primary" />}
+                      </div>
+                     );
+                   })}
                 </div>
              </div>
 
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Start Terminus</Label>
-                   <Input type="date" value={form.startDate} onChange={e => setTaskForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-xl" />
+                   <Input type="date" value={taskForm.startDate} onChange={e => setTaskForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-xl" />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Terminus</Label>
-                   <Input type="date" value={form.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl" />
+                   <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl" />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Est. Hours</Label>
