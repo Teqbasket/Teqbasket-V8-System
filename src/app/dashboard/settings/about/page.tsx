@@ -66,11 +66,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - STABILIZED v1.8
+ * APN About Architect - STABILIZED v2.0
  * 
  * High-fidelity command node for the About page discovery mesh.
- * Orchestrates narrative, stats, journey, and global presence.
- * Hardened with absolute persistence, image normalization and path revalidation.
+ * Hardened for robust binary propagation and real-time projection.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -81,6 +80,11 @@ export default function AboutArchitect() {
   const [isSaving, setIsSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const loadedRef = useRef(false);
+
+  // --- REGISTRY REFS ---
+  const bgInputRef = useRef<HTMLInputElement>(null);
+  const whoMainInputRef = useRef<HTMLInputElement>(null);
+  const whoSecInputRef = useRef<HTMLInputElement>(null);
   
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
@@ -148,7 +152,6 @@ export default function AboutArchitect() {
 
     setIsSaving(true);
     try {
-      // CLEANUP: Extract ID from metadata to prevent the "Empty ID Override" loop
       const { id: currentId, ...metadata } = form;
 
       const result = await stabilizeManagedNode({
@@ -176,6 +179,9 @@ export default function AboutArchitect() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
+    // Reset input value to allow re-uploading the same file if a previous attempt failed
+    e.target.value = '';
+
     setUploadProgress(prev => ({ ...prev, [fieldPath]: 1 }));
     const formData = new FormData();
     formData.append('file', file);
@@ -187,17 +193,23 @@ export default function AboutArchitect() {
         setForm((prev: any) => {
           const next = { ...prev };
           let current = next;
+          
           for (let i = 0; i < keys.length - 1; i++) {
             const key = keys[i];
-            if (!current[key]) current[key] = {};
-            current[key] = { ...current[key] };
+            const existing = current[key] || {};
+            current[key] = Array.isArray(existing) ? [...existing] : { ...existing };
             current = current[key];
           }
+          
           current[keys[keys.length - 1]] = result.url;
           return next;
         });
-        toast({ title: "Binary Node Synchronized" });
+        toast({ title: "Binary Node Synchronized", description: "Identity visual node stabilized in remote storage." });
+      } else {
+        toast({ variant: "destructive", title: "Upload Refused", description: result.error || "Handshake rejected by remote node." });
       }
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Technical Anomaly", description: err.message });
     } finally {
       setUploadProgress(prev => ({ ...prev, [fieldPath]: 0 }));
     }
@@ -315,14 +327,18 @@ export default function AboutArchitect() {
                                <div className="space-y-4 animate-fade-in-up col-span-full">
                                   <Label className="text-[10px] font-black uppercase opacity-60">Background Image</Label>
                                   <div className="flex items-center gap-4 p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                                     <div className="w-16 h-16 rounded-lg bg-background border border-border/50 overflow-hidden shrink-0">
-                                        {form.backgroundConfig.imageUrl && <img src={normalizeStorageUrl(form.backgroundConfig.imageUrl)} className="w-full h-full object-cover" />}
+                                     <div className="w-16 h-16 rounded-lg bg-background border border-border/50 overflow-hidden shrink-0 flex items-center justify-center">
+                                        {form.backgroundConfig.imageUrl ? (
+                                           <img src={normalizeStorageUrl(form.backgroundConfig.imageUrl)} className="w-full h-full object-cover" />
+                                        ) : (
+                                           <ImageIcon className="w-6 h-6 text-muted-foreground/20" />
+                                        )}
                                      </div>
-                                     <Button variant="outline" size="sm" onClick={() => document.getElementById('bg-upload')?.click()} className="h-10 rounded-xl gap-2 text-[9px] font-black uppercase">
+                                     <Button variant="outline" size="sm" onClick={() => bgInputRef.current?.click()} className="h-10 rounded-xl gap-2 text-[9px] font-black uppercase">
                                         {uploadProgress['backgroundConfig.imageUrl'] > 0 ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
                                         Upload Image
                                      </Button>
-                                     <input id="bg-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'backgroundConfig.imageUrl')} />
+                                     <input ref={bgInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'backgroundConfig.imageUrl')} />
                                   </div>
                                </div>
                              )}
@@ -396,25 +412,33 @@ export default function AboutArchitect() {
                              <div className="space-y-4">
                                 <Label className="text-[10px] font-black uppercase opacity-60">Primary Visual Node</Label>
                                 <div className="flex items-center gap-4 p-5 bg-secondary/5 rounded-3xl border border-border/50">
-                                   <div className="w-16 h-16 rounded-xl bg-background border border-border/50 overflow-hidden shrink-0">
-                                      {form.whoWeAre?.imageMain && <img src={normalizeStorageUrl(form.whoWeAre.imageMain)} className="w-full h-full object-cover" />}
+                                   <div className="w-16 h-16 rounded-xl bg-background border border-border/50 overflow-hidden shrink-0 flex items-center justify-center">
+                                      {form.whoWeAre?.imageMain ? (
+                                         <img src={normalizeStorageUrl(form.whoWeAre.imageMain)} className="w-full h-full object-cover" />
+                                      ) : (
+                                         <ImageIcon className="w-6 h-6 text-muted-foreground/20" />
+                                      )}
                                    </div>
-                                   <Button variant="outline" size="sm" onClick={() => document.getElementById('who-main')?.click()} className="h-9 rounded-lg text-[9px] font-black uppercase">
+                                   <Button variant="outline" size="sm" onClick={() => whoMainInputRef.current?.click()} className="h-9 rounded-lg text-[9px] font-black uppercase">
                                       {uploadProgress['whoWeAre.imageMain'] > 0 ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
                                    </Button>
-                                   <input id="who-main" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageMain')} />
+                                   <input ref={whoMainInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageMain')} />
                                 </div>
                              </div>
                              <div className="space-y-4">
                                 <Label className="text-[10px] font-black uppercase opacity-60">Contextual Node</Label>
                                 <div className="flex items-center gap-4 p-5 bg-secondary/5 rounded-3xl border border-border/50">
-                                   <div className="w-16 h-16 rounded-xl bg-background border border-border/50 overflow-hidden shrink-0">
-                                      {form.whoWeAre?.imageSecondary && <img src={normalizeStorageUrl(form.whoWeAre.imageSecondary)} className="w-full h-full object-cover" />}
+                                   <div className="w-16 h-16 rounded-xl bg-background border border-border/50 overflow-hidden shrink-0 flex items-center justify-center">
+                                      {form.whoWeAre?.imageSecondary ? (
+                                         <img src={normalizeStorageUrl(form.whoWeAre.imageSecondary)} className="w-full h-full object-cover" />
+                                      ) : (
+                                         <ImageIcon className="w-6 h-6 text-muted-foreground/20" />
+                                      )}
                                    </div>
-                                   <Button variant="outline" size="sm" onClick={() => document.getElementById('who-sec')?.click()} className="h-9 rounded-lg text-[9px] font-black uppercase">
+                                   <Button variant="outline" size="sm" onClick={() => whoSecInputRef.current?.click()} className="h-9 rounded-lg text-[9px] font-black uppercase">
                                       {uploadProgress['whoWeAre.imageSecondary'] > 0 ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
                                    </Button>
-                                   <input id="who-sec" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageSecondary')} />
+                                   <input ref={whoSecInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'whoWeAre.imageSecondary')} />
                                 </div>
                              </div>
                           </div>
