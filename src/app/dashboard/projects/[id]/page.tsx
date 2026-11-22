@@ -202,6 +202,7 @@ export default function ProjectDetailNode() {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
     if (val instanceof Date) return val;
+    if (val._seconds !== undefined) return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
     return new Date(val);
   };
 
@@ -245,6 +246,13 @@ export default function ProjectDetailNode() {
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd'))
   ], 10, permissionsLoaded);
+
+  const { data: projectLogs, loading: loadingLogs } = useQueryMesh<any>(
+    'auditLogs',
+    [where('resourceId', '==', id), orderBy('createdAt', 'desc')],
+    5,
+    permissionsLoaded && !!id
+  );
 
   const [taskForm, setTaskForm] = useState({ 
     title: '', 
@@ -322,6 +330,12 @@ export default function ProjectDetailNode() {
     const totalBudget = project?.budget || 0;
     return { totalIncome, totalExpenses, grossProfit, margin, outstanding, projectCost, totalBudget };
   }, [projectIncome, projectExpenses, projectInvoices, project]);
+
+  const calculatedProgress = useMemo(() => {
+    if (!tasks || tasks.length === 0) return project?.progress || 0;
+    const completed = tasks.filter(t => ['DONE', 'APPROVED'].includes(t.status)).length;
+    return Math.round((completed / tasks.length) * 100);
+  }, [tasks, project?.progress]);
 
   const handleCreateTask = async () => {
     if (!user || !taskForm.projectId) return;
@@ -476,9 +490,9 @@ export default function ProjectDetailNode() {
                  <div className="space-y-2">
                     <div className="flex justify-between items-end mb-1">
                         <span className="text-[10px] font-black uppercase opacity-60">Completion</span>
-                        <span className="text-xl font-black tracking-tighter">{project.progress}%</span>
+                        <span className="text-xl font-black tracking-tighter">{calculatedProgress}%</span>
                     </div>
-                    <Progress value={project.progress} className="h-1.5" />
+                    <Progress value={calculatedProgress} className="h-1.5" />
                  </div>
                  <div className="space-y-4 pt-4">
                     <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
@@ -519,10 +533,177 @@ export default function ProjectDetailNode() {
             </TabsList>
             
             <TabsContent value="overview" className="animate-fade-in-up space-y-8">
-               <Card className="border-none glass-card p-10 space-y-8">
-                  <h3 className="text-2xl font-black tracking-tight uppercase font-headline">Project Overview</h3>
-                  <p className="text-lg text-muted-foreground font-medium leading-relaxed italic border-l-4 border-primary/20 pl-8">{project.description || "No description provided."}</p>
-               </Card>
+               <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+                  <div className="xl:col-span-2 space-y-8">
+                     {project.image && (
+                        <Card className="border-none overflow-hidden h-64 rounded-[3rem] relative shadow-2xl group">
+                           <img 
+                              src={normalizeStorageUrl(project.image)} 
+                              alt={project.title} 
+                              className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" 
+                           />
+                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                           <div className="absolute bottom-8 left-10">
+                              <Badge className="bg-primary text-white border-white/20 px-4 py-1.5 uppercase font-black tracking-widest text-[9px]">
+                                 Active Project Node
+                              </Badge>
+                           </div>
+                        </Card>
+                     )}
+
+                     <Card className="border-none glass-card p-10 space-y-10">
+                        <div className="space-y-6">
+                           <h3 className="text-2xl font-black tracking-tight uppercase font-headline flex items-center gap-3">
+                              <FileText className="w-6 h-6 text-primary" /> 
+                              Project Narrative
+                           </h3>
+                           <p className="text-lg text-muted-foreground font-medium leading-relaxed italic border-l-4 border-primary/20 pl-8 py-2">
+                              {project.description || "No description provided for this mission."}
+                           </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 pt-10 border-t border-border/20">
+                           <div className="space-y-6">
+                              <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Mission Team</h4>
+                              <div className="space-y-4">
+                                 {projectMembers.length > 0 ? (
+                                    projectMembers.map((member: any) => (
+                                       <div key={member.id} className="flex items-center gap-4">
+                                          <Avatar className="h-10 w-10 border-2 border-primary/10">
+                                             <AvatarImage src={member.photoURL} />
+                                             <AvatarFallback className="font-black bg-primary/5 text-primary">
+                                                {member.name?.charAt(0)}
+                                             </AvatarFallback>
+                                          </Avatar>
+                                          <div className="min-w-0">
+                                             <p className="text-sm font-bold truncate">{member.name}</p>
+                                             <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">{member.designation || 'Specialist'}</p>
+                                          </div>
+                                       </div>
+                                    ))
+                                 ) : (
+                                    <p className="text-xs text-muted-foreground italic">No personnel assigned to this node.</p>
+                                 )}
+                              </div>
+                           </div>
+
+                           <div className="space-y-6">
+                              <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Technical Registry</h4>
+                              <div className="space-y-4">
+                                 <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                                    <span className="text-[10px] font-black uppercase text-muted-foreground">ID</span>
+                                    <span className="text-xs font-mono font-bold text-primary">{project.displayId}</span>
+                                 </div>
+                                 <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                                    <span className="text-[10px] font-black uppercase text-muted-foreground">Client</span>
+                                    <span className="text-xs font-bold">{client?.company || project.clientName || 'Standalone'}</span>
+                                 </div>
+                                 <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                                    <span className="text-[10px] font-black uppercase text-muted-foreground">Priority</span>
+                                    <Badge variant="outline" className="text-[8px] font-black">{project.priority}</Badge>
+                                 </div>
+                              </div>
+                           </div>
+                        </div>
+                     </Card>
+                  </div>
+
+                  <div className="space-y-8">
+                     <GlassCard className="p-8 space-y-6">
+                        <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                           <Target className="w-4 h-4" /> Next Milestone
+                        </h3>
+                        {(() => {
+                           const nextTask = tasks.find(t => t.status !== 'DONE' && t.status !== 'APPROVED' && t.dueDate);
+                           if (!nextTask) return <p className="text-xs font-bold text-muted-foreground italic">No upcoming terminii.</p>;
+                           const dueDate = resolveDate(nextTask.dueDate);
+                           return (
+                              <div className="space-y-3">
+                                 <div className="p-4 bg-background/50 rounded-2xl border border-primary/20">
+                                    <p className="text-[10px] font-black uppercase text-primary mb-1">{nextTask.priority} TASK</p>
+                                    <p className="font-bold text-sm leading-tight">{nextTask.title}</p>
+                                    <div className="flex items-center gap-2 mt-3 text-[9px] font-black uppercase text-muted-foreground">
+                                       <Clock className="w-3 h-3" /> Due {dueDate ? format(dueDate, 'MMM dd') : 'Not set'}
+                                    </div>
+                                 </div>
+                              </div>
+                           );
+                        })()}
+                     </GlassCard>
+
+                     <GlassCard className="p-8 space-y-6">
+                        <h3 className="text-xs font-black uppercase tracking-[0.3em] text-accent flex items-center gap-2">
+                           <Calendar className="w-4 h-4" /> Timeline
+                        </h3>
+                        <div className="space-y-4">
+                           <div className="flex justify-between items-center text-xs">
+                              <span className="font-black uppercase text-muted-foreground opacity-60">Start</span>
+                              <span className="font-bold">{project.startDate ? format(resolveDate(project.startDate)!, 'MMM dd, yyyy') : 'Not set'}</span>
+                           </div>
+                           <div className="flex justify-between items-center text-xs">
+                              <span className="font-black uppercase text-muted-foreground opacity-60">Deadline</span>
+                              <span className="font-bold text-primary">{project.targetDate ? format(resolveDate(project.targetDate)!, 'MMM dd, yyyy') : 'Not set'}</span>
+                           </div>
+                        </div>
+                     </GlassCard>
+
+                     {(isStaffMember || canSeeFinance) && (
+                        <GlassCard className="p-8 space-y-6 border-l-4 border-green-500">
+                           <h3 className="text-xs font-black uppercase tracking-[0.3em] text-green-500 flex items-center gap-2">
+                              <DollarSign className="w-4 h-4" /> Capital Snapshot
+                           </h3>
+                           <div className="space-y-4">
+                              <div className="flex justify-between items-end">
+                                 <span className="text-[9px] font-black uppercase text-muted-foreground">Settled</span>
+                                 <span className="text-xl font-black text-green-600">${financeMetrics.totalIncome.toLocaleString()}</span>
+                              </div>
+                              <div className="flex justify-between items-end">
+                                 <span className="text-[9px] font-black uppercase text-muted-foreground">Balance Due</span>
+                                 <span className={cn("text-xl font-black", financeMetrics.outstanding > 0 ? "text-destructive" : "text-muted-foreground")}>
+                                    ${financeMetrics.outstanding.toLocaleString()}
+                                 </span>
+                              </div>
+                           </div>
+                        </GlassCard>
+                     )}
+
+                     <Card className="border-none glass-card p-8">
+                        <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary mb-6 flex items-center gap-2">
+                           <Activity className="w-4 h-4" /> Recent Activity
+                        </h3>
+                        <div className="space-y-6 overflow-hidden">
+                           {loadingLogs ? (
+                              <div className="flex justify-center p-4"><Loader2 className="w-4 h-4 animate-spin" /></div>
+                           ) : projectLogs.length === 0 ? (
+                              <p className="text-[10px] font-bold text-muted-foreground uppercase text-center py-4 italic opacity-40">No activity found.</p>
+                           ) : (
+                              <div className="space-y-6">
+                                 {projectLogs.map((log: any) => (
+                                    <div key={log.id} className="flex gap-4 group">
+                                       <div className="w-10 h-10 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:bg-primary/10 transition-all shadow-inner">
+                                          <Activity className="w-5 h-5 text-primary" />
+                                       </div>
+                                       <div className="min-w-0 flex-1">
+                                          <div className="flex justify-between items-start gap-2">
+                                             <p className="text-[11px] font-black uppercase text-foreground leading-none truncate group-hover:text-primary transition-colors">
+                                                {log.action?.replace(/_/g, ' ')}
+                                             </p>
+                                             <span className="text-[8px] font-bold text-muted-foreground uppercase opacity-40 whitespace-nowrap">
+                                                {log.createdAt ? format(resolveDate(log.createdAt)!, 'HH:mm') : 'LIVE'}
+                                             </span>
+                                          </div>
+                                          <p className="text-[10px] font-medium text-muted-foreground leading-tight mt-1 line-clamp-1 opacity-70">
+                                             {log.actorEmail}
+                                          </p>
+                                       </div>
+                                    </div>
+                                 ))}
+                              </div>
+                           )}
+                        </div>
+                     </Card>
+                  </div>
+               </div>
             </TabsContent>
 
             <TabsContent value="tasks" className="animate-fade-in-up space-y-8">
@@ -735,7 +916,7 @@ export default function ProjectDetailNode() {
                         <h4 className="text-lg font-black tracking-tight uppercase flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> Showcase Preview</h4>
                         <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-border/50 shadow-2xl bg-slate-900 group">
                            {project.image ? (
-                             <img src={normalizeStorageUrl(project.image)} alt="" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                             <img src={normalizeStorageUrl(project.image)} alt="" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
                            ) : (
                              <div className="w-full h-full flex items-center justify-center opacity-10"><Briefcase className="w-12 h-12 text-white" /></div>
                            )}
