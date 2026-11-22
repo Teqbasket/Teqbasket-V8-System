@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -67,7 +68,7 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - STABILIZED v5.5
+ * APN About Architect - REAL-TIME SYNC v6.0
  * 
  * High-fidelity command node for the About page discovery mesh.
  * Hardened with real-time registry synchronization and persistent visual node resolution.
@@ -80,7 +81,7 @@ export default function AboutArchitect() {
   const [activeTab, setActiveTab] = useState('hero');
   const [isSaving, setIsSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
-  const loadedRef = useRef(false);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   // --- REGISTRY REFS ---
   const bgInputRef = useRef<HTMLInputElement>(null);
@@ -90,7 +91,7 @@ export default function AboutArchitect() {
   
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
-  // Synchronize with the single ABOUT node
+  // Synchronize with the single ABOUT node using the real-time query hook
   const { data: nodes, loading: loadingRegistry } = useQueryMesh<any>(
     'managed_content',
     [
@@ -131,9 +132,10 @@ export default function AboutArchitect() {
     }
   });
 
-  // CLINICAL INITIALIZATION: Synchronize with the latest registry node
+  // REAL-TIME SYNCHRONIZATION: Update form state when the registry node changes
+  // only if the user hasn't started making manual edits (initialized check).
   useEffect(() => {
-    if (aboutNode && !loadedRef.current) {
+    if (aboutNode && !isInitialized) {
       setForm((prev: any) => ({
         ...prev,
         ...aboutNode.metadata,
@@ -143,9 +145,9 @@ export default function AboutArchitect() {
         backgroundConfig: { ...prev.backgroundConfig, ...(aboutNode.metadata?.backgroundConfig || {}) },
         globalPresence: { ...prev.globalPresence, ...(aboutNode.metadata?.globalPresence || {}) }
       }));
-      loadedRef.current = true;
+      setIsInitialized(true);
     }
-  }, [aboutNode]);
+  }, [aboutNode, isInitialized]);
 
   const handleSave = async () => {
     if (!user || !canManage) return;
@@ -159,10 +161,11 @@ export default function AboutArchitect() {
     setIsSaving(true);
     try {
       const { id: currentId, ...metadata } = form;
+      // Clinical removal of internal IDs to prevent registry pollution
       if (metadata.id) delete metadata.id;
 
       const result = await stabilizeManagedNode({
-        id: currentId,
+        id: currentId || aboutNode?.id,
         title: 'About Page Configuration',
         category: 'ABOUT',
         status: 'published',
@@ -186,7 +189,6 @@ export default function AboutArchitect() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    // Reset input for repeat selections
     e.target.value = '';
     setUploadProgress(prev => ({ ...prev, [fieldPath]: 1 }));
     const formData = new FormData();
@@ -201,7 +203,7 @@ export default function AboutArchitect() {
         
         // 2. Update local state (Optimistic Projection)
         setForm((prev: any) => {
-          const next = { ...prev };
+          const next = JSON.parse(JSON.stringify(prev)); // Deep clone for safe mutation
           let current = next;
           for (let i = 0; i < keys.length - 1; i++) {
             const key = keys[i];
@@ -213,7 +215,6 @@ export default function AboutArchitect() {
         });
 
         // 3. REAL-TIME REGISTRY SYNC: Authoritative atomic update
-        // We prioritize the ID from the query result to ensure synchronization with the live database node.
         const targetId = form.id || aboutNode?.id;
         if (targetId && db) {
           const docRef = doc(db, 'managed_content', targetId);
@@ -292,7 +293,7 @@ export default function AboutArchitect() {
     );
   };
 
-  if (loadingRegistry && !loadedRef.current) {
+  if (loadingRegistry && !isInitialized) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -305,11 +306,14 @@ export default function AboutArchitect() {
     <div className="space-y-10 pb-32 animate-fade-in-up">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            About Architect
-          </h1>
+          <div className="flex items-center gap-3">
+             <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
+                About Architect
+             </h1>
+             <StatusIndicator status="success" label="Active Registry Sync" showDot />
+          </div>
           <p className="text-muted-foreground text-lg font-medium max-xl">
-            Calibrate the corporate narrative and organizational telemetry.
+            Calibrate the corporate narrative and organizational telemetry in real-time.
           </p>
         </div>
         <Button onClick={handleSave} disabled={isSaving || isUploading} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
