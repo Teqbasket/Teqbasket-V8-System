@@ -19,11 +19,18 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: '**', // Universal Technical Discovery Authorization
+        hostname: 'storage.sunsca.ca',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**', 
+        pathname: '/**',
       },
       {
         protocol: 'http',
         hostname: '**',
+        pathname: '/**',
       }
     ],
   },
@@ -34,7 +41,7 @@ const nextConfig: NextConfig = {
       default-src 'self';
       script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com https://apis.google.com https://www.gstatic.com;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-      img-src 'self' blob: data: https://** http://**;
+      img-src 'self' blob: data: https: http:;
       font-src 'self' data: https://fonts.gstatic.com;
       object-src 'none';
       base-uri 'self';
