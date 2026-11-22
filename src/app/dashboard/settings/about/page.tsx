@@ -34,6 +34,7 @@ import Link from 'next/link';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, limit } from 'firebase/firestore';
 import images from '@/app/lib/placeholder-images.json';
@@ -72,11 +73,11 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - STABILIZED v1.2
+ * APN About Architect - STABILIZED v1.3
  * 
  * High-fidelity command node for the About page discovery mesh.
  * Orchestrates narrative, stats, journey, and global presence.
- * FIXED: ReferenceError for X icon and Briefcase icon.
+ * FIXED: ReferenceError for Button component.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
