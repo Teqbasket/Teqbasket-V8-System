@@ -374,7 +374,7 @@ export default function IndustriesPage() {
                                     
                                     {/* Footer Registry Mesh */}
                                     <div className="flex items-center justify-between gap-2 md:gap-4 mt-auto">
-                                      <Badge variant="outline" className="text-[7px] md:text-[8px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-1 px-2.5 md:py-1.5 md:px-3 rounded-full shrink-0">
+                                      <Badge variant="outline" className="text-[6px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-0.5 px-2 rounded-full shrink-0">
                                         {node.displayId}
                                       </Badge>
 
