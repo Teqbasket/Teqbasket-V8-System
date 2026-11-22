@@ -331,7 +331,7 @@ export default function PortfolioArchitect() {
                                <div key={item.id} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all group">
                                   <div className="flex items-center gap-4">
                                      <div className="w-12 h-12 rounded-xl bg-background border border-border/50 overflow-hidden shrink-0">
-                                        {item.image && <img src={normalizeStorageUrl(item.image)} className="w-full h-full object-cover" />}
+                                        {item.image && <img src={normalizeStorageUrl(item.image)} className="w-full h-full object-cover" alt={item.title} />}
                                      </div>
                                      <div>
                                         <p className="font-bold text-sm leading-tight">{item.title}</p>
@@ -371,7 +371,7 @@ export default function PortfolioArchitect() {
                                   <Label className="text-[10px] font-black uppercase opacity-60">Background Image Node</Label>
                                   <div className="flex items-center gap-4">
                                      <div className="w-10 h-10 rounded-lg bg-background border border-border/50 overflow-hidden">
-                                        {form.backgroundConfig.imageUrl && <img src={normalizeStorageUrl(form.backgroundConfig.imageUrl)} className="w-full h-full object-cover" />}
+                                        {form.backgroundConfig.imageUrl && <img src={normalizeStorageUrl(form.backgroundConfig.imageUrl)} className="w-full h-full object-cover" alt="Background" />}
                                      </div>
                                      <Button variant="outline" size="sm" onClick={() => document.getElementById('bg-upload')?.click()} className="h-9 rounded-lg gap-2 text-[9px] font-black uppercase">
                                         <Upload className="w-3.5 h-3.5" /> {uploadProgress['background.imageUrl'] > 0 ? 'Syncing...' : 'Upload'}
@@ -489,7 +489,7 @@ export default function PortfolioArchitect() {
                       <div className="flex flex-col items-center gap-6 p-8 bg-secondary/5 rounded-[3rem] border border-border/50 group hover:border-primary/20 transition-all">
                          <div className="relative group/photo shrink-0">
                             <div className="w-48 h-32 rounded-[1.5rem] border-4 border-background shadow-2xl bg-slate-900 flex items-center justify-center overflow-hidden">
-                               {projectForm.image ? <img src={normalizeStorageUrl(projectForm.image)} className="w-full h-full object-cover" /> : <ImageIcon className="w-10 h-10 text-white/10" />}
+                               {projectForm.image ? <img src={normalizeStorageUrl(projectForm.image)} className="w-full h-full object-cover" alt={projectForm.title} /> : <ImageIcon className="w-10 h-10 text-white/10" />}
                                {uploadProgress['project.image'] > 0 && (
                                  <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
                                    <Loader2 className="w-6 h-6 animate-spin text-primary" />
@@ -497,7 +497,7 @@ export default function PortfolioArchitect() {
                                  </div>
                                )}
                             </div>
-                            <button onClick={() => document.getElementById('project-image')?.click()} className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-5 h-5" /></button>
+                            <button onClick={() => document.getElementById('project-image')?.click()} className="absolute -bottom-2 -right-2 p-3 bg-primary text-white rounded-2xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
                             <input id="project-image" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'project.image')} />
                          </div>
                          <p className="text-[9px] font-medium text-muted-foreground uppercase text-center leading-relaxed tracking-wider">Landscape node visual. Optimized to WebP. Max 20MB.</p>

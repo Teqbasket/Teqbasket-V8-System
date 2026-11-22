@@ -37,7 +37,6 @@ import {
   ExternalLink,
   ShieldCheck
 } from 'lucide-react';
-import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -239,7 +238,7 @@ export default function CRMPage() {
         id: selectedClient?.id
       });
       if (result.success) {
-        toast({ title: client ? 'Client Updated' : 'Client Added' });
+        toast({ title: selectedClient ? 'Client Updated' : 'Client Added' });
         setIsClientDialogOpen(false);
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });

@@ -281,7 +281,7 @@ export default function AboutArchitect() {
           <input ref={inputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, field)} />
         </div>
         <div className="flex-1 space-y-1 text-center">
-          <p className="text-xs font-black uppercase tracking-tight">{label}</p>
+          <p className="text-sm font-black uppercase tracking-tight">{label}</p>
           <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider">{desc}</p>
         </div>
       </div>
@@ -375,7 +375,7 @@ export default function AboutArchitect() {
                                   <div className="flex items-center gap-4 p-4 bg-secondary/5 rounded-2xl border border-border/50">
                                      <div className="w-16 h-16 rounded-lg bg-background border border-border/50 overflow-hidden shrink-0 flex items-center justify-center">
                                         {form.backgroundConfig.imageUrl ? (
-                                           <img src={normalizeStorageUrl(form.backgroundConfig.imageUrl)} className="w-full h-full object-cover" />
+                                           <img src={normalizeStorageUrl(form.backgroundConfig.imageUrl)} className="w-full h-full object-cover" alt="Background" />
                                         ) : (
                                            <ImageIcon className="w-6 h-6 text-muted-foreground/20" />
                                         )}
@@ -520,7 +520,7 @@ export default function AboutArchitect() {
                              <div className="relative shrink-0">
                                 <div className="w-20 h-20 rounded-2xl bg-background border border-border/50 overflow-hidden shrink-0 flex items-center justify-center shadow-inner">
                                    {form.globalPresence?.bgImage ? (
-                                      <img src={normalizeStorageUrl(form.globalPresence.bgImage)} className="w-full h-full object-cover" />
+                                      <img src={normalizeStorageUrl(form.globalPresence.bgImage)} className="w-full h-full object-cover" alt="Global Background" />
                                    ) : (
                                       <ImageIcon className="w-6 h-6 text-muted-foreground/20" />
                                    )}
