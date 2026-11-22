@@ -10,6 +10,7 @@ import {
   doc,
   limit as firestoreLimit,
   getDocs,
+  startAfter,
   type QueryConstraint,
   type DocumentData
 } from 'firebase/firestore';
@@ -36,11 +37,7 @@ export function useQueryMesh<T>(
   const [error, setError] = useState<Error | null>(null);
 
   // STABILIZATION: Key must uniquely represent the query structure and parameters.
-  // We use the JSON string of the constraints representation where possible, 
-  // or a hash of the critical path parameters to ensure re-triggering on navigation.
   const stabilizedConstraintsKey = useMemo(() => {
-    // We include the number of constraints and their primary identity to ensure
-    // that navigating between documents (e.g., project A to project B) re-triggers the mesh.
     return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}-${JSON.stringify(constraints.map(c => c.type))}`;
   }, [collectionName, constraints, enabled, dataLimit]);
 
@@ -53,7 +50,6 @@ export function useQueryMesh<T>(
     let isMounted = true;
     setLoading(true);
 
-    // --- CONSTRICED AUTO-INJECTION PROTOCOL ---
     const queryConstraints = [...constraints];
     
     if (queryConstraints.length === 0) {
@@ -77,7 +73,6 @@ export function useQueryMesh<T>(
 
     let unsubscribe: (() => void) | null = null;
     
-    // DELAYED HANDSHAKE: Prevents rapid re-triggering during component hydration
     const timer = setTimeout(() => {
       if (!isMounted) return;
 
@@ -187,6 +182,91 @@ export function useFetchMesh<T>(
   }, [collectionName, stabilizedConstraintsKey, dataLimit, enabled]);
 
   return { data, loading, error, refetch: () => setLoading(true) };
+}
+
+/**
+ * APN Paginated Discovery Mesh
+ * Orchestrates clinical server-side fetching with cursor-based pagination.
+ */
+export function usePaginatedFetchMesh<T>(
+  collectionName: string,
+  constraints: QueryConstraint[] = [],
+  pageSize: number = 25
+) {
+  const [data, setData] = useState<T[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [lastDoc, setLastDoc] = useState<any>(null);
+  const [error, setError] = useState<Error | null>(null);
+
+  const fetchInitial = async () => {
+    if (!db) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const qConstraints = [...constraints];
+      if (qConstraints.length === 0) {
+        qConstraints.push(where('isDeleted', '==', false));
+        qConstraints.push(orderBy('createdAt', 'desc'));
+      }
+      qConstraints.push(firestoreLimit(pageSize));
+
+      const q = query(collection(db, collectionName), ...qConstraints);
+      const snapshot = await getDocs(q);
+      
+      const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
+      setData(items);
+      setLastDoc(snapshot.docs[snapshot.docs.length - 1] || null);
+      setHasMore(snapshot.docs.length === pageSize);
+    } catch (err: any) {
+      console.error(`[PAGINATED MESH] Initial fetch failure:`, err.message);
+      setError(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadMore = async () => {
+    if (!lastDoc || loadingMore || !hasMore || !db) return;
+    setLoadingMore(true);
+    try {
+      const qConstraints = [...constraints];
+      if (qConstraints.length === 0) {
+        qConstraints.push(where('isDeleted', '==', false));
+        qConstraints.push(orderBy('createdAt', 'desc'));
+      }
+      qConstraints.push(startAfter(lastDoc));
+      qConstraints.push(firestoreLimit(pageSize));
+
+      const q = query(collection(db, collectionName), ...qConstraints);
+      const snapshot = await getDocs(q);
+      
+      const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as T[];
+      setData(prev => [...prev, ...items]);
+      setLastDoc(snapshot.docs[snapshot.docs.length - 1] || null);
+      setHasMore(snapshot.docs.length === pageSize);
+    } catch (err: any) {
+      console.error(`[PAGINATED MESH] Load more failure:`, err.message);
+      setError(err);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchInitial();
+  }, [collectionName, pageSize]);
+
+  return { 
+    data, 
+    loading, 
+    loadingMore, 
+    hasMore, 
+    loadMore, 
+    refresh: fetchInitial, 
+    error 
+  };
 }
 
 export function useDocMesh<T>(collectionName: string, docId: string) {
