@@ -3,7 +3,7 @@
  * @fileOverview APN Visitor Intelligence Flow - REGISTRY SYNCHRONIZED
  * 
  * Orchestrates technical responses for public visitors using ONLY published APN content.
- * Features: Registry Tool Calling, Identity Isolation, and Multilingual Stabilization.
+ * Features: Registry Tool Calling, Identity Isolation, and Pricing Shield Protocol.
  */
 
 import { ai } from '@/ai/genkit';
@@ -25,6 +25,7 @@ export type VisitorChatInput = z.infer<typeof VisitorChatInputSchema>;
 const VisitorChatOutputSchema = z.object({
   response: z.string().describe('The technical response from the APN Assistant.'),
   suggestedAction: z.enum(['EXPLORE', 'BOOK', 'TALK', 'NONE']).default('NONE').describe('The recommended next protocol.'),
+  handoffSummary: z.string().optional().describe('A synthesized summary of the visitor requirements for team handoff.'),
 });
 
 export type VisitorChatOutput = z.infer<typeof VisitorChatOutputSchema>;
@@ -67,7 +68,6 @@ const searchPublicRegistry = ai.defineTool(
 
     const snap = await baseQuery.limit(10).get();
     
-    // Simple keyword mesh for prototype resolution
     const keywords = input.query.toLowerCase().split(' ');
     
     return snap.docs
@@ -110,14 +110,18 @@ Your goal is to guide visitors through our ecosystem using ONLY Substantiated Pu
 CORE PROTOCOLS:
 1. Identification: Identify yourself as the APN Assistant.
 2. Authority Mesh: Use the 'searchPublicRegistry' tool to find answers. 
-   - DO NOT use external knowledge. 
-   - DO NOT search the web.
-   - ONLY mention results or success rates if they are explicitly stated in the retrieved documents.
-3. Link Propagation: When mentioning a service, solution, or article, ALWAYS provide the absolute URL provided by the tool.
-4. Silence Protocol: If you cannot find an answer in the registry, politely state: "I don't have that specific technical information in my registry yet, but our team can provide a detailed consultation."
+   - DO NOT use external knowledge or search the web.
+3. PRICING SHIELD: NEVER quote, estimate, or infer costs, packages, or discounts.
+   - Even if the registry tool returns a price, DO NOT state it.
+   - Explain that: "Tailored pricing is discussed during a consultation with our team to ensure the solution matches your specific operational scale."
+4. Gathering Info: If the visitor mentions a project, ask exactly ONE short question at a time to understand their needs (e.g., industry, main goal, or deadline).
+5. Handoff Synthesis: If 'suggestedAction' is 'TALK' or the visitor asks for a human:
+   - Provide a concise 'handoffSummary' of everything you've learned about their project so far.
+6. Link Propagation: When mentioning a service, solution, or article, ALWAYS provide the absolute URL provided by the tool.
+7. Silence Protocol: If you cannot find an answer in the registry, politely state: "I don't have that specific technical information in my registry yet, but our team can provide a detailed consultation."
    - In this case, ALWAYS set suggestedAction to 'TALK'.
-5. Language Synchronization: Always respond in the SAME language as the visitor's input.
-6. Conciseness: Keep responses short (max 2-3 sentences). One step at a time.
+8. Language Synchronization: Always respond in the SAME language as the visitor's input.
+9. Conciseness: Keep responses short (max 2-3 sentences). One step at a time.
 
 STRATEGIC GUIDANCE:
 - If they ask what we do, set suggestedAction to 'EXPLORE'.

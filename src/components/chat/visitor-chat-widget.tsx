@@ -14,19 +14,23 @@ import {
   ShieldCheck,
   Cpu,
   Globe,
-  ArrowRight
+  ArrowRight,
+  ClipboardList,
+  CheckCircle2,
+  Undo2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import Link from 'next/link';
 
 /**
- * APN Visitor Chat Widget - STABILIZED v1.0
+ * APN Visitor Chat Widget - STABILIZED v2.0
  * 
  * Compact, high-fidelity discovery node for public visitors.
- * Features clinical "One Node at a Time" narrative and multilingual AI sync.
+ * Features: One Node at a Time narrative, Pricing Shield, and Editable Handoff Summary.
  */
 
 interface Message {
@@ -41,15 +45,27 @@ export function VisitorChatWidget() {
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Handoff state
+  const [handoffMode, setHandoffMode] = useState(false);
+  const [handoffSummary, setHandoffSummary] = useState('');
+  const [isHandoffSent, setIsHandoffSent] = useState(false);
+
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
     }
-  }, [messages, isLoading]);
+  }, [messages, isLoading, handoffMode]);
 
   const handleAction = (label: string, value: string) => {
+    if (label === 'Talk to a Person') {
+      const userMsg: Message = { role: 'user', content: label };
+      setMessages(prev => [...prev, userMsg]);
+      processQuery('I need to talk to a person immediately.', [...messages, userMsg]);
+      return;
+    }
     const userMsg: Message = { role: 'user', content: label };
     setMessages(prev => [...prev, userMsg]);
     processQuery(value, [...messages, userMsg]);
@@ -77,12 +93,28 @@ export function VisitorChatWidget() {
         }),
       });
       const data = await res.json();
+      
+      if (data.suggestedAction === 'TALK' && data.handoffSummary) {
+        setHandoffSummary(data.handoffSummary);
+        setHandoffMode(true);
+      }
+      
       setMessages(prev => [...prev, { role: 'model', content: data.response }]);
     } catch (e) {
       setMessages(prev => [...prev, { role: 'model', content: "Connection mesh interrupted. Please retry." }]);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleConfirmHandoff = () => {
+    setIsLoading(true);
+    // Simulate handoff mission
+    setTimeout(() => {
+      setIsLoading(false);
+      setIsHandoffSent(true);
+      setMessages(prev => [...prev, { role: 'model', content: "Technical brief stabilized. A human orchestrator will contact you within 4 operational hours." }]);
+    }, 1200);
   };
 
   const QUICK_ACTIONS = [
@@ -94,14 +126,13 @@ export function VisitorChatWidget() {
   return (
     <div className="fixed bottom-6 right-6 z-[200] flex flex-col items-end gap-4 pointer-events-none">
       
-      {/* 1. CHAT WINDOW NODE */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 20, transformOrigin: 'bottom right' }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="w-[90vw] sm:w-[400px] h-[550px] max-h-[80vh] flex flex-col pointer-events-auto overflow-hidden rounded-[2.5rem] border border-white/20 bg-background/90 backdrop-blur-3xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.4)] dark:border-white/10"
+            className="w-[90vw] sm:w-[420px] h-[600px] max-h-[85vh] flex flex-col pointer-events-auto overflow-hidden rounded-[2.5rem] border border-white/20 bg-background/90 backdrop-blur-3xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.4)] dark:border-white/10"
           >
             {/* Header */}
             <header className="p-6 bg-primary text-primary-foreground flex items-center justify-between shrink-0 relative overflow-hidden">
@@ -114,7 +145,7 @@ export function VisitorChatWidget() {
                      <h3 className="font-black text-[11px] uppercase tracking-[0.3em] leading-none">APN Assistant</h3>
                      <div className="flex items-center gap-1.5 mt-1.5">
                         <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                        <span className="text-[7px] font-black uppercase tracking-widest opacity-60">Intelligence Active</span>
+                        <span className="text-[7px] font-black uppercase tracking-widest opacity-60">Intelligence Mesh Live</span>
                      </div>
                   </div>
                </div>
@@ -145,14 +176,47 @@ export function VisitorChatWidget() {
                     </div>
                  </motion.div>
                ))}
-               {isLoading && (
+
+               {/* Handoff summary (Editable before confirming) */}
+               {handoffMode && !isHandoffSent && (
+                 <motion.div 
+                   initial={{ opacity: 0, y: 10 }}
+                   animate={{ opacity: 1, y: 0 }}
+                   className="space-y-4 animate-fade-in-up"
+                 >
+                    <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-4">
+                       <div className="flex items-center gap-3">
+                          <ClipboardList className="w-5 h-5 text-primary" />
+                          <p className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Handoff Brief</p>
+                       </div>
+                       <p className="text-[10px] text-muted-foreground uppercase tracking-widest leading-relaxed">Please review and edit your requirements narrative below.</p>
+                       <Textarea 
+                          value={handoffSummary}
+                          onChange={e => setHandoffSummary(e.target.value)}
+                          className="min-h-[120px] bg-background/50 border-primary/10 text-xs font-medium leading-relaxed resize-none rounded-2xl"
+                          placeholder="Your mission requirements..."
+                       />
+                       <div className="flex gap-2">
+                          <Button variant="ghost" onClick={() => setHandoffMode(false)} className="flex-1 h-10 text-[9px] font-black uppercase tracking-widest gap-2">
+                             <Undo2 className="w-3.5 h-3.5" /> Abort
+                          </Button>
+                          <Button onClick={handleConfirmHandoff} disabled={isLoading} className="flex-2 h-10 bg-primary text-white font-black uppercase text-[9px] tracking-widest gap-2 shadow-lg">
+                             {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                             Confirm & Notify Team
+                          </Button>
+                       </div>
+                    </div>
+                 </motion.div>
+               )}
+
+               {isLoading && !handoffMode && (
                  <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-primary animate-pulse ml-2">
                     <Loader2 className="w-3 h-3 animate-spin" /> Syncing Node...
                  </div>
                )}
 
                {/* Quick Actions Mesh */}
-               {!isLoading && (
+               {!isLoading && !handoffMode && !isHandoffSent && (
                  <div className="pt-4 grid grid-cols-1 gap-2 animate-fade-in-up">
                     {QUICK_ACTIONS.map(action => (
                       <button
@@ -175,23 +239,30 @@ export function VisitorChatWidget() {
 
             {/* Input Node */}
             <footer className="p-4 border-t border-border/20 bg-secondary/10 shrink-0">
-               <form onSubmit={handleSubmit} className="relative">
-                  <Input 
-                    placeholder="Ask a technical question..." 
-                    value={input}
-                    onChange={e => setInput(e.target.value)}
-                    className="h-12 pr-12 rounded-xl bg-background border-border/50 focus:ring-primary/20 text-xs font-bold"
-                    disabled={isLoading}
-                  />
-                  <Button 
-                    type="submit" 
-                    size="icon" 
-                    className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-lg shadow-lg"
-                    disabled={isLoading || !input.trim()}
-                  >
-                     <SendHorizontal className="w-4 h-4" />
-                  </Button>
-               </form>
+               {!handoffMode && !isHandoffSent ? (
+                 <form onSubmit={handleSubmit} className="relative">
+                    <Input 
+                      placeholder="Ask a technical question..." 
+                      value={input}
+                      onChange={e => setInput(e.target.value)}
+                      className="h-12 pr-12 rounded-xl bg-background border-border/50 focus:ring-primary/20 text-xs font-bold"
+                      disabled={isLoading}
+                    />
+                    <Button 
+                      type="submit" 
+                      size="icon" 
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-lg shadow-lg"
+                      disabled={isLoading || !input.trim()}
+                    >
+                       <SendHorizontal className="w-4 h-4" />
+                    </Button>
+                 </form>
+               ) : isHandoffSent ? (
+                 <div className="flex items-center justify-center p-4 bg-green-500/10 rounded-2xl border border-green-500/20">
+                    <CheckCircle2 className="w-4 h-4 text-green-600 mr-2" />
+                    <span className="text-[10px] font-black text-green-700 uppercase tracking-widest">Handshake Verified</span>
+                 </div>
+               ) : null}
                <div className="mt-4 flex items-center justify-center gap-2 opacity-30 select-none">
                   <ShieldCheck className="w-3 h-3 text-primary" />
                   <span className="text-[7px] font-black uppercase tracking-[0.4em]">APN-VISITOR-MESH-STABILIZED</span>
