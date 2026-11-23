@@ -1,15 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
 import { Loader2, MessageSquare, AlertCircle, ShieldCheck } from 'lucide-react';
 
 /**
- * APN Chat Hub - DYNAMIC LOAD ORCHESTRATOR v2.0
+ * APN Chat Hub - DYNAMIC LOAD ORCHESTRATOR v2.5
  * 
  * Clinical implementation of the modular chat system.
  * Using dynamic import with ssr: false to isolate chat logic from the critical bundle.
- * This satisfies the requirement that a chat outage cannot block the site.
+ * UPDATED: Integrated deep-link resolution for handoff mission nodes.
  */
 
 const ChatHubMesh = dynamic(
@@ -66,11 +67,22 @@ class ChatErrorBoundary extends React.Component<{ children: React.ReactNode }, {
   }
 }
 
+function ChatPortalContent() {
+  const searchParams = useSearchParams();
+  const roomId = searchParams.get('roomId');
+
+  return (
+    <ChatHubMesh initialRoomId={roomId} />
+  );
+}
+
 export default function ChatPortalPage() {
   return (
     <div className="h-full flex flex-col">
       <ChatErrorBoundary>
-        <ChatHubMesh />
+        <Suspense fallback={<Loader2 className="animate-spin" />}>
+           <ChatPortalContent />
+        </Suspense>
       </ChatErrorBoundary>
 
       <div className="mt-8 pt-8 border-t border-border/10 text-center opacity-30 select-none">

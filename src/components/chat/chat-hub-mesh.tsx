@@ -19,7 +19,8 @@ import {
   Download, 
   SearchCode, 
   ShieldCheck, 
-  SendHorizontal 
+  SendHorizontal,
+  ChevronDown
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -69,19 +70,24 @@ import {
 import { usePermissions } from '@/hooks/use-permissions';
 
 /**
- * APN Chat Hub Mesh - ISOLATED v1.0
+ * APN Chat Hub Mesh - ISOLATED v1.1
  * 
  * Clinical encapsulation of the real-time communication portal.
- * Decoupled from core dashboard logic to ensure ecosystem resilience.
+ * UPDATED: Integrated initialRoomId support for deep-linking missions.
  */
-export default function ChatHubMesh() {
+
+interface ChatHubMeshProps {
+  initialRoomId?: string | null;
+}
+
+export default function ChatHubMesh({ initialRoomId }: ChatHubMeshProps) {
   const { user } = useUser();
   const { toast } = useToast();
   const { triggerSound } = useAudio();
   const { isLoaded: permissionsLoaded } = usePermissions();
   const scrollRef = useRef<HTMLDivElement>(null);
   
-  const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
+  const [activeRoomId, setActiveRoomId] = useState<string | null>(initialRoomId || null);
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -100,6 +106,13 @@ export default function ChatHubMesh() {
 
   const { data: rooms, loading: roomsLoading } = useQueryMesh<any>('chatRooms', roomConstraints, 50, permissionsLoaded);
   const { data: staff } = useQueryMesh<any>('staff_members', [], 100, permissionsLoaded);
+
+  // Deep-link Handshake: Auto-select room if provided via URL
+  useEffect(() => {
+    if (initialRoomId && !activeRoomId) {
+      setActiveRoomId(initialRoomId);
+    }
+  }, [initialRoomId, activeRoomId]);
 
   // Real-time Message Propagation
   useEffect(() => {
@@ -258,7 +271,7 @@ export default function ChatHubMesh() {
                 onClick={() => setActiveRoomId(room.id)}
                 className={cn(
                   "w-full text-left p-3 rounded-xl transition-all flex items-center gap-4 group relative",
-                  isSelected ? "bg-primary text-primary-foreground shadow-lg" : "hover:bg-secondary/10"
+                  isSelected ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : "hover:bg-secondary/10"
                 )}
               >
                 <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", isSelected ? "bg-white/20" : "bg-primary/10 text-primary")}>
@@ -438,7 +451,7 @@ export default function ChatHubMesh() {
                     </Avatar>
                     <div className="text-left">
                        <p className="font-bold text-sm group-hover:text-primary transition-colors">{member.name}</p>
-                       <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
+                       <p className="text-[9px] font-black uppercase tracking-widest">{member.designation}</p>
                     </div>
                  </div>
                  <ChevronRight className="w-4 h-4 opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />

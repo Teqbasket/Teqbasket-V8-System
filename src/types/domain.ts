@@ -824,7 +824,7 @@ export type NotificationChannel = 'EMAIL' | 'IN_APP' | 'SMS';
 export type NotificationChannelStatus = 'active' | 'inactive';
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'critical';
 
-export type ChatRoomType = 'PROJECT' | 'INTERNAL' | 'DM' | 'LEADERSHIP' | 'GLOBAL';
+export type ChatRoomType = 'PROJECT' | 'INTERNAL' | 'DM' | 'LEADERSHIP' | 'GLOBAL' | 'VISITOR';
 
 export type EmailFolder = 'INBOX' | 'SENT' | 'DRAFTS' | 'ARCHIVE' | 'SPAM' | 'TRASH';
 
