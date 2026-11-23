@@ -13,10 +13,65 @@ import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
 /**
- * User Management Actions - BRAND HARDENED v12.9
- * Handles team invitations, approval, and account settings with dynamic branding.
- * ENFORCED: Initial onboarding status set to 'pending_approval' to satisfy the security mesh.
+ * User Management Actions - BRAND HARDENED v13.0
+ * Handles team invitations, commenter registration, and account settings.
  */
+
+/**
+ * Technical Mission: Commenter Registration
+ * Initializes a restricted identity node with COMMENT_USER role.
+ */
+export async function registerCommenter(data: { email: string; name: string; password: string }) {
+  try {
+    if (!adminDb || !adminAuth) throw new Error('Registry gateway offline.');
+
+    // 1. Create Identity Node in Auth Registry
+    const authUser = await adminAuth.createUser({
+      email: data.email,
+      displayName: data.name,
+      password: data.password,
+    });
+    
+    const uid = authUser.uid;
+
+    // 2. Set Restricted Custom Claims
+    await adminAuth.setCustomUserClaims(uid, { role: 'COMMENT_USER' });
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const batch = adminDb.batch();
+
+    // 3. Stabilize Identity Node (users)
+    // SECURITY: Strictly limited to COMMENT_USER role.
+    batch.set(adminDb.collection('users').doc(uid), {
+      uid,
+      email: data.email.toLowerCase().trim(),
+      displayName: data.name,
+      roles: ['COMMENT_USER'],
+      status: 'active',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false,
+      emailVerified: false // Enforces verification mesh
+    });
+
+    await batch.commit();
+
+    // 4. Forensic Audit
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: data.email,
+      action: 'COMMENTER_REGISTRATION',
+      resource: 'users',
+      resourceId: uid,
+      status: 'success'
+    });
+
+    return { success: true, uid };
+  } catch (error: any) {
+    console.error('[AUTH KERNEL] Commenter Registration Failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
 
 async function getActorEmail(uid: string) {
   try {
@@ -30,7 +85,6 @@ async function getActorEmail(uid: string) {
 
 /**
  * Verifies an invitation token and returns serialized data.
- * SECURITY: Enforces plain object return to prevent Next.js serialization crashes.
  */
 export async function verifyInviteToken(token: string) {
   try {
@@ -49,8 +103,6 @@ export async function verifyInviteToken(token: string) {
 
     if (expiresAt < new Date()) return { valid: false, error: 'Token expired.' };
     
-    // --- CLINICAL SERIALIZATION MESH ---
-    // Enforce plain object return for Next.js Server Action compatibility
     const serializedData = {
       ...data,
       expiresAt: expiresAt.toISOString(),
@@ -69,11 +121,11 @@ export async function verifyInviteToken(token: string) {
 export async function bootstrapFirstAdmin(data: { email: string; name: string; password: string }) {
   try {
     if (!adminDb || !adminAuth) {
-        throw new Error('System Offline: Credentials not set. Please add FIREBASE_ADMIN_PRIVATE_KEY and FIREBASE_ADMIN_CLIENT_EMAIL to your environment secrets in the console.');
+        throw new Error('System Offline: Credentials not set.');
     }
 
     let existingAdmin = await adminDb.collection('users').where('roles', 'array-contains', 'SUPER_ADMIN').limit(1).get();
-    if (!existingAdmin.empty) throw new Error('System already setup. Admin account exists.');
+    if (!existingAdmin.empty) throw new Error('System already setup.');
 
     let uid: string;
     try {
@@ -90,19 +142,16 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       uid = authUser.uid;
     }
 
-    // Set Custom Claims for high-performance rules resolution
     await adminAuth.setCustomUserClaims(uid, { admin: true, superadmin: true, role: 'SUPER_ADMIN' });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // 1. Identity Mesh
     batch.set(adminDb.collection('users').doc(uid), {
       uid, email: data.email, displayName: data.name, roles: ['SUPER_ADMIN'],
       status: 'active', createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
     }, { merge: true });
 
-    // 2. Public Staff Registry (Sanitized)
     batch.set(adminDb.collection('staff_members').doc(uid), {
       uid, name: data.name, designation: 'System Administrator',
       category: 'leadership', isPublic: true, displayOrder: 0,
@@ -113,7 +162,6 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
 
     await batch.commit();
 
-    // 3. Private HR Master Node (Complete Data)
     await stabilizeHREmployeeProfile(uid, {
       email: data.email,
       name: data.name,
@@ -133,10 +181,10 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
 
 export async function inviteTeamMember(adminUid: string, data: { email: string; name: string; designation: string; roles: string[] }) {
   const verifiedAdminUid = await getVerifiedUid();
-  if (!verifiedAdminUid) throw new Error('Unauthenticated: Access session missing or expired.');
+  if (!verifiedAdminUid) throw new Error('Unauthenticated');
   
   const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_CREATE);
-  if (!isAuthorized) throw new Error('Authorization Refused: Your identity node lacks USERS_CREATE privileges.');
+  if (!isAuthorized) throw new Error('Authorization Refused');
 
   const actorEmail = await getActorEmail(verifiedAdminUid);
   
@@ -148,7 +196,6 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
     const expiry = new Date();
     expiry.setHours(expiry.getHours() + 48);
 
-    // Normalize roles for consistent propagation
     const normalizedRoles = data.roles.map(r => r.toUpperCase().trim().replace(/\s+/g, '_'));
 
     await adminDb.collection('invitations').doc(token).set({
@@ -167,30 +214,27 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
     const inviteLink = getInviteLink(token);
     const legalFooter = await getLegalFooterHtml();
 
-    // Resolve Dynamic Branding Logo for Email Node
     const brandingDoc = await adminDb.collection('managed_content').doc('branding-configuration').get();
     const branding = brandingDoc.data();
     const logoUrl = branding?.logoPrimary || null;
 
     const emailHtml = `
       <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
-        <div style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 24px; overflow: hidden; border: 1px solid #E2E8F0; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);">
+        <div style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 24px; overflow: hidden; border: 1px solid #E2E8F0;">
           <div style="background-color: #082A52; padding: 32px; text-align: center;">
-            ${logoUrl ? `<img src="${logoUrl}" height="40" alt="APN" style="max-height: 40px; width: auto;" />` : '<h1 style="color: #FFFFFF; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.025em; text-transform: uppercase;">APN Business OS</h1>'}
+            ${logoUrl ? `<img src="${logoUrl}" height="40" alt="APN" style="max-height: 40px; width: auto;" />` : '<h1 style="color: #FFFFFF; margin: 0; font-size: 24px;">APN Business OS</h1>'}
           </div>
           <div style="padding: 40px;">
-            <p style="color: #0DAFBE; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">Team Invitation</p>
-            <h2 style="color: #082A52; font-size: 20px; font-weight: 800; margin: 0 0 24px 0;">Hello, ${data.name}</h2>
-            <p style="color: #64748B; line-height: 1.6; margin-bottom: 24px;">You have been invited to join the APN team as:</p>
-            <div style="background-color: #F1F5F9; padding: 16px 24px; border-radius: 12px; border-left: 4px solid #0DAFBE; margin-bottom: 32px;">
-              <p style="margin: 0; color: #082A52; font-weight: 700; font-size: 16px;">${data.designation}</p>
+            <p style="color: #0DAFBE; font-size: 12px; font-weight: 900; text-transform: uppercase;">Team Invitation</p>
+            <h2 style="color: #082A52; font-size: 20px;">Hello, ${data.name}</h2>
+            <p style="color: #64748B;">You have been invited to join the APN team as:</p>
+            <div style="background-color: #F1F5F9; padding: 16px; border-radius: 12px; border-left: 4px solid #0DAFBE; margin-bottom: 32px;">
+              <p style="margin: 0; color: #082A52; font-weight: 700;">${data.designation}</p>
             </div>
-            <p style="color: #64748B; line-height: 1.6; margin-bottom: 32px;">To set up your account, click the link below.</p>
-            <a href="${inviteLink}" style="display: inline-block; background-color: #082A52; color: #FFFFFF; padding: 16px 32px; border-radius: 16px; font-weight: 800; text-decoration: none; text-transform: uppercase; font-size: 12px; letter-spacing: 0.1em;">Set Up My Account</a>
+            <a href="${inviteLink}" style="display: inline-block; background-color: #082A52; color: #FFFFFF; padding: 16px 32px; border-radius: 16px; font-weight: 800; text-decoration: none;">Set Up My Account</a>
           </div>
-          <div style="padding: 32px; background-color: #F8FAFC; border-top: 1px solid #E2E8F0; text-align: center;">
-            <p style="color: #94A3B8; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; margin: 0;">Security Notice</p>
-            <p style="color: #94A3B8; font-size: 10px; line-height: 1.6; margin: 8px 0 0 0;">This link will expire in 48 hours. If you didn't expect this, please ignore it.</p>
+          <div style="padding: 32px; border-top: 1px solid #E2E8F0; text-align: center;">
+            <p style="color: #94A3B8; font-size: 10px;">Link expires in 48 hours.</p>
             ${legalFooter}
           </div>
         </div>
@@ -202,67 +246,6 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
     await logAuditEvent({
       actorUid: verifiedAdminUid, actorEmail, action: 'TEAM_INVITE_SENT',
       resource: 'invitations', resourceId: token, status: 'success', metadata: { email: cleanEmail, designation: data.designation }
-    });
-
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function updateInvitation(token: string, data: { name: string; designation: string; roles: string[] }) {
-  const verifiedAdminUid = await getVerifiedUid();
-  if (!verifiedAdminUid) throw new Error('Unauthenticated');
-  
-  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_CREATE);
-  if (!isAuthorized) throw new Error('Unauthorized');
-
-  const actorEmail = await getActorEmail(verifiedAdminUid);
-
-  try {
-    await adminDb.collection('invitations').doc(token).update({
-      ...data,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-
-    await logAuditEvent({
-      actorUid: verifiedAdminUid, 
-      actorEmail, 
-      action: 'TEAM_INVITE_UPDATE',
-      resource: 'invitations', 
-      resourceId: token, 
-      status: 'success', 
-      metadata: { ...data }
-    });
-
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function purgeInvitation(token: string) {
-  const verifiedAdminUid = await getVerifiedUid();
-  if (!verifiedAdminUid) throw new Error('Unauthenticated');
-  
-  const isAuthorized = await verifyPermission(verifiedAdminUid, APN_PERMISSIONS.USERS_CREATE);
-  if (!isAuthorized) throw new Error('Unauthorized');
-
-  const actorEmail = await getActorEmail(verifiedAdminUid);
-
-  try {
-    await adminDb.collection('invitations').doc(token).update({
-      isDeleted: true,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-
-    await logAuditEvent({
-      actorUid: verifiedAdminUid, 
-      actorEmail, 
-      action: 'TEAM_INVITE_PURGE',
-      resource: 'invitations', 
-      resourceId: token, 
-      status: 'success'
     });
 
     return { success: true };
@@ -283,25 +266,22 @@ export async function finalizeOnboarding(token: string, password: string) {
       email: inviteData.email,
       displayName: inviteData.name,
       password: password,
+      emailVerified: true // Administrative invites are pre-verified
     });
     
     const uid = authUser.uid;
-
-    // Set Custom Claims
     const primaryRole = (inviteData.roles?.[0] || 'EMPLOYEE').toUpperCase();
     await adminAuth.setCustomUserClaims(uid, { role: primaryRole });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // 1. Identity Mesh
-    // SECURITY HARDENED: status set to 'pending_approval' to enforce administrative review phase.
     batch.set(adminDb.collection('users').doc(uid), {
       uid, email: inviteData.email, displayName: inviteData.name, roles: inviteData.roles,
       status: 'pending_approval', createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
+      emailVerified: true
     }, { merge: true });
 
-    // 2. Public Staff Registry (Sanitized)
     batch.set(adminDb.collection('staff_members').doc(uid), {
       uid, name: inviteData.name, designation: inviteData.designation || 'Team Member',
       category: 'core-team', isPublic: true, roles: inviteData.roles,
@@ -313,7 +293,6 @@ export async function finalizeOnboarding(token: string, password: string) {
     batch.update(adminDb.collection('invitations').doc(token), { status: 'active' });
     await batch.commit();
 
-    // 3. Private HR Master Node
     await stabilizeHREmployeeProfile(uid, {
       email: inviteData.email,
       name: inviteData.name,
@@ -335,7 +314,7 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
   try {
     if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Unauthorized access attempt: Registry approval refused.');
+    if (!isAuthorized) throw new Error('Unauthorized');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
@@ -359,15 +338,18 @@ export async function updateUserRoles(adminUid: string, targetUid: string, roles
   try {
     if (!adminDb || !adminAuth) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Unauthorized access attempt: Role modification refused.');
+    if (!isAuthorized) throw new Error('Unauthorized');
     
-    // Normalize roles for consistent propagation
     const normalizedRoles = roles.map(r => r.toUpperCase().trim().replace(/\s+/g, '_'));
 
     await adminDb.collection('users').doc(targetUid).update({ roles: normalizedRoles });
-    await adminDb.collection('staff_members').doc(targetUid).update({ roles: normalizedRoles });
     
-    // Synchronize Custom Claims
+    // Check if staff member exists before updating
+    const staffDoc = await adminDb.collection('staff_members').doc(targetUid).get();
+    if (staffDoc.exists) {
+      await adminDb.collection('staff_members').doc(targetUid).update({ roles: normalizedRoles });
+    }
+    
     const primaryRole = normalizedRoles?.[0] || 'EMPLOYEE';
     await adminAuth.setCustomUserClaims(targetUid, { role: primaryRole });
 
@@ -381,7 +363,7 @@ export async function updateUserPermissions(adminUid: string, targetUid: string,
   try {
     if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Unauthorized access attempt: Permission override refused.');
+    if (!isAuthorized) throw new Error('Unauthorized');
     await adminDb.collection('users').doc(targetUid).update({ permissions });
     return { success: true };
   } catch (error: any) {
@@ -393,12 +375,17 @@ export async function deactivateUserNode(adminUid: string, targetUid: string) {
   try {
     if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Unauthorized access attempt: Deactivation refused.');
+    if (!isAuthorized) throw new Error('Unauthorized');
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
     batch.update(adminDb.collection('users').doc(targetUid), { status: 'suspended', updatedAt: timestamp });
-    batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'suspended', updatedAt: timestamp });
-    batch.update(adminDb.collection('hr_employees').doc(targetUid), { isActive: false, updatedAt: timestamp });
+    
+    const staffDoc = await adminDb.collection('staff_members').doc(targetUid).get();
+    if (staffDoc.exists) batch.update(staffDoc.ref, { status: 'suspended', updatedAt: timestamp });
+    
+    const hrDoc = await adminDb.collection('hr_employees').doc(targetUid).get();
+    if (hrDoc.exists) batch.update(hrDoc.ref, { isActive: false, updatedAt: timestamp });
+    
     await batch.commit();
     return { success: true };
   } catch (error: any) {
@@ -406,19 +393,16 @@ export async function deactivateUserNode(adminUid: string, targetUid: string) {
   }
 }
 
-export async function reactivateUserNode(adminUid: string, targetUid: string) {
-  try {
-    if (!adminDb) throw new Error('Database offline.');
-    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Unauthorized access attempt: Reactivation refused.');
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const batch = adminDb.batch();
-    batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: timestamp });
-    batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: timestamp });
-    batch.update(adminDb.collection('hr_employees').doc(targetUid), { isActive: true, updatedAt: timestamp });
-    await batch.commit();
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
+export async function updateInvitation(token: string, data: any) {
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid) throw new Error('Unauthenticated');
+  await adminDb.collection('invitations').doc(token).update({ ...data, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+  return { success: true };
+}
+
+export async function purgeInvitation(token: string) {
+  const verifiedAdminUid = await getVerifiedUid();
+  if (!verifiedAdminUid) throw new Error('Unauthenticated');
+  await adminDb.collection('invitations').doc(token).update({ isDeleted: true, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+  return { success: true };
 }

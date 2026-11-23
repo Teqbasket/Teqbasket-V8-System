@@ -1,0 +1,204 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { 
+  User, 
+  Mail, 
+  Lock, 
+  Loader2, 
+  ShieldCheck, 
+  ChevronRight, 
+  MessageSquare,
+  ArrowLeft,
+  Eye,
+  EyeOff
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { registerCommenter } from '@/app/actions/user-management';
+import { signInWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
+import { auth } from '@/core/firebase/client';
+
+/**
+ * APN Commenter Registration Hub
+ * High-fidelity public gate for community identity nodes.
+ */
+export default function RegisterCommenterPage() {
+  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+  
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (form.password.length < 8) {
+      toast({ variant: "destructive", title: "Password too weak", description: "Minimum 8 characters required." });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const result = await registerCommenter(form);
+      if (result.success) {
+        // 1. Sign in to trigger verification
+        const userCred = await signInWithEmailAndPassword(auth!, form.email, form.password);
+        
+        // 2. Dispatch verification handshake
+        await sendEmailVerification(userCred.user);
+        
+        setIsSuccess(true);
+        toast({ title: "Identity Stabilized", description: "Verification email dispatched." });
+      } else {
+        toast({ variant: "destructive", title: "Registration Refused", description: result.error });
+      }
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "System Error", description: err.message });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (isSuccess) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-6 relative overflow-hidden">
+        <div className="absolute inset-0 -z-10 liquid-mesh opacity-30" />
+        <Card className="border-none glass-card p-16 text-center max-w-md mx-auto space-y-8 animate-scale-in rounded-[3rem]">
+          <div className="w-24 h-24 bg-green-500/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-green-500/20">
+            <Mail className="w-12 h-12 text-green-500" />
+          </div>
+          <div className="space-y-4">
+            <h2 className="text-4xl font-black tracking-tight text-gradient">Check Your Inbox</h2>
+            <p className="text-muted-foreground font-medium text-lg">
+              We have dispatched a verification node to <span className="text-primary font-bold">{form.email}</span>.
+            </p>
+            <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest opacity-60">
+              Verify your email to stabilize your commenting rights.
+            </p>
+          </div>
+          <Button onClick={() => router.push('/auth/login')} className="w-full h-14 rounded-2xl font-black uppercase tracking-widest text-xs">
+            Return to Login
+          </Button>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background p-6 relative overflow-hidden selection:bg-primary/20">
+      <div className="absolute inset-0 -z-10 liquid-mesh opacity-30" />
+      
+      <div className="w-full max-w-md space-y-10 animate-fade-in-up">
+        <div className="text-center space-y-4">
+          <Link href="/blog" className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground hover:text-primary transition-all group mb-4">
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Registry Hub
+          </Link>
+          <div className="inline-flex w-20 h-20 bg-primary rounded-[2.5rem] items-center justify-center shadow-2xl shadow-primary/20 mb-4">
+            <MessageSquare className="w-10 h-10 text-primary-foreground" />
+          </div>
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-none">Join Community</h1>
+          <p className="text-muted-foreground font-black uppercase tracking-[0.3em] text-[10px]">
+            Comment-Only Identity Setup
+          </p>
+        </div>
+
+        <Card className="border-none glass-card shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] rounded-[3rem] overflow-hidden">
+          <CardHeader className="p-10 pb-6 text-center bg-secondary/5 border-b border-border/10">
+            <CardTitle className="text-2xl font-black tracking-tight">Registration</CardTitle>
+            <CardDescription className="font-bold text-sm mt-2">Create an identity to share technical insights.</CardDescription>
+          </CardHeader>
+          <CardContent className="p-10 space-y-8">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="space-y-2.5">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Identity</Label>
+                <div className="relative group">
+                  <User className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  <Input 
+                    placeholder="Technical Alias" 
+                    className="pl-14 h-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-bold"
+                    value={form.name}
+                    onChange={(e) => setForm({...form, name: e.target.value})}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Email Node</Label>
+                <div className="relative group">
+                  <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  <Input 
+                    type="email" 
+                    placeholder="name@email.com" 
+                    className="pl-14 h-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-bold"
+                    value={form.email}
+                    onChange={(e) => setForm({...form, email: e.target.value})}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Access Key</Label>
+                <div className="relative group">
+                  <Lock className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  <Input 
+                    type={showPassword ? "text" : "password"} 
+                    placeholder="••••••••••••" 
+                    className="pl-14 pr-14 h-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-black"
+                    value={form.password}
+                    onChange={(e) => setForm({...form, password: e.target.value})}
+                    required
+                    minLength={8}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors p-1"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <Button 
+                type="submit" 
+                className="w-full h-16 rounded-[2rem] text-sm font-black uppercase tracking-[0.2em] shadow-2xl shadow-primary/30 mt-4 group"
+                disabled={isLoading}
+              >
+                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
+                  <div className="flex items-center gap-3">
+                    <span>Initialize Profile</span>
+                    <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                )}
+              </Button>
+            </form>
+
+            <div className="flex items-start gap-4 p-5 bg-primary/5 rounded-[2rem] border border-primary/10">
+              <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+              <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">
+                Restricted community role. Zero access to corporate dashboard nodes.
+              </p>
+            </div>
+
+            <p className="text-center text-xs font-bold text-muted-foreground uppercase tracking-widest">
+              Already joined? <Link href="/auth/login" className="text-primary hover:underline">Sign In</Link>
+            </p>
+          </CardContent>
+        </Card>
+        
+        <p className="text-center text-[9px] font-black uppercase tracking-[0.4em] text-muted-foreground/60">
+          AES-256 GCM • COMMUNITY ISOLATION MESH
+        </p>
+      </div>
+    </div>
+  );
+}

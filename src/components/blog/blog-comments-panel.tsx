@@ -14,7 +14,9 @@ import {
   Lock,
   Heart,
   SendHorizontal,
-  Layers
+  Layers,
+  ShieldAlert,
+  RotateCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,6 +30,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { where, orderBy } from 'firebase/firestore';
 import Link from 'next/link';
+import { sendEmailVerification } from 'firebase/auth';
 
 /**
  * APN Blog Community Hub - LIQUID GLASS
@@ -43,6 +46,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
   const { user } = useUser();
   const [newComment, setNewComment] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const { data: comments, loading } = useQueryMesh<any>(
@@ -53,10 +57,11 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
 
   const charCount = newComment.length;
   const isLimitReached = charCount >= 20;
+  const isVerified = user?.emailVerified;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !newComment.trim() || (isLimitReached && charCount > 20)) return;
+    if (!user || !newComment.trim() || (isLimitReached && charCount > 20) || !isVerified) return;
 
     setIsProcessing(true);
     const result = await postComment(postId, newComment);
@@ -67,8 +72,19 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
   };
 
   const handleLike = async (commentId: string) => {
-    if (!user) return;
+    if (!user || !isVerified) return;
     await toggleCommentLike(commentId);
+  };
+
+  const handleResendVerification = async () => {
+    if (!user || isVerifying) return;
+    setIsVerifying(true);
+    try {
+      await sendEmailVerification(user);
+      alert('Verification node dispatched. Please check your inbox.');
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   return (
@@ -85,42 +101,73 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
         </div>
         
         {user ? (
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="relative group">
-              <Input 
-                placeholder="Share technical thought..." 
-                className={cn(
-                  "h-12 pr-16 rounded-xl bg-background transition-all font-medium text-xs",
-                  isLimitReached ? "border-orange-500/50" : "border-border/50 focus:border-primary/60"
-                )}
-                value={newComment}
-                onChange={e => setNewComment(e.target.value.slice(0, 20))}
-                disabled={isProcessing}
-              />
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-3">
-                <span className={cn(
-                  "text-[8px] font-black uppercase tracking-widest transition-colors",
-                  isLimitReached ? "text-orange-500" : "text-muted-foreground opacity-40"
-                )}>
-                  {charCount}/20
-                </span>
-                <Button type="submit" size="icon" className="h-8 w-8 rounded-lg shadow-lg" disabled={isProcessing || !newComment.trim()}>
-                   {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SendHorizontal className="w-3.5 h-3.5" />}
-                </Button>
+          <div className="space-y-4">
+            {!isVerified ? (
+              <div className="p-4 bg-orange-500/5 border border-orange-500/20 rounded-2xl space-y-3">
+                 <div className="flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4 text-orange-600" />
+                    <span className="text-[9px] font-black uppercase tracking-widest text-orange-700">Verification Required</span>
+                 </div>
+                 <p className="text-[10px] font-medium text-muted-foreground leading-relaxed">
+                   Verify your email node to post comments in the registry.
+                 </p>
+                 <Button 
+                   variant="outline" 
+                   size="sm" 
+                   onClick={handleResendVerification}
+                   disabled={isVerifying}
+                   className="w-full h-8 rounded-lg text-[8px] font-black uppercase tracking-widest gap-2"
+                 >
+                    {isVerifying ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3 h-3" />}
+                    Resend Verification Link
+                 </Button>
               </div>
-            </div>
-            {isLimitReached && (
-              <p className="text-[8px] font-black text-orange-500 uppercase tracking-widest animate-fade-in-up">
-                 Constraint Threshold Reached: Node capacity 20 characters.
-              </p>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-3">
+                <div className="relative group">
+                  <Input 
+                    placeholder="Share technical thought..." 
+                    className={cn(
+                      "h-12 pr-16 rounded-xl bg-background transition-all font-medium text-xs",
+                      isLimitReached ? "border-orange-500/50" : "border-border/50 focus:border-primary/60"
+                    )}
+                    value={newComment}
+                    onChange={e => setNewComment(e.target.value.slice(0, 20))}
+                    disabled={isProcessing}
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-3">
+                    <span className={cn(
+                      "text-[8px] font-black uppercase tracking-widest transition-colors",
+                      isLimitReached ? "text-orange-500" : "text-muted-foreground opacity-40"
+                    )}>
+                      {charCount}/20
+                    </span>
+                    <Button type="submit" size="icon" className="h-8 w-8 rounded-lg shadow-lg" disabled={isProcessing || !newComment.trim()}>
+                       {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SendHorizontal className="w-3.5 h-3.5" />}
+                    </Button>
+                  </div>
+                </div>
+                {isLimitReached && (
+                  <p className="text-[8px] font-black text-orange-500 uppercase tracking-widest animate-fade-in-up">
+                    Constraint Threshold Reached: Node capacity 20 characters.
+                  </p>
+                )}
+              </form>
             )}
-          </form>
+          </div>
         ) : (
-          <Link href="/auth/login" className="block">
-            <Button variant="outline" className="w-full h-12 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest border-primary/20">
-               <Lock className="w-3.5 h-3.5" /> Identity Required to Post
-            </Button>
-          </Link>
+          <div className="grid grid-cols-1 gap-2">
+            <Link href="/auth/login" className="block">
+              <Button variant="outline" className="w-full h-11 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest border-primary/20 bg-background">
+                <Lock className="w-3.5 h-3.5" /> Sign In to Post
+              </Button>
+            </Link>
+            <Link href="/auth/register-commenter" className="block">
+              <Button variant="ghost" className="w-full h-10 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary">
+                Join the Community <ChevronRight className="w-3 h-3" />
+              </Button>
+            </Link>
+          </div>
         )}
       </header>
 
@@ -158,12 +205,13 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
                    
                    <button 
                     onClick={() => handleLike(comment.id)}
-                    disabled={!user}
+                    disabled={!user || !isVerified}
                     className={cn(
                       "absolute -bottom-2 -right-2 h-7 px-2.5 rounded-full border shadow-lg flex items-center gap-1.5 transition-all active:scale-95",
                       isLiked 
                         ? "bg-primary border-primary text-primary-foreground" 
-                        : "bg-background border-border/50 text-muted-foreground hover:border-primary/40 hover:text-primary"
+                        : "bg-background border-border/50 text-muted-foreground hover:border-primary/40 hover:text-primary",
+                      (!user || !isVerified) && "cursor-not-allowed opacity-50 grayscale"
                     )}
                    >
                       <Heart className={cn("w-3 h-3", isLiked && "fill-current")} />
