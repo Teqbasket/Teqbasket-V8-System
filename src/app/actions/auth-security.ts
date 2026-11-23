@@ -115,13 +115,13 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
 
 /**
  * FINALIZES IDENTITY HANDSHAKE
- * Hardened to preserve existing status while updating operational telemetry.
+ * Hardened to assign COMMENT_USER role for public community identities.
  */
 export async function reportAuthSuccess(uid: string) {
   try {
     if (!uid) return { success: false, mfaEnabled: false, roles: [], error: "Missing UID" };
     
-    if (!adminDb) {
+    if (!adminDb || !adminAuth) {
       return { success: true, mfaEnabled: false, mfaEnforced: false, requireVerification: false, roles: [], status: 'unknown' };
     }
 
@@ -129,47 +129,75 @@ export async function reportAuthSuccess(uid: string) {
     const policyRes = await getSecurityPolicy();
     const policy = policyRes.data;
 
-    const staffRef = adminDb.collection('staff_members').doc(uid);
     const userRef = adminDb.collection('users').doc(uid);
+    const staffRef = adminDb.collection('staff_members').doc(uid);
     
-    const userDoc = await userRef.get();
+    const [userDoc, staffDoc] = await Promise.all([
+      userRef.get(),
+      staffRef.get()
+    ]);
+
     const userData = userDoc.exists ? userDoc.data() : null;
-    const mfaEnabled = userData?.mfaEnabled || false;
     const currentStatus = userData?.status || 'active';
     
-    const roles = (userData?.roles && Array.isArray(userData.roles) && userData.roles.length > 0) 
+    // --- ROLE RESOLUTION MESH ---
+    let roles = (userData?.roles && Array.isArray(userData.roles) && userData.roles.length > 0) 
       ? userData.roles 
-      : ['EMPLOYEE'];
+      : [];
+
+    if (roles.length === 0) {
+      // Check if they are in the staff mesh for role recovery
+      if (staffDoc.exists) {
+        roles = staffDoc.data()?.roles || ['EMPLOYEE'];
+      } else {
+        // Clinical Fallback: Assign restricted community role for public nodes
+        roles = ['COMMENT_USER'];
+        // Sync custom claims for database rule alignment
+        await adminAuth.setCustomUserClaims(uid, { role: 'COMMENT_USER' });
+      }
+    }
       
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-
     const batch = adminDb.batch();
 
-    // 2. Update User Record (users)
-    // SECURITY HARDENED: Preserve existing status to prevent 'pending_approval' bypass.
-    batch.set(userRef, {
+    // 2. Resolve Profile Metadata if new (e.g. Google Sign-in)
+    const userUpdate: any = {
       uid,
       roles,
       previousLogin: userData?.lastLogin || null,
       lastLogin: timestamp,
       updatedAt: timestamp,
       isDeleted: false
-    }, { merge: true });
+    };
 
-    // 3. Update Staff Record (staff_members)
-    batch.set(staffRef, {
-      uid,
-      roles,
-      failedAttempts: 0,
-      lockedUntil: null,
-      lastLogin: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false
-    }, { merge: true });
+    if (!userData?.email) {
+      try {
+        const authUser = await adminAuth.getUser(uid);
+        userUpdate.email = authUser.email;
+        userUpdate.displayName = authUser.displayName;
+        if (!userData?.photoURL) userUpdate.photoURL = authUser.photoURL;
+      } catch (e) {}
+    }
+
+    // 3. Update User Record (users)
+    batch.set(userRef, userUpdate, { merge: true });
+
+    // 4. Update Staff Record (staff_members) only if staff exists
+    if (staffDoc.exists || roles.some((r: string) => !['CLIENT', 'COMMENT_USER'].includes(r))) {
+      batch.set(staffRef, {
+        uid,
+        roles,
+        failedAttempts: 0,
+        lockedUntil: null,
+        lastLogin: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false
+      }, { merge: true });
+    }
     
     await batch.commit();
 
-    // 4. Log Activity
+    // 5. Log Activity
     await adminDb.collection('auditLogs').add({
       uid,
       action: 'LOGIN_SUCCESS',
@@ -181,7 +209,7 @@ export async function reportAuthSuccess(uid: string) {
 
     return { 
       success: true, 
-      mfaEnabled, 
+      mfaEnabled: userData?.mfaEnabled || false, 
       mfaEnforced: policy?.mfaEnforced || false,
       requireVerification: policy?.requireIdentityVerification || false,
       roles,

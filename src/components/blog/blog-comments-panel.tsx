@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -21,7 +20,8 @@ import {
   AlertCircle,
   Terminal,
   ExternalLink,
-  Copy
+  Copy,
+  Mail
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,17 +31,19 @@ import { Badge } from '@/components/ui/badge';
 import { useUser } from '@/hooks/use-user';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { postComment, toggleCommentLike } from '@/app/actions/blog-comments';
+import { reportAuthSuccess } from '@/app/actions/auth-security';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { where, orderBy } from 'firebase/firestore';
 import Link from 'next/link';
-import { sendEmailVerification } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { auth } from '@/core/firebase/client';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Blog Community Hub - ACCESSIBILITY OPTIMIZED v17.0
- * Orchestrates real-time comments with forensic metadata capture and accessible UX.
+ * APN Blog Community Hub - GOOGLE AUTH OPTIMIZED v20.0
+ * Orchestrates real-time comments with popup-based Google sign-in.
  */
 
 interface BlogCommentsPanelProps {
@@ -55,7 +57,6 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const [newComment, setNewComment] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -75,12 +76,52 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
 
   const charCount = newComment.length;
   const isLimitReached = charCount >= 20;
-  const isVerified = user?.emailVerified;
+
+  const handleGoogleSignIn = async () => {
+    if (!auth) return;
+    setIsProcessing(true);
+    setSubmissionError(null);
+    try {
+      const provider = new GoogleAuthProvider();
+      // Ensure the popup works in workstations via specific protocol
+      const result = await signInWithPopup(auth, provider);
+      const authUser = result.user;
+      
+      // Synchronize session cookie
+      const idToken = await authUser.getIdToken();
+      const res = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      });
+      
+      if (!res.ok) throw new Error('Session Handshake Failure.');
+
+      // Stabilize Identity Node in Registry
+      const successData = await reportAuthSuccess(authUser.uid);
+      if (!successData.success) throw new Error(successData.error);
+      
+      toast({ 
+        title: "Identity Synchronized", 
+        description: "You are now signed in as a community member." 
+      });
+    } catch (e: any) {
+      if (e.code === 'auth/popup-blocked') {
+        setSubmissionError('Popup blocked. Please allow popups to initialize sign-in.');
+      } else if (e.code === 'auth/popup-closed-by-user') {
+        setSubmissionError('Sign-in cancelled. Please retry the handshake.');
+      } else {
+        setSubmissionError(e.message || 'Authentication mesh failure.');
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmissionError(null);
-    if (!user || !newComment.trim() || charCount > 20 || !isVerified) return;
+    if (!user || !newComment.trim() || charCount > 20) return;
 
     setIsProcessing(true);
     try {
@@ -99,23 +140,10 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
   };
 
   const handleLike = async (commentId: string) => {
-    if (!user || !isVerified) return;
+    if (!user) return;
     await toggleCommentLike(commentId).catch(() => {
       // Silent failure for likes to prevent UI disruption
     });
-  };
-
-  const handleResendVerification = async () => {
-    if (!user || isVerifying) return;
-    setIsVerifying(true);
-    try {
-      await sendEmailVerification(user);
-      toast({ title: "Verification Node Dispatched", description: "Please check your inbox." });
-    } catch (e) {
-      // Silent catch
-    } finally {
-      setIsVerifying(false);
-    }
   };
 
   const renderDiagnosticPanel = (err: any) => {
@@ -164,76 +192,69 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
         
         {user ? (
           <div className="space-y-4">
-            {!isVerified ? (
-              <div className="p-4 bg-orange-500/5 border border-orange-500/20 rounded-2xl space-y-3 animate-fade-in-up" role="alert">
-                 <div className="flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-orange-600" />
-                    <span className="text-[9px] font-black uppercase tracking-widest text-orange-700">Verification Required</span>
-                 </div>
-                 <p className="text-[10px] font-medium text-muted-foreground leading-relaxed">
-                   Verify your email node to participate in the community registry.
-                 </p>
-                 <Button 
-                   variant="outline" 
-                   size="sm" 
-                   onClick={handleResendVerification}
-                   disabled={isVerifying}
-                   className="w-full h-8 rounded-lg text-[8px] font-black uppercase tracking-widest gap-2"
-                 >
-                    {isVerifying ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3 h-3" />}
-                    Resend Verification Link
-                 </Button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-3 animate-fade-in-up" aria-label="Post a comment">
-                <div className="relative group">
-                  <Input 
-                    placeholder="Share technical thought..." 
-                    aria-label="Your comment"
+            <form onSubmit={handleSubmit} className="space-y-3 animate-fade-in-up" aria-label="Post a comment">
+              <div className="relative group">
+                <Input 
+                  placeholder="Share technical thought..." 
+                  aria-label="Your comment"
+                  className={cn(
+                    "h-12 pr-16 rounded-xl bg-background transition-all font-medium text-xs",
+                    isLimitReached ? "border-orange-500/50" : "border-border/50 focus:border-primary/60"
+                  )}
+                  value={newComment}
+                  onChange={e => setNewComment(e.target.value.slice(0, 20))}
+                  disabled={isProcessing}
+                  maxLength={20}
+                />
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-3">
+                  <span 
                     className={cn(
-                      "h-12 pr-16 rounded-xl bg-background transition-all font-medium text-xs",
-                      isLimitReached ? "border-orange-500/50" : "border-border/50 focus:border-primary/60"
+                      "text-[8px] font-black uppercase tracking-widest transition-colors",
+                      isLimitReached ? "text-orange-500" : "text-muted-foreground opacity-40"
                     )}
-                    value={newComment}
-                    onChange={e => setNewComment(e.target.value.slice(0, 20))}
-                    disabled={isProcessing}
-                    maxLength={20}
-                  />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-3">
-                    <span 
-                      className={cn(
-                        "text-[8px] font-black uppercase tracking-widest transition-colors",
-                        isLimitReached ? "text-orange-500" : "text-muted-foreground opacity-40"
-                      )}
-                      aria-live="polite"
-                    >
-                      {charCount}/20
-                    </span>
-                    <Button type="submit" size="icon" className="h-8 w-8 rounded-lg shadow-lg" disabled={isProcessing || !newComment.trim()} aria-label="Send comment">
-                       {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SendHorizontal className="w-3.5 h-3.5" />}
-                    </Button>
-                  </div>
+                    aria-live="polite"
+                  >
+                    {charCount}/20
+                  </span>
+                  <Button type="submit" size="icon" className="h-8 w-8 rounded-lg shadow-lg" disabled={isProcessing || !newComment.trim()} aria-label="Send comment">
+                      {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SendHorizontal className="w-3.5 h-3.5" />}
+                  </Button>
                 </div>
-                {submissionError && <p className="text-[8px] font-bold text-destructive uppercase tracking-widest ml-1" role="alert">{submissionError}</p>}
-                <div className="flex items-center gap-2 px-1 opacity-40">
-                   <Info className="w-2.5 h-2.5" aria-hidden="true" />
-                   <p className="text-[7px] font-black uppercase tracking-widest">Metadata collection active for moderation security.</p>
-                </div>
-              </form>
-            )}
+              </div>
+              {submissionError && <p className="text-[8px] font-bold text-destructive uppercase tracking-widest ml-1" role="alert">{submissionError}</p>}
+              <div className="flex items-center gap-2 px-1 opacity-40">
+                  <Info className="w-2.5 h-2.5" aria-hidden="true" />
+                  <p className="text-[7px] font-black uppercase tracking-widest">Metadata collection active for moderation security.</p>
+              </div>
+            </form>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-2">
-            <Link href="/auth/login" className="block">
-              <Button variant="outline" className="w-full h-11 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest border-primary/20 bg-background">
-                <Lock className="w-3.5 h-3.5" /> Sign In to Post
+          <div className="space-y-4 animate-fade-in-up">
+            <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest text-center px-4">
+               Sign in to stabilize your profile and participate in the community mesh.
+            </p>
+            <div className="grid grid-cols-1 gap-2">
+              <Button 
+                onClick={handleGoogleSignIn} 
+                disabled={isProcessing}
+                className="w-full h-11 rounded-xl gap-3 font-black uppercase text-[10px] tracking-widest shadow-xl bg-white text-black border border-border/50 hover:bg-slate-50"
+              >
+                {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : (
+                  <svg className="w-4 h-4" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                  </svg>
+                )}
+                Continue with Google
               </Button>
-            </Link>
-            <Link href="/auth/register-commenter" className="block">
-              <Button variant="ghost" className="w-full h-10 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest text-primary">
-                Join the Community <ChevronRight className="w-3.5 h-3.5" />
-              </Button>
-            </Link>
+              {submissionError && (
+                <p className="text-[8px] font-bold text-destructive uppercase tracking-widest text-center animate-shake" role="alert">
+                  {submissionError}
+                </p>
+              )}
+            </div>
           </div>
         )}
       </header>
@@ -300,13 +321,13 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
                      
                      <button 
                       onClick={() => handleLike(comment.id)}
-                      disabled={!user || !isVerified}
+                      disabled={!user}
                       className={cn(
                         "absolute -bottom-2 -right-2 h-7 px-2.5 rounded-full border shadow-lg flex items-center gap-1.5 transition-all active:scale-95",
                         isLiked 
                           ? "bg-primary border-primary text-primary-foreground" 
                           : "bg-background border-border/50 text-muted-foreground hover:border-primary/40 hover:text-primary",
-                        (!user || !isVerified) && "cursor-not-allowed opacity-50 grayscale"
+                        !user && "cursor-not-allowed opacity-50 grayscale"
                       )}
                       aria-label={isLiked ? "Unlike comment" : "Like comment"}
                      >

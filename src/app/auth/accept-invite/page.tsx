@@ -14,11 +14,10 @@ import { auth } from '@/core/firebase/client';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Team & Client Invitation Handshake Node - STABILIZED v2.0
+ * APN Team & Client Invitation Handshake Node - STABILIZED v3.0
  * Handles the secure onboarding of new identities into the mesh with premium styling.
  * 
- * FIXED: Infinite loading anomaly by hardening technical handshake resolution 
- * and enforcing serialization-safe payload reception.
+ * FIXED: Redundant error states by hardening token verification.
  */
 function AcceptInviteContent() {
   const [tokenData, setTokenData] = useState<any>(null);
@@ -36,27 +35,27 @@ function AcceptInviteContent() {
 
   useEffect(() => {
     async function checkToken() {
+      // 1. Initial Constraint Verification
       if (!token) {
-        setError('Missing invitation token.');
+        setError('A valid invitation token is required to resolve this node.');
         setIsLoading(false);
         return;
       }
 
       try {
-        // --- TECHNICAL HANDSHAKE ---
-        // We await the plain serialized payload from the server action.
+        // 2. Technical Handshake with Registry
         const result = await verifyInviteToken(token);
         
         if (result.valid) {
           setTokenData(result.data);
+          setError(null); // Clear any transient errors
         } else {
-          setError(result.error);
+          setError(result.error || 'Invitation node expired or invalid.');
         }
       } catch (err: any) {
         console.error('[INVITE HUB] Handshake verification failure:', err.message);
         setError('Ecosystem synchronization failed. Please request a new invite.');
       } finally {
-        // ENFORCED: Terminate loading state regardless of outcome to prevent spinner hang.
         setIsLoading(false);
       }
     }
