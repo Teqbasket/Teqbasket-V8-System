@@ -20,7 +20,10 @@ import {
   SearchCode, 
   ShieldCheck, 
   SendHorizontal,
-  ChevronDown
+  ChevronDown,
+  UserCheck,
+  CheckCircle2,
+  Rocket
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -65,15 +68,16 @@ import {
   initializeChatRoom, 
   markRoomAsRead, 
   setTypingStatus, 
-  addReaction 
+  addReaction,
+  acceptHandoffMission
 } from '@/app/actions/chat-ops';
 import { usePermissions } from '@/hooks/use-permissions';
 
 /**
- * APN Chat Hub Mesh - ISOLATED v1.1
+ * APN Chat Hub Mesh - HANDOFF INTEGRATED v1.2
  * 
  * Clinical encapsulation of the real-time communication portal.
- * UPDATED: Integrated initialRoomId support for deep-linking missions.
+ * Features: Mission Acceptance UI for Visitor Handoffs.
  */
 
 interface ChatHubMeshProps {
@@ -97,6 +101,7 @@ export default function ChatHubMesh({ initialRoomId }: ChatHubMeshProps) {
   const [isSearchingMessages, setIsSearchingMessages] = useState(false);
   const [isNewChatDialogOpen, setIsNewChatDialogOpen] = useState(false);
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
+  const [isAccepting, setIsAccepting] = useState(false);
 
   // Identity-bound Room Synchronization Mesh
   const roomConstraints = useMemo(() => {
@@ -107,7 +112,6 @@ export default function ChatHubMesh({ initialRoomId }: ChatHubMeshProps) {
   const { data: rooms, loading: roomsLoading } = useQueryMesh<any>('chatRooms', roomConstraints, 50, permissionsLoaded);
   const { data: staff } = useQueryMesh<any>('staff_members', [], 100, permissionsLoaded);
 
-  // Deep-link Handshake: Auto-select room if provided via URL
   useEffect(() => {
     if (initialRoomId && !activeRoomId) {
       setActiveRoomId(initialRoomId);
@@ -197,6 +201,19 @@ export default function ChatHubMesh({ initialRoomId }: ChatHubMeshProps) {
     }
   };
 
+  const handleAcceptMissionNode = async () => {
+    if (!activeRoomId || isAccepting) return;
+    setIsAccepting(true);
+    try {
+       const result = await acceptHandoffMission(activeRoomId);
+       if (result.success) {
+          toast({ title: "Mission Accepted", description: "Identity node stabilized." });
+       }
+    } finally {
+       setIsAccepting(false);
+    }
+  };
+
   const handleStartDM = async (targetUid: string, targetName: string) => {
     if (!user || isCreatingRoom) return;
     setIsCreatingRoom(true);
@@ -217,6 +234,8 @@ export default function ChatHubMesh({ initialRoomId }: ChatHubMeshProps) {
   };
 
   const activeRoom = rooms.find(r => r.id === activeRoomId);
+  const isPendingHandoff = activeRoom?.metadata?.handoffStatus === 'PENDING';
+
   const filteredMessages = useMemo(() => {
     if (!msgSearchQuery) return messages;
     return messages.filter(m => m.content.toLowerCase().includes(msgSearchQuery.toLowerCase()));
@@ -264,14 +283,15 @@ export default function ChatHubMesh({ initialRoomId }: ChatHubMeshProps) {
             const isSelected = activeRoomId === room.id;
             const Icon = room.type === 'PROJECT' ? Briefcase : room.type === 'DM' ? User : Hash;
             const unreadCount = room.unreadCounts?.[user?.uid || ''] || 0;
+            const isPending = room.metadata?.handoffStatus === 'PENDING';
 
             return (
               <button
                 key={room.id}
-                onClick={() => setActiveRoomId(room.id)}
+                onClick={() => { setActiveRoomId(room.id); setIsSearchingMessages(false); }}
                 className={cn(
                   "w-full text-left p-3 rounded-xl transition-all flex items-center gap-4 group relative",
-                  isSelected ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : "hover:bg-secondary/10"
+                  isSelected ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : isPending ? "bg-accent/10 border-accent/20 border" : "hover:bg-secondary/10"
                 )}
               >
                 <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", isSelected ? "bg-white/20" : "bg-primary/10 text-primary")}>
@@ -287,7 +307,7 @@ export default function ChatHubMesh({ initialRoomId }: ChatHubMeshProps) {
                     )}
                   </div>
                   <p className={cn("text-[10px] font-medium truncate opacity-60", isSelected ? "text-white" : "text-muted-foreground")}>
-                    {room.lastMessage ? `${room.lastMessage.senderName}: ${room.lastMessage.content}` : 'Initialization active...'}
+                    {isPending ? 'URGENT: Awaiting Handover' : room.lastMessage ? `${room.lastMessage.senderName}: ${room.lastMessage.content}` : 'Initialization active...'}
                   </p>
                 </div>
                 {unreadCount > 0 && !isSelected && (
@@ -337,6 +357,28 @@ export default function ChatHubMesh({ initialRoomId }: ChatHubMeshProps) {
                 </Button>
               </div>
             </CardHeader>
+
+            {isPendingHandoff && (
+               <div className="p-6 bg-accent/10 border-b border-accent/20 flex flex-col md:flex-row items-center justify-between gap-6 animate-fade-in-up">
+                  <div className="flex items-center gap-4">
+                     <div className="w-12 h-12 rounded-2xl bg-accent/20 flex items-center justify-center border border-accent/30 text-accent">
+                        <Rocket className="w-6 h-6" />
+                     </div>
+                     <div className="space-y-1">
+                        <p className="text-sm font-black uppercase tracking-tight text-accent">Discovery Mission Pending</p>
+                        <p className="text-[10px] font-medium text-muted-foreground uppercase leading-relaxed">A public visitor has requested technical handover assistance.</p>
+                     </div>
+                  </div>
+                  <Button 
+                    onClick={handleAcceptMissionNode} 
+                    disabled={isAccepting}
+                    className="rounded-xl px-8 h-11 bg-accent text-accent-foreground font-black uppercase text-[10px] tracking-widest shadow-lg shadow-accent/20"
+                  >
+                     {isAccepting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <UserCheck className="w-4 h-4 mr-2" />}
+                     Accept Mission
+                  </Button>
+               </div>
+            )}
 
             {isSearchingMessages && (
               <div className="px-4 py-3 border-b border-border/30 bg-secondary/5 animate-fade-in-up">
@@ -445,7 +487,7 @@ export default function ChatHubMesh({ initialRoomId }: ChatHubMeshProps) {
                 className="w-full flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-primary/5 transition-all group"
                >
                  <div className="flex items-center gap-4">
-                    <Avatar className="h-10 w-10 border-2 border-primary/10">
+                    <Avatar className="h-10 w-10 border-2 border-primary/10 rounded-xl">
                        <AvatarImage src={member.photoURL} />
                        <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback>
                     </Avatar>

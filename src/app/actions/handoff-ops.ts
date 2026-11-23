@@ -8,16 +8,18 @@ import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Visitor Handoff Kernel
+ * APN Visitor Handoff Kernel - TEMPORAL SYNC v4.0
  * 
  * Orchestrates clinical transition of public discovery sessions to human responders.
- * Implements absolute idempotency via visitorSessionId tracking.
+ * Implements a 120-second wait protocol with server-tracked timestamps.
  */
 
 export async function initiateVisitorHandoff(params: {
   sessionId: string;
   visitorName: string;
   visitorEmail?: string;
+  visitorPhone?: string;
+  preferredContactMethod?: string;
   summary: string;
 }) {
   try {
@@ -30,19 +32,18 @@ export async function initiateVisitorHandoff(params: {
       .get();
 
     if (!existingRoomSnap.empty) {
-      console.log(`[HANDOFF] Mission already initialized for session ${params.sessionId}. Returning existing node.`);
+      console.log(`[HANDOFF] Mission already initialized for session ${params.sessionId}.`);
       return { success: true, roomId: existingRoomSnap.docs[0].id };
     }
 
     // 2. Resolve Eligible Responder
-    // Strategy: Find first available staff member with SUPPORT or ADMIN role
     const staffSnap = await adminDb.collection('users')
       .where('roles', 'array-contains-any', ['SUPPORT', 'ADMIN', 'OWNER', 'SUPER_ADMIN'])
       .limit(1)
       .get();
 
     if (staffSnap.empty) {
-      throw new Error('Mission Aborted: No technical orchestrators are currently available for handoff.');
+      throw new Error('Mission Aborted: No technical orchestrators currently available.');
     }
 
     const responder = staffSnap.docs[0].id;
@@ -51,7 +52,7 @@ export async function initiateVisitorHandoff(params: {
     // 3. Initialize Handoff Node (VISITOR Chat Room)
     const roomResult = await initializeChatRoom({
       type: 'VISITOR',
-      participants: [responder], // Initially just the staff member, visitor interacts via API
+      participants: [responder],
       title: `Discovery: ${params.visitorName}`,
       isInternalOnly: false
     });
@@ -60,16 +61,20 @@ export async function initiateVisitorHandoff(params: {
       throw new Error('Technical Anomaly: Failed to initialize communication node.');
     }
 
-    // Stabilize metadata for idempotency and context
+    // 4. Stabilize Handoff Registry Node
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
     await adminDb.collection('chatRooms').doc(roomResult.roomId).update({
       'metadata.visitorSessionId': params.sessionId,
-      'metadata.visitorEmail': params.visitorEmail || 'ANONYMOUS',
-      'metadata.visitorName': params.visitorName,
-      'metadata.handoffSummary': params.summary
+      'metadata.visitorEmail': params.visitorEmail || null,
+      'metadata.visitorPhone': params.visitorPhone || null,
+      'metadata.preferredContactMethod': params.preferredContactMethod || null,
+      'metadata.handoffSummary': params.summary,
+      'metadata.handoffStatus': 'PENDING',
+      'metadata.requestedAt': timestamp,
+      'metadata.waitTerminusSeconds': 120
     });
 
-    // 4. Inject Initial Intelligence Node into chat
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    // 5. Inject Initial Intelligence Node into chat
     await adminDb.collection('chatRooms').doc(roomResult.roomId).collection('messages').add({
       senderId: 'system-handoff',
       senderName: 'Discovery Bot',
@@ -81,19 +86,19 @@ export async function initiateVisitorHandoff(params: {
       isDeleted: false
     });
 
-    // 5. Dispatch Alerts (Email + Portal)
+    // 6. Dispatch Alerts (Email + Portal)
     await dispatchNotification('CHAT_MESSAGE', responder, {
       senderName: 'Visitor Discovery',
       channelName: `Discovery: ${params.visitorName}`,
       resource: 'chatRooms',
       resourceId: roomResult.roomId,
-      severity: 'critical' // Priority alert for human handover
+      severity: 'critical'
     });
 
     await logAuditEvent({
       actorUid: 'system-handoff',
       actorEmail: 'handoff-kernel@apnwebworks.ca',
-      action: 'VISITOR_HANDOVER_STABILIZED',
+      action: 'VISITOR_HANDOVER_INITIALIZED',
       resource: 'chatRooms',
       resourceId: roomResult.roomId,
       status: 'success',

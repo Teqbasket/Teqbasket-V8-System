@@ -19,7 +19,11 @@ import {
   CheckCircle2,
   Undo2,
   FilePlus2,
-  UserCheck
+  UserCheck,
+  Clock,
+  Phone,
+  Mail,
+  HelpCircle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -29,12 +33,13 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { initiateVisitorHandoff } from '@/app/actions/handoff-ops';
+import { db } from '@/core/firebase/client';
+import { doc, onSnapshot } from 'firebase/firestore';
 
 /**
- * APN Visitor Chat Widget - STABILIZED v3.0
+ * APN Visitor Chat Widget - TEMPORAL SYNC v4.0
  * 
- * Compact, high-fidelity discovery node for public visitors.
- * Features: Human Handoff Protocol, Bot Reply Suppression, and Draft Sync.
+ * Features: 120s Wait Protocol, Follow-up Escalation, and Draft Synchronization.
  */
 
 interface Message {
@@ -57,6 +62,11 @@ export function VisitorChatWidget() {
   const [handoffMode, setHandoffMode] = useState(false);
   const [handoffSummary, setHandoffSummary] = useState('');
   const [isHandoffActive, setIsHandoffActive] = useState(false);
+  const [isWaitingForHuman, setIsWaitingForHuman] = useState(false);
+  const [isFollowUpMode, setIsFollowUpMode] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(120);
+  const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
+  
   const [bookingDraft, setBookingDraft] = useState<any>(null);
   const [sessionId, setSessionId] = useState('');
 
@@ -72,11 +82,55 @@ export function VisitorChatWidget() {
     setSessionId(sid);
   }, []);
 
+  // Registry Monitor: Listen to handoff status shifts
+  useEffect(() => {
+    if (!activeRoomId || !db) return;
+
+    const unsub = onSnapshot(doc(db, 'chatRooms', activeRoomId), (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        const status = data.metadata?.handoffStatus;
+        
+        if (status === 'ACCEPTED') {
+          setIsHandoffActive(true);
+          setIsWaitingForHuman(false);
+        }
+
+        // Calculate time remaining based on requestedAt
+        if (status === 'PENDING' && data.metadata?.requestedAt) {
+          const start = data.metadata.requestedAt.toDate().getTime();
+          const elapsed = Math.floor((Date.now() - start) / 1000);
+          const remaining = Math.max(0, 120 - elapsed);
+          setTimeLeft(remaining);
+          
+          if (remaining <= 0) {
+            setIsWaitingForHuman(false);
+            setIsFollowUpMode(true);
+          }
+        }
+      }
+    });
+
+    return () => unsub();
+  }, [activeRoomId]);
+
+  // UI Timer mesh
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (isWaitingForHuman && timeLeft > 0) {
+      timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
+    } else if (timeLeft <= 0 && isWaitingForHuman) {
+      setIsWaitingForHuman(false);
+      setIsFollowUpMode(true);
+    }
+    return () => clearInterval(timer);
+  }, [isWaitingForHuman, timeLeft]);
+
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
     }
-  }, [messages, isLoading, handoffMode, bookingDraft, isHandoffActive]);
+  }, [messages, isLoading, handoffMode, bookingDraft, isWaitingForHuman, isFollowUpMode, isHandoffActive]);
 
   const handleAction = (label: string, value: string) => {
     const userMsg: Message = { role: 'user', content: label };
@@ -92,16 +146,11 @@ export function VisitorChatWidget() {
     setMessages(prev => [...prev, userMsg]);
     setInput('');
     
-    // --- BOT SUPPRESSION MESH ---
-    // If a human handover is active, bot replies are forensicially paused.
-    if (isHandoffActive) {
-       // In a real implementation, this would push to a Firestore collection
-       // shared between the visitor and the assigned staff member.
-       // For this prototype, we acknowledge receipt.
+    if (isHandoffActive || isWaitingForHuman) {
        setTimeout(() => {
           setMessages(prev => [...prev, { 
              role: 'model', 
-             content: "Your message has been propagated to our team. A technical orchestrator is resolving your request." 
+             content: "Synchronized. Your message is in the human discovery queue." 
           }]);
        }, 500);
        return;
@@ -135,7 +184,7 @@ export function VisitorChatWidget() {
       
       setMessages(prev => [...prev, { role: 'model', content: data.response }]);
     } catch (e) {
-      setMessages(prev => [...prev, { role: 'model', content: "Connection mesh interrupted. Please retry." }]);
+      setMessages(prev => [...prev, { role: 'model', content: "Mesh anomaly detected. Please retry." }]);
     } finally {
       setIsLoading(false);
     }
@@ -148,23 +197,24 @@ export function VisitorChatWidget() {
         sessionId,
         visitorName: bookingDraft?.name || 'Public Visitor',
         visitorEmail: bookingDraft?.email,
+        visitorPhone: bookingDraft?.phone,
+        preferredContactMethod: bookingDraft?.preferredContactMethod,
         summary: handoffSummary
       });
 
-      if (result.success) {
-        setIsHandoffActive(true);
+      if (result.success && result.roomId) {
+        setActiveRoomId(result.roomId);
+        setIsWaitingForHuman(true);
         setHandoffMode(false);
         setMessages(prev => [...prev, { 
           role: 'model', 
-          content: "Technical brief stabilized. A human orchestrator has been alerted and will join this mesh shortly." 
+          content: "Technical brief stabilized. Connecting to an available technical orchestrator..." 
         }]);
-      } else {
-        toast({ title: "Handoff Refused", description: "All technical orchestrators are currently engaged. Please use the booking hub." });
       }
     } finally {
       setIsLoading(false);
     }
-  };
+  }
 
   const handleFinalizeBooking = () => {
     if (!bookingDraft) return;
@@ -172,10 +222,6 @@ export function VisitorChatWidget() {
     localStorage.setItem(BOOKING_STORAGE_KEY, JSON.stringify(draftPayload));
     router.push('/bookings/new');
     setIsOpen(false);
-  };
-
-  const toast = ({ title, description }: { title: string, description: string }) => {
-    console.log(`[ASSISTANT] ${title}: ${description}`);
   };
 
   const QUICK_ACTIONS = [
@@ -205,9 +251,9 @@ export function VisitorChatWidget() {
                   <div>
                      <h3 className="font-black text-[11px] uppercase tracking-[0.3em] leading-none">APN Assistant</h3>
                      <div className="flex items-center gap-1.5 mt-1.5">
-                        <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                        <div className={cn("w-1.5 h-1.5 rounded-full animate-pulse", isHandoffActive ? "bg-green-500" : "bg-orange-500")} />
                         <span className="text-[7px] font-black uppercase tracking-widest opacity-60">
-                           {isHandoffActive ? 'Human Connected' : 'Identity Synced'}
+                           {isHandoffActive ? 'Orchestrator Connected' : isWaitingForHuman ? 'Connecting...' : 'Identity Synced'}
                         </span>
                      </div>
                   </div>
@@ -250,6 +296,49 @@ export function VisitorChatWidget() {
                  </motion.div>
                )}
 
+               {isWaitingForHuman && (
+                  <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex flex-col items-center gap-6 animate-fade-in-up">
+                     <div className="relative">
+                        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                        <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black">{timeLeft}</span>
+                     </div>
+                     <div className="text-center space-y-1">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-primary">Synchronizing with Team</p>
+                        <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed">Please remain active. A technical orchestrator is resolving your mission.</p>
+                     </div>
+                  </div>
+               )}
+
+               {isFollowUpMode && (
+                  <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-4">
+                     <div className="p-6 bg-orange-500/5 rounded-[2.5rem] border border-orange-500/20 space-y-6">
+                        <div className="flex items-center gap-3">
+                           <Clock className="w-5 h-5 text-orange-600" />
+                           <p className="text-[10px] font-black uppercase tracking-widest text-orange-800">Connection Terminus Reached</p>
+                        </div>
+                        <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+                           Our team is currently managing high mission density. Your request has been marked for <span className="font-bold text-orange-700 underline">IMMEDIATE FOLLOW-UP</span>.
+                        </p>
+                        
+                        {bookingDraft?.preferredContactMethod ? (
+                          <div className="p-4 bg-background/80 rounded-2xl border border-orange-500/20 flex items-center gap-3">
+                             <CheckCircle2 className="w-4 h-4 text-green-600" />
+                             <p className="text-[9px] font-black uppercase tracking-widest">Awaiting Contact via {bookingDraft.preferredContactMethod}</p>
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                             <p className="text-[9px] font-black uppercase tracking-widest opacity-60">Establish Contact Node:</p>
+                             <div className="flex gap-2">
+                                <Button size="sm" variant="outline" onClick={() => handleAction('Contact me via Email', 'Follow up with me via email')} className="flex-1 rounded-xl h-9 text-[8px] font-black gap-2"><Mail className="w-3 h-3" /> EMAIL</Button>
+                                <Button size="sm" variant="outline" onClick={() => handleAction('Contact me via Phone', 'Follow up with me via phone')} className="flex-1 rounded-xl h-9 text-[8px] font-black gap-2"><Phone className="w-3 h-3" /> PHONE</Button>
+                             </div>
+                          </div>
+                        )}
+                        <Button onClick={handleFinalizeBooking} className="w-full h-11 bg-orange-600 text-white rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 shadow-xl">Finalize Booking Hub Draft <ArrowRight className="w-3.5 h-3.5" /></Button>
+                     </div>
+                  </motion.div>
+               )}
+
                {isHandoffActive && (
                   <div className="p-4 bg-green-500/5 rounded-2xl border border-green-500/20 flex items-center gap-3 animate-fade-in-up">
                      <ShieldCheck className="w-5 h-5 text-green-600" />
@@ -257,20 +346,11 @@ export function VisitorChatWidget() {
                   </div>
                )}
 
-               {bookingDraft && !handoffMode && (
-                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-                    <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-4">
-                       <div className="flex items-center gap-3"><FilePlus2 className="w-5 h-5 text-primary" /><p className="text-[10px] font-black uppercase tracking-widest text-primary">Mission Ready</p></div>
-                       <Button onClick={handleFinalizeBooking} className="w-full h-11 bg-primary text-white font-black uppercase text-[10px] tracking-widest gap-2 shadow-xl">Open Booking Hub <ArrowRight className="w-4 h-4" /></Button>
-                    </div>
-                  </motion.div>
-               )}
-
                {isLoading && !handoffMode && (
                  <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-primary animate-pulse ml-2"><Loader2 className="w-3 h-3 animate-spin" /> Syncing Node...</div>
                )}
 
-               {!isLoading && !handoffMode && !isHandoffActive && (
+               {!isLoading && !handoffMode && !isHandoffActive && !isWaitingForHuman && !isFollowUpMode && (
                  <div className="pt-4 grid grid-cols-1 gap-2 animate-fade-in-up">
                     {QUICK_ACTIONS.map(action => (
                       <button key={action.label} onClick={() => handleAction(action.label, action.value)} className="flex items-center justify-between p-3 bg-primary/5 hover:bg-primary/10 border border-primary/10 rounded-xl transition-all group text-left">
