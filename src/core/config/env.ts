@@ -34,6 +34,7 @@ const serverEnvSchema = z.object({
   APN_LICENSE_PLATFORM_API_KEY: z.string().optional(),
   APN_LICENSE_PLATFORM_WEBHOOK_SECRET: z.string().optional(),
   CPANEL_REMOTE_API_KEY: z.string().optional(),
+  NEXT_PUBLIC_ROOT_DOMAIN: z.string().default('www.apnwebworks.ca'),
 });
 
 const isServer = typeof window === 'undefined';

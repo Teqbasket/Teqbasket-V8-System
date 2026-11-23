@@ -8,20 +8,38 @@ import { PORTALS, PortalType } from '@/core/config/portals';
  * Standardized on path-based routing while providing full HTTPS prefixes for email dispatches.
  */
 
+const CANONICAL_DOMAIN = 'www.apnwebworks.ca';
+
+/**
+ * Returns the canonical production URL prefix.
+ * Guaranteed to use HTTPS and the configured root domain.
+ * This is the authoritative node for external communications (Emails/SMS).
+ */
+export function getProductionPrefix(): string {
+  const domain = env.NEXT_PUBLIC_ROOT_DOMAIN || CANONICAL_DOMAIN;
+  return `https://${domain}`;
+}
+
 /**
  * Returns the authoritative domain prefix for the current environment.
  */
 export function getDomainPrefix(): string {
   const isProd = process.env.NODE_ENV === 'production';
-  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN || 'www.apnwebworks.ca';
-  const protocol = isProd ? 'https:' : 'http:';
-  const host = isProd ? rootDomain : 'localhost:3000';
-  return `${protocol}//${host}`;
+  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN || CANONICAL_DOMAIN;
+  
+  // Force Production prefix if we are in a non-local context (e.g. server actions sending emails)
+  // or if explicitly on the production domain.
+  if (isProd) {
+    return `https://${rootDomain}`;
+  }
+  
+  return `http://localhost:3000`;
 }
 
 export function getAbsolutePortalUrl(type: PortalType, path: string = '/'): string {
   const prefix = getDomainPrefix();
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  
   return `${prefix}${cleanPath}`;
 }
 
@@ -54,7 +72,7 @@ export function isSafeRedirect(url: string | null): boolean {
       );
     }
     
-    const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+    const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN || CANONICAL_DOMAIN;
     return (
       hostname === rootDomain || 
       hostname.endsWith(`.${rootDomain}`) || 
@@ -71,7 +89,7 @@ export function isSafeRedirect(url: string | null): boolean {
  */
 export function getAuthActionSettings(type: PortalType, path: string = '/') {
   const isProd = process.env.NODE_ENV === 'production';
-  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN;
+  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN || CANONICAL_DOMAIN;
   const protocol = isProd ? 'https:' : 'http:';
   const host = isProd ? rootDomain : 'localhost:3000';
   
@@ -84,9 +102,11 @@ export function getAuthActionSettings(type: PortalType, path: string = '/') {
 /**
  * AUTHORITATIVE INVITATION LINK
  * Clinically resolved as an absolute URL for email propagation.
+ * Forces HTTPS and production domain to ensure recipient reachability.
  */
 export function getInviteLink(token: string): string {
-  return getAbsolutePortalUrl('ROOT', `/auth/accept-invite?token=${token}`);
+  const prefix = getProductionPrefix();
+  return `${prefix}/auth/accept-invite?token=${encodeURIComponent(token)}`;
 }
 
 export function getProjectLink(projectId: string, isClient: boolean = false): string {
