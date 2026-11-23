@@ -15,7 +15,8 @@ import {
   Globe,
   Zap,
   Clock,
-  User
+  User,
+  FileCheck
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -33,7 +34,7 @@ import Image from 'next/image';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Blog Share Hub - STABILIZED v1.0
+ * APN Blog Share Hub - STABILIZED v1.1
  * 
  * Orchestrates article discovery sharing with native API support.
  * Hardened for robust binary propagation and URL consistency.
@@ -135,7 +136,7 @@ URL: ${shareUrl}
       </Button>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
           <header className="p-8 md:p-10 border-b border-border/30 bg-secondary/5 flex justify-between items-center">
              <div className="space-y-1">
                 <div className="flex items-center gap-3">
@@ -230,6 +231,17 @@ URL: ${shareUrl}
                 <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                 <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                   Intelligence sharing initializes a public handshake for the selected node. All dispatches are forensicially tracked via canonical endpoints.
+                </p>
+             </div>
+
+             <div className="text-center opacity-30 select-none">
+                <div className="flex items-center justify-center gap-6">
+                  <div className="h-[1px] w-20 bg-border" />
+                  <FileCheck className="w-4 h-4" />
+                  <div className="h-[1px] w-20 bg-border" />
+                </div>
+                <p className="text-[8px] font-black uppercase tracking-[0.5em] mt-4">
+                  APN-AGR-INST-VERIFIED • {data.displayId} • PAGE MESH 01
                 </p>
              </div>
           </div>

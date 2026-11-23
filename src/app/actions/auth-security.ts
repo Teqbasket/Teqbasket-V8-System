@@ -207,6 +207,24 @@ export async function reportAuthSuccess(uid: string) {
       status: 'success'
     });
 
+    // 6. WELCOME PROTOCOL: Dispatch one-time welcome handshake for new community members
+    if (!userData?.lastLogin && roles.includes('COMMENT_USER')) {
+      const recipientEmail = userUpdate.email || userData?.email;
+      const recipientName = userUpdate.displayName || userData?.displayName || 'Community Member';
+      
+      if (recipientEmail) {
+        const { sendEmail } = await import('@/services/mail');
+        const { getLegalFooterText } = await import('@/lib/legal-mesh');
+        const legalFooter = await getLegalFooterText();
+        
+        await sendEmail(
+          recipientEmail,
+          'Welcome to the APN Community',
+          `Greetings ${recipientName},\n\nWelcome to the APN WebWorks community mesh. Your identity node has been successfully stabilized.\n\nYou can now participate in our technical discovery discussions and contribute insights to our blog community.\n\nRegistry Status: ACTIVE\nRole: COMMENT_USER\n\nWe look forward to your contributions.${legalFooter}`
+        ).catch(e => console.warn('[WELCOME EMAIL] Propagation failed:', e.message));
+      }
+    }
+
     return { 
       success: true, 
       mfaEnabled: userData?.mfaEnabled || false, 

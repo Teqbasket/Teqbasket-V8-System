@@ -29,11 +29,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
     if (roles.includes('COMMENT_USER')) {
       redirect('/blog');
     }
-    
-    // Additional check for pending users who shouldn't see full dashboard yet
-    if (userData?.status === 'pending_approval' && !pathname.includes('settings')) {
-       // redirect handled in login usually, but added here as safety terminus
-    }
   }
 
   return (
