@@ -97,13 +97,6 @@ import {
   TableRow 
 } from '@/components/ui/table';
 
-/**
- * APN Newsletter Campaign Hub - MISSION DISPATCHMESH v7.3
- * Orchestrates high-fidelity technical dispatches with isolated test protocols
- * and clinical batching controls. Integrated with full-cycle intelligence reporting.
- * FIXED: Removed duplicate Table component definitions causing build failures.
- */
-
 const STORAGE_KEY = 'apn_campaign_draft';
 
 export default function CampaignHub() {
@@ -126,7 +119,6 @@ export default function CampaignHub() {
   const canCreate = hasPermission(APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
   const canSend = hasPermission(APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_SEND);
 
-  // --- REGISTRY HANDSHAKE MESH ---
   const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<NewsletterCampaign>('newsletter_campaigns');
   const { data: templates } = useQueryMesh<any>('newsletterTemplates', [where('isActive', '==', true), where('isDeleted', '==', false)], 100, canCreate);
   const { data: mailboxes } = useQueryMesh<any>('mail_accounts', [where('isDeleted', '==', false)], 100, canCreate);
@@ -152,7 +144,6 @@ export default function CampaignHub() {
 
   const [useScheduling, setUseScheduling] = useState(false);
 
-  // --- DRAFT PERSISTENCE SENTINEL ---
   useEffect(() => {
     if (!form.id && isDialogOpen) {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -171,7 +162,6 @@ export default function CampaignHub() {
     }
   }, [form, isDialogOpen]);
 
-  // --- REACH ESTIMATION HANDSHAKE ---
   useEffect(() => {
     if (!isDialogOpen && !isPreviewOpen) return;
     

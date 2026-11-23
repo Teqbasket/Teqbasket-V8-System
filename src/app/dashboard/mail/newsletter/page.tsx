@@ -62,6 +62,7 @@ import {
 } from '@/components/ui/table';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { where, orderBy } from 'firebase/firestore';
 
 const SEGMENTS: { id: NewsletterSegment | 'ALL' | 'SUPPRESSED'; label: string; icon: any }[] = [
   { id: 'ALL', label: 'All Contacts', icon: Users },
@@ -72,7 +73,7 @@ const SEGMENTS: { id: NewsletterSegment | 'ALL' | 'SUPPRESSED'; label: string; i
 ];
 
 /**
- * APN Newsletter Hub - REGISTRY STABILIZED v20.0
+ * APN Newsletter Hub - REGISTRY STABILIZED v21.0
  * 
  * Clinical viewport for high-fidelity audience management. 
  * Orchestrates real-time monitoring with advanced diagnostic reporting.
