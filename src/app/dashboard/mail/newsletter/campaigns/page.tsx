@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -44,8 +45,11 @@ import {
   Rocket,
   ArrowLeft,
   TriangleAlert,
-  ShieldX
+  ShieldX,
+  CheckCircle2
 } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -85,11 +89,19 @@ import { Switch } from '@/components/ui/switch';
 import { Progress } from '@/components/ui/progress';
 import type { NewsletterSegment, CampaignStatus, AudienceSelectionType, NewsletterCampaign } from '@/types/domain';
 import { where, orderBy } from 'firebase/firestore';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
 
 /**
- * APN Newsletter Campaign Hub - MISSION DISPATCHMESH v6.0
+ * APN Newsletter Campaign Hub - MISSION DISPATCHMESH v7.2
  * Orchestrates high-fidelity technical dispatches with isolated test protocols
- * and clinical batching controls.
+ * and clinical batching controls. Integrated with full-cycle intelligence reporting.
  */
 
 const STORAGE_KEY = 'apn_campaign_draft';
@@ -108,6 +120,7 @@ export default function CampaignHub() {
   
   const { user } = useUser();
   const { toast } = useToast();
+  const router = useRouter();
   const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
 
   const canCreate = hasPermission(APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
@@ -430,22 +443,58 @@ export default function CampaignHub() {
         <TabsContent value="completed" className="animate-fade-in-up">
            <Card className="border-none glass-card overflow-hidden">
               <Table>
-                <TableHeader><TableRow><TableHead>Mission Node</TableHead><TableHead>Sender Node</TableHead><TableHead>Sent At</TableHead><TableHead className="text-center">Reach</TableHead><TableHead className="text-right">Action</TableHead></TableRow></TableHeader>
+                <TableHeader>
+                   <TableRow>
+                      <TableHead>Mission Node</TableHead>
+                      <TableHead>Sender</TableHead>
+                      <TableHead className="text-center">Sent</TableHead>
+                      <TableHead className="text-center">Opens</TableHead>
+                      <TableHead className="text-center">Clicks</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                   </TableRow>
+                </TableHeader>
                 <TableBody>
-                   {filteredCampaigns.map((camp: NewsletterCampaign) => (
-                     <TableRow key={camp.id}>
-                       <TableCell><div className="flex items-center gap-4"><div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center text-green-500 border border-green-500/20"><CheckCircle2 className="w-5 h-5" /></div><div><p className="font-bold text-sm">{camp.name || camp.subject}</p><p className="text-[9px] font-mono opacity-40 uppercase">{camp.displayId}</p></div></div></TableCell>
-                       <TableCell>
-                         <div className="space-y-1">
-                            <p className="text-xs font-bold">{mailboxes.find((m: any) => m.id === camp.mailboxId)?.displayName || 'System'}</p>
-                            <p className="text-[9px] font-medium opacity-60 uppercase">{mailboxes.find((m: any) => m.id === camp.mailboxId)?.email}</p>
-                         </div>
-                       </TableCell>
-                       <TableCell className="text-[10px] font-black text-muted-foreground uppercase">{camp.sentAt ? format(camp.sentAt.toDate(), 'MMM dd, HH:mm') : 'N/A'}</TableCell>
-                       <td className="text-center"><Badge variant="outline" className="font-black">{camp.metrics?.sent || 0} Nodes</Badge></td>
-                       <td className="text-right"><Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase"><BarChart3 className="w-3.5 h-3.5" /> Intelligence</Button></td>
-                     </TableRow>
-                   ))}
+                   {filteredCampaigns.map((camp: NewsletterCampaign) => {
+                     const m = camp.metrics || { sent: 0, opened: 0, clicked: 0 };
+                     return (
+                       <TableRow key={camp.id} className="group hover:bg-secondary/5 transition-all">
+                         <TableCell>
+                            <div className="flex items-center gap-4">
+                               <div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center text-green-500 border border-green-500/20">
+                                  <CheckCircle2 className="w-5 h-5" />
+                               </div>
+                               <div>
+                                  <p className="font-bold text-sm">{camp.name || camp.subject}</p>
+                                  <p className="text-[9px] font-mono opacity-40 uppercase">{camp.displayId} • {camp.sentAt ? format(camp.sentAt.toDate(), 'MMM dd, yyyy') : 'Recently'}</p>
+                               </div>
+                            </div>
+                         </TableCell>
+                         <TableCell>
+                           <p className="text-[10px] font-bold opacity-60 uppercase">{mailboxes.find((m: any) => m.id === camp.mailboxId)?.email || 'System'}</p>
+                         </TableCell>
+                         <TableCell className="text-center"><Badge variant="outline" className="font-black">{m.sent}</Badge></TableCell>
+                         <TableCell className="text-center">
+                            <div className="flex flex-col items-center">
+                               <span className="text-xs font-black text-primary">{m.opened}</span>
+                               <span className="text-[7px] font-black opacity-40 uppercase tracking-tighter">EST. OPENS</span>
+                            </div>
+                         </TableCell>
+                         <TableCell className="text-center">
+                            <div className="flex flex-col items-center">
+                               <span className="text-xs font-black text-accent">{m.clicked}</span>
+                               <span className="text-[7px] font-black opacity-40 uppercase tracking-tighter">CLICKS</span>
+                            </div>
+                         </TableCell>
+                         <td className="text-right">
+                            <Link href={`/dashboard/mail/newsletter/campaigns/${camp.id}`}>
+                               <Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest hover:bg-primary hover:text-white rounded-xl">
+                                  <BarChart3 className="w-3.5 h-3.5" /> Intelligence
+                               </Button>
+                            </Link>
+                         </td>
+                       </TableRow>
+                     );
+                   })}
                 </TableBody>
               </Table>
            </Card>
@@ -560,15 +609,15 @@ export default function CampaignHub() {
                       <h3 className="text-xs font-black uppercase text-primary flex items-center gap-2"><Send className="w-4 h-4" /> Dispatch Summary</h3>
                       <div className="space-y-3">
                          <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                            <p className="text-[8px] font-black uppercase opacity-60 mb-1">Subject</p>
+                            <p className="text-[8px] font-black uppercase opacity-40 mb-1">Subject</p>
                             <p className="text-xs font-bold leading-tight">{form.subject || '(Untitled)'}</p>
                          </div>
                          <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                            <p className="text-[8px] font-black uppercase opacity-60 mb-1">Reach Node</p>
+                            <p className="text-[8px] font-black uppercase opacity-40 mb-1">Reach Node</p>
                             <p className="text-sm font-black text-primary">{isCalculatingReach ? '---' : `${audienceReach} Identities`}</p>
                          </div>
                          <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                            <p className="text-[8px] font-black uppercase opacity-60 mb-1">Sender Node</p>
+                            <p className="text-[8px] font-black uppercase opacity-40 mb-1">Sender Node</p>
                             <p className="text-[10px] font-bold truncate">{activeMailbox?.email || 'System'}</p>
                          </div>
                       </div>
@@ -685,3 +734,4 @@ function TableCell({ children, className }: { children: React.ReactNode, classNa
 function DropdownMenuSeparator({ className }: { className?: string }) {
   return <div className={cn("h-px bg-border/20 my-1", className)} />;
 }
+
