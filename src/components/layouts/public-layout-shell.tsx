@@ -25,12 +25,14 @@ import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { useTheme } from 'next-themes';
 import { normalizeStorageUrl } from '@/lib/media-utils';
+import { VisitorChatWidget } from '@/components/chat/visitor-chat-widget';
 
 /**
- * APN Public Layout Shell - BRAND HARDENED v12.2
+ * APN Public Layout Shell - BRAND HARDENED v12.5
  * 
  * High-fidelity navigation ribbon with theme-aware synchronization.
  * Recalibrated for direct public URL propagation mesh.
+ * Integrated Visitor Intelligence Node.
  */
 export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -228,6 +230,8 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
       )}
 
       <main className="flex-1">{children}</main>
+
+      <VisitorChatWidget />
 
       {/* GLOBAL PRE-FOOTER COMMAND BAR */}
       <div className="relative z-50 -mb-8 md:-mb-12">
