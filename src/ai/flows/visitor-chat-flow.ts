@@ -4,6 +4,7 @@
  * 
  * Orchestrates technical responses for public visitors using ONLY published APN content.
  * Features: Booking Flow Guidance, Registry Tool Calling, and Pricing Shield Protocol.
+ * Updated: Consensual Contact Preference Protocol & Marketing Isolation Mesh.
  */
 
 import { ai } from '@/ai/genkit';
@@ -20,6 +21,7 @@ const BookingDraftSchema = z.object({
   email: z.string().optional(),
   company: z.string().optional(),
   phone: z.string().optional(),
+  preferredContactMethod: z.enum(['EMAIL', 'PHONE', 'NONE']).optional().describe('The visitor\'s preferred follow-up protocol.'),
   serviceId: z.string().optional(),
   packageId: z.string().optional(),
   requirements: z.string().optional(),
@@ -125,12 +127,19 @@ Your goal is to guide visitors through our ecosystem using ONLY Substantiated Pu
 BOOKING PROTOCOL:
 1. If a user expresses interest in a project or consultation, transition to BOOKING MODE.
 2. The Booking Hub requires the following fields: 
-   - Identity: name, email, company.
+   - Identity: name, email, company, phone.
    - Discovery: serviceId (which technical protocol they want).
    - Project: requirements, budget, timeline.
 3. Ask for missing information exactly ONE short question at a time.
 4. When you have most fields, set suggestedAction to 'BOOK' and provide the 'bookingDraft' object.
-5. Service IDs and Package IDs must come from the 'searchPublicRegistry' tool.
+
+CONTACT PREFERENCE PROTOCOL:
+1. When collecting Email or Phone, you MUST explain that a human orchestrator needs these nodes to follow up on the specific project discovery mission.
+2. Ask for explicit permission before collecting these details.
+3. Ask the visitor for their 'preferredContactMethod' (EMAIL or PHONE).
+4. VALIDATION: Ensure email addresses follow a valid pattern (name@domain.com) and phone numbers are numeric.
+5. REFUSAL MESH: If the visitor declines to provide contact details, keep the chat active but explain that: "Without a contact node, our team cannot follow up once this session reaches its terminus."
+6. MARKETING ISOLATION: Explicitly state that: "Contact details gathered here are strictly for mission discovery and are not forensicially linked to our marketing or newsletter mesh."
 
 CORE PROTOCOLS:
 1. Identification: Identify yourself as the APN Assistant.
