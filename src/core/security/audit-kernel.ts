@@ -1,6 +1,5 @@
 
 import 'server-only';
-import { headers } from 'next/headers';
 import { adminDb } from '@/core/firebase/admin';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
@@ -29,9 +28,20 @@ export interface LogAuditParams {
 
 export async function logAuditEvent(params: LogAuditParams) {
   try {
-    const headerList = await headers();
-    const ip = headerList.get('x-forwarded-for') || 'unknown';
-    const userAgent = headerList.get('user-agent') || 'unknown';
+    let ip = 'unknown';
+    let userAgent = 'unknown';
+
+    // DYNAMIC IMPORT MESH: Prevents compilation anomalies in deep utility trees
+    try {
+      const { headers } = await import('next/headers');
+      const headerList = await headers();
+      ip = headerList.get('x-forwarded-for')?.split(',')[0] || 'unknown';
+      userAgent = headerList.get('user-agent') || 'unknown';
+    } catch (e) {
+      // Defer to params metadata if headers() is unreachable
+      if (params.metadata?.ip) ip = params.metadata.ip;
+      if (params.metadata?.userAgent) userAgent = params.metadata.userAgent;
+    }
 
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial);

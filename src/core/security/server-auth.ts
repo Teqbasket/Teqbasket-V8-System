@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers';
+
 import { adminAuth } from '@/core/firebase/admin';
 
 /**
@@ -9,6 +9,8 @@ import { adminAuth } from '@/core/firebase/admin';
  */
 export async function getVerifiedUid(): Promise<string | null> {
   try {
+    // DYNAMIC IMPORT MESH: Prevents compilation anomalies in shared security utilities
+    const { cookies } = await import('next/headers');
     const cookieStore = await cookies();
     const sessionCookie = cookieStore.get('__session')?.value;
 

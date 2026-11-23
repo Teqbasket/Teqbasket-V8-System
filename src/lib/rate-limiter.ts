@@ -1,6 +1,6 @@
+
 import 'server-only';
 import { adminDb } from '@/core/firebase/admin';
-import { headers } from 'next/headers';
 import * as admin from 'firebase-admin';
 
 /**
@@ -27,9 +27,18 @@ export async function checkRateLimit(
   customId?: string
 ): Promise<RateLimitResult> {
   try {
-    const headerList = await headers();
-    const ip = headerList.get('x-forwarded-for')?.split(',')[0] || '127.0.0.1';
-    const identifier = customId || ip;
+    let identifier = customId || '127.0.0.1';
+
+    if (!customId) {
+      try {
+        const { headers } = await import('next/headers');
+        const headerList = await headers();
+        identifier = headerList.get('x-forwarded-for')?.split(',')[0] || '127.0.0.1';
+      } catch (e) {
+        // Fallback to local default if headers() is unreachable
+      }
+    }
+
     const key = `rate_limit_${action}_${identifier}`;
 
     if (!adminDb) {
