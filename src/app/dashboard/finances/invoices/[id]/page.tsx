@@ -23,7 +23,7 @@ import {
   PlusCircle,
   Save,
   Trash2,
-  FileCheck2,
+  FileCheck,
   Send,
   Mailbox,
   SendHorizontal,
@@ -65,6 +65,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LegalLinks } from '@/components/shared/legal-links';
 import type { EmailMessage, Invoice, InvoiceStatus } from '@/types/domain';
+
+/**
+ * APN Invoice Document Viewport - STABILIZED v10.1
+ * FIXED: Replaced hallucinated icon node.
+ */
 
 const CURRENCIES = [
   { code: 'USD', label: 'US Dollar ($)' },
@@ -249,7 +254,7 @@ export default function InvoiceDocument() {
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Back to Ledger
           </button>
           <div className="flex items-center gap-4">
-            <h1 className="text-4xl font-black tracking-tighter text-gradient leading-none">
+            <h1 className="text-4xl font-black tracking-tighter text-gradient">
               {isPaid ? 'Payment Receipt' : 'Invoice Node'}
             </h1>
             <Badge variant="outline" className="font-mono text-[10px] opacity-60 uppercase">{invoice.displayId}</Badge>
@@ -442,7 +447,7 @@ export default function InvoiceDocument() {
                 </p>
                 <div className="flex items-center justify-center gap-6">
                   <div className="h-[1px] w-20 bg-border" />
-                  <FileCheck2 className="w-4 h-4" />
+                  <FileCheck className="w-4 h-4" />
                   <div className="h-[1px] w-20 bg-border" />
                 </div>
               </div>

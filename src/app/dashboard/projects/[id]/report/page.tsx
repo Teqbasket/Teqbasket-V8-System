@@ -19,7 +19,7 @@ import {
   CreditCard,
   Layers,
   ChevronRight,
-  FileCheck2
+  FileCheck
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -32,8 +32,9 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { LegalLinks } from '@/components/shared/legal-links';
 
 /**
- * APN Branded Project Completion Report
+ * APN Branded Project Completion Report - STABILIZED v1.1
  * Optimized for Print-to-PDF. Clinical delivery artifact for Client nodes.
+ * FIXED: Hallucinated icon reference corrected.
  */
 export default function ProjectCompletionReport() {
   const { id } = useParams();
@@ -109,6 +110,9 @@ export default function ProjectCompletionReport() {
       {/* Main Document Mesh */}
       <div className="max-w-[1000px] mx-auto" ref={printRef}>
         <Card className="border-none glass-card shadow-2xl rounded-[3rem] overflow-hidden print:shadow-none print:border-none print:rounded-none">
+          {isPaid && (
+            <div className="bg-primary h-2 w-full" />
+          )}
           <CardContent className="p-12 md:p-20 space-y-16 print:p-0">
             
             {/* Branded Header Node */}
@@ -299,7 +303,7 @@ export default function ProjectCompletionReport() {
                 </p>
                 <div className="flex items-center justify-center gap-6">
                   <div className="h-[1px] w-20 bg-border" />
-                  <FileCheck2 className="w-4 h-4" />
+                  <FileCheck className="w-4 h-4" />
                   <div className="h-[1px] w-20 bg-border" />
                 </div>
               </div>

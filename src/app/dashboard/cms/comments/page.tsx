@@ -6,7 +6,6 @@ import {
   MessageSquare, 
   Search, 
   Loader2, 
-  MoreVertical, 
   Reply, 
   Trash2, 
   RotateCcw,
@@ -18,14 +17,20 @@ import {
   AlertCircle,
   Terminal,
   Copy,
-  Activity,
   Heart,
   Smartphone,
   Shield,
   Zap,
   Globe,
   MapPin,
-  X
+  X,
+  ChevronRight,
+  Filter,
+  LayoutGrid,
+  History,
+  Clock,
+  User,
+  ArrowLeft
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -57,14 +62,17 @@ import { where, orderBy } from 'firebase/firestore';
 import Link from 'next/link';
 
 /**
- * APN Comment Management Hub - ACCESSIBILITY & DESIGN OPTIMIZED v17.0
- * Forensic viewport for community moderation with a premium operational aesthetic.
+ * APN Comment Management Hub - POST-CENTRIC ORCHESTRATION v18.0
+ * 
+ * Clinical master-detail viewport for high-fidelity community moderation.
+ * Groups interaction nodes by blog post for efficient triage.
  */
 export default function CommentManagementHub() {
   const { user } = useUser();
   const { toast } = useToast();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   
+  const [activePostId, setActivePostId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [isReplyDialogOpen, setIsReplyDialogOpen] = useState(false);
@@ -76,31 +84,59 @@ export default function CommentManagementHub() {
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
-  // Synchronize with the Comments Registry
-  const { data: comments, loading, error: queryError } = useQueryMesh<any>(
+  // 1. Synchronize with the Global Comment Mesh
+  const { data: allComments, loading: loadingComments, error: queryError } = useQueryMesh<any>(
     'blog_comments',
     [where('isDeleted', '==', false), orderBy('createdAt', 'desc')],
-    100,
+    500,
     permissionsLoaded && canManage
   );
 
-  const { data: posts } = useQueryMesh<any>('managed_content', [where('category', '==', 'BLOG')], 100);
+  // 2. Resolve Post Titles for Grouping
+  const { data: posts, loading: loadingPosts } = useQueryMesh<any>(
+    'managed_content', 
+    [where('category', '==', 'BLOG'), where('isDeleted', '==', false)], 
+    200
+  );
+
+  // 3. Post Grouping Logic Mesh
+  const postGroups = useMemo(() => {
+    const groups: Record<string, { post: any; comments: any[]; count: number }> = {};
+    
+    allComments.forEach(comment => {
+      const postId = comment.postId;
+      if (!groups[postId]) {
+        const post = posts.find(p => p.id === postId) || { title: 'Unknown or Deleted Post', id: postId };
+        groups[postId] = { post, comments: [], count: 0 };
+      }
+      groups[postId].comments.push(comment);
+      groups[postId].count++;
+    });
+
+    return Object.values(groups).sort((a, b) => b.count - a.count);
+  }, [allComments, posts]);
+
+  const activeGroup = useMemo(() => 
+    postGroups.find(g => g.post.id === activePostId), 
+    [postGroups, activePostId]
+  );
 
   const filteredComments = useMemo(() => {
-    return comments.filter(c => {
+    if (!activeGroup) return [];
+    return activeGroup.comments.filter(c => {
       const matchesSearch = c.authorName?.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           c.text?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
-  }, [comments, searchQuery, statusFilter]);
+  }, [activeGroup, searchQuery, statusFilter]);
 
   const handleModerate = async (commentId: string, status: any) => {
     setIsProcessing(commentId);
     try {
       const result = await moderateComment(commentId, status);
       if (result.success) {
-        toast({ title: `Comment ${status.toUpperCase()}` });
+        toast({ title: `Node Status: ${status.toUpperCase()}` });
       }
     } finally {
       setIsProcessing(null);
@@ -139,11 +175,11 @@ export default function CommentManagementHub() {
   };
 
   const handlePurge = async (commentId: string) => {
-    if (!confirm('Execute clinical removal? This action is reversible by a Super Admin.')) return;
+    if (!confirm('EXECUTE CLINICAL REMOVAL? This action is permanent and recorded in the forensic audit log.')) return;
     setIsProcessing(commentId);
     try {
       const result = await purgeCommentNode(commentId);
-      if (result.success) toast({ title: "Node Purged" });
+      if (result.success) toast({ title: "Node Purged from Mesh" });
     } finally {
       setIsProcessing(null);
     }
@@ -152,186 +188,248 @@ export default function CommentManagementHub() {
   if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
   if (!canManage) {
-    return <EmptyState icon={ShieldAlert} title="Access Denied" description="Insufficient clearance for community moderation." />;
+    return <EmptyState icon={ShieldAlert} title="Access Denied" description="Your identity node lacks permission for community moderation." />;
   }
 
   return (
-    <div className="space-y-12 pb-32 animate-fade-in-up">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="space-y-2">
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Comment Mesh
-          </h1>
-          <p className="text-muted-foreground text-lg font-medium max-xl">
-            Orchestrate community discovery, team engagement, and technical moderation.
-          </p>
-        </div>
-      </div>
-
-      <Card className="border-none glass-card p-6">
-        <div className="flex flex-col lg:flex-row items-center gap-6">
-          <div className="relative flex-1 w-full">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
-            <Input 
-              placeholder="Search by author or text..." 
-              aria-label="Search comments"
-              className="pl-12 h-12 rounded-2xl bg-background/50 border-border/50"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-            />
-          </div>
-          <div className="flex items-center gap-4 w-full lg:w-auto">
-             <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full lg:w-48 h-12 rounded-2xl bg-background/50 border-border/50" aria-label="Filter by status">
-                   <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent className="rounded-2xl">
-                   <SelectItem value="ALL">All Statuses</SelectItem>
-                   <SelectItem value="approved">Approved</SelectItem>
-                   <SelectItem value="pending">Pending</SelectItem>
-                   <SelectItem value="hidden">Hidden</SelectItem>
-                </SelectContent>
-             </Select>
-             <button 
-              onClick={() => window.location.reload()} 
-              className="p-3 rounded-xl hover:bg-secondary/50 transition-all text-muted-foreground"
-              aria-label="Refresh list"
-             >
-                <RotateCcw className="w-5 h-5" />
-             </button>
-          </div>
-        </div>
+    <div className="h-[calc(100vh-10rem)] md:h-[calc(100vh-12rem)] flex gap-4 md:gap-8 animate-fade-in-up">
+      
+      {/* 1. Sidebar: Post Registry */}
+      <Card className={cn(
+        "w-full md:w-80 lg:w-96 border-none glass-card flex flex-col shrink-0 overflow-hidden",
+        activePostId ? "hidden md:flex" : "flex"
+      )}>
+        <CardHeader className="p-6 border-b border-border/30 bg-secondary/5 space-y-4">
+           <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                 <LayoutGrid className="w-5 h-5 text-primary" />
+                 <CardTitle className="text-xl font-black uppercase tracking-tight">Post Mesh</CardTitle>
+              </div>
+              <button 
+                onClick={() => window.location.reload()} 
+                className="p-2 text-muted-foreground hover:text-primary transition-all"
+                aria-label="Refresh mesh"
+              >
+                 <RotateCcw className="w-4 h-4" />
+              </button>
+           </div>
+           <p className="text-[10px] font-black uppercase text-muted-foreground tracking-[0.2em] opacity-60">Grouped by technical thread</p>
+        </CardHeader>
+        
+        <CardContent className="flex-1 p-3 space-y-1 overflow-y-auto custom-scrollbar">
+           {loadingComments || loadingPosts ? (
+             <div className="flex flex-col items-center justify-center p-12 space-y-4 opacity-40">
+               <Loader2 className="w-6 h-6 animate-spin text-primary" />
+               <p className="text-[8px] font-black uppercase tracking-widest">Syncing Nodes</p>
+             </div>
+           ) : postGroups.length === 0 ? (
+             <div className="p-8 text-center space-y-4 opacity-40">
+                <MessageSquare className="w-8 h-8 mx-auto" />
+                <p className="text-[9px] font-black uppercase tracking-widest leading-relaxed">Registry Quiescent</p>
+             </div>
+           ) : (
+             postGroups.map((group) => (
+               <button
+                key={group.post.id}
+                onClick={() => setActivePostId(group.post.id)}
+                className={cn(
+                  "w-full text-left p-4 rounded-2xl transition-all duration-300 flex items-center justify-between group relative border border-transparent",
+                  activePostId === group.post.id ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : "hover:bg-secondary/10"
+                )}
+               >
+                 <div className="flex items-center gap-4 min-w-0">
+                    <div className={cn(
+                      "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border",
+                      activePostId === group.post.id ? "bg-white/20 border-white/20" : "bg-primary/5 border-primary/10"
+                    )}>
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm truncate leading-tight">{group.post.title}</p>
+                      <p className={cn("text-[9px] font-black uppercase tracking-widest opacity-60 mt-0.5", activePostId === group.post.id ? "text-white" : "text-primary")}>
+                         {group.count} Interaction Nodes
+                      </p>
+                    </div>
+                 </div>
+                 <ChevronRight className={cn("w-4 h-4 opacity-0 group-hover:opacity-100 transition-all", activePostId === group.post.id && "opacity-100 text-white")} />
+               </button>
+             ))
+           )}
+        </CardContent>
       </Card>
 
-      <div className="space-y-4">
-        {loading ? (
-          <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
-        ) : filteredComments.length === 0 ? (
-          <EmptyState icon={MessageSquare} title="Registry Quiescent" description="No comments match the current parameters." />
+      {/* 2. Detail Pane: Comment Thread */}
+      <Card className={cn(
+        "flex-1 border-none glass-card flex flex-col overflow-hidden relative transition-all",
+        !activePostId ? "hidden md:flex" : "flex"
+      )}>
+        {!activeGroup ? (
+          <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-40 p-12 text-center">
+             <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center">
+                <MessageSquare className="w-12 h-12 text-primary" />
+             </div>
+             <div className="space-y-2">
+                <p className="text-xl font-black uppercase tracking-widest">Select Narrative Node</p>
+                <p className="text-sm font-medium max-w-xs mx-auto">Choose a post thread from the registry to begin moderation.</p>
+             </div>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6" role="feed" aria-label="Comment moderation list">
-             {filteredComments.map((comment: any) => {
-               const post = posts.find(p => p.id === comment.postId);
-               const isHidden = comment.status === 'hidden';
-               
-               return (
-                 <Card key={comment.id} className={cn(
-                   "border-none glass-card transition-all duration-500 overflow-hidden relative border-l-4",
-                   isHidden ? "border-destructive/40 opacity-60 grayscale-[0.5]" : "border-primary/40 group hover:border-primary shadow-xl"
-                 )}>
-                    <CardContent className="p-8">
-                       <div className="flex flex-col lg:flex-row justify-between gap-10">
-                          <div className="flex-1 space-y-6 min-w-0">
-                             <div className="flex items-start justify-between">
-                                <div className="flex items-center gap-4">
-                                   <Avatar className="h-10 w-10 border-2 border-primary/20">
-                                      <AvatarFallback className="font-black bg-primary/5 text-primary">{comment.authorName?.charAt(0)}</AvatarFallback>
-                                   </Avatar>
-                                   <div>
-                                      <p className="font-black text-sm uppercase tracking-tight">{comment.authorName}</p>
-                                      <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">{format(comment.createdAt?.toDate() || new Date(), 'PPpp')}</p>
+          <>
+            <CardHeader className="p-6 md:p-8 border-b border-border/30 bg-secondary/5 flex flex-col lg:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-4 min-w-0 flex-1">
+                 <button onClick={() => setActivePostId(null)} className="md:hidden p-2 rounded-xl hover:bg-secondary/10 transition-all">
+                    <ArrowLeft className="w-6 h-6" />
+                 </button>
+                 <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-3">
+                       <h2 className="text-xl md:text-2xl font-black tracking-tight truncate uppercase leading-none">{activeGroup.post.title}</h2>
+                       <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black text-[8px] hidden sm:flex">THREAD-01</Badge>
+                    </div>
+                    <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
+                       <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {activeGroup.count} Combined Nodes</span>
+                       <span className="flex items-center gap-1.5 hidden sm:flex"><ShieldCheck className="w-3.5 h-3.5" /> Compliance Verified</span>
+                    </div>
+                 </div>
+              </div>
+              
+              <div className="flex items-center gap-3 w-full lg:w-auto">
+                 <div className="relative flex-1 lg:w-64">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                    <Input 
+                      placeholder="Query thread..." 
+                      className="pl-10 h-10 text-xs rounded-xl bg-background/50"
+                      value={searchQuery}
+                      onChange={e => setSearchQuery(e.target.value)}
+                    />
+                 </div>
+                 <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-32 h-10 rounded-xl bg-background/50 border-border/50 text-[10px] font-black uppercase">
+                       <SelectValue placeholder="Status" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                       <SelectItem value="ALL">ALL</SelectItem>
+                       <SelectItem value="approved">APPROVED</SelectItem>
+                       <SelectItem value="pending">PENDING</SelectItem>
+                       <SelectItem value="hidden">HIDDEN</SelectItem>
+                    </SelectContent>
+                 </Select>
+              </div>
+            </CardHeader>
+
+            <CardContent className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar space-y-6">
+               {filteredComments.length === 0 ? (
+                 <div className="py-20 text-center space-y-4 opacity-30">
+                    <Layers className="w-10 h-10 mx-auto text-muted-foreground" />
+                    <p className="text-[10px] font-black uppercase tracking-widest">No matching nodes resolved</p>
+                 </div>
+               ) : (
+                 <div className="space-y-6">
+                    {filteredComments.map((comment: any) => {
+                      const isHidden = comment.status === 'hidden';
+                      return (
+                        <Card key={comment.id} className={cn(
+                          "border-none glass-card transition-all duration-500 overflow-hidden relative border-l-4 group",
+                          isHidden ? "border-destructive/40 opacity-60 grayscale-[0.5]" : "border-primary/40 hover:border-primary shadow-xl"
+                        )}>
+                          <CardContent className="p-6 md:p-8 flex flex-col lg:flex-row gap-10">
+                             <div className="flex-1 space-y-6 min-w-0">
+                                <div className="flex items-center justify-between">
+                                   <div className="flex items-center gap-4">
+                                      <Avatar className="h-10 w-10 border-2 border-primary/20">
+                                         <AvatarFallback className="font-black bg-primary/5 text-primary">{comment.authorName?.charAt(0)}</AvatarFallback>
+                                      </Avatar>
+                                      <div>
+                                         <p className="font-black text-sm uppercase tracking-tight leading-none">{comment.authorName}</p>
+                                         <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-1.5">{format(comment.createdAt?.toDate() || new Date(), 'PPpp')}</p>
+                                      </div>
                                    </div>
+                                   <StatusIndicator status={comment.status} label={comment.status} />
                                 </div>
-                                <StatusIndicator status={comment.status} label={comment.status} />
-                             </div>
 
-                             <div className="space-y-4">
-                                <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50 group-hover:border-primary/20 transition-all relative">
-                                   <p className="text-lg font-medium leading-relaxed italic text-foreground/80">"{comment.text}"</p>
-                                   <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-all"><MessageSquare className="w-8 h-8" aria-hidden="true" /></div>
-                                </div>
-                                
-                                {comment.teamReply && (
-                                  <div className="ml-8 p-5 rounded-2xl bg-primary/5 border border-primary/10 relative shadow-sm" role="note" aria-label="Team response">
-                                     <div className="flex items-center gap-2 mb-2">
-                                        <ShieldCheck className="w-3 h-3 text-primary" aria-hidden="true" />
-                                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Team Response</span>
+                                <div className="space-y-4">
+                                   <div className="p-5 bg-secondary/5 rounded-3xl border border-border/50 group-hover:border-primary/20 transition-all">
+                                      <p className="text-base font-medium leading-relaxed italic text-foreground/80">"{comment.text}"</p>
+                                   </div>
+                                   
+                                   {comment.teamReply && (
+                                     <div className="ml-8 p-5 rounded-2xl bg-primary/5 border border-primary/10 relative shadow-sm animate-fade-in-up">
+                                        <div className="flex items-center gap-2 mb-2">
+                                           <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                                           <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Official Response</span>
+                                        </div>
+                                        <p className="text-xs font-bold leading-relaxed">{comment.teamReply.text || comment.teamReply}</p>
+                                        <p className="text-[8px] font-black uppercase text-muted-foreground mt-2">By {comment.teamReply.authorName} • {comment.teamReply.authorDept}</p>
                                      </div>
-                                     <p className="text-xs font-bold leading-relaxed">{comment.teamReply.text || comment.teamReply}</p>
-                                     <p className="text-[8px] font-black uppercase text-muted-foreground mt-2">By {comment.teamReply.authorName} • {comment.teamReply.authorDept}</p>
-                                  </div>
-                                )}
+                                   )}
+                                </div>
+
+                                <div className="flex items-center gap-6 pt-2">
+                                   <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground">
+                                      <Heart className="w-3.5 h-3.5 text-primary opacity-40" /> {comment.likes?.length || 0} Likes
+                                   </span>
+                                   <Button variant="ghost" size="sm" onClick={() => handleViewMetadata(comment)} className="h-8 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 bg-secondary/30">
+                                      <Terminal className="w-3 h-3" /> Audit Registry
+                                   </Button>
+                                </div>
                              </div>
 
-                             <div className="flex flex-wrap items-center gap-6 pt-2">
-                                <Link href={`/blog/${post?.slug}`} className="flex items-center gap-2 text-[10px] font-black uppercase text-primary hover:underline">
-                                   <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Post: {post?.title || 'Unknown Post'}
-                                </Link>
-                                <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground">
-                                   <Heart className="w-3.5 h-3.5 text-primary opacity-40" aria-hidden="true" /> {comment.likes?.length || 0} Likes
-                                </span>
-                             </div>
-                          </div>
-
-                          <div className="w-full lg:w-56 shrink-0 flex flex-col gap-3 justify-center border-t lg:border-t-0 lg:border-l border-border/20 pt-8 lg:pt-0 lg:pl-10">
-                             <Button 
-                               onClick={() => { setSelectedComment(comment); setReplyText(comment.teamReply?.text || ''); setIsReplyDialogOpen(true); }}
-                               className="w-full h-11 rounded-xl gap-3 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-xl"
-                             >
-                                <Reply className="w-4 h-4" aria-hidden="true" /> Team Reply
-                             </Button>
-                             
-                             <Button 
-                              variant="outline" 
-                              size="sm" 
-                              onClick={() => handleViewMetadata(comment)}
-                              disabled={isProcessing === comment.id}
-                              className="w-full h-10 gap-3 font-black uppercase text-[9px] tracking-widest border-border/50"
-                             >
-                                {isProcessing === comment.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Terminal className="w-4 h-4" aria-hidden="true" />}
-                                Audit Mesh
-                             </Button>
-                             
-                             <div className="grid grid-cols-2 gap-2">
+                             <div className="w-full lg:w-48 shrink-0 flex flex-col gap-2.5 justify-center border-t lg:border-t-0 lg:border-l border-border/20 pt-6 lg:pt-0 lg:pl-8">
+                                <Button 
+                                  onClick={() => { setSelectedComment(comment); setReplyText(comment.teamReply?.text || ''); setIsReplyDialogOpen(true); }}
+                                  className="w-full h-10 rounded-xl gap-3 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-xl"
+                                >
+                                   <Reply className="w-4 h-4" /> Reply
+                                </Button>
+                                
                                 {isHidden ? (
                                   <Button 
                                     variant="outline" 
                                     size="sm" 
                                     onClick={() => handleModerate(comment.id, 'approved')} 
-                                    disabled={isProcessing === comment.id}
-                                    className="rounded-xl h-10 gap-2 font-black uppercase text-[8px]"
+                                    className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest border-border/50"
                                   >
-                                     <Check className="w-3 h-3" aria-hidden="true" /> Approve
+                                     <Check className="w-3.5 h-3.5" /> Approve
                                   </Button>
                                 ) : (
                                   <Button 
                                     variant="outline" 
                                     size="sm" 
                                     onClick={() => handleModerate(comment.id, 'hidden')} 
-                                    disabled={isProcessing === comment.id}
-                                    className="rounded-xl h-10 gap-2 font-black uppercase text-[8px] text-orange-600 border-orange-500/20"
+                                    className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest text-orange-600 border-orange-500/20"
                                   >
-                                     <EyeOff className="w-3 h-3" aria-hidden="true" /> Hide Node
+                                     <EyeOff className="w-3.5 h-3.5" /> Hide Node
                                   </Button>
                                 )}
+                                
                                 <Button 
                                   variant="ghost" 
                                   size="sm" 
                                   onClick={() => handlePurge(comment.id)} 
-                                  className="rounded-xl h-10 gap-2 font-black uppercase text-[8px] text-destructive hover:bg-destructive/5"
+                                  className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest text-destructive hover:bg-destructive/5"
                                 >
-                                   <Trash2 className="w-3 h-3" aria-hidden="true" /> Purge
+                                   <Trash2 className="w-3.5 h-3.5" /> Purge
                                 </Button>
                              </div>
-                          </div>
-                       </div>
-                    </CardContent>
-                 </Card>
-               );
-             })}
-          </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                 </div>
+               )}
+            </CardContent>
+          </>
         )}
-      </div>
+      </Card>
 
-      {/* --- AUDIT METADATA DIALOG --- */}
+      {/* --- REUSABLE AUDIT METADATA DIALOG --- */}
       <Dialog open={isMetadataDialogOpen} onOpenChange={setIsMetadataDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-3xl">
            <DialogHeader className="space-y-4 text-center">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                  <ShieldCheck className="w-10 h-10 text-primary" />
               </div>
-              <DialogTitle className="text-3xl font-black tracking-tight uppercase">Forensic Metadata</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Technical telemetry for identity node validation.</DialogDescription>
+              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Audit Discovery</DialogTitle>
+              <DialogDescription className="text-lg font-medium text-center">Technical telemetry for node {selectedComment?.displayId || selectedComment?.id.slice(0, 8)}.</DialogDescription>
            </DialogHeader>
 
            {technicalMetadata && (
@@ -339,47 +437,35 @@ export default function CommentManagementHub() {
                 <div className="grid grid-cols-1 gap-4">
                    <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50 space-y-1">
                       <p className="text-[9px] font-black uppercase text-primary tracking-widest">Requester IP Node</p>
-                      <div className="flex items-center gap-3">
-                         <Globe className="w-4 h-4 text-muted-foreground opacity-40" />
-                         <p className="font-mono text-sm font-bold">{technicalMetadata.ip}</p>
-                      </div>
+                      <p className="font-mono text-sm font-bold">{technicalMetadata.ip}</p>
                    </div>
-
                    <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50 space-y-1">
                       <p className="text-[9px] font-black uppercase text-primary tracking-widest">Approximate Location</p>
-                      <div className="flex items-center gap-3">
-                         <MapPin className="w-4 h-4 text-muted-foreground opacity-40" />
-                         <p className="font-bold text-sm uppercase">{technicalMetadata.approximateLocation || 'Unknown Mesh'}</p>
-                      </div>
+                      <p className="font-bold text-sm uppercase">{technicalMetadata.approximateLocation || 'Unknown'}</p>
                    </div>
-
                    <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50 space-y-2">
-                      <p className="text-[9px] font-black uppercase text-primary tracking-widest">Device Propagation Node (User-Agent)</p>
-                      <div className="flex items-start gap-3">
-                         <Smartphone className="w-4 h-4 text-muted-foreground opacity-40 mt-1 shrink-0" />
-                         <p className="font-mono text-[10px] leading-relaxed break-all opacity-80">{technicalMetadata.userAgent}</p>
-                      </div>
+                      <p className="text-[9px] font-black uppercase text-primary tracking-widest">Device User-Agent</p>
+                      <p className="font-mono text-[10px] leading-relaxed break-all opacity-80">{technicalMetadata.userAgent}</p>
                    </div>
                 </div>
-
                 <div className="p-6 bg-primary/5 rounded-3xl border border-primary/20 flex gap-4">
                    <Shield className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                    <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                     This metadata is strictly server-side and isolated from public discovery. Retention period: 90 days for moderation auditing.
+                     Strictly server-side metadata. Retention protocol: 90 days.
                    </p>
                 </div>
              </div>
            )}
 
            <DialogFooter>
-              <Button variant="ghost" onClick={() => setIsMetadataDialogOpen(false)} className="w-full h-12 rounded-xl font-black uppercase tracking-widest text-[10px]">Close Viewport</Button>
+              <Button variant="ghost" onClick={() => setIsMetadataDialogOpen(false)} className="w-full rounded-xl font-black uppercase tracking-widest text-[10px]">Close Discovery Viewport</Button>
            </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* --- TEAM REPLY DIALOG --- */}
+      {/* --- REUSABLE TEAM REPLY DIALOG --- */}
       <Dialog open={isReplyDialogOpen} onOpenChange={setIsReplyDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-3xl">
            <DialogHeader className="space-y-4 text-center">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                  <Reply className="w-10 h-10 text-primary" />
@@ -390,16 +476,15 @@ export default function CommentManagementHub() {
 
            <div className="py-8 space-y-8">
               <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50">
-                 <p className="text-[10px] font-black uppercase text-muted-foreground mb-2">Comment Narrative</p>
+                 <p className="text-[10px] font-black uppercase text-muted-foreground mb-2">Original Narrative</p>
                  <p className="text-sm font-medium italic opacity-60">"{selectedComment?.text}"</p>
               </div>
 
               <div className="space-y-2">
-                 <Label htmlFor="replyBody" className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Team Reply Body</Label>
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Team Reply Body</Label>
                  <Textarea 
-                   id="replyBody"
                    placeholder="Enter official technical response..." 
-                   className="min-h-[150px] rounded-3xl bg-secondary/5 border-border/50"
+                   className="min-h-[150px] rounded-3xl bg-secondary/5 border-border/50 font-medium"
                    value={replyText}
                    onChange={e => setReplyText(e.target.value)}
                  />
@@ -410,7 +495,7 @@ export default function CommentManagementHub() {
                  <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase tracking-widest text-primary">Identity Attribution</p>
                     <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase">
-                      Replied as: <span className="text-primary">{profile?.displayName} ({profile?.designation})</span>. All team replies are forensicially logged.
+                      Replying as: <span className="text-primary">{profile?.displayName} ({profile?.designation})</span>. All dispatches are forensicially logged.
                     </p>
                  </div>
               </div>
@@ -429,6 +514,11 @@ export default function CommentManagementHub() {
            </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <style jsx global>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
     </div>
   );
 }

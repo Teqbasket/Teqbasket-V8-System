@@ -29,7 +29,7 @@ import {
   Save,
   Users,
   Monitor,
-  FileCheck2
+  FileCheck
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -86,6 +86,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { where } from 'firebase/firestore';
 
+/**
+ * APN Reminder Control Center - STABILIZED v2.6
+ * FIXED: Corrected hallucinated icon reference.
+ */
+
 const FREQUENCIES: { id: RecurrenceFrequency; label: string }[] = [
   { id: 'DAILY', label: 'Every Day' },
   { id: 'WEEKLY', label: 'Every Week' },
@@ -104,12 +109,6 @@ const DAYS_OF_WEEK = [
   { id: 0, label: 'S' },
 ];
 
-/**
- * APN Reminder Control Center - STABILIZED v2.5
- * 
- * FIXED: Hallucinated FileCheck icon reference corrected to FileCheck2.
- * UPDATED: Integrated Renewal Protocol (Milestones) with duplicate prevention.
- */
 export default function ReminderControlCenter() {
   const [activeTab, setActiveTab] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
@@ -669,14 +668,14 @@ export default function ReminderControlCenter() {
         </DialogContent>
       </Dialog>
 
-      <div className="pt-20 text-center space-y-8 opacity-40">
+      <div className="pt-20 text-center space-y-4 opacity-40">
         <div className="space-y-2">
           <p className="text-[8px] font-black uppercase tracking-[0.5em]">
             APN-REM-INST-VERIFIED • REGISTRY NODE 01 • GLOBAL BUSINESS OS
           </p>
           <div className="flex items-center justify-center gap-6">
             <div className="h-[1px] w-20 bg-border" />
-            <FileCheck2 className="w-4 h-4" />
+            <FileCheck className="w-4 h-4" />
             <div className="h-[1px] w-20 bg-border" />
           </div>
         </div>
