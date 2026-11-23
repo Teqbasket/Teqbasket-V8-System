@@ -81,8 +81,12 @@ export function getAuthActionSettings(type: PortalType, path: string = '/') {
   };
 }
 
+/**
+ * AUTHORITATIVE INVITATION LINK
+ * Clinically resolved as an absolute URL for email propagation.
+ */
 export function getInviteLink(token: string): string {
-  return `/auth/accept-invite?token=${token}`;
+  return getAbsolutePortalUrl('ROOT', `/auth/accept-invite?token=${token}`);
 }
 
 export function getProjectLink(projectId: string, isClient: boolean = false): string {
