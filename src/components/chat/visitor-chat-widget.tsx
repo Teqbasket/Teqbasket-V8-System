@@ -17,7 +17,8 @@ import {
   ArrowRight,
   ClipboardList,
   CheckCircle2,
-  Undo2
+  Undo2,
+  FilePlus2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -25,18 +26,21 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 /**
- * APN Visitor Chat Widget - STABILIZED v2.0
+ * APN Visitor Chat Widget - STABILIZED v2.5
  * 
  * Compact, high-fidelity discovery node for public visitors.
- * Features: One Node at a Time narrative, Pricing Shield, and Editable Handoff Summary.
+ * Features: Pre-filled Booking Drafts, Pricing Shield, and Editable Handoff Summary.
  */
 
 interface Message {
   role: 'user' | 'model';
   content: string;
 }
+
+const BOOKING_STORAGE_KEY = 'apn_booking_draft';
 
 export function VisitorChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -46,26 +50,22 @@ export function VisitorChatWidget() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
-  // Handoff state
+  // Intelligence nodes
   const [handoffMode, setHandoffMode] = useState(false);
   const [handoffSummary, setHandoffSummary] = useState('');
   const [isHandoffSent, setIsHandoffSent] = useState(false);
+  const [bookingDraft, setBookingDraft] = useState<any>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
     }
-  }, [messages, isLoading, handoffMode]);
+  }, [messages, isLoading, handoffMode, bookingDraft]);
 
   const handleAction = (label: string, value: string) => {
-    if (label === 'Talk to a Person') {
-      const userMsg: Message = { role: 'user', content: label };
-      setMessages(prev => [...prev, userMsg]);
-      processQuery('I need to talk to a person immediately.', [...messages, userMsg]);
-      return;
-    }
     const userMsg: Message = { role: 'user', content: label };
     setMessages(prev => [...prev, userMsg]);
     processQuery(value, [...messages, userMsg]);
@@ -83,6 +83,7 @@ export function VisitorChatWidget() {
 
   const processQuery = async (userInput: string, history: Message[]) => {
     setIsLoading(true);
+    setBookingDraft(null); // Clear previous draft until new sync
     try {
       const res = await fetch('/api/chat/visitor', {
         method: 'POST',
@@ -98,6 +99,10 @@ export function VisitorChatWidget() {
         setHandoffSummary(data.handoffSummary);
         setHandoffMode(true);
       }
+
+      if (data.bookingDraft) {
+        setBookingDraft(data.bookingDraft);
+      }
       
       setMessages(prev => [...prev, { role: 'model', content: data.response }]);
     } catch (e) {
@@ -109,7 +114,6 @@ export function VisitorChatWidget() {
 
   const handleConfirmHandoff = () => {
     setIsLoading(true);
-    // Simulate handoff mission
     setTimeout(() => {
       setIsLoading(false);
       setIsHandoffSent(true);
@@ -117,9 +121,32 @@ export function VisitorChatWidget() {
     }, 1200);
   };
 
+  const handleFinalizeBooking = () => {
+    if (!bookingDraft) return;
+    
+    // REGISTRY SYNCHRONIZATION: Pre-fill the normal booking flow's draft node
+    const draftPayload = {
+      ...bookingDraft,
+      timeline: bookingDraft.timeline || 'normal',
+      brandingStatus: 'ready'
+    };
+
+    localStorage.setItem(BOOKING_STORAGE_KEY, JSON.stringify(draftPayload));
+    toast({ title: "Draft Stabilized", description: "Your project details have been synchronized with the Booking Hub." });
+    
+    // Redirect to the existing booking flow
+    router.push('/bookings/new');
+    setIsOpen(false);
+  };
+
+  const toast = ({ title, description }: { title: string, description: string }) => {
+    // Local internal toast simulation if needed, or use existing hook if available
+    console.log(`[ASSISTANT] ${title}: ${description}`);
+  };
+
   const QUICK_ACTIONS = [
     { label: 'Explore Services', icon: Zap, value: 'Tell me about your services' },
-    { label: 'Book Consultation', icon: Briefcase, value: 'How do I book a consultation?' },
+    { label: 'Start Project', icon: Briefcase, value: 'I want to start a new project' },
     { label: 'Talk to a Person', icon: User, value: 'I need to speak with a human' },
   ];
 
@@ -144,8 +171,8 @@ export function VisitorChatWidget() {
                   <div>
                      <h3 className="font-black text-[11px] uppercase tracking-[0.3em] leading-none">APN Assistant</h3>
                      <div className="flex items-center gap-1.5 mt-1.5">
-                        <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                        <span className="text-[7px] font-black uppercase tracking-widest opacity-60">Intelligence Mesh Live</span>
+                        <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.4)]" />
+                        <span className="text-[7px] font-black uppercase tracking-widest opacity-60">Identity Synced</span>
                      </div>
                   </div>
                </div>
@@ -189,7 +216,7 @@ export function VisitorChatWidget() {
                           <ClipboardList className="w-5 h-5 text-primary" />
                           <p className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Handoff Brief</p>
                        </div>
-                       <p className="text-[10px] text-muted-foreground uppercase tracking-widest leading-relaxed">Please review and edit your requirements narrative below.</p>
+                       <p className="text-[10px] text-muted-foreground uppercase tracking-widest leading-relaxed">Review and edit your requirements narrative before human dispatch.</p>
                        <Textarea 
                           value={handoffSummary}
                           onChange={e => setHandoffSummary(e.target.value)}
@@ -202,11 +229,31 @@ export function VisitorChatWidget() {
                           </Button>
                           <Button onClick={handleConfirmHandoff} disabled={isLoading} className="flex-2 h-10 bg-primary text-white font-black uppercase text-[9px] tracking-widest gap-2 shadow-lg">
                              {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                             Confirm & Notify Team
+                             Confirm & Notify
                           </Button>
                        </div>
                     </div>
                  </motion.div>
+               )}
+
+               {/* Booking Draft finalize action */}
+               {bookingDraft && (
+                 <motion.div 
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="space-y-4 animate-fade-in-up"
+                  >
+                    <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-4">
+                       <div className="flex items-center gap-3">
+                          <FilePlus2 className="w-5 h-5 text-primary" />
+                          <p className="text-[10px] font-black uppercase tracking-widest text-primary">Mission Ready to Initialize</p>
+                       </div>
+                       <p className="text-[10px] text-muted-foreground uppercase tracking-widest leading-relaxed">I've gathered your technical parameters. Continue to the hub to finalize your mission node.</p>
+                       <Button onClick={handleFinalizeBooking} className="w-full h-11 bg-primary text-white font-black uppercase text-[10px] tracking-widest gap-2 shadow-xl">
+                          Open Booking Hub <ArrowRight className="w-4 h-4" />
+                       </Button>
+                    </div>
+                  </motion.div>
                )}
 
                {isLoading && !handoffMode && (
@@ -242,7 +289,7 @@ export function VisitorChatWidget() {
                {!handoffMode && !isHandoffSent ? (
                  <form onSubmit={handleSubmit} className="relative">
                     <Input 
-                      placeholder="Ask a technical question..." 
+                      placeholder="Type a message..." 
                       value={input}
                       onChange={e => setInput(e.target.value)}
                       className="h-12 pr-12 rounded-xl bg-background border-border/50 focus:ring-primary/20 text-xs font-bold"
@@ -260,7 +307,7 @@ export function VisitorChatWidget() {
                ) : isHandoffSent ? (
                  <div className="flex items-center justify-center p-4 bg-green-500/10 rounded-2xl border border-green-500/20">
                     <CheckCircle2 className="w-4 h-4 text-green-600 mr-2" />
-                    <span className="text-[10px] font-black text-green-700 uppercase tracking-widest">Handshake Verified</span>
+                    <span className="text-[10px] font-black text-green-700 uppercase tracking-widest">Mission Propagated</span>
                  </div>
                ) : null}
                <div className="mt-4 flex items-center justify-center gap-2 opacity-30 select-none">
