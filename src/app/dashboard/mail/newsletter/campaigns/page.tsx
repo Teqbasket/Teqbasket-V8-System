@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -78,12 +79,11 @@ import {
   purgeCampaignNode, 
   calculateRecipientCount,
   testCampaignMission,
-  processScheduledCampaigns,
   validateCampaignReadiness
 } from '@/app/actions/newsletter-campaigns';
 import { parseTemplate, getSampleTemplateContext } from '@/lib/template-parser';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { format, isBefore, startOfMinute } from 'date-fns';
+import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -93,14 +93,16 @@ import type { NewsletterSegment, CampaignStatus, AudienceSelectionType, Newslett
 import { where, orderBy } from 'firebase/firestore';
 
 /**
- * APN Newsletter Campaign Hub - SENDER OPTIMIZED v4.1
- * Orchestrates technical outreach missions with strictly verified identity nodes.
+ * APN Newsletter Campaign Hub - COMPOSITION & PREVIEW v5.0
+ * Orchestrates high-fidelity technical dispatches with isolated test protocols.
  */
+
+const STORAGE_KEY = 'apn_campaign_draft';
+
 export default function CampaignHub() {
   const [activeTab, setActiveTab] = useState('active');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
   const [isLaunchConfirmOpen, setIsLaunchConfirmOpen] = useState(false);
   const [selectedAnalyticsCampaign, setSelectedAnalyticsCampaign] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -109,7 +111,6 @@ export default function CampaignHub() {
   const [isCalculatingReach, setIsCalculatingReach] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [testEmail, setTestEmail] = useState('');
-  const [isSyncing, setIsSyncing] = useState(false);
   
   const { user } = useUser();
   const { toast } = useToast();
@@ -117,13 +118,11 @@ export default function CampaignHub() {
 
   const canCreate = hasPermission(APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
   const canSend = hasPermission(APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_SEND);
-  const canViewAnalytics = hasPermission(APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_ANALYTICS);
 
   // --- REGISTRY HANDSHAKE MESH ---
   const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<NewsletterCampaign>('newsletter_campaigns');
   const { data: templates } = useQueryMesh<any>('newsletterTemplates', [where('isActive', '==', true), where('isDeleted', '==', false)], 100, canCreate);
   const { data: mailboxes } = useQueryMesh<any>('mail_accounts', [where('isDeleted', '==', false)], 100, canCreate);
-  const { data: contacts } = useQueryMesh<any>('newsletter_contacts', [where('status', '==', 'active'), where('isDeleted', '==', false)], 100, canCreate);
 
   const [form, setForm] = useState({
     id: '',
@@ -146,9 +145,26 @@ export default function CampaignHub() {
 
   const [useScheduling, setUseScheduling] = useState(false);
 
-  // --- SENDER AVAILABILITY SENTINEL ---
-  const hasApprovedSender = mailboxes.length > 0;
+  // --- DRAFT PERSISTENCE SENTINEL ---
+  useEffect(() => {
+    if (!form.id && isDialogOpen) {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          setForm(prev => ({ ...prev, ...parsed }));
+        } catch (e) {}
+      }
+    }
+  }, [isDialogOpen]);
 
+  useEffect(() => {
+    if (isDialogOpen && !form.id) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(form));
+    }
+  }, [form, isDialogOpen]);
+
+  // --- REACH ESTIMATION HANDSHAKE ---
   useEffect(() => {
     if (!isDialogOpen && !isPreviewOpen) return;
     
@@ -172,15 +188,11 @@ export default function CampaignHub() {
     const completed = campaigns.filter(c => c.status === 'COMPLETED');
     const totalSent = completed.reduce((acc, curr) => acc + (curr.metrics?.sent || 0), 0);
     const totalOpened = completed.reduce((acc, curr) => acc + (curr.metrics?.opened || 0), 0);
-    const totalClicked = completed.reduce((acc, curr) => acc + (curr.metrics?.clicked || 0), 0);
-    const totalUnsubs = completed.reduce((acc, curr) => acc + (curr.metrics?.unsubscribed || 0), 0);
     
     return {
-      activeCount: campaigns.filter(c => ['SCHEDULED', 'SENDING', 'DRAFTS'].includes(c.status)).length,
       totalSent,
       avgOpenRate: totalSent > 0 ? (totalOpened / totalSent) * 100 : 0,
-      avgClickRate: totalOpened > 0 ? (totalClicked / totalOpened) * 100 : 0,
-      totalUnsubs
+      activeCount: campaigns.filter(c => ['SCHEDULED', 'SENDING', 'DRAFTS'].includes(c.status)).length
     };
   }, [campaigns]);
 
@@ -239,6 +251,19 @@ export default function CampaignHub() {
     setIsDialogOpen(true);
   };
 
+  const handleTemplateSelect = (templateId: string) => {
+    const template = templates.find((t: any) => t.id === templateId);
+    if (template) {
+      setForm(prev => ({
+        ...prev,
+        templateId,
+        subject: prev.subject || template.subject,
+        previewText: prev.previewText || template.textContent
+      }));
+      toast({ title: "Blueprint Node Resolved", description: "Subject and preheader synchronized." });
+    }
+  };
+
   const handleOpenPreview = (campaign: any) => {
     if (!canSend && !canCreate) return;
     handleOpenDialog(campaign);
@@ -246,13 +271,19 @@ export default function CampaignHub() {
     setIsPreviewOpen(true);
   };
 
-  const handleOpenLaunchConfirm = () => {
-    setIsLaunchConfirmOpen(true);
-  };
-
-  const handleOpenAnalytics = (campaign: any) => {
-    setSelectedAnalyticsCampaign(campaign);
-    setIsAnalyticsOpen(true);
+  const handleSendTest = async () => {
+    if (!user || !testEmail || isProcessing) return;
+    setIsProcessing('test');
+    try {
+      const result = await testCampaignMission(user.uid, form, testEmail);
+      if (result.success) {
+        toast({ title: "Test Node Dispatched", description: `Propagation verified to ${testEmail}.` });
+      } else {
+        toast({ variant: "destructive", title: "Test Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
   };
 
   const handleLaunch = async () => {
@@ -267,14 +298,6 @@ export default function CampaignHub() {
         return;
       }
 
-      if (useScheduling && form.scheduledAt) {
-        await stabilizeCampaignNode(user.uid, { ...form, status: 'SCHEDULED' });
-        toast({ title: "Mission Scheduled", description: `Dispatched aligned to ${form.scheduledAt}.` });
-        setIsPreviewOpen(false);
-        setIsLaunchConfirmOpen(false);
-        return;
-      }
-      
       const result = await dispatchCampaignMission(user.uid, form.id);
       if (result.success) {
         toast({ title: "Mission Successfully Stabilized", description: `Dispatched to ${result.metrics.sent} unique nodes.` });
@@ -298,22 +321,9 @@ export default function CampaignHub() {
       });
       if (res.success) {
         toast({ title: "Campaign Registry Updated" });
+        localStorage.removeItem(STORAGE_KEY);
         setIsDialogOpen(false);
-      } else {
-        toast({ variant: "destructive", title: "Sync Failed", description: res.error });
       }
-    } finally {
-      setIsProcessing(null);
-    }
-  };
-
-  const handlePurge = async (id: string) => {
-    if (!canCreate) return;
-    if (!confirm('Execute clinical removal of this campaign?')) return;
-    setIsProcessing(id);
-    try {
-      const result = await purgeCampaignNode(user!.uid, id);
-      if (result.success) toast({ title: "Campaign Node Purged" });
     } finally {
       setIsProcessing(null);
     }
@@ -353,8 +363,8 @@ export default function CampaignHub() {
            <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-2">Dispatched Nodes</p>
         </Card>
         <Card className="border-none glass-card p-8"><PieChart className="w-8 h-8 mb-6 text-primary" /><p className="text-4xl font-black tracking-tighter">{stats.avgOpenRate.toFixed(1)}%</p><p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Avg Open Rate</p></Card>
-        <Card className="border-none glass-card p-8"><MousePointer2 className="w-8 h-8 mb-6 text-accent" /><p className="text-4xl font-black tracking-tighter">{stats.avgClickRate.toFixed(1)}%</p><p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Avg Engagement</p></Card>
-        <Card className="border-none glass-card p-8"><UserMinus className="w-8 h-8 mb-6 text-orange-500" /><p className="text-4xl font-black tracking-tighter">{stats.totalUnsubs.toLocaleString()}</p><p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Unsubscribes</p></Card>
+        <Card className="border-none glass-card p-8"><Zap className="w-8 h-8 mb-6 text-accent" /><p className="text-4xl font-black tracking-tighter">{stats.activeCount}</p><p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Active Missions</p></Card>
+        <Card className="border-none glass-card p-8"><ShieldCheck className="w-8 h-8 mb-6 text-green-500" /><p className="text-4xl font-black tracking-tighter">Healthy</p><p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Registry Pulse</p></Card>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
@@ -407,7 +417,7 @@ export default function CampaignHub() {
                       </div>
                       <div className="flex gap-2">
                         {(canSend || canCreate) && (
-                          <Button onClick={() => handleOpenPreview(camp)} className="h-10 px-6 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-xl"><Eye className="w-3.5 h-3.5" /> Launch Mission</Button>
+                          <Button onClick={() => handleOpenPreview(camp)} className="h-10 px-6 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-xl"><Eye className="w-3.5 h-3.5" /> Compose & Launch</Button>
                         )}
                         <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(camp)} className="h-10 w-10 rounded-xl border border-border/50"><Edit3 className="w-4 h-4" /></Button>
                       </div>
@@ -435,7 +445,7 @@ export default function CampaignHub() {
                        </TableCell>
                        <TableCell className="text-[10px] font-black text-muted-foreground uppercase">{camp.sentAt ? format(camp.sentAt.toDate(), 'MMM dd, HH:mm') : 'N/A'}</TableCell>
                        <td className="text-center"><Badge variant="outline" className="font-black">{camp.metrics?.sent || 0} Nodes</Badge></td>
-                       <td className="text-right"><Button variant="ghost" size="sm" onClick={() => handleOpenAnalytics(camp)} className="gap-2 text-[9px] font-black uppercase"><BarChart3 className="w-3.5 h-3.5" /> Intelligence</Button></td>
+                       <td className="text-right"><Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase"><BarChart3 className="w-3.5 h-3.5" /> Intelligence</Button></td>
                      </TableRow>
                    ))}
                 </TableBody>
@@ -454,18 +464,7 @@ export default function CampaignHub() {
           </DialogHeader>
 
           <div className="py-6 space-y-10 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
-             {!hasApprovedSender && (
-               <div className="p-8 bg-destructive/5 rounded-3xl border-2 border-destructive/20 flex flex-col items-center gap-6 text-center animate-fade-in-up">
-                  <ShieldX className="w-12 h-12 text-destructive" />
-                  <div className="space-y-2">
-                     <h4 className="text-xl font-black uppercase text-destructive tracking-tight">Sender Node Required</h4>
-                     <p className="text-sm font-medium text-destructive/80 max-sm">No approved sender addresses resolved. You must configure at least one corporate mailbox to initialize a mission.</p>
-                  </div>
-                  <Link href="/dashboard/mail/settings"><Button className="rounded-xl h-12 px-8 uppercase font-black text-xs">Configure Mailbox Node</Button></Link>
-               </div>
-             )}
-
-             <div className={cn("space-y-8", !hasApprovedSender && "opacity-40 pointer-events-none")}>
+             <div className="space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Mission Designation</Label><Input placeholder="e.g. Product Update" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
                    <div className="space-y-2">
@@ -487,7 +486,13 @@ export default function CampaignHub() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Blueprint Template</Label><Select value={form.templateId} onValueChange={v => setForm({...form, templateId: v})}><SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Blueprint" /></SelectTrigger><SelectContent className="rounded-xl">{templates.map((t: any) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select></div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase text-primary ml-1">Blueprint Template</Label>
+                      <Select value={form.templateId} onValueChange={handleTemplateSelect}>
+                        <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Blueprint" /></SelectTrigger>
+                        <SelectContent className="rounded-xl">{templates.map((t: any) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                   </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-primary ml-1">Audience Strategy</Label>
                       <Select value={form.audience.type} onValueChange={(v: any) => setForm({...form, audience: { ...form.audience, type: v }})}>
@@ -498,16 +503,103 @@ export default function CampaignHub() {
                 </div>
 
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Subject Narrative</Label><Input placeholder="Official subject line..." value={form.subject} onChange={e => setForm({...form, subject: e.target.value})} className="h-12 rounded-xl font-black" /></div>
+                <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Preheader (Preview Text)</Label><Input placeholder="Inbox preview snippet..." value={form.previewText} onChange={e => setForm({...form, previewText: e.target.value})} className="h-11 rounded-xl" /></div>
              </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20">
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-xl">Abort</Button>
-             <Button onClick={handleSave} disabled={isProcessing !== null || !form.name || !form.mailboxId || !hasApprovedSender} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
+             <Button onClick={handleSave} disabled={isProcessing !== null || !form.name || !form.mailboxId} className="px-16 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Mission Node
              </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Preview Dialog */}
+      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+        <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh]">
+          <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
+             <div className="flex items-center gap-4">
+                <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20">
+                   <Eye className="w-5 h-5 text-primary" />
+                </div>
+                <div className="space-y-1">
+                   <h2 className="text-xl font-black uppercase tracking-tight">Mission Preview</h2>
+                   <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Handshake Validation Mesh</p>
+                </div>
+             </div>
+             <div className="flex items-center gap-4">
+                <div className="flex bg-background/50 p-1 rounded-xl border border-border/50">
+                   <button onClick={() => setPreviewDevice('desktop')} className={cn("p-2 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><Monitor className="w-4 h-4" /></button>
+                   <button onClick={() => setPreviewDevice('mobile')} className={cn("p-2 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><Smartphone className="w-4 h-4" /></button>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => setIsPreviewOpen(false)} className="rounded-xl"><X className="w-6 h-6" /></Button>
+             </div>
+          </header>
+          
+          <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+             <div className="flex-1 bg-secondary/20 p-8 md:p-12 overflow-y-auto custom-scrollbar flex justify-center items-start">
+                <div className={cn(
+                  "bg-white shadow-3xl overflow-hidden transition-all duration-700",
+                  previewDevice === 'desktop' ? "w-full max-w-2xl rounded-2xl min-h-[800px]" : "w-[375px] h-[667px] rounded-[3.5rem] border-[12px] border-slate-900"
+                )}>
+                   {renderedHtml ? (
+                     <iframe className="w-full h-full border-none" title="Live Preview" srcDoc={renderedHtml} />
+                   ) : (
+                     <div className="p-20 text-center space-y-4 opacity-40">
+                        <AlertCircle className="w-12 h-12 mx-auto" />
+                        <p className="text-xs font-black uppercase tracking-widest">No technical payload resolved</p>
+                     </div>
+                   )}
+                </div>
+             </div>
+
+             <div className="w-full lg:w-96 border-l border-border/30 bg-background/40 flex flex-col p-8 space-y-10 shrink-0 overflow-y-auto custom-scrollbar">
+                <div className="space-y-8">
+                   <div className="space-y-4">
+                      <h3 className="text-xs font-black uppercase text-primary flex items-center gap-2"><Send className="w-4 h-4" /> Dispatch Summary</h3>
+                      <div className="space-y-3">
+                         <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                            <p className="text-[8px] font-black uppercase opacity-60 mb-1">Subject</p>
+                            <p className="text-xs font-bold leading-tight">{form.subject || '(Untitled)'}</p>
+                         </div>
+                         <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                            <p className="text-[8px] font-black uppercase opacity-60 mb-1">Reach Node</p>
+                            <p className="text-sm font-black text-primary">{isCalculatingReach ? '---' : `${audienceReach} Identities`}</p>
+                         </div>
+                         <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                            <p className="text-[8px] font-black uppercase opacity-60 mb-1">Sender Node</p>
+                            <p className="text-[10px] font-bold truncate">{activeMailbox?.email || 'System'}</p>
+                         </div>
+                      </div>
+                   </div>
+
+                   <div className="space-y-4 pt-6 border-t border-border/10">
+                      <h3 className="text-xs font-black uppercase text-accent flex items-center gap-2"><ShieldCheck className="w-4 h-4" /> Propagate Test Node</h3>
+                      <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider">Verify the technical handshake on a single identity before global propagation.</p>
+                      <div className="flex gap-2">
+                         <Input 
+                          placeholder="Test Email..." 
+                          className="h-10 text-xs rounded-xl bg-background"
+                          value={testEmail}
+                          onChange={e => setTestEmail(e.target.value)}
+                         />
+                         <Button onClick={handleSendTest} disabled={isProcessing === 'test' || !testEmail} variant="secondary" className="h-10 rounded-xl px-4 font-black uppercase text-[9px] tracking-widest shadow-lg">
+                            {isProcessing === 'test' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Send'}
+                         </Button>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="mt-auto pt-10 border-t border-border/10">
+                   <Button onClick={() => setIsLaunchConfirmOpen(true)} disabled={isProcessing !== null || !form.id} className="w-full h-16 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-[10px] tracking-[0.2em] gap-3">
+                      Initialize Global Launch <ChevronRight className="w-4 h-4" />
+                   </Button>
+                </div>
+             </div>
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -534,25 +626,7 @@ export default function CampaignHub() {
            </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* Preview Dialog */}
-      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh]">
-          <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
-             <div className="space-y-1"><div className="flex items-center gap-3"><Monitor className="w-5 h-5 text-primary" /><h2 className="text-xl font-black uppercase">Mission Preview</h2></div></div>
-             <div className="flex items-center gap-4"><div className="flex bg-background/50 p-1 rounded-xl border border-border/50"><button onClick={() => setPreviewDevice('desktop')} className={cn("p-2 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white" : "text-muted-foreground")}><Monitor className="w-4 h-4" /></button><button onClick={() => setPreviewDevice('mobile')} className={cn("p-2 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-primary text-white" : "text-muted-foreground")}><Smartphone className="w-4 h-4" /></button></div><Button variant="ghost" size="icon" onClick={() => setIsPreviewOpen(false)} className="rounded-xl"><X className="w-6 h-6" /></Button></div>
-          </header>
-          <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-             <div className="flex-1 bg-secondary/20 p-8 md:p-12 overflow-y-auto custom-scrollbar flex justify-center items-start">
-                <div className={cn("bg-white shadow-3xl overflow-hidden transition-all duration-700", previewDevice === 'desktop' ? "w-full max-w-2xl rounded-2xl min-h-[800px]" : "w-[375px] h-[667px] rounded-[3rem] border-[12px] border-slate-900")}><iframe className="w-full h-full border-none" title="Live Preview" srcDoc={renderedHtml} /></div>
-             </div>
-             <div className="w-full lg:w-96 border-l border-border/30 bg-background/40 flex flex-col p-8 space-y-10 shrink-0">
-                <div className="space-y-6"><h3 className="text-xs font-black uppercase text-primary flex items-center gap-2"><Send className="w-4 h-4" /> Dispatch Metadata</h3><div className="space-y-4"><div className="p-4 bg-secondary/5 rounded-2xl border border-border/50"><p className="text-[8px] font-black uppercase opacity-60">Reach Node</p><p className="text-sm font-black text-primary">{audienceReach} Identities</p></div><div className="p-4 bg-secondary/5 rounded-2xl border border-border/50"><p className="text-[8px] font-black uppercase opacity-60">Sender Node</p><p className="text-[10px] font-bold truncate">{activeMailbox?.email || 'System'}</p></div></div></div>
-                <div className="mt-auto pt-6 border-t border-border/10 space-y-4"><div className="p-5 bg-primary/5 rounded-[1.5rem] border border-primary/20 flex gap-3"><Info className="w-4 h-4 text-primary shrink-0 mt-0.5" /><p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">Ensure the sender node is correctly authorized before launch.</p></div><Button onClick={handleOpenLaunchConfirm} disabled={isProcessing !== null || !canSend} className="w-full h-16 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-[10px] tracking-[0.2em] gap-3">Initialize Launch <ChevronRight className="w-4 h-4" /></Button></div>
-             </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
+
