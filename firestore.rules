@@ -68,32 +68,51 @@ service cloud.firestore {
     // --- COMMUNITY MESH PROTECTION ---
 
     match /blog_comments/{commentId} {
-      allow read: if true;
+      // Only show approved comments publicly. Admins can see all.
+      allow read: if resource.data.status == 'approved' || isStaff();
+      
+      // Verified users can post 20-char comments.
       allow create: if isEmailVerified() 
         && request.resource.data.text.size() <= 20
-        && request.resource.data.authorUid == request.auth.uid;
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.status == 'approved'; // Default to approved on create
+      
+      // Users can only toggle likes. Admins can moderate.
       allow update: if isSignedIn() 
         && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'updatedAt']))
           ||
           (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['teamReply', 'status', 'updatedAt']))
         );
+      
       allow delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
 
-      // SENSITIVE METADATA MESH: Strictly staff-only
+      // SENSITIVE METADATA MESH: Strictly staff-only. Hidden from public and owners.
       match /technical_metadata/mesh {
         allow read: if isStaff();
-        allow write: if false; // Only server-side admin injection allowed
+        allow write: if false; // Server-side injection only
       }
     }
 
+    // --- NEWSLETTER MESH ---
+    
+    match /newsletter_contacts/{email} {
+      allow read: if isStaff() || (isSignedIn() && request.auth.token.email.lower() == email.lower());
+      allow create: if true; // Public sign-up
+      allow update: if isStaff() || (isSignedIn() && request.auth.token.email.lower() == email.lower());
+    }
+
+    match /newsletter_suppressions/{email} {
+      allow read: if isStaff();
+      allow create: if true; // Public unsubscribe
+    }
+
     // --- OTHER REGISTRIES ---
-    // (Rest of the rules remain unchanged as they follow the isStaff() / isAdmin() patterns)
 
     match /users/{userId} {
       allow read: if isOwner(userId) || isStaff();
       allow update: if isOwner(userId) && 
-                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt', 'notificationPreferences', 'audioPreferences']);
       allow write: if isAdmin();
     }
 
@@ -120,16 +139,6 @@ service cloud.firestore {
     match /tasks/{taskId} {
       allow read: if isStaff() || (isSignedIn() && (resource.data.clientId == request.auth.uid || resource.data.clientEmail == request.auth.token.email));
       allow write: if isStaff();
-
-      match /comments/{commentId} {
-        allow read: if isStaff() || (resource.data.isInternal == false && (get(/databases/(default)/documents/tasks/$(taskId)).data.clientId == request.auth.uid || get(/databases/(default)/documents/tasks/$(taskId)).data.clientEmail == request.auth.token.email));
-        allow write: if isStaff() || (isOwner(request.resource.data.authorUid) && request.resource.data.isInternal == false);
-      }
-    }
-
-    match /timeEntries/{id=**} {
-      allow read: if isStaff() || resource.data.userId == request.auth.uid;
-      allow write: if isStaff() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
     }
 
     match /invoices/{invoiceId} {
@@ -142,26 +151,6 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    match /expenses/{id=**} {
-      allow read: if isStaff();
-      allow write: if isExecutive();
-    }
-
-    match /clients/{id=**} {
-      allow read: if isStaff() || isOwner(id) || (isSignedIn() && resource.data.email == request.auth.token.email);
-      allow write: if isStaff();
-    }
-
-    match /leads/{id=**} {
-      allow read, write: if isStaff();
-    }
-
-    match /bookings/{id=**} {
-      allow read: if isStaff();
-      allow create: if true; 
-      allow update: if isStaff();
-    }
-
     match /managed_content/{id=**} {
       allow read: if true; 
       allow write: if canManageCMS();
@@ -171,16 +160,6 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isStaff();
       allow update, delete: if canManageCMS() || resource.data.ownerId == request.auth.uid;
-    }
-
-    match /domains/{id=**} {
-      allow read: if isStaff() || (isSignedIn() && (resource.data.clientId == request.auth.uid || resource.data.clientEmail == request.auth.token.email));
-      allow write: if isStaff();
-    }
-
-    match /agreements/{id=**} {
-      allow read: if isStaff() || isOwner(resource.data.clientId) || (isSignedIn() && resource.data.clientEmail == request.auth.token.email);
-      allow write: if isStaff();
     }
 
     match /chatRooms/{roomId} {
@@ -198,38 +177,6 @@ service cloud.firestore {
     match /auditLogs/{id=**} {
       allow read: if isStaff() || (isSignedIn() && (resource.data.metadata.clientId == request.auth.uid || resource.data.resourceId == request.auth.uid));
       allow write: if false;
-    }
-
-    match /reminders/{reminderId} {
-      allow create: if isSignedIn();
-      allow read: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
-      allow update: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
-      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-    }
-
-    match /automationRules/{id=**} {
-      allow read, write: if isStaff();
-    }
-
-    match /purchase_entitlements/{id=**} {
-      allow read: if isStaff() || (isSignedIn() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
-      allow write: if isStaff();
-    }
-
-    match /newsletter_contacts/{email} {
-      allow read: if isStaff() || (isSignedIn() && request.auth.token.email.lower() == email.lower());
-      allow create: if true; 
-      allow update: if isStaff() || (isSignedIn() && request.auth.token.email.lower() == email.lower());
-    }
-
-    match /newsletter_suppressions/{email} {
-      allow read: if isStaff();
-      allow create: if true; 
-    }
-
-    match /newsletter_campaigns/{id} {
-      allow read: if isStaff();
-      allow write: if isStaff();
     }
   }
 }

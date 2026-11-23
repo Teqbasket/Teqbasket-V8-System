@@ -5,33 +5,27 @@ import React, { useState, useMemo } from 'react';
 import { 
   MessageSquare, 
   Search, 
-  Filter, 
   Loader2, 
-  CheckCircle2, 
-  XCircle, 
-  ShieldAlert, 
-  History, 
   MoreVertical, 
   Reply, 
   Trash2, 
-  Eye, 
   RotateCcw,
   Check,
-  Ban,
+  EyeOff,
   SendHorizontal,
-  ChevronRight,
   ShieldCheck,
   FileText,
-  Clock,
-  User,
   AlertCircle,
-  Globe,
   Terminal,
+  Copy,
   Activity,
   Heart,
   Smartphone,
   Shield,
-  Zap
+  Zap,
+  Globe,
+  MapPin,
+  X
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -46,6 +40,8 @@ import {
   DialogFooter
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
@@ -61,8 +57,8 @@ import { where, orderBy } from 'firebase/firestore';
 import Link from 'next/link';
 
 /**
- * APN Comment Management Hub - SECURITY HARDENED v16.0
- * Forensic viewport for community moderation and technical metadata auditing.
+ * APN Comment Management Hub - ACCESSIBILITY & DESIGN OPTIMIZED v17.0
+ * Forensic viewport for community moderation with a premium operational aesthetic.
  */
 export default function CommentManagementHub() {
   const { user } = useUser();
@@ -81,7 +77,7 @@ export default function CommentManagementHub() {
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
   // Synchronize with the Comments Registry
-  const { data: comments, loading, error } = useQueryMesh<any>(
+  const { data: comments, loading, error: queryError } = useQueryMesh<any>(
     'blog_comments',
     [where('isDeleted', '==', false), orderBy('createdAt', 'desc')],
     100,
@@ -175,9 +171,10 @@ export default function CommentManagementHub() {
       <Card className="border-none glass-card p-6">
         <div className="flex flex-col lg:flex-row items-center gap-6">
           <div className="relative flex-1 w-full">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input 
               placeholder="Search by author or text..." 
+              aria-label="Search comments"
               className="pl-12 h-12 rounded-2xl bg-background/50 border-border/50"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
@@ -185,7 +182,7 @@ export default function CommentManagementHub() {
           </div>
           <div className="flex items-center gap-4 w-full lg:w-auto">
              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full lg:w-48 h-12 rounded-2xl bg-background/50 border-border/50">
+                <SelectTrigger className="w-full lg:w-48 h-12 rounded-2xl bg-background/50 border-border/50" aria-label="Filter by status">
                    <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent className="rounded-2xl">
@@ -195,7 +192,11 @@ export default function CommentManagementHub() {
                    <SelectItem value="hidden">Hidden</SelectItem>
                 </SelectContent>
              </Select>
-             <button onClick={() => window.location.reload()} className="p-3 rounded-xl hover:bg-secondary/50 transition-all text-muted-foreground">
+             <button 
+              onClick={() => window.location.reload()} 
+              className="p-3 rounded-xl hover:bg-secondary/50 transition-all text-muted-foreground"
+              aria-label="Refresh list"
+             >
                 <RotateCcw className="w-5 h-5" />
              </button>
           </div>
@@ -208,7 +209,7 @@ export default function CommentManagementHub() {
         ) : filteredComments.length === 0 ? (
           <EmptyState icon={MessageSquare} title="Registry Quiescent" description="No comments match the current parameters." />
         ) : (
-          <div className="grid grid-cols-1 gap-6">
+          <div className="grid grid-cols-1 gap-6" role="feed" aria-label="Comment moderation list">
              {filteredComments.map((comment: any) => {
                const post = posts.find(p => p.id === comment.postId);
                const isHidden = comment.status === 'hidden';
@@ -237,13 +238,13 @@ export default function CommentManagementHub() {
                              <div className="space-y-4">
                                 <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50 group-hover:border-primary/20 transition-all relative">
                                    <p className="text-lg font-medium leading-relaxed italic text-foreground/80">"{comment.text}"</p>
-                                   <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-all"><MessageSquare className="w-8 h-8" /></div>
+                                   <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-all"><MessageSquare className="w-8 h-8" aria-hidden="true" /></div>
                                 </div>
                                 
                                 {comment.teamReply && (
-                                  <div className="ml-8 p-5 rounded-2xl bg-primary/5 border border-primary/10 relative shadow-sm">
+                                  <div className="ml-8 p-5 rounded-2xl bg-primary/5 border border-primary/10 relative shadow-sm" role="note" aria-label="Team response">
                                      <div className="flex items-center gap-2 mb-2">
-                                        <ShieldCheck className="w-3 h-3 text-primary" />
+                                        <ShieldCheck className="w-3 h-3 text-primary" aria-hidden="true" />
                                         <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Team Response</span>
                                      </div>
                                      <p className="text-xs font-bold leading-relaxed">{comment.teamReply.text || comment.teamReply}</p>
@@ -254,10 +255,10 @@ export default function CommentManagementHub() {
 
                              <div className="flex flex-wrap items-center gap-6 pt-2">
                                 <Link href={`/blog/${post?.slug}`} className="flex items-center gap-2 text-[10px] font-black uppercase text-primary hover:underline">
-                                   <FileText className="w-3.5 h-3.5" /> Post: {post?.title || 'Unknown Post'}
+                                   <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Post: {post?.title || 'Unknown Post'}
                                 </Link>
                                 <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground">
-                                   <Heart className="w-3.5 h-3.5 text-primary opacity-40" /> {comment.likes?.length || 0} Likes
+                                   <Heart className="w-3.5 h-3.5 text-primary opacity-40" aria-hidden="true" /> {comment.likes?.length || 0} Likes
                                 </span>
                              </div>
                           </div>
@@ -267,7 +268,7 @@ export default function CommentManagementHub() {
                                onClick={() => { setSelectedComment(comment); setReplyText(comment.teamReply?.text || ''); setIsReplyDialogOpen(true); }}
                                className="w-full h-11 rounded-xl gap-3 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-xl"
                              >
-                                <Reply className="w-4 h-4" /> Team Reply
+                                <Reply className="w-4 h-4" aria-hidden="true" /> Team Reply
                              </Button>
                              
                              <Button 
@@ -277,7 +278,7 @@ export default function CommentManagementHub() {
                               disabled={isProcessing === comment.id}
                               className="w-full h-10 gap-3 font-black uppercase text-[9px] tracking-widest border-border/50"
                              >
-                                {isProcessing === comment.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Terminal className="w-4 h-4" />}
+                                {isProcessing === comment.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Terminal className="w-4 h-4" aria-hidden="true" />}
                                 Audit Mesh
                              </Button>
                              
@@ -290,7 +291,7 @@ export default function CommentManagementHub() {
                                     disabled={isProcessing === comment.id}
                                     className="rounded-xl h-10 gap-2 font-black uppercase text-[8px]"
                                   >
-                                     <Check className="w-3 h-3" /> Approve
+                                     <Check className="w-3 h-3" aria-hidden="true" /> Approve
                                   </Button>
                                 ) : (
                                   <Button 
@@ -300,7 +301,7 @@ export default function CommentManagementHub() {
                                     disabled={isProcessing === comment.id}
                                     className="rounded-xl h-10 gap-2 font-black uppercase text-[8px] text-orange-600 border-orange-500/20"
                                   >
-                                     <EyeOff className="w-3 h-3" /> Hide Node
+                                     <EyeOff className="w-3 h-3" aria-hidden="true" /> Hide Node
                                   </Button>
                                 )}
                                 <Button 
@@ -309,7 +310,7 @@ export default function CommentManagementHub() {
                                   onClick={() => handlePurge(comment.id)} 
                                   className="rounded-xl h-10 gap-2 font-black uppercase text-[8px] text-destructive hover:bg-destructive/5"
                                 >
-                                   <Trash2 className="w-3 h-3" /> Purge
+                                   <Trash2 className="w-3 h-3" aria-hidden="true" /> Purge
                                 </Button>
                              </div>
                           </div>
@@ -383,7 +384,7 @@ export default function CommentManagementHub() {
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                  <Reply className="w-10 h-10 text-primary" />
               </div>
-              <DialogTitle className="text-3xl font-black tracking-tight uppercase">Official Response</DialogTitle>
+              <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Official Response</DialogTitle>
               <DialogDescription className="text-lg font-medium text-center">Stabilize a team reply for {selectedComment?.authorName}.</DialogDescription>
            </DialogHeader>
 
@@ -394,8 +395,9 @@ export default function CommentManagementHub() {
               </div>
 
               <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Team Reply Body</Label>
+                 <Label htmlFor="replyBody" className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Team Reply Body</Label>
                  <Textarea 
+                   id="replyBody"
                    placeholder="Enter official technical response..." 
                    className="min-h-[150px] rounded-3xl bg-secondary/5 border-border/50"
                    value={replyText}

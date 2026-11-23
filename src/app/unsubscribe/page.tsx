@@ -13,17 +13,19 @@ import {
   Frown,
   Inbox,
   Lock,
-  ChevronRight
+  ChevronRight,
+  Info
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { unsubscribeContact } from '@/app/actions/newsletter';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Compliance Portal - Unsubscribe Hub
+ * APN Compliance Portal - Unsubscribe Hub - ACCESSIBILITY OPTIMIZED v17.0
  * High-fidelity public gate for subscription lifecycle management.
  */
 
@@ -43,7 +45,7 @@ function UnsubscribeContent() {
     if (emailParam && !email) {
       setEmail(emailParam);
     }
-  }, [emailParam]);
+  }, [emailParam, email]);
 
   const handleUnsubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,7 +58,7 @@ function UnsubscribeContent() {
       const result = await unsubscribeContact(email, 'Public Unsubscribe Portal');
       if (result.success) {
         setIsComplete(true);
-        toast({ title: "Preferences Synchronized", description: "Your email has been suppressed from future marketing dispatches." });
+        toast({ title: "Registry Updated", description: "Your email has been suppressed from future marketing dispatches." });
       } else {
         setError(result.error || 'The suppression request could not be stabilized.');
       }
@@ -74,19 +76,19 @@ function UnsubscribeContent() {
           <CheckCircle2 className="w-12 h-12 text-green-500" />
         </div>
         <div className="space-y-4">
-          <h2 className="text-4xl font-black tracking-tighter text-gradient leading-none">Registry Synchronized</h2>
+          <h2 className="text-4xl font-black tracking-tighter text-gradient leading-none uppercase font-headline">Registry Updated</h2>
           <p className="text-muted-foreground font-medium text-lg leading-relaxed">
             Your identity node <span className="text-primary font-bold">{email}</span> has been forensicially suppressed from all marketing dispatches.
           </p>
         </div>
         <div className="pt-6">
-           <Button onClick={() => router.push('/')} variant="outline" className="w-full h-14 rounded-2xl font-black uppercase tracking-widest text-xs border-border/50">
+           <Button onClick={() => router.push('/')} variant="outline" className="w-full h-14 rounded-2xl font-black uppercase tracking-widest text-xs border-border/50 shadow-xl">
              Return to APN WebWorks
            </Button>
         </div>
         <div className="flex items-center justify-center gap-2.5 opacity-40">
            <ShieldCheck className="w-4 h-4 text-primary" />
-           <p className="text-[8px] font-black uppercase tracking-[0.4em]">Compliance Handshake Stabilized</p>
+           <p className="text-[8px] font-black uppercase tracking-[0.4em]">Compliance Protocol Stabilized</p>
         </div>
       </div>
     );
@@ -106,8 +108,8 @@ function UnsubscribeContent() {
 
       <Card className="border-none glass-card shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] rounded-[3rem] overflow-hidden">
         <CardHeader className="p-10 pb-6 text-center border-b border-border/10 bg-secondary/5">
-          <CardTitle className="text-2xl font-black tracking-tight">Unsubscribe</CardTitle>
-          <CardDescription className="font-medium text-base mt-2">
+          <CardTitle className="text-2xl font-black tracking-tight uppercase">Unsubscribe</CardTitle>
+          <CardDescription className="font-bold text-sm mt-2">
             Confirm the email node you wish to suppress from our marketing mesh.
           </CardDescription>
         </CardHeader>
@@ -115,10 +117,11 @@ function UnsubscribeContent() {
         <CardContent className="p-10 space-y-8">
           <form onSubmit={handleUnsubscribe} className="space-y-6">
             <div className="space-y-2.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Email Node</label>
+              <Label htmlFor="emailNode" className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Email Node</Label>
               <div className="relative group">
                 <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <Input 
+                  id="emailNode"
                   type="email" 
                   placeholder="officer@entity.com" 
                   className="pl-14 h-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-bold"
@@ -131,7 +134,7 @@ function UnsubscribeContent() {
             </div>
 
             {error && (
-              <div className="p-4 bg-destructive/5 border border-destructive/20 rounded-2xl flex items-center gap-3 animate-fade-in-up">
+              <div className="p-4 bg-destructive/5 border border-destructive/20 rounded-2xl flex items-center gap-3 animate-fade-in-up" role="alert">
                 <ShieldAlert className="w-5 h-5 text-destructive shrink-0" />
                 <p className="text-[10px] font-bold text-destructive uppercase tracking-widest leading-relaxed">{error}</p>
               </div>
@@ -145,7 +148,7 @@ function UnsubscribeContent() {
               {isProcessing ? (
                 <div className="flex items-center gap-3">
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>Synchronizing Registry...</span>
+                  <span>Processing...</span>
                 </div>
               ) : (
                 <div className="flex items-center gap-3">
@@ -159,9 +162,9 @@ function UnsubscribeContent() {
           <div className="flex items-start gap-4 p-6 bg-primary/5 rounded-[2rem] border border-primary/20">
             <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <p className="text-[9px] font-black uppercase tracking-widest text-primary">Compliance Protocol</p>
+              <p className="text-[9px] font-black uppercase tracking-widest text-primary">Compliance Notice</p>
               <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase opacity-80">
-                Transactional and mission-critical dispatches related to active projects or invoices will still propagate to your node to ensure operational integrity.
+                Operational and project-linked dispatches will still propagate to your node to ensure delivery of services.
               </p>
             </div>
           </div>
@@ -170,7 +173,7 @@ function UnsubscribeContent() {
 
       <div className="flex flex-col items-center gap-6 opacity-30 select-none">
         <p className="text-[8px] font-black uppercase tracking-[0.5em]">
-          APN-LEGAL-PROTO-01 • GLOBAL PRIVACY MESH
+          APN-COMPLIANCE-GATE-01 • GLOBAL PRIVACY MESH
         </p>
         <div className="flex items-center gap-3">
           <div className="h-[1px] w-12 bg-border" />
