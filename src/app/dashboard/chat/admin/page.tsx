@@ -21,7 +21,11 @@ import {
   Mail,
   UserCheck,
   Building2,
-  Monitor
+  Monitor,
+  BarChart3,
+  TrendingUp,
+  Target,
+  RefreshCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -29,24 +33,27 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useQueryMesh } from '@/hooks/use-db-client';
-import { format, differenceInSeconds } from 'date-fns';
+import { format, differenceInSeconds, startOfDay, isWithinInterval, endOfDay, subDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { usePermissions } from '@/hooks/use-permissions';
 import { where, orderBy } from 'firebase/firestore';
 import ChatHubMesh from '@/components/chat/chat-hub-mesh';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Mission Control Dashboard
+ * APN Mission Control Dashboard - ANALYTICS v5.0
  * 
- * Clinical viewport for managing visitor discovery sessions.
- * Features: Live queues, wait telemetry, and presence monitoring.
+ * Clinical viewport for managing visitor discovery sessions with aggregated telemetry.
+ * Features: Live queues, operational analytics, and forensic presence monitoring.
  */
 export default function AdminChatDashboard() {
   const [activeTab, setActiveTab] = useState('waiting');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [period, setPeriod] = useState<'today' | '7d' | '30d'>('today');
   
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
 
@@ -61,6 +68,41 @@ export default function AdminChatDashboard() {
   );
 
   const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100);
+
+  // --- ANALYTICS SYNTHESIS ---
+  const intelligence = useMemo(() => {
+    const now = new Date();
+    const interval = {
+      today: { start: startOfDay(now), end: endOfDay(now) },
+      '7d': { start: startOfDay(subDays(now, 7)), end: endOfDay(now) },
+      '30d': { start: startOfDay(subDays(now, 30)), end: endOfDay(now) }
+    }[period];
+
+    const periodRooms = allRooms.filter(r => {
+      const created = r.createdAt?.toDate?.() || null;
+      return created && isWithinInterval(created, interval);
+    });
+
+    const handoffs = periodRooms.filter(r => r.metadata?.handoffStatus !== 'PENDING');
+    const followUps = periodRooms.filter(r => r.metadata?.handoffStatus === 'PENDING' && differenceInSeconds(now, r.metadata?.requestedAt?.toDate?.() || now) > 120);
+    
+    // Calculate Mean Response Time
+    const acceptedRooms = periodRooms.filter(r => r.metadata?.acceptedAt);
+    const totalResponseSeconds = acceptedRooms.reduce((acc, r) => {
+      const requested = r.metadata.requestedAt.toDate();
+      const accepted = r.metadata.acceptedAt.toDate();
+      return acc + differenceInSeconds(accepted, requested);
+    }, 0);
+    
+    const mrt = acceptedRooms.length > 0 ? Math.round(totalResponseSeconds / acceptedRooms.length) : 0;
+
+    return {
+      handoffs: handoffs.length,
+      followUps: followUps.length,
+      meanResponseTime: mrt,
+      meshHealth: 'Optimal'
+    };
+  }, [allRooms, period]);
 
   const queues = useMemo(() => {
     const now = new Date();
@@ -154,96 +196,111 @@ export default function AdminChatDashboard() {
   );
 
   return (
-    <div className="h-[calc(100vh-10rem)] md:h-[calc(100vh-12rem)] flex gap-4 md:gap-8 animate-fade-in-up">
-      
-      {/* Queues Sidebar */}
-      <Card className={cn(
-        "w-full lg:w-[480px] border-none glass-card flex flex-col shrink-0 overflow-hidden",
-        selectedRoomId ? "hidden xl:flex" : "flex"
-      )}>
-        <CardHeader className="p-8 border-b border-border/30 bg-secondary/5 space-y-6">
-           <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                 <h2 className="text-2xl font-black tracking-tight uppercase leading-none">Mission Control</h2>
-                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Discovery Queues</p>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => window.location.reload()} className="rounded-xl h-11 w-11"><RefreshCcw className="w-5 h-5" /></Button>
-           </div>
-           
-           <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
-              <Input 
-                placeholder="Query missions..." 
-                className="pl-12 h-12 rounded-2xl bg-background shadow-inner"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-              />
-           </div>
+    <div className="space-y-8 animate-fade-in-up">
+      {/* 1. Global Intelligence Ribbon */}
+      <div className="flex flex-col lg:flex-row justify-between items-center gap-6 bg-secondary/10 p-2 rounded-[2rem] border border-border/50">
+         <div className="flex items-center gap-6 px-6">
+            <div className="flex items-center gap-3">
+               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.4)]" />
+               <p className="text-[10px] font-black uppercase tracking-widest text-primary">Intelligence Mesh Online</p>
+            </div>
+            <div className="h-4 w-px bg-border/40" />
+            <div className="flex gap-4">
+               <button onClick={() => setPeriod('today')} className={cn("text-[9px] font-black uppercase tracking-widest transition-all", period === 'today' ? "text-primary" : "text-muted-foreground opacity-40 hover:opacity-100")}>Today</button>
+               <button onClick={() => setPeriod('7d')} className={cn("text-[9px] font-black uppercase tracking-widest transition-all", period === '7d' ? "text-primary" : "text-muted-foreground opacity-40 hover:opacity-100")}>7 Days</button>
+               <button onClick={() => setPeriod('30d')} className={cn("text-[9px] font-black uppercase tracking-widest transition-all", period === '30d' ? "text-primary" : "text-muted-foreground opacity-40 hover:opacity-100")}>30 Days</button>
+            </div>
+         </div>
 
-           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="w-full bg-background/50 p-1 rounded-[1.5rem] border border-border/50">
-                 <TabsTrigger value="waiting" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest relative">
-                    Waiting
-                    {queues.waiting.length > 0 && <span className="absolute -top-1 -right-1 h-3 w-3 bg-destructive rounded-full animate-pulse" />}
-                 </TabsTrigger>
-                 <TabsTrigger value="active" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Active</TabsTrigger>
-                 <TabsTrigger value="followup" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Follow-up</TabsTrigger>
-                 <TabsTrigger value="closed" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Closed</TabsTrigger>
-              </TabsList>
-           </Tabs>
-        </CardHeader>
+         <div className="flex flex-wrap items-center gap-10 px-6 py-2">
+            <div className="flex flex-col items-center">
+               <p className="text-[8px] font-black uppercase text-muted-foreground opacity-60">Wait (MRT)</p>
+               <p className="text-sm font-black text-primary">{intelligence.meanResponseTime}s</p>
+            </div>
+            <div className="flex flex-col items-center">
+               <p className="text-[8px] font-black uppercase text-muted-foreground opacity-60">Handoffs</p>
+               <p className="text-sm font-black text-foreground">{intelligence.handoffs}</p>
+            </div>
+            <div className="flex flex-col items-center">
+               <p className="text-[8px] font-black uppercase text-muted-foreground opacity-60">Follow-ups</p>
+               <p className="text-sm font-black text-accent">{intelligence.followUps}</p>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => window.location.reload()} className="h-9 w-9 rounded-xl"><RefreshCcw className="w-4 h-4" /></Button>
+         </div>
+      </div>
 
-        <CardContent className="flex-1 overflow-y-auto p-6 custom-scrollbar">
-           <TabsContent value="waiting" className="mt-0"><RoomList list={queues.waiting} /></TabsContent>
-           <TabsContent value="active" className="mt-0"><RoomList list={queues.active} /></TabsContent>
-           <TabsContent value="followup" className="mt-0"><RoomList list={queues.followUp} /></TabsContent>
-           <TabsContent value="closed" className="mt-0"><RoomList list={queues.closed} /></TabsContent>
-        </CardContent>
-      </Card>
+      {/* 2. Main Mission Hub */}
+      <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-18rem)] flex gap-4 md:gap-8">
+        
+        {/* Queues Sidebar */}
+        <Card className={cn(
+          "w-full lg:w-[480px] border-none glass-card flex flex-col shrink-0 overflow-hidden",
+          selectedRoomId ? "hidden xl:flex" : "flex"
+        )}>
+          <CardHeader className="p-8 border-b border-border/30 bg-secondary/5 space-y-6">
+            <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <h2 className="text-2xl font-black tracking-tight uppercase leading-none">Mission Control</h2>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Discovery Queues</p>
+                </div>
+            </div>
+            
+            <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                <Input 
+                  placeholder="Query missions..." 
+                  className="pl-12 h-12 rounded-2xl bg-background shadow-inner"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                />
+            </div>
 
-      {/* Detail Viewer */}
-      <div className={cn(
-        "flex-1 flex flex-col gap-8 min-w-0 transition-all",
-        !selectedRoomId ? "hidden xl:flex" : "flex"
-      )}>
-         {selectedRoomId ? (
-           <ChatHubMesh initialRoomId={selectedRoomId} />
-         ) : (
-           <Card className="flex-1 border-none glass-card flex flex-col items-center justify-center space-y-8 p-12 text-center">
-              <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center border-4 border-dashed border-primary/20">
-                 <Monitor className="w-10 h-10 text-primary opacity-20" />
-              </div>
-              <div className="space-y-2">
-                 <h3 className="text-3xl font-black uppercase tracking-tighter text-muted-foreground/30">Registry Monitoring</h3>
-                 <p className="text-sm font-medium text-muted-foreground/60 max-w-xs mx-auto">Select a mission node from the queue to initialize the technical discovery mesh.</p>
-              </div>
-           </Card>
-         )}
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="w-full bg-background/50 p-1 rounded-[1.5rem] border border-border/50">
+                  <TabsTrigger value="waiting" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest relative">
+                      Waiting
+                      {queues.waiting.length > 0 && <span className="absolute -top-1 -right-1 h-3 w-3 bg-destructive rounded-full animate-pulse" />}
+                  </TabsTrigger>
+                  <TabsTrigger value="active" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Active</TabsTrigger>
+                  <TabsTrigger value="followup" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Follow-up</TabsTrigger>
+                  <TabsTrigger value="closed" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Closed</TabsTrigger>
+                </TabsList>
+            </Tabs>
+          </CardHeader>
+
+          <CardContent className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+            <TabsContent value="waiting" className="mt-0"><RoomList list={queues.waiting} /></TabsContent>
+            <TabsContent value="active" className="mt-0"><RoomList list={queues.active} /></TabsContent>
+            <TabsContent value="followup" className="mt-0"><RoomList list={queues.followUp} /></TabsContent>
+            <TabsContent value="closed" className="mt-0"><RoomList list={queues.closed} /></TabsContent>
+          </CardContent>
+        </Card>
+
+        {/* Detail Viewer */}
+        <div className={cn(
+          "flex-1 flex flex-col gap-8 min-w-0 transition-all",
+          !selectedRoomId ? "hidden xl:flex" : "flex"
+        )}>
+          {selectedRoomId ? (
+            <ChatHubMesh initialRoomId={selectedRoomId} />
+          ) : (
+            <Card className="flex-1 border-none glass-card flex flex-col items-center justify-center space-y-8 p-12 text-center">
+                <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center border-4 border-dashed border-primary/20">
+                  <Monitor className="w-10 h-10 text-primary opacity-20" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-3xl font-black uppercase tracking-tighter text-muted-foreground/30">Registry Monitoring</h3>
+                  <p className="text-sm font-medium text-muted-foreground/60 max-w-xs mx-auto">Select a mission node from the queue to initialize the technical discovery mesh.</p>
+                </div>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      <div className="pt-12 text-center opacity-30 select-none">
+         <ShieldCheck className="w-5 h-5 text-primary mx-auto mb-3" />
+         <p className="text-[9px] font-black uppercase tracking-[0.6em]">APN-MISSION-CONTROL • OPERATIONAL TELEMETRY SECURE</p>
       </div>
     </div>
   );
-}
-
-function StatusIndicator({ status, label, className, showDot = true }: { status: string, label: string, className?: string, showDot?: boolean }) {
-  return (
-    <Badge 
-      variant="success" 
-      className={cn("gap-1.5 px-2 py-0.5 font-black text-[7px] uppercase tracking-tighter", className)}
-    >
-      {showDot && <span className="h-1 w-1 rounded-full bg-green-500 animate-pulse" />}
-      {label}
-    </Badge>
-  );
-}
-
-function Avatar({ className, children }: { className?: string, children: React.ReactNode }) {
-  return <div className={cn("relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full", className)}>{children}</div>;
-}
-
-function AvatarFallback({ className, children }: { className?: string, children: React.ReactNode }) {
-  return <div className={cn("flex h-full w-full items-center justify-center rounded-full", className)}>{children}</div>;
-}
-
-function AvatarImage({ src, className }: { src?: string, className?: string }) {
-  return src ? <img src={src} className={cn("aspect-square h-full w-full", className)} /> : null;
 }

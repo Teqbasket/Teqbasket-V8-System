@@ -25,7 +25,14 @@ import {
   CheckCircle2,
   Rocket,
   Gavel,
-  Archive
+  Archive,
+  Monitor,
+  Smartphone,
+  Globe,
+  History,
+  ExternalLink,
+  Target,
+  ArrowUpRight
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -48,7 +55,7 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { useAudio } from '@/hooks/use-audio';
@@ -80,10 +87,9 @@ import {
 import { usePermissions } from '@/hooks/use-permissions';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v4.1
+ * APN Chat Hub Mesh - MISSION COMMAND v5.0
  * 
- * Clinical encapsulation of the real-time communication portal.
- * Features: Concurrent Acceptance, Reassignment, and Presence Monitoring.
+ * Features: Concurrent Acceptance, Reassignment, and FORENSIC CUSTOMER CONTEXT.
  */
 
 interface ChatHubMeshProps {
@@ -111,10 +117,10 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [showContext, setShowContext] = useState(true);
 
   const isStaff = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // Identity-bound Room Synchronization Mesh
   const roomConstraints = useMemo(() => {
     if (!user) return [where('isDeleted', '==', true)];
     return [where('participants', 'array-contains', user.uid)];
@@ -127,14 +133,11 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     if (initialRoomId) setActiveRoomId(initialRoomId);
   }, [initialRoomId]);
 
-  // Real-time Message Propagation & Presence Mesh
   useEffect(() => {
     if (!activeRoomId || !user || !db || !permissionsLoaded) return;
 
     let isMounted = true;
     markRoomAsRead(activeRoomId);
-    
-    // START VIEWING
     recordRoomView(activeRoomId);
 
     const q = query(
@@ -169,7 +172,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     return () => {
       isMounted = false;
       unsubscribe();
-      // STOP VIEWING
       stopRoomView(activeRoomId);
     };
   }, [activeRoomId, user?.uid, triggerSound, permissionsLoaded]);
@@ -255,6 +257,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const isPendingHandoff = activeRoom?.metadata?.handoffStatus === 'PENDING';
   const isHandoffActive = activeRoom?.metadata?.handoffStatus === 'ACCEPTED';
   const isClosed = activeRoom?.metadata?.handoffStatus === 'CLOSED';
+  const context = activeRoom?.metadata?.context || null;
 
   const filteredMessages = useMemo(() => {
     if (!msgSearchQuery) return messages;
@@ -273,12 +276,12 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
       {/* Sidebar: Conversation Registry */}
       {showSidebar && (
         <Card className={cn(
-          "w-full lg:w-80 border-none glass-card flex flex-col overflow-hidden shrink-0 transition-all",
+          "w-full lg:w-80 border-none glass-card flex flex-col shrink-0 overflow-hidden transition-all",
           activeRoomId ? "hidden lg:flex" : "flex"
         )}>
           <CardHeader className="p-4 md:p-6 border-b border-border/30 bg-secondary/5">
             <div className="flex items-center justify-between mb-4">
-              <CardTitle className="text-xl font-black tracking-tight">Chat Mesh</CardTitle>
+              <CardTitle className="text-xl font-black tracking-tight uppercase">Registry</CardTitle>
               <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10" onClick={() => setIsNewChatDialogOpen(true)}>
                 <Plus className="w-5 h-5" />
               </Button>
@@ -374,6 +377,9 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                  </div>
               </div>
               <div className="flex gap-2">
+                <Button variant="ghost" size="icon" className={cn("rounded-xl h-10 w-10", showContext && "bg-primary/10 text-primary")} onClick={() => setShowContext(!showContext)}>
+                  <Info className="w-5 h-5" />
+                </Button>
                 <Button variant="ghost" size="icon" className={cn("rounded-xl h-10 w-10", isSearchingMessages && "bg-primary/10 text-primary")} onClick={() => setIsSearchingMessages(!isSearchingMessages)}>
                   <SearchCode className="w-5 h-5" />
                 </Button>
@@ -415,97 +421,194 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                </div>
             )}
 
-            {isSearchingMessages && (
-              <div className="px-4 py-3 border-b border-border/30 bg-secondary/5 animate-fade-in-up">
-                 <div className="relative">
-                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                   <Input 
-                    placeholder="Search mission parameters..." 
-                    className="pl-10 h-10 rounded-xl bg-background"
-                    value={msgSearchQuery}
-                    onChange={e => setMsgSearchQuery(e.target.value)}
-                   />
-                 </div>
-              </div>
-            )}
+            <div className="flex-1 flex overflow-hidden">
+               <div className="flex-1 flex flex-col min-w-0">
+                  <CardContent className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar space-y-6" ref={scrollRef}>
+                    {filteredMessages.map((msg) => {
+                      const isMe = msg.senderId === user?.uid;
+                      const parentMsg = msg.replyTo ? messages.find(m => m.id === msg.replyTo) : null;
 
-            <CardContent className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar space-y-6" ref={scrollRef}>
-              {filteredMessages.map((msg) => {
-                const isMe = msg.senderId === user?.uid;
-                const parentMsg = msg.replyTo ? messages.find(m => m.id === msg.replyTo) : null;
+                      return (
+                        <div key={msg.id} className={cn("flex flex-col", isMe ? "items-end" : "items-start")}>
+                          <div className={cn("max-w-[85%] md:max-w-[70%] space-y-1.5", isMe ? "items-end" : "items-start")}>
+                            {!isMe && <p className="text-[9px] font-black uppercase tracking-widest text-primary ml-1">{msg.senderName}</p>}
+                            {parentMsg && (
+                              <div className="bg-secondary/10 border-l-4 border-primary p-2 mb-1 rounded-r-xl opacity-60 text-[10px] italic">
+                                 <p className="font-black uppercase text-[8px]">{parentMsg.senderName}</p>
+                                 {parentMsg.content}
+                              </div>
+                            )}
+                            <div className={cn("p-3 md:p-4 rounded-2xl text-sm font-medium leading-relaxed shadow-lg", isMe ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-card border border-border/50 rounded-tl-none")}>
+                              {msg.type === 'file' ? (
+                                <div className="flex items-center gap-4 p-2 bg-black/5 rounded-2xl">
+                                   <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center"><File className="w-5 h-5" /></div>
+                                   <p className="text-xs font-bold truncate">{msg.fileName || 'Technical Artifact'}</p>
+                                   <Button variant="ghost" size="icon" onClick={() => window.open(msg.fileUrl)} className="h-8 w-8"><Download className="w-4 h-4" /></Button>
+                                </div>
+                              ) : msg.content}
+                            </div>
+                            <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40 px-1">
+                              {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Sync'}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
 
-                return (
-                  <div key={msg.id} className={cn("flex flex-col", isMe ? "items-end" : "items-start")}>
-                    <div className={cn("max-w-[85%] md:max-w-[70%] space-y-1.5", isMe ? "items-end" : "items-start")}>
-                      {!isMe && <p className="text-[9px] font-black uppercase tracking-widest text-primary ml-1">{msg.senderName}</p>}
-                      {parentMsg && (
-                        <div className="bg-secondary/10 border-l-4 border-primary p-2 mb-1 rounded-r-xl opacity-60 text-[10px] italic">
-                           <p className="font-black uppercase text-[8px]">{parentMsg.senderName}</p>
-                           {parentMsg.content}
+                    {typingUsers.length > 0 && (
+                      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary animate-pulse ml-1">
+                         {typingUsers.join(', ')} synchronizing...
+                      </div>
+                    )}
+                  </CardContent>
+
+                  {!isClosed ? (
+                    <footer className="p-4 md:p-6 border-t border-border/30 bg-secondary/5">
+                      {replyTo && (
+                        <div className="mb-4 p-3 bg-primary/5 border border-primary/20 rounded-xl flex items-center justify-between animate-fade-in-up">
+                          <div className="flex items-center gap-3">
+                              <Reply className="w-4 h-4 text-primary" />
+                              <div className="text-[10px]">
+                                <p className="font-black uppercase tracking-widest opacity-60">Replying to {replyTo.senderName}</p>
+                                <p className="font-medium truncate text-muted-foreground">{replyTo.content}</p>
+                              </div>
+                          </div>
+                          <Button variant="ghost" size="icon" onClick={() => setReplyTo(null)} className="h-6 w-6"><X className="w-3 h-3" /></Button>
                         </div>
                       )}
-                      <div className={cn("p-3 md:p-4 rounded-2xl text-sm font-medium leading-relaxed shadow-lg", isMe ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-card border border-border/50 rounded-tl-none")}>
-                        {msg.type === 'file' ? (
-                          <div className="flex items-center gap-4 p-2 bg-black/5 rounded-2xl">
-                             <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center"><File className="w-5 h-5" /></div>
-                             <p className="text-xs font-bold truncate">{msg.fileName || 'Technical Artifact'}</p>
-                             <Button variant="ghost" size="icon" onClick={() => window.open(msg.fileUrl)} className="h-8 w-8"><Download className="w-4 h-4" /></Button>
+
+                      <form onSubmit={handleSend} className="flex gap-2 md:gap-4">
+                        <div className="flex-1 relative">
+                          <Input 
+                            placeholder="Enter message..." 
+                            className="h-12 md:h-14 rounded-xl md:rounded-2xl pr-12 bg-background border-border/50 font-medium text-sm"
+                            value={newMessage}
+                            onChange={e => { setNewMessage(e.target.value); handleTyping(); }}
+                          />
+                          <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+                            <Button type="submit" size="icon" disabled={isSending || !newMessage.trim()} className="h-9 w-9 md:h-10 md:w-10 rounded-xl shadow-lg">
+                              {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
+                            </Button>
                           </div>
-                        ) : msg.content}
-                      </div>
-                      <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40 px-1">
-                        {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Sync'}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {typingUsers.length > 0 && (
-                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary animate-pulse ml-1">
-                   {typingUsers.join(', ')} synchronizing...
-                </div>
-              )}
-            </CardContent>
-
-            {!isClosed ? (
-              <footer className="p-4 md:p-6 border-t border-border/30 bg-secondary/5">
-                {replyTo && (
-                  <div className="mb-4 p-3 bg-primary/5 border border-primary/20 rounded-xl flex items-center justify-between animate-fade-in-up">
-                    <div className="flex items-center gap-3">
-                        <Reply className="w-4 h-4 text-primary" />
-                        <div className="text-[10px]">
-                          <p className="font-black uppercase tracking-widest opacity-60">Replying to {replyTo.senderName}</p>
-                          <p className="font-medium truncate text-muted-foreground">{replyTo.content}</p>
                         </div>
-                    </div>
-                    <Button variant="ghost" size="icon" onClick={() => setReplyTo(null)} className="h-6 w-6"><X className="w-3 h-3" /></Button>
-                  </div>
-                )}
+                      </form>
+                    </footer>
+                  ) : (
+                    <footer className="p-10 border-t border-border/30 bg-secondary/10 text-center space-y-4">
+                       <Lock className="w-10 h-10 text-muted-foreground/30 mx-auto" />
+                       <p className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground">Registry Session Closed</p>
+                       <p className="text-[10px] font-medium text-muted-foreground/60">This discovery mission has reached its technical terminus.</p>
+                    </footer>
+                  )}
+               </div>
 
-                <form onSubmit={handleSend} className="flex gap-2 md:gap-4">
-                  <div className="flex-1 relative">
-                    <Input 
-                      placeholder="Enter message..." 
-                      className="h-12 md:h-14 rounded-xl md:rounded-2xl pr-12 bg-background border-border/50 font-medium text-sm"
-                      value={newMessage}
-                      onChange={e => { setNewMessage(e.target.value); handleTyping(); }}
-                    />
-                    <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
-                      <Button type="submit" size="icon" disabled={isSending || !newMessage.trim()} className="h-9 w-9 md:h-10 md:w-10 rounded-xl shadow-lg">
-                        {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
-                      </Button>
+               {/* --- CUSTOMER CONTEXT TIMELINE --- */}
+               {showContext && isStaff && (
+                 <aside className="hidden xl:flex w-80 flex-col bg-secondary/5 border-l border-border/30 animate-in slide-in-from-right duration-300">
+                    <header className="p-6 border-b border-border/30 flex items-center gap-3">
+                       <History className="w-4 h-4 text-primary" />
+                       <h3 className="text-[10px] font-black uppercase tracking-widest">Conversation Intelligence</h3>
+                    </header>
+                    <div className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
+                       {context ? (
+                         <>
+                           <div className="space-y-6">
+                              <div className="p-5 bg-background/50 rounded-2xl border border-border/50 space-y-4">
+                                 <div className="flex items-center justify-between">
+                                    <p className="text-[9px] font-black uppercase text-muted-foreground">Technical Origin</p>
+                                    <StatusIndicator status="success" label="Verified" showDot={false} className="h-4" />
+                                 </div>
+                                 <div className="space-y-3">
+                                    <div className="flex items-center gap-3">
+                                       <Globe className="w-4 h-4 text-primary" />
+                                       <span className="text-[11px] font-bold">{context.country || 'Unknown'}</span>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                       {context.deviceCategory === 'MOBILE' ? <Smartphone className="w-4 h-4 text-primary" /> : <Monitor className="w-4 h-4 text-primary" />}
+                                       <span className="text-[11px] font-bold uppercase">{context.deviceCategory || 'Unknown Device'}</span>
+                                    </div>
+                                 </div>
+                              </div>
+
+                              <div className="space-y-2">
+                                 <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Entry Node</p>
+                                 <div className="p-4 bg-secondary/10 rounded-xl border border-border/50 group">
+                                    <p className="text-[10px] font-medium text-primary break-all line-clamp-2 italic">"{context.entryPage || 'Direct entry'}"</p>
+                                 </div>
+                              </div>
+                           </div>
+
+                           <div className="space-y-6">
+                              <h4 className="text-[9px] font-black uppercase tracking-widest text-primary border-b border-primary/20 pb-2">Mission Timeline</h4>
+                              <div className="space-y-6 relative ml-2">
+                                 <div className="absolute left-[7px] top-2 bottom-2 w-[1px] bg-border/40" />
+                                 
+                                 <div className="relative flex items-start gap-4">
+                                    <div className="w-4 h-4 rounded-full bg-primary flex items-center justify-center shrink-0 mt-1 shadow-lg z-10">
+                                       <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                                    </div>
+                                    <div className="min-w-0">
+                                       <p className="text-[10px] font-black uppercase">Initialization</p>
+                                       <p className="text-[9px] font-medium text-muted-foreground">{context.initializedAt ? format(new Date(context.initializedAt), 'HH:mm:ss') : 'Recently'}</p>
+                                    </div>
+                                 </div>
+
+                                 {activeRoom.metadata?.handoffSummary && (
+                                    <div className="relative flex items-start gap-4">
+                                       <div className="w-4 h-4 rounded-full bg-accent flex items-center justify-center shrink-0 mt-1 shadow-lg z-10">
+                                          <Target className="w-2.5 h-2.5 text-white" />
+                                       </div>
+                                       <div className="min-w-0">
+                                          <p className="text-[10px] font-black uppercase">Technical Brief Created</p>
+                                          <p className="text-[9px] font-medium text-muted-foreground line-clamp-2">Project discovery summary stabilized.</p>
+                                       </div>
+                                    </div>
+                                 )}
+
+                                 {isHandoffActive && (
+                                    <div className="relative flex items-start gap-4">
+                                       <div className="w-4 h-4 rounded-full bg-green-500 flex items-center justify-center shrink-0 mt-1 shadow-lg z-10">
+                                          <UserCheck className="w-2.5 h-2.5 text-white" />
+                                       </div>
+                                       <div className="min-w-0">
+                                          <p className="text-[10px] font-black uppercase">Orchestrator Joined</p>
+                                          <p className="text-[9px] font-medium text-muted-foreground">Handover successfully executed.</p>
+                                       </div>
+                                    </div>
+                                 )}
+
+                                 {isClosed && (
+                                    <div className="relative flex items-start gap-4">
+                                       <div className="w-4 h-4 rounded-full bg-slate-400 flex items-center justify-center shrink-0 mt-1 shadow-lg z-10">
+                                          <Archive className="w-2.5 h-2.5 text-white" />
+                                       </div>
+                                       <div className="min-w-0">
+                                          <p className="text-[10px] font-black uppercase">Session Terminus</p>
+                                          <p className="text-[9px] font-medium text-muted-foreground">Mission registry archived.</p>
+                                       </div>
+                                    </div>
+                                 )}
+                              </div>
+                           </div>
+                         </>
+                       ) : (
+                         <div className="flex flex-col items-center justify-center h-48 opacity-30 text-center space-y-4">
+                            <Layers className="w-10 h-10" />
+                            <p className="text-[9px] font-black uppercase">No Context Registry Resolved</p>
+                         </div>
+                       )}
                     </div>
-                  </div>
-                </form>
-              </footer>
-            ) : (
-              <footer className="p-10 border-t border-border/30 bg-secondary/10 text-center space-y-4">
-                 <Lock className="w-10 h-10 text-muted-foreground/30 mx-auto" />
-                 <p className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground">Registry Session Closed</p>
-                 <p className="text-[10px] font-medium text-muted-foreground/60">This discovery mission has reached its technical terminus.</p>
-              </footer>
-            )}
+                    <footer className="p-6 pt-0">
+                       <div className="p-4 bg-primary/5 rounded-2xl border border-primary/20 flex gap-3">
+                          <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+                          <p className="text-[8px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">
+                             Privacy Sentinel: Raw IP nodes are forensicially masked from personnel viewports.
+                          </p>
+                       </div>
+                    </footer>
+                 </aside>
+               )}
+            </div>
           </>
         )}
       </Card>
@@ -553,7 +656,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
              <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <MessageSquare className="w-8 h-8 text-primary" />
              </div>
-             <DialogTitle className="text-3xl font-black tracking-tight text-center">New Conversation</DialogTitle>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">New Conversation</DialogTitle>
              <DialogDescription className="text-center font-medium">Select a personnel node to initialize a direct communication mesh.</DialogDescription>
           </DialogHeader>
 
@@ -562,6 +665,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                <button
                 key={member.uid}
                 onClick={() => {
+                  setIsCreatingRoom(true);
                   initializeChatRoom({
                     type: 'DM',
                     participants: [user!.uid, member.uid],
@@ -571,6 +675,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                       setActiveRoomId(res.roomId);
                       setIsNewChatDialogOpen(false);
                     }
+                    setIsCreatingRoom(false);
                   });
                 }}
                 disabled={isCreatingRoom}
@@ -596,7 +701,14 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   );
 }
 
-function normalizeStorageUrl(url: string | null | undefined): string {
-  if (!url) return '';
-  return url;
+function StatusIndicator({ status, label, className, showDot = true }: { status: string, label: string, className?: string, showDot?: boolean }) {
+  return (
+    <Badge 
+      variant="success" 
+      className={cn("gap-1.5 px-2 py-0.5 font-black text-[7px] uppercase tracking-tighter", className)}
+    >
+      {showDot && <span className="h-1 w-1 rounded-full bg-green-500 animate-pulse" />}
+      {label}
+    </Badge>
+  );
 }
