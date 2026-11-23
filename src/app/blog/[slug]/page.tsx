@@ -8,7 +8,9 @@ import {
   Clock,
   User,
   Cpu,
-  ArrowRight
+  ArrowRight,
+  MessageSquare,
+  Zap
 } from 'lucide-react';
 import { adminDb } from '@/core/firebase/admin';
 import { Button } from '@/components/ui/button';
@@ -25,11 +27,10 @@ import { BlogShareHub } from '@/components/blog/blog-share-hub';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Blog Detail Node - WIDE ARCHITECTURE v25.0
+ * APN Blog Detail Node - REFINED ARCHITECTURE v26.0
  * 
- * Clinical discovery node synchronized with the managed_content registry.
- * Hardened for absolute resolution via Zero-Index-Risk query protocol.
- * Recalibrated to max-w-7xl to align with the site's normal content width.
+ * Optimized for readability and spatial discipline.
+ * Strips isolated "mini-website" structural nodes and integrates into site mesh.
  */
 
 interface PageProps {
@@ -123,12 +124,12 @@ export default async function BlogDetailPage({ params }: PageProps) {
   return (
     <PublicLayoutShell>
       <div className="min-h-screen flex flex-col">
-        {/* PHASE 1: CINEMATIC WIDE HERO */}
-        <section className="relative pt-40 pb-20 overflow-hidden bg-[#051426]">
+        {/* PHASE 1: REFINED CINEMATIC HERO */}
+        <section className="relative pt-32 pb-16 overflow-hidden bg-[#051426]">
           <PageBackground config={post.metadata?.backgroundConfig} />
           
-          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 space-y-12">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-4">
+          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <Link 
                   href="/blog"
                   className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-white/60 hover:text-white transition-all group w-fit"
@@ -138,7 +139,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                 </Link>
                 <div className="flex items-center gap-4 justify-center sm:justify-end">
                   <Badge variant="outline" className="bg-white/5 text-white border-white/20 font-mono text-[9px] px-4 h-9 flex items-center uppercase tracking-widest backdrop-blur-md">
-                    BLOG-ID: {post.displayId}
+                    ID: {post.displayId}
                   </Badge>
                   
                   <BlogShareHub data={{
@@ -153,14 +154,14 @@ export default async function BlogDetailPage({ params }: PageProps) {
                 </div>
             </div>
             
-            <div className="space-y-8 text-center sm:text-left max-w-5xl">
+            <div className="space-y-6 text-center sm:text-left max-w-5xl">
                 <div className="inline-flex items-center gap-3 px-5 py-2 bg-primary/5 rounded-full border border-primary/10 text-[10px] font-black text-apn-cyan uppercase tracking-[0.4em] backdrop-blur-md">
-                   <FileText className="w-4 h-4" /> Technical Insight
+                   <Zap className="w-4 h-4 fill-current" /> Technical Insight
                 </div>
-                <h1 className="text-4xl md:text-6xl lg:text-8xl font-black tracking-tighter text-white leading-[0.9] font-headline uppercase">
+                <h1 className="text-3xl md:text-5xl lg:text-7xl font-black tracking-tighter text-white leading-[1.0] font-headline uppercase">
                   {post.title}
                 </h1>
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-10 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-8 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
                    <span className="flex items-center gap-2.5"><User className="w-4 h-4 text-apn-cyan" /> APN Team</span>
                    <span className="flex items-center gap-2.5">
                      <Clock className="w-4 h-4 text-apn-cyan" /> 
@@ -174,7 +175,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
         {/* PHASE 2: INTEGRATED WIDE CONTENT REGISTRY */}
         <main className="flex-1 w-full max-w-7xl mx-auto px-6 pb-32">
           {displayImage && (
-             <div className="relative aspect-[21/9] w-full -mt-16 mb-20 rounded-[3rem] md:rounded-[4rem] overflow-hidden shadow-3xl border-8 border-background z-20 group">
+             <div className="relative aspect-[21/9] w-full -mt-10 mb-16 rounded-[2.5rem] md:rounded-[4rem] overflow-hidden shadow-3xl border-8 border-background z-20 group">
                 <Image 
                   src={displayImage} 
                   alt="" 
@@ -190,21 +191,21 @@ export default async function BlogDetailPage({ params }: PageProps) {
           <div className="relative">
             <style dangerouslySetInnerHTML={{ __html: `
               .blog-content { 
-                font-size: 1.125rem; 
+                font-size: 1.2rem; 
                 line-height: 1.8; 
-                color: hsl(var(--muted-foreground)); 
+                color: hsl(var(--foreground)); 
                 font-weight: 500;
-                max-width: 900px;
+                max-width: 1000px;
                 margin-left: auto;
                 margin-right: auto;
               }
               .dark .blog-content {
-                color: #94a3b8;
+                color: #e2e8f0;
               }
               .blog-content h1, .blog-content h2, .blog-content h3 { 
                 color: #082A52; 
-                margin-top: 2.5em; 
-                margin-bottom: 1em; 
+                margin-top: 2em; 
+                margin-bottom: 0.75em; 
                 font-weight: 800; 
                 line-height: 1.2; 
                 text-transform: uppercase; 
@@ -213,31 +214,43 @@ export default async function BlogDetailPage({ params }: PageProps) {
               .dark .blog-content h1, .dark .blog-content h2, .dark .blog-content h3 { 
                 color: #ffffff; 
               }
-              .blog-content h2 { font-size: 2.25rem; }
-              .blog-content h3 { font-size: 1.75rem; }
+              .blog-content h2 { font-size: 2rem; }
+              .blog-content h3 { font-size: 1.5rem; }
               
-              .blog-content p { margin-bottom: 2em; }
+              .blog-content p { margin-bottom: 1.5em; opacity: 0.85; }
               
               .blog-content ul, .blog-content ol { 
-                margin-bottom: 2em; 
+                margin-bottom: 1.5em; 
                 padding-left: 1.5rem; 
                 list-style-type: square; 
               }
-              .blog-content li { margin-bottom: 1em; }
+              .blog-content li { margin-bottom: 0.75em; opacity: 0.85; }
               
               .blog-content blockquote {
-                margin: 3em 0;
-                padding: 2.5em 3.5em;
-                background: hsl(var(--secondary) / 0.3);
+                margin: 2.5em 0;
+                padding: 2.5em 3em;
+                background: hsl(var(--secondary) / 0.4);
                 border-left: 8px solid #0dafbe;
                 border-radius: 2.5rem;
                 font-style: italic;
-                font-size: 1.35rem;
+                font-size: 1.25rem;
                 color: #082A52;
+                position: relative;
               }
               .dark .blog-content blockquote {
                 background: #ffffff05;
-                color: #e2e8f0;
+                color: #f8fafc;
+              }
+              .blog-content blockquote::before {
+                content: "";
+                position: absolute;
+                top: 20px;
+                right: 30px;
+                width: 40px;
+                height: 40px;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230dafbe' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'%3E%3C/path%3E%3C/svg%3E");
+                background-repeat: no-repeat;
+                opacity: 0.2;
               }
               
               .blog-content img { 
@@ -245,11 +258,11 @@ export default async function BlogDetailPage({ params }: PageProps) {
                 height: auto; 
                 border-radius: 2.5rem; 
                 box-shadow: 0 40px 100px rgba(0,0,0,0.1); 
-                margin: 3.5em 0; 
+                margin: 3em 0; 
                 border: 1px solid rgba(0,0,0,0.05); 
               }
               
-              .blog-content strong { color: #082A52; font-weight: 900; }
+              .blog-content strong { color: #082A52; font-weight: 900; opacity: 1; }
               .dark .blog-content strong { color: #ffffff; }
               
               .blog-content a { color: #0dafbe; text-decoration: underline; font-weight: 700; transition: opacity 0.3s; }
@@ -258,12 +271,13 @@ export default async function BlogDetailPage({ params }: PageProps) {
               .blog-content pre {
                 background: #0f172a;
                 color: #f8fafc;
-                padding: 2.5em;
+                padding: 2em;
                 border-radius: 2rem;
                 overflow-x: auto;
-                margin: 2.5em 0;
+                margin: 2em 0;
                 font-family: var(--font-mono);
-                font-size: 0.9rem;
+                font-size: 0.95rem;
+                border: 1px solid rgba(255,255,255,0.05);
               }
               
               ${scopedCss}
@@ -274,7 +288,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
               dangerouslySetInnerHTML={{ __html: cleanHtml }} 
             />
             
-            <div className="mt-24 pt-12 border-t border-border/10 flex flex-col sm:flex-row items-center justify-between gap-8 max-w-7xl mx-auto">
+            <div className="mt-20 pt-12 border-t border-border/10 flex flex-col sm:flex-row items-center justify-between gap-8 max-w-7xl mx-auto">
                <div className="flex items-center gap-5">
                   <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
                      <User className="w-8 h-8 text-primary" />
@@ -289,7 +303,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                   <Link href="/blog">
                     <GlassButton className="h-14 px-12 rounded-full border-primary/20 text-primary group">
                        <ArrowLeft className="w-4 h-4 mr-3 group-hover:-translate-x-1.5 transition-transform" /> 
-                       Discover More Insights
+                       More Articles
                     </GlassButton>
                   </Link>
                </div>
@@ -297,7 +311,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
           </div>
         </main>
 
-        <div className="py-20 text-center opacity-30 select-none border-t border-border/10">
+        <div className="py-16 text-center opacity-30 select-none border-t border-border/10">
            <ShieldCheck className="w-8 h-8 text-primary mx-auto mb-4" />
            <p className="text-[9px] font-black uppercase tracking-[0.5em] text-foreground">APN-BLOG-STABILIZED • GLOBAL INTELLIGENCE MESH</p>
         </div>
