@@ -92,6 +92,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { Progress } from '@/components/ui/progress';
 import type { NewsletterSegment, CampaignStatus, AudienceSelectionType, AudienceConfig, NewsletterCampaign } from '@/types/domain';
+import { where, orderBy } from 'firebase/firestore';
 
 export default function CampaignHub() {
   const [activeTab, setActiveTab] = useState('active');
@@ -671,7 +672,7 @@ export default function CampaignHub() {
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <Target className="w-10 h-10 text-primary" />
              </div>
-             <DialogTitle className="text-3xl font-black tracking-tight text-center">Campaign Architect</DialogTitle>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Campaign Architect</DialogTitle>
              <DialogDescription className="text-lg font-medium text-center">Define mission parameters and target audience segments.</DialogDescription>
           </DialogHeader>
 
@@ -872,7 +873,7 @@ export default function CampaignHub() {
              </div>
              <div className="flex items-center gap-4">
                 <div className="flex bg-background/50 p-1 rounded-xl border border-border/50">
-                  <button onClick={() => setPreviewDevice('desktop')} className={cn("p-2 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white shadow-lg" : "text-muted-foreground")}><Monitor className="w-4 h-4" /></button>
+                  <button onClick={() => setPreviewDevice('desktop')} className={cn("p-2 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><Monitor className="w-4 h-4" /></button>
                   <button onClick={() => setPreviewDevice('mobile')} className={cn("p-2 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-primary text-white shadow-lg" : "text-muted-foreground")}><Smartphone className="w-4 h-4" /></button>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => setIsPreviewOpen(false)} className="rounded-xl"><X className="w-6 h-6" /></Button>
@@ -938,7 +939,7 @@ export default function CampaignHub() {
 
       {/* --- LAUNCH CONFIRMATION DIALOG --- */}
       <Dialog open={isLaunchConfirmOpen} onOpenChange={setIsLaunchConfirmOpen}>
-        <DialogContent className="glass-card border-none max-w-md rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_rgba(0,0,0,0.6)]">
+        <DialogContent className="glass-card border-none max-md rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_rgba(0,0,0,0.6)]">
           <DialogHeader className="space-y-6">
              <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
                 <Rocket className="w-12 h-12 text-primary animate-pulse" />
