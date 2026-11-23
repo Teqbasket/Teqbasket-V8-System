@@ -4,14 +4,15 @@ import { adminDb } from '@/core/firebase/admin';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { getVerifiedUid } from '@/core/security/server-auth';
+import { dispatchNotification } from '@/services/notifications/kernel';
 import * as admin from 'firebase-admin';
 import type { ChatRoomType } from '@/types/domain';
 
 /**
- * APN Chat Orchestration Kernel - MISSION CONTROL v4.0
+ * APN Chat Orchestration Kernel - MISSION CONTROL v6.0
  * 
  * Orchestrates clinical stabilization of real-time communication nodes.
- * Features: Atomic Acceptance, Mission Reassignment, and Presence Monitoring.
+ * Features: Atomic Acceptance, Mission Transfer, and Presence Monitoring.
  */
 
 export async function initializeChatRoom(data: {
@@ -41,10 +42,6 @@ export async function initializeChatRoom(data: {
       });
 
       if (match) return { success: true, roomId: match.id };
-    } else if (data.type === 'PROJECT' && data.projectId && data.isInternalOnly) {
-       const existing = await queryBase.where('projectId', '==', data.projectId).get();
-       const match = existing.docs.find(doc => doc.data().isInternalOnly === true);
-       if (match) return { success: true, roomId: match.id };
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -77,15 +74,10 @@ export async function initializeChatRoom(data: {
 
     return { success: true, roomId: docRef.id };
   } catch (error: any) {
-    console.error('[CHAT KERNEL] Room Initialization Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
 
-/**
- * ATOMIC MISSION ACCEPTANCE
- * Utilizes a transaction to prevent multiple agents from claiming the same node.
- */
 export async function acceptHandoffMission(roomId: string) {
   try {
     const actorUid = await getVerifiedUid();
@@ -101,7 +93,7 @@ export async function acceptHandoffMission(roomId: string) {
       if (!doc.exists) throw new Error('Node not found.');
       
       const meta = doc.data()?.metadata || {};
-      if (meta.responderId) throw new Error('Mission already claimed by another agent.');
+      if (meta.responderId) throw new Error('Mission already claimed.');
 
       transaction.update(roomRef, {
         'metadata.handoffStatus': 'ACCEPTED',
@@ -114,18 +106,171 @@ export async function acceptHandoffMission(roomId: string) {
 
     await sendMessage(roomId, {
       senderName: 'System',
-      content: `${staffName.toUpperCase()} JOINED THE MESH. Initializing technical discovery handshake...`,
+      content: `${staffName.toUpperCase()} JOINED THE MESH.`,
+      type: 'system'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * INITIATES MISSION TRANSFER
+ * Stabilizes a pending transfer node in the registry.
+ */
+export async function initiateChatTransfer(roomId: string, targetUid: string, contextNote: string) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const roomRef = adminDb.collection('chatRooms').doc(roomId);
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    await roomRef.update({
+      'metadata.transfer': {
+        targetUid,
+        originUid: actorUid,
+        contextNote,
+        status: 'PENDING',
+        initializedAt: timestamp
+      },
+      updatedAt: timestamp
+    });
+
+    await dispatchNotification('CHAT_MESSAGE', targetUid, {
+      senderName: 'System',
+      channelName: 'Incoming Mission Transfer',
+      resource: 'chatRooms',
+      resourceId: roomId,
+      severity: 'critical'
+    });
+
+    await logAuditEvent({
+      actorUid,
+      actorEmail: 'staff-officer',
+      action: 'CHAT_TRANSFER_INITIATED',
+      resource: 'chatRooms',
+      resourceId: roomId,
+      status: 'success',
+      metadata: { targetUid }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * ACCEPTS MISSION TRANSFER
+ * Atomically updates ownership and notifies participants.
+ */
+export async function acceptChatTransfer(roomId: string) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const roomRef = adminDb.collection('chatRooms').doc(roomId);
+    const staffDoc = await adminDb.collection('staff_members').doc(actorUid).get();
+    const staffName = staffDoc.data()?.name || 'New Orchestrator';
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    await adminDb.runTransaction(async (transaction) => {
+      const doc = await transaction.get(roomRef);
+      if (!doc.exists) throw new Error('Node not found.');
+      const data = doc.data()!;
+      const transfer = data.metadata?.transfer;
+
+      if (!transfer || transfer.targetUid !== actorUid) {
+        throw new Error('Transfer node not resolved for current identity.');
+      }
+
+      transaction.update(roomRef, {
+        'metadata.responderId': actorUid,
+        'metadata.transfer.status': 'ACCEPTED',
+        'metadata.transfer.acceptedAt': timestamp,
+        'participants': admin.firestore.FieldValue.arrayUnion(actorUid),
+        updatedAt: timestamp
+      });
+    });
+
+    await sendMessage(roomId, {
+      senderName: 'System',
+      content: `MISSION TRANSFERRED. ${staffName.toUpperCase()} IS NOW THE PRIMARY ORCHESTRATOR.`,
       type: 'system'
     });
 
     await logAuditEvent({
       actorUid,
       actorEmail: 'staff-officer',
-      action: 'VISITOR_HANDOFF_ACCEPTED',
+      action: 'CHAT_TRANSFER_ACCEPTED',
       resource: 'chatRooms',
       resourceId: roomId,
-      status: 'success',
-      metadata: { staffName }
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * DECLINES MISSION TRANSFER
+ * Notifies the original owner and clears the pending node.
+ */
+export async function declineChatTransfer(roomId: string) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const roomRef = adminDb.collection('chatRooms').doc(roomId);
+    const roomDoc = await roomRef.get();
+    const transfer = roomDoc.data()?.metadata?.transfer;
+
+    if (!transfer) throw new Error('No transfer node resolved.');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    await roomRef.update({
+      'metadata.transfer.status': 'DECLINED',
+      'metadata.transfer.declinedAt': timestamp,
+      updatedAt: timestamp
+    });
+
+    await dispatchNotification('CHAT_MESSAGE', transfer.originUid, {
+      senderName: 'System',
+      channelName: 'Transfer Declined',
+      resource: 'chatRooms',
+      resourceId: roomId,
+      severity: 'warning'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function closeMission(roomId: string) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    await adminDb.collection('chatRooms').doc(roomId).update({
+      'metadata.handoffStatus': 'CLOSED',
+      'metadata.closedAt': timestamp,
+      'metadata.closedBy': actorUid,
+      updatedAt: timestamp
+    });
+
+    await sendMessage(roomId, {
+      senderName: 'System',
+      content: `MISSION REACHED TERMINUS. DISCOVERY SESSION CLOSED.`,
+      type: 'system'
     });
 
     return { success: true };
@@ -156,32 +301,7 @@ export async function reassignMission(roomId: string, targetUid: string) {
 
     await sendMessage(roomId, {
       senderName: 'System',
-      content: `MISSION REASSIGNED. ${staffName.toUpperCase()} IS NOW THE PRIMARY ORCHESTRATOR.`,
-      type: 'system'
-    });
-
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function closeMission(roomId: string) {
-  try {
-    const actorUid = await getVerifiedUid();
-    if (!actorUid) throw new Error('Unauthenticated');
-
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    await adminDb.collection('chatRooms').doc(roomId).update({
-      'metadata.handoffStatus': 'CLOSED',
-      'metadata.closedAt': timestamp,
-      'metadata.closedBy': actorUid,
-      updatedAt: timestamp
-    });
-
-    await sendMessage(roomId, {
-      senderName: 'System',
-      content: `MISSION REACHED TERMINUS. DISCOVERY SESSION CLOSED.`,
+      content: `ADMIN REASSIGNMENT: ${staffName.toUpperCase()} IS NOW THE PRIMARY ORCHESTRATOR.`,
       type: 'system'
     });
 
@@ -305,23 +425,25 @@ export async function addReaction(roomId: string, messageId: string, emoji: stri
     if (!actorUid) throw new Error('Unauthenticated');
 
     const msgRef = adminDb.collection('chatRooms').doc(roomId).collection('messages').doc(messageId);
-    const msgDoc = await msgRef.get();
     
-    if (!msgDoc.exists) throw new Error('Message node not found');
-    
-    const reactions = msgDoc.data()?.reactions || {};
-    const uids = reactions[emoji] || [];
-    
-    let newUids;
-    if (uids.includes(actorUid)) {
-      newUids = uids.filter((id: string) => id !== actorUid);
-    } else {
-      newUids = [...uids, actorUid];
-    }
-    
-    await msgRef.update({
-      [`reactions.${emoji}`]: newUids,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    await adminDb.runTransaction(async (transaction) => {
+      const doc = await transaction.get(msgRef);
+      if (!doc.exists) throw new Error('Node not found');
+      
+      const reactions = doc.data()?.reactions || {};
+      const uids = reactions[emoji] || [];
+      
+      let newUids;
+      if (uids.includes(actorUid)) {
+        newUids = uids.filter((id: string) => id !== actorUid);
+      } else {
+        newUids = [...uids, actorUid];
+      }
+      
+      transaction.update(msgRef, {
+        [`reactions.${emoji}`]: newUids,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
     });
     
     return { success: true };

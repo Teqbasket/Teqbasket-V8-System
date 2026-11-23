@@ -32,9 +32,14 @@ import {
   History,
   ExternalLink,
   Target,
-  ArrowUpRight
+  ArrowUpRight,
+  UserPlus,
+  Send,
+  MoreVertical,
+  TriangleAlert,
+  ArrowRight
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -55,6 +60,9 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -82,14 +90,18 @@ import {
   reassignMission,
   closeMission,
   recordRoomView,
-  stopRoomView
+  stopRoomView,
+  initiateChatTransfer,
+  acceptChatTransfer,
+  declineChatTransfer
 } from '@/app/actions/chat-ops';
 import { usePermissions } from '@/hooks/use-permissions';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v5.0
+ * APN Chat Hub Mesh - MISSION COMMAND v6.0
  * 
- * Features: Concurrent Acceptance, Reassignment, and FORENSIC CUSTOMER CONTEXT.
+ * Features: Concurrent Acceptance, REASSIGNMENT, and MISSION TRANSFER.
  */
 
 interface ChatHubMeshProps {
@@ -114,10 +126,15 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const [isSearchingMessages, setIsSearchingMessages] = useState(false);
   const [isNewChatDialogOpen, setIsNewChatDialogOpen] = useState(false);
   const [isReassignDialogOpen, setIsReassignDialogOpen] = useState(false);
+  const [isTransferDialogOpen, setIsTransferDialogOpen] = useState(false);
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [isTransferring, setIsTransferring] = useState(false);
   const [showContext, setShowContext] = useState(true);
+
+  const [transferTarget, setTransferTarget] = useState('');
+  const [transferNote, setTransferNote] = useState('');
 
   const isStaff = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
@@ -232,6 +249,43 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     }
   };
 
+  const handleInitializeTransfer = async () => {
+    if (!activeRoomId || !transferTarget || isTransferring) return;
+    setIsTransferring(true);
+    try {
+      const res = await initiateChatTransfer(activeRoomId, transferTarget, transferNote);
+      if (res.success) {
+        toast({ title: "Transfer Initialized", description: "Waiting for recipient to accept responsibility." });
+        setIsTransferDialogOpen(false);
+        setTransferNote('');
+        setTransferTarget('');
+      }
+    } finally {
+      setIsTransferring(false);
+    }
+  };
+
+  const handleAcceptTransfer = async () => {
+    if (!activeRoomId || isAccepting) return;
+    setIsAccepting(true);
+    try {
+      const res = await acceptChatTransfer(activeRoomId);
+      if (res.success) {
+        toast({ title: "Mission Accepted", description: "You are now the primary orchestrator." });
+      }
+    } finally {
+      setIsAccepting(false);
+    }
+  };
+
+  const handleDeclineTransfer = async () => {
+    if (!activeRoomId || isProcessing) return;
+    try {
+      const res = await declineChatTransfer(activeRoomId);
+      if (res.success) toast({ title: "Transfer Refused" });
+    } finally {}
+  };
+
   const handleCloseNode = async () => {
     if (!activeRoomId || isClosing) return;
     setIsClosing(true);
@@ -243,14 +297,13 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
   const handleReassignNode = async (targetUid: string) => {
     if (!activeRoomId || isProcessing) return;
-    setIsProcessing('reassign');
     try {
        const res = await reassignMission(activeRoomId, targetUid);
        if (res.success) {
           toast({ title: "Mission Reassigned" });
           setIsReassignDialogOpen(false);
        }
-    } finally { setIsProcessing(null); }
+    } finally {}
   };
 
   const activeRoom = rooms.find(r => r.id === activeRoomId);
@@ -258,6 +311,11 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const isHandoffActive = activeRoom?.metadata?.handoffStatus === 'ACCEPTED';
   const isClosed = activeRoom?.metadata?.handoffStatus === 'CLOSED';
   const context = activeRoom?.metadata?.context || null;
+  
+  // Transfer Mesh State
+  const transfer = activeRoom?.metadata?.transfer;
+  const isTargetOfTransfer = transfer?.targetUid === user?.uid && transfer?.status === 'PENDING';
+  const isOriginOfTransfer = transfer?.originUid === user?.uid && transfer?.status === 'PENDING';
 
   const filteredMessages = useMemo(() => {
     if (!msgSearchQuery) return messages;
@@ -383,14 +441,17 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                 <Button variant="ghost" size="icon" className={cn("rounded-xl h-10 w-10", isSearchingMessages && "bg-primary/10 text-primary")} onClick={() => setIsSearchingMessages(!isSearchingMessages)}>
                   <SearchCode className="w-5 h-5" />
                 </Button>
-                {isHandoffActive && isStaff && (
+                {activeRoom?.metadata?.responderId === user?.uid && !isClosed && (
                    <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                          <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-5 h-5" /></Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
                          <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-2">Mission Ops</DropdownMenuLabel>
-                         <DropdownMenuItem onClick={() => setIsReassignDialogOpen(true)} className="rounded-xl gap-3 font-bold text-xs"><Gavel className="w-4 h-4" /> Reassign Mission</DropdownMenuItem>
+                         <DropdownMenuItem onClick={() => setIsTransferDialogOpen(true)} className="rounded-xl gap-3 font-bold text-xs"><ChevronRight className="w-4 h-4" /> Transfer Mission</DropdownMenuItem>
+                         {hasPermission(APN_PERMISSIONS.USERS_LOCK) && (
+                            <DropdownMenuItem onClick={() => setIsReassignDialogOpen(true)} className="rounded-xl gap-3 font-bold text-xs"><Gavel className="w-4 h-4" /> Admin Reassign</DropdownMenuItem>
+                         )}
                          <DropdownMenuSeparator className="bg-border/30" />
                          <DropdownMenuItem onClick={handleCloseNode} className="rounded-xl gap-3 font-bold text-xs text-destructive"><Archive className="w-4 h-4" /> Close Mission</DropdownMenuItem>
                       </DropdownMenuContent>
@@ -398,6 +459,41 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                 )}
               </div>
             </CardHeader>
+
+            {/* --- TRANSFER ALERT VIEWPORT --- */}
+            {isTargetOfTransfer && (
+              <div className="p-6 bg-primary/5 border-b border-primary/20 animate-fade-in-up">
+                 <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div className="flex items-start gap-5">
+                       <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center shrink-0 shadow-lg shadow-primary/20">
+                          <Rocket className="w-6 h-6 text-white" />
+                       </div>
+                       <div className="space-y-1">
+                          <p className="text-sm font-black uppercase tracking-tight text-primary">Incoming Mission Transfer</p>
+                          <p className="text-xs font-bold text-muted-foreground leading-relaxed italic">
+                             "{transfer.contextNote}"
+                          </p>
+                       </div>
+                    </div>
+                    <div className="flex gap-3 shrink-0">
+                       <Button variant="ghost" onClick={handleDeclineTransfer} className="h-11 rounded-xl font-black text-[10px] uppercase">Decline</Button>
+                       <Button onClick={handleAcceptTransfer} disabled={isAccepting} className="h-11 px-8 rounded-xl bg-primary text-white font-black text-[10px] uppercase shadow-xl">
+                          {isAccepting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : <CheckCircle2 className="w-3.5 h-3.5 mr-2" />}
+                          Accept Responsibility
+                       </Button>
+                    </div>
+                 </div>
+              </div>
+            )}
+
+            {isOriginOfTransfer && (
+              <div className="p-4 bg-secondary/10 border-b border-border/20 text-center flex items-center justify-center gap-4 animate-fade-in-up">
+                 <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                    Transfer Mission Pending: Awaiting acceptance from target node.
+                 </p>
+              </div>
+            )}
 
             {isPendingHandoff && isStaff && (
                <div className="p-6 bg-accent/10 border-b border-accent/20 flex flex-col md:flex-row items-center justify-between gap-6 animate-fade-in-up">
@@ -426,7 +522,18 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                   <CardContent className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar space-y-6" ref={scrollRef}>
                     {filteredMessages.map((msg) => {
                       const isMe = msg.senderId === user?.uid;
+                      const isSystem = msg.type === 'system';
                       const parentMsg = msg.replyTo ? messages.find(m => m.id === msg.replyTo) : null;
+
+                      if (isSystem) {
+                         return (
+                           <div key={msg.id} className="flex justify-center py-4">
+                              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 px-6 py-2 rounded-full font-black text-[9px] uppercase tracking-[0.2em] shadow-sm">
+                                 <ShieldCheck className="w-3 h-3 mr-2" /> {msg.content}
+                              </Badge>
+                           </div>
+                         );
+                      }
 
                       return (
                         <div key={msg.id} className={cn("flex flex-col", isMe ? "items-end" : "items-start")}>
@@ -613,6 +720,72 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
         )}
       </Card>
 
+      {/* --- MISSION TRANSFER DIALOG --- */}
+      <Dialog open={isTransferDialogOpen} onOpenChange={setIsTransferDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
+          <DialogHeader className="space-y-4 text-center">
+             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                <Send className="w-10 h-10 text-primary" />
+             </div>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Transfer Mission</DialogTitle>
+             <DialogDescription className="text-center font-medium">Select a team member to take responsibility for this discovery node.</DialogDescription>
+          </DialogHeader>
+
+          <div className="py-8 space-y-8">
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-primary ml-1">Select Technical Lead</Label>
+                <Select value={transferTarget} onValueChange={setTransferTarget}>
+                   <SelectTrigger className="h-12 rounded-xl">
+                      <SelectValue placeholder="Select Recipient Node" />
+                   </SelectTrigger>
+                   <SelectContent className="rounded-xl">
+                      {allStaff.filter(s => s.uid !== user?.uid).map(member => (
+                        <SelectItem key={member.uid} value={member.uid}>
+                           <div className="flex items-center gap-3">
+                              <Avatar className="h-6 w-6">
+                                 <AvatarImage src={normalizeStorageUrl(member.photoURL)} />
+                                 <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                              </Avatar>
+                              <span className="font-bold">{member.name}</span>
+                           </div>
+                        </SelectItem>
+                      ))}
+                   </SelectContent>
+                </Select>
+             </div>
+
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase text-primary ml-1">Technical Brief (Private Note)</Label>
+                <Textarea 
+                  placeholder="Provide context for the new orchestrator..." 
+                  value={transferNote}
+                  onChange={e => setTransferNote(e.target.value)}
+                  className="min-h-[100px] rounded-2xl"
+                />
+             </div>
+
+             <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
+                <Info className="w-5 h-5 text-primary shrink-0" />
+                <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
+                  Responsibility remains with the current owner until the transfer is accepted. The visitor will see the name change only after acceptance.
+                </p>
+             </div>
+          </div>
+
+          <DialogFooter className="gap-3">
+             <Button variant="ghost" onClick={() => setIsTransferDialogOpen(false)} className="rounded-xl">Abort</Button>
+             <Button 
+                onClick={handleInitializeTransfer} 
+                disabled={isTransferring || !transferTarget} 
+                className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white"
+             >
+                {isTransferring ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <UserPlus className="w-4 h-4 mr-2" />}
+                Initiate Transfer
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Reassign Dialog */}
       <Dialog open={isReassignDialogOpen} onOpenChange={setIsReassignDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
@@ -620,7 +793,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <Gavel className="w-10 h-10 text-primary" />
              </div>
-             <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Reassign Mission</DialogTitle>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Admin Reassignment</DialogTitle>
              <DialogDescription className="text-center font-medium">Select a new technical orchestrator for this discovery node.</DialogDescription>
           </DialogHeader>
 
