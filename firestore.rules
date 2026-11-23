@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -15,6 +14,10 @@ service cloud.firestore {
 
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isActive() {
+      return isSignedIn() && get(/databases/(default)/documents/users/$(request.auth.uid)).data.status != 'suspended';
     }
 
     function isStaff() {
@@ -69,21 +72,19 @@ service cloud.firestore {
 
     match /blog_comments/{commentId} {
       // Only show approved comments publicly. Admins can see all.
-      allow read: if resource.data.status == 'approved' || isStaff();
+      allow read: if (resource.data.status == 'approved' && resource.data.isDeleted == false) || isStaff();
       
-      // Verified users can post 20-char comments.
+      // Verified users can post 20-char comments if account is active.
       allow create: if isEmailVerified() 
+        && isActive()
         && request.resource.data.text.size() <= 20
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.status == 'approved'; // Default to approved on create
       
-      // Users can only toggle likes. Admins can moderate.
-      allow update: if isSignedIn() 
-        && (
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'updatedAt']))
-          ||
-          (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['teamReply', 'status', 'updatedAt']))
-        );
+      // Users can only toggle likes if active. Admins can moderate.
+      allow update: if (isSignedIn() && isActive() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'updatedAt'])))
+        ||
+        (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['teamReply', 'status', 'updatedAt', 'isDeleted', 'purgedBy', 'purgedAt', 'restoredBy', 'restoredAt']));
       
       allow delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
 

@@ -21,11 +21,22 @@ export async function checkAccountLock(email: string) {
 
     if (!adminDb) return { locked: false };
 
-    const userSnap = await adminDb.collection('staff_members').where('email', '==', email).limit(1).get();
+    // SEARCH MESH: Check authoritative users collection for lock status
+    const userSnap = await adminDb.collection('users').where('email', '==', email.toLowerCase().trim()).limit(1).get();
     
     if (userSnap.empty) return { locked: false };
 
     const userData = userSnap.docs[0].data();
+    
+    // Check if status is suspended or locked
+    if (userData.status === 'suspended') {
+      return {
+        locked: true,
+        reason: userData.lockReason || 'This account has been suspended by an administrator.',
+        until: userData.lockedUntil ? (userData.lockedUntil as admin.firestore.Timestamp).toDate().toISOString() : null
+      };
+    }
+
     if (!userData.lockedUntil) return { locked: false };
 
     const lockedUntil = (userData.lockedUntil as admin.firestore.Timestamp).toDate();
@@ -39,9 +50,11 @@ export async function checkAccountLock(email: string) {
       };
     }
 
+    // Auto-unlock if terminus reached
     await userSnap.docs[0].ref.update({
       failedAttempts: 0,
-      lockedUntil: null
+      lockedUntil: null,
+      status: userData.status === 'suspended' ? 'active' : userData.status
     });
 
     return { locked: false };
@@ -55,7 +68,7 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
   try {
     if (!adminDb) return;
 
-    const userSnap = await adminDb.collection('staff_members').where('email', '==', email).limit(1).get();
+    const userSnap = await adminDb.collection('users').where('email', '==', email.toLowerCase().trim()).limit(1).get();
     
     if (userSnap.empty) {
       await adminDb.collection('securityEvents').add({
@@ -83,6 +96,7 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
       
       updateData.lockedUntil = admin.firestore.Timestamp.fromDate(lockUntil);
       updateData.lockReason = 'Automated lockout: Too many failed tries';
+      updateData.status = 'suspended';
 
       await adminDb.collection('securityEvents').add({
         type: 'ACCOUNT_LOCKED',
@@ -156,7 +170,9 @@ export async function reportAuthSuccess(uid: string) {
       previousLogin: userData?.lastLogin || null,
       lastLogin: timestamp,
       updatedAt: timestamp,
-      isDeleted: false
+      isDeleted: false,
+      failedAttempts: 0,
+      lockedUntil: null
     };
 
     if (!userData?.email) {

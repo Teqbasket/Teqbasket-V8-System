@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -18,19 +17,17 @@ import {
   Terminal,
   Copy,
   Heart,
-  Smartphone,
   Shield,
   Zap,
-  Globe,
-  MapPin,
-  X,
   ChevronRight,
-  Filter,
   LayoutGrid,
+  Layers,
   History,
   Clock,
-  User,
-  ArrowLeft
+  ArrowLeft,
+  X,
+  RefreshCcw,
+  Undo2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -53,20 +50,14 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { adminReplyToComment, moderateComment, purgeCommentNode, getCommentMetadata } from '@/app/actions/blog-comments';
+import { adminReplyToComment, moderateComment, purgeCommentNode, restoreCommentNode, getCommentMetadata } from '@/app/actions/blog-comments';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { where, orderBy } from 'firebase/firestore';
-import Link from 'next/link';
+import { Switch } from '@/components/ui/switch';
 
-/**
- * APN Comment Management Hub - POST-CENTRIC ORCHESTRATION v18.0
- * 
- * Clinical master-detail viewport for high-fidelity community moderation.
- * Groups interaction nodes by blog post for efficient triage.
- */
 export default function CommentManagementHub() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -75,6 +66,7 @@ export default function CommentManagementHub() {
   const [activePostId, setActivePostId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [showDeleted, setShowDeleted] = useState(false);
   const [isReplyDialogOpen, setIsReplyDialogOpen] = useState(false);
   const [isMetadataDialogOpen, setIsMetadataDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -84,22 +76,21 @@ export default function CommentManagementHub() {
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
-  // 1. Synchronize with the Global Comment Mesh
+  // Synchronize with the Global Comment Mesh
   const { data: allComments, loading: loadingComments, error: queryError } = useQueryMesh<any>(
     'blog_comments',
-    [where('isDeleted', '==', false), orderBy('createdAt', 'desc')],
+    [where('isDeleted', '==', showDeleted), orderBy('createdAt', 'desc')],
     500,
     permissionsLoaded && canManage
   );
 
-  // 2. Resolve Post Titles for Grouping
+  // Resolve Post Titles for Grouping
   const { data: posts, loading: loadingPosts } = useQueryMesh<any>(
     'managed_content', 
     [where('category', '==', 'BLOG'), where('isDeleted', '==', false)], 
     200
   );
 
-  // 3. Post Grouping Logic Mesh
   const postGroups = useMemo(() => {
     const groups: Record<string, { post: any; comments: any[]; count: number }> = {};
     
@@ -175,11 +166,21 @@ export default function CommentManagementHub() {
   };
 
   const handlePurge = async (commentId: string) => {
-    if (!confirm('EXECUTE CLINICAL REMOVAL? This action is permanent and recorded in the forensic audit log.')) return;
+    if (!confirm('EXECUTE CLINICAL REMOVAL? This action can be reversed using the Version Ledger.')) return;
     setIsProcessing(commentId);
     try {
       const result = await purgeCommentNode(commentId);
       if (result.success) toast({ title: "Node Purged from Mesh" });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleRestore = async (commentId: string) => {
+    setIsProcessing(commentId);
+    try {
+      const result = await restoreCommentNode(commentId);
+      if (result.success) toast({ title: "Node Restored" });
     } finally {
       setIsProcessing(null);
     }
@@ -205,15 +206,14 @@ export default function CommentManagementHub() {
                  <LayoutGrid className="w-5 h-5 text-primary" />
                  <CardTitle className="text-xl font-black uppercase tracking-tight">Post Mesh</CardTitle>
               </div>
-              <button 
-                onClick={() => window.location.reload()} 
-                className="p-2 text-muted-foreground hover:text-primary transition-all"
-                aria-label="Refresh mesh"
-              >
-                 <RotateCcw className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                 <Label className="text-[8px] font-black uppercase tracking-widest opacity-40">Archive</Label>
+                 <Switch checked={showDeleted} onCheckedChange={setShowDeleted} size="sm" />
+              </div>
            </div>
-           <p className="text-[10px] font-black uppercase text-muted-foreground tracking-[0.2em] opacity-60">Grouped by technical thread</p>
+           <p className="text-[10px] font-black uppercase text-muted-foreground tracking-[0.2em] opacity-60">
+              {showDeleted ? 'Registry: Purged Nodes' : 'Registry: Active Threads'}
+           </p>
         </CardHeader>
         
         <CardContent className="flex-1 p-3 space-y-1 overflow-y-auto custom-scrollbar">
@@ -287,7 +287,7 @@ export default function CommentManagementHub() {
                     </div>
                     <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
                        <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {activeGroup.count} Combined Nodes</span>
-                       <span className="flex items-center gap-1.5 hidden sm:flex"><ShieldCheck className="w-3.5 h-3.5" /> Compliance Verified</span>
+                       {showDeleted && <span className="flex items-center gap-1.5 text-destructive"><Trash2 className="w-3.5 h-3.5" /> Purged View</span>}
                     </div>
                  </div>
               </div>
@@ -326,10 +326,12 @@ export default function CommentManagementHub() {
                  <div className="space-y-6">
                     {filteredComments.map((comment: any) => {
                       const isHidden = comment.status === 'hidden';
+                      const isPurged = comment.isDeleted === true;
+
                       return (
                         <Card key={comment.id} className={cn(
                           "border-none glass-card transition-all duration-500 overflow-hidden relative border-l-4 group",
-                          isHidden ? "border-destructive/40 opacity-60 grayscale-[0.5]" : "border-primary/40 hover:border-primary shadow-xl"
+                          isPurged ? "border-destructive/60 bg-destructive/5" : isHidden ? "border-destructive/40 opacity-60 grayscale-[0.5]" : "border-primary/40 hover:border-primary shadow-xl"
                         )}>
                           <CardContent className="p-6 md:p-8 flex flex-col lg:flex-row gap-10">
                              <div className="flex-1 space-y-6 min-w-0">
@@ -343,7 +345,10 @@ export default function CommentManagementHub() {
                                          <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest mt-1.5">{format(comment.createdAt?.toDate() || new Date(), 'PPpp')}</p>
                                       </div>
                                    </div>
-                                   <StatusIndicator status={comment.status} label={comment.status} />
+                                   <div className="flex items-center gap-2">
+                                      {isPurged && <Badge variant="destructive" className="text-[7px] font-black uppercase px-2 h-5">PURGED</Badge>}
+                                      <StatusIndicator status={comment.status} label={comment.status} />
+                                   </div>
                                 </div>
 
                                 <div className="space-y-4">
@@ -374,41 +379,52 @@ export default function CommentManagementHub() {
                              </div>
 
                              <div className="w-full lg:w-48 shrink-0 flex flex-col gap-2.5 justify-center border-t lg:border-t-0 lg:border-l border-border/20 pt-6 lg:pt-0 lg:pl-8">
-                                <Button 
-                                  onClick={() => { setSelectedComment(comment); setReplyText(comment.teamReply?.text || ''); setIsReplyDialogOpen(true); }}
-                                  className="w-full h-10 rounded-xl gap-3 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-xl"
-                                >
-                                   <Reply className="w-4 h-4" /> Reply
-                                </Button>
-                                
-                                {isHidden ? (
-                                  <Button 
-                                    variant="outline" 
-                                    size="sm" 
-                                    onClick={() => handleModerate(comment.id, 'approved')} 
-                                    className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest border-border/50"
-                                  >
-                                     <Check className="w-3.5 h-3.5" /> Approve
-                                  </Button>
+                                {!isPurged ? (
+                                  <>
+                                    <Button 
+                                      onClick={() => { setSelectedComment(comment); setReplyText(comment.teamReply?.text || ''); setIsReplyDialogOpen(true); }}
+                                      className="w-full h-10 rounded-xl gap-3 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-xl"
+                                    >
+                                      <Reply className="w-4 h-4" /> Reply
+                                    </Button>
+                                    
+                                    {isHidden ? (
+                                      <Button 
+                                        variant="outline" 
+                                        size="sm" 
+                                        onClick={() => handleModerate(comment.id, 'approved')} 
+                                        className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest border-border/50"
+                                      >
+                                        <Check className="w-3.5 h-3.5" /> Approve
+                                      </Button>
+                                    ) : (
+                                      <Button 
+                                        variant="outline" 
+                                        size="sm" 
+                                        onClick={() => handleModerate(comment.id, 'hidden')} 
+                                        className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest text-orange-600 border-orange-500/20"
+                                      >
+                                        <EyeOff className="w-3.5 h-3.5" /> Hide Node
+                                      </Button>
+                                    )}
+                                    
+                                    <Button 
+                                      variant="ghost" 
+                                      size="sm" 
+                                      onClick={() => handlePurge(comment.id)} 
+                                      className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest text-destructive hover:bg-destructive/5"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" /> Purge
+                                    </Button>
+                                  </>
                                 ) : (
                                   <Button 
-                                    variant="outline" 
-                                    size="sm" 
-                                    onClick={() => handleModerate(comment.id, 'hidden')} 
-                                    className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest text-orange-600 border-orange-500/20"
+                                    onClick={() => handleRestore(comment.id)} 
+                                    className="w-full h-10 rounded-xl gap-3 font-black uppercase text-[10px] tracking-widest bg-green-600 text-white shadow-xl"
                                   >
-                                     <EyeOff className="w-3.5 h-3.5" /> Hide Node
+                                    <Undo2 className="w-4 h-4" /> Restore Node
                                   </Button>
                                 )}
-                                
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm" 
-                                  onClick={() => handlePurge(comment.id)} 
-                                  className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest text-destructive hover:bg-destructive/5"
-                                >
-                                   <Trash2 className="w-3.5 h-3.5" /> Purge
-                                </Button>
                              </div>
                           </CardContent>
                         </Card>

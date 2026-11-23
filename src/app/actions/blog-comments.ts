@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -11,14 +10,31 @@ import { headers } from 'next/headers';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Blog Community Actions - SECURITY HARDENED v16.0
+ * APN Blog Community Actions - SECURITY HARDENED v17.0
  * Orchestrates clinical comment stabilization with server-side metadata capture.
  */
+
+async function checkUserStanding(uid: string) {
+  const userDoc = await adminDb.collection('users').doc(uid).get();
+  if (!userDoc.exists) return true; // Fail safe
+  const data = userDoc.data()!;
+  
+  if (data.status === 'suspended') {
+    const lockedUntil = data.lockedUntil ? (data.lockedUntil as admin.firestore.Timestamp).toDate() : null;
+    if (!lockedUntil || lockedUntil > new Date()) {
+       throw new Error(`Your account has been suspended by an administrator. Reason: ${data.lockReason || 'Unspecified'}`);
+    }
+  }
+  return true;
+}
 
 export async function postComment(postId: string, text: string) {
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Authentication Required.');
+
+    // 0. standing mesh check
+    await checkUserStanding(uid);
 
     // 1. Authorization Handshake
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.BLOG_COMMENT_POST);
@@ -125,6 +141,8 @@ export async function toggleCommentLike(commentId: string) {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
 
+    await checkUserStanding(uid);
+
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.BLOG_COMMENT_LIKE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
@@ -177,7 +195,8 @@ export async function adminReplyToComment(commentId: string, text: string) {
         text: text.trim(),
         authorName,
         authorDept,
-        createdAt: admin.firestore.Timestamp.now()
+        createdAt: admin.firestore.Timestamp.now(),
+        authorUid: uid
       },
       updatedAt: timestamp
     });
@@ -216,7 +235,8 @@ export async function moderateComment(commentId: string, status: 'approved' | 'h
       action: `BLOG_COMMENT_MODERATE_${status.toUpperCase()}`,
       resource: 'blog_comments',
       resourceId: commentId,
-      status: 'success'
+      status: 'success',
+      metadata: { newStatus: status }
     });
 
     return { success: true };
@@ -235,7 +255,48 @@ export async function purgeCommentNode(commentId: string) {
 
     await adminDb.collection('blog_comments').doc(commentId).update({
       isDeleted: true,
+      purgedBy: uid,
+      purgedAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: 'system-admin',
+      action: 'BLOG_COMMENT_PURGE',
+      resource: 'blog_comments',
+      resourceId: commentId,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function restoreCommentNode(commentId: string) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.ADMIN);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    await adminDb.collection('blog_comments').doc(commentId).update({
+      isDeleted: false,
+      restoredBy: uid,
+      restoredAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: 'system-admin',
+      action: 'BLOG_COMMENT_RESTORE',
+      resource: 'blog_comments',
+      resourceId: commentId,
+      status: 'success'
     });
 
     return { success: true };

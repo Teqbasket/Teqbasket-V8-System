@@ -21,7 +21,8 @@ import {
   Terminal,
   ExternalLink,
   Copy,
-  Mail
+  Mail,
+  ShieldX
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,7 +30,7 @@ import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { useUser } from '@/hooks/use-user';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { postComment, toggleCommentLike } from '@/app/actions/blog-comments';
 import { reportAuthSuccess } from '@/app/actions/auth-security';
 import { format } from 'date-fns';
@@ -42,8 +43,8 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Blog Community Hub - GOOGLE AUTH OPTIMIZED v20.0
- * Orchestrates real-time comments with popup-based Google sign-in.
+ * APN Blog Community Hub - GOOGLE AUTH OPTIMIZED v21.0
+ * Orchestrates real-time comments with account standing verification.
  */
 
 interface BlogCommentsPanelProps {
@@ -61,6 +62,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const isSuspended = profile?.status === 'suspended';
 
   // REGISTRY HANDSHAKE: Filter for approved nodes only
   const { data: comments, loading, error: queryError } = useQueryMesh<any>(
@@ -83,11 +85,9 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
     setSubmissionError(null);
     try {
       const provider = new GoogleAuthProvider();
-      // Ensure the popup works in workstations via specific protocol
       const result = await signInWithPopup(auth, provider);
       const authUser = result.user;
       
-      // Synchronize session cookie
       const idToken = await authUser.getIdToken();
       const res = await fetch('/api/auth/session', {
         method: 'POST',
@@ -97,7 +97,6 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
       
       if (!res.ok) throw new Error('Session Handshake Failure.');
 
-      // Stabilize Identity Node in Registry
       const successData = await reportAuthSuccess(authUser.uid);
       if (!successData.success) throw new Error(successData.error);
       
@@ -122,6 +121,11 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
     e.preventDefault();
     setSubmissionError(null);
     if (!user || !newComment.trim() || charCount > 20) return;
+    
+    if (isSuspended) {
+      setSubmissionError('Action Refused: Your account standing has been restricted.');
+      return;
+    }
 
     setIsProcessing(true);
     try {
@@ -140,10 +144,8 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
   };
 
   const handleLike = async (commentId: string) => {
-    if (!user) return;
-    await toggleCommentLike(commentId).catch(() => {
-      // Silent failure for likes to prevent UI disruption
-    });
+    if (!user || isSuspended) return;
+    await toggleCommentLike(commentId).catch(() => {});
   };
 
   const renderDiagnosticPanel = (err: any) => {
@@ -192,41 +194,49 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
         
         {user ? (
           <div className="space-y-4">
-            <form onSubmit={handleSubmit} className="space-y-3 animate-fade-in-up" aria-label="Post a comment">
-              <div className="relative group">
-                <Input 
-                  placeholder="Share technical thought..." 
-                  aria-label="Your comment"
-                  className={cn(
-                    "h-12 pr-16 rounded-xl bg-background transition-all font-medium text-xs",
-                    isLimitReached ? "border-orange-500/50" : "border-border/50 focus:border-primary/60"
-                  )}
-                  value={newComment}
-                  onChange={e => setNewComment(e.target.value.slice(0, 20))}
-                  disabled={isProcessing}
-                  maxLength={20}
-                />
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-3">
-                  <span 
+            {isSuspended ? (
+              <div className="p-4 bg-destructive/5 border border-destructive/20 rounded-2xl flex items-start gap-3 animate-fade-in-up">
+                 <ShieldX className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
+                 <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase text-destructive tracking-widest">Identity Sanction Active</p>
+                    <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase">
+                      Access to community propagation has been restricted for this identity node.
+                    </p>
+                 </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-3 animate-fade-in-up" aria-label="Post a comment">
+                <div className="relative group">
+                  <Input 
+                    placeholder="Share technical thought..." 
+                    aria-label="Your comment"
                     className={cn(
-                      "text-[8px] font-black uppercase tracking-widest transition-colors",
-                      isLimitReached ? "text-orange-500" : "text-muted-foreground opacity-40"
+                      "h-12 pr-16 rounded-xl bg-background transition-all font-medium text-xs",
+                      isLimitReached ? "border-orange-500/50" : "border-border/50 focus:border-primary/60"
                     )}
-                    aria-live="polite"
-                  >
-                    {charCount}/20
-                  </span>
-                  <Button type="submit" size="icon" className="h-8 w-8 rounded-lg shadow-lg" disabled={isProcessing || !newComment.trim()} aria-label="Send comment">
-                      {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SendHorizontal className="w-3.5 h-3.5" />}
-                  </Button>
+                    value={newComment}
+                    onChange={e => setNewComment(e.target.value.slice(0, 20))}
+                    disabled={isProcessing}
+                    maxLength={20}
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-3">
+                    <span 
+                      className={cn(
+                        "text-[8px] font-black uppercase tracking-widest transition-colors",
+                        isLimitReached ? "text-orange-500" : "text-muted-foreground opacity-40"
+                      )}
+                      aria-live="polite"
+                    >
+                      {charCount}/20
+                    </span>
+                    <Button type="submit" size="icon" className="h-8 w-8 rounded-lg shadow-lg" disabled={isProcessing || !newComment.trim()} aria-label="Send comment">
+                        {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SendHorizontal className="w-3.5 h-3.5" />}
+                    </Button>
+                  </div>
                 </div>
-              </div>
-              {submissionError && <p className="text-[8px] font-bold text-destructive uppercase tracking-widest ml-1" role="alert">{submissionError}</p>}
-              <div className="flex items-center gap-2 px-1 opacity-40">
-                  <Info className="w-2.5 h-2.5" aria-hidden="true" />
-                  <p className="text-[7px] font-black uppercase tracking-widest">Metadata collection active for moderation security.</p>
-              </div>
-            </form>
+                {submissionError && <p className="text-[8px] font-bold text-destructive uppercase tracking-widest ml-1" role="alert">{submissionError}</p>}
+              </form>
+            )}
           </div>
         ) : (
           <div className="space-y-4 animate-fade-in-up">
@@ -321,13 +331,13 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
                      
                      <button 
                       onClick={() => handleLike(comment.id)}
-                      disabled={!user}
+                      disabled={!user || isSuspended}
                       className={cn(
                         "absolute -bottom-2 -right-2 h-7 px-2.5 rounded-full border shadow-lg flex items-center gap-1.5 transition-all active:scale-95",
                         isLiked 
                           ? "bg-primary border-primary text-primary-foreground" 
                           : "bg-background border-border/50 text-muted-foreground hover:border-primary/40 hover:text-primary",
-                        !user && "cursor-not-allowed opacity-50 grayscale"
+                        (!user || isSuspended) && "cursor-not-allowed opacity-50 grayscale"
                       )}
                       aria-label={isLiked ? "Unlike comment" : "Like comment"}
                      >
