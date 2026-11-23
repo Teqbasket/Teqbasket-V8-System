@@ -26,7 +26,7 @@ import { PageBackground } from '@/components/shared/page-background';
 import { ServiceShareHub } from '@/components/services/service-share-hub';
 
 /**
- * APN Service Detail Node - INTEGRATED ARCHITECTURE v18.4
+ * APN Service Detail Node - INTEGRATED ARCHITECTURE v18.5
  * 
  * Clinical public viewport for technical specifications.
  * Orchestrates seamless integration of admin-entered HTML/CSS and digital sharing.
@@ -196,11 +196,6 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                    className="service-content text-base leading-relaxed relative z-10"
                    dangerouslySetInnerHTML={{ __html: cleanHtml }} 
                  />
-
-                 <div className="mt-16 pt-10 border-t border-border/10 flex items-center gap-4 opacity-40 select-none">
-                    <ShieldCheck className="w-5 h-5 text-primary" />
-                    <span className="text-[9px] font-black uppercase tracking-[0.3em]">Verified Technical Protocol • APN Business OS</span>
-                 </div>
                </div>
             </div>
 

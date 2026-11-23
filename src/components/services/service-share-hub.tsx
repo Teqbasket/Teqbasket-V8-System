@@ -11,7 +11,9 @@ import {
   ShieldCheck,
   FileText,
   Info,
-  ImageIcon
+  ImageIcon,
+  Globe,
+  Zap
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -29,10 +31,11 @@ import Image from 'next/image';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Service Share Hub - STABILIZED v1.0
+ * APN Service Share Hub - STABILIZED v1.2
  * 
  * Orchestrates technical discovery sharing with native API support.
  * Hardened for robust binary propagation and URL consistency.
+ * FIXED: ReferenceError for Globe and Zap icons.
  */
 
 interface ServiceShareHubProps {
@@ -62,7 +65,7 @@ export function ServiceShareHub({ data }: ServiceShareHubProps) {
   };
 
   const handleNativeShare = async () => {
-    if (navigator.share) {
+    if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share(shareData);
         toast({ title: "Mission Propagated", description: "Successfully shared via native mesh." });
