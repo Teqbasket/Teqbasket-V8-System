@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { 
@@ -19,7 +18,7 @@ import { adminDb } from '@/core/firebase/admin';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
-import { GlassButton } from '@/components/shared/glass';
+import { GlassButton, GlassCard } from '@/components/shared/glass';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ManagedContentNode } from '@/types/domain';
