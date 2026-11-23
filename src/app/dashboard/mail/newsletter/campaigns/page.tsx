@@ -51,7 +51,8 @@ import {
   Activity,
   RotateCcw,
   TriangleAlert,
-  ShieldX
+  ShieldX,
+  Rocket
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -667,12 +668,12 @@ export default function CampaignHub() {
 
       {/* Campaign Architect Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
           <DialogHeader className="space-y-4 text-center">
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <Target className="w-10 h-10 text-primary" />
              </div>
-             <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Campaign Architect</DialogTitle>
+             <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">{form.id ? 'Edit Mission' : 'Campaign Architect'}</DialogTitle>
              <DialogDescription className="text-lg font-medium text-center">Define mission parameters and target audience segments.</DialogDescription>
           </DialogHeader>
 
@@ -960,7 +961,7 @@ export default function CampaignHub() {
                 <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50">
                    <p className="text-[9px] font-black uppercase opacity-40 mb-1">Delivery Time</p>
                    <p className="text-sm font-black uppercase">{useScheduling ? 'SCHEDULED' : 'IMMEDIATE'}</p>
-                   <p className="text-[8px] font-black uppercase text-muted-foreground">{useScheduling ? format(new Date(form.scheduledAt), 'HH:mm O') : 'REAL-TIME'}</p>
+                   <p className="text-[8px] font-black uppercase text-muted-foreground">{useScheduling && form.scheduledAt ? format(new Date(form.scheduledAt), 'HH:mm O') : 'REAL-TIME'}</p>
                 </div>
              </div>
 
