@@ -1,4 +1,3 @@
-import 'server-only';
 import { adminDb } from '@/core/firebase/admin';
 import { env } from '@/core/config/env';
 

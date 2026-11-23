@@ -1,5 +1,3 @@
-
-import 'server-only';
 import { adminDb } from '@/core/firebase/admin';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
@@ -96,7 +94,9 @@ export async function logAuditEvent(params: LogAuditParams) {
       auditEntry.payload.after = cleanData(auditEntry.payload.after);
     }
 
-    await adminDb.collection('auditLogs').add(auditEntry);
+    if (adminDb) {
+      await adminDb.collection('auditLogs').add(auditEntry);
+    }
   } catch (error) {
     console.error('[AUDIT KERNEL] Critical Failure:', error);
   }

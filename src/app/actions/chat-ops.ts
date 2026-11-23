@@ -5,14 +5,18 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { dispatchNotification } from '@/services/notifications/kernel';
+import { sendEmail } from '@/services/mail';
+import { getLegalFooterText } from '@/lib/legal-mesh';
+import { getAbsolutePortalUrl } from '@/lib/portal-urls';
 import * as admin from 'firebase-admin';
+import crypto from 'crypto';
 import type { ChatRoomType } from '@/types/domain';
 
 /**
- * APN Chat Orchestration Kernel - MISSION CONTROL v6.0
+ * APN Chat Orchestration Kernel - MISSION CONTROL v7.0
  * 
  * Orchestrates clinical stabilization of real-time communication nodes.
- * Features: Atomic Acceptance, Mission Transfer, and Presence Monitoring.
+ * Features: Atomic Acceptance, Mission Transfer, and Post-Closure Feedback Mesh.
  */
 
 export async function initializeChatRoom(data: {
@@ -116,10 +120,6 @@ export async function acceptHandoffMission(roomId: string) {
   }
 }
 
-/**
- * INITIATES MISSION TRANSFER
- * Stabilizes a pending transfer node in the registry.
- */
 export async function initiateChatTransfer(roomId: string, targetUid: string, contextNote: string) {
   try {
     const actorUid = await getVerifiedUid();
@@ -163,10 +163,6 @@ export async function initiateChatTransfer(roomId: string, targetUid: string, co
   }
 }
 
-/**
- * ACCEPTS MISSION TRANSFER
- * Atomically updates ownership and notifies participants.
- */
 export async function acceptChatTransfer(roomId: string) {
   try {
     const actorUid = await getVerifiedUid();
@@ -217,10 +213,6 @@ export async function acceptChatTransfer(roomId: string) {
   }
 }
 
-/**
- * DECLINES MISSION TRANSFER
- * Notifies the original owner and clears the pending node.
- */
 export async function declineChatTransfer(roomId: string) {
   try {
     const actorUid = await getVerifiedUid();
@@ -254,16 +246,28 @@ export async function declineChatTransfer(roomId: string) {
   }
 }
 
-export async function closeMission(roomId: string) {
+/**
+ * MISSION TERMINUS ARCHITECT
+ * Archive discovery node and initialize post-closure feedback mesh.
+ */
+export async function closeMission(roomId: string, closedByVisitor = false) {
   try {
     const actorUid = await getVerifiedUid();
-    if (!actorUid) throw new Error('Unauthenticated');
-
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    await adminDb.collection('chatRooms').doc(roomId).update({
+    const roomRef = adminDb.collection('chatRooms').doc(roomId);
+    
+    const roomDoc = await roomRef.get();
+    if (!roomDoc.exists) throw new Error('Mission node not resolved.');
+    const roomData = roomDoc.data()!;
+
+    if (roomData.metadata?.handoffStatus === 'CLOSED') {
+      return { success: true, message: 'Registry node already stabilized.' };
+    }
+
+    await roomRef.update({
       'metadata.handoffStatus': 'CLOSED',
       'metadata.closedAt': timestamp,
-      'metadata.closedBy': actorUid,
+      'metadata.closedBy': actorUid || 'visitor',
       updatedAt: timestamp
     });
 
@@ -273,9 +277,75 @@ export async function closeMission(roomId: string) {
       type: 'system'
     });
 
+    // --- FEEDBACK HANDSHAKE PROTOCOL ---
+    // If the visitor provided an email, dispatch a secure review token
+    const visitorEmail = roomData.metadata?.visitorEmail;
+    if (visitorEmail && !roomData.metadata?.feedbackSent) {
+      await dispatchChatFeedback(roomId, visitorEmail);
+    }
+
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
+  }
+}
+
+/**
+ * TECHNICAL FEEDBACK DISPATCHER
+ * Generates a scoped review token and propagates the invitation.
+ */
+async function dispatchChatFeedback(roomId: string, email: string) {
+  try {
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiry = new Date();
+    expiry.setDate(expiry.getDate() + 7); // 7-day technical window
+
+    // 1. Stabilize Review Node in Registry
+    const reviewRef = await adminDb.collection('reviews').add({
+      token,
+      email,
+      roomId,
+      status: 'PENDING',
+      type: 'CHAT_DISCOVERY',
+      expiresAt: admin.firestore.Timestamp.fromDate(expiry),
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    // 2. Dispatch Invitation Handshake
+    const { getAbsolutePortalUrl } = await import('@/lib/portal-urls');
+    const feedbackLink = getAbsolutePortalUrl('ROOT', `/reviews/${token}`);
+    const { getLegalFooterText } = await import('@/lib/legal-mesh');
+    const legalFooter = await getLegalFooterText();
+    
+    try {
+      await sendEmail(
+        email,
+        'APN Business OS: Experience Sync',
+        `Greetings,\n\nYour recent technical discovery session has reached its clinical terminus.\n\nWe invite you to stabilize your feedback node in our reputation mesh:\n${feedbackLink}\n\nNote: This secure link expires in 7 days.${legalFooter}`
+      );
+
+      // Record successful propagation
+      await adminDb.collection('chatRooms').doc(roomId).update({
+        'metadata.feedbackSent': true,
+        'metadata.feedbackStatus': 'DISPATCHED',
+        'metadata.feedbackTokenId': reviewRef.id
+      });
+
+    } catch (sendErr: any) {
+      // Record failed propagation for retry mesh
+      await adminDb.collection('chatRooms').doc(roomId).update({
+        'metadata.feedbackSent': false,
+        'metadata.feedbackStatus': 'FAILED',
+        'metadata.lastFeedbackError': sendErr.message
+      });
+      console.warn(`[CHAT KERNEL] Feedback dispatch failure: ${sendErr.message}`);
+    }
+
+  } catch (error) {
+    console.error('[CHAT KERNEL] Feedback initialization failure:', error);
   }
 }
 

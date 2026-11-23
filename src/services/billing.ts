@@ -1,7 +1,5 @@
-import 'server-only';
 import Stripe from 'stripe';
 import { env } from '@/core/config/env';
-import { getAbsolutePortalUrl, getInvoiceLink, getBookingUrl } from '@/lib/portal-urls';
 
 /**
  * APN Business OS - Billing & Stripe Kernel
@@ -36,6 +34,7 @@ export async function createBookingCheckoutSession(params: {
   const confirmedCurrency = (params.currency || 'usd').toLowerCase();
 
   try {
+    const { getBookingUrl } = await import('@/lib/portal-urls');
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [
@@ -100,6 +99,7 @@ export async function createInvoiceCheckoutSession(params: {
   const confirmedCurrency = (params.currency || 'usd').toLowerCase();
 
   try {
+    const { getInvoiceLink } = await import('@/lib/portal-urls');
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [

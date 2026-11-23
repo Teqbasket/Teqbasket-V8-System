@@ -26,7 +26,8 @@ import {
   HelpCircle,
   Archive,
   Star,
-  BellRing
+  BellRing,
+  LogOut
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { initiateVisitorHandoff } from '@/app/actions/handoff-ops';
 import { stabilizeNewsletterContact } from '@/app/actions/newsletter';
+import { closeMission } from '@/app/actions/chat-ops';
+import { submitPublicReview } from '@/app/actions/review-management';
 import { db } from '@/core/firebase/client';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useDocMesh } from '@/hooks/use-db-client';
@@ -44,10 +47,9 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Visitor Chat Widget - IDENTITY & TEMPORAL SYNC v6.0
+ * APN Visitor Chat Widget - TERMINUS & FEEDBACK v7.0
  * 
- * Features: 120s Wait Protocol, Agent Identity Propagation, and Newsletter Opt-in Mesh.
- * SECURITY: strictly isolates internal staff nodes from public discovery.
+ * Features: End Mission Protocol, Post-Closure Feedback Mesh, and Independent Opt-in.
  */
 
 interface Message {
@@ -76,8 +78,13 @@ export function VisitorChatWidget() {
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [responderId, setResponderId] = useState<string | null>(null);
   
-  // Newsletter Opt-in Mesh
+  // Terminal protocols
   const [showNewsletterInvite, setShowNewsletterInvite] = useState(false);
+  const [showFeedbackForm, setShowFeedbackForm] = useState(false);
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
+  const [feedbackRating, setFeedbackRating] = useState(0);
+  const [feedbackText, setFeedbackText] = useState('');
+  
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [isNewsletterProcessing, setIsNewsletterProcessing] = useState(false);
   const [newsletterStatus, setNewsletterStatus] = useState<'IDLE' | 'SUCCESS' | 'PENDING_CONFIRMATION'>('IDLE');
@@ -89,7 +96,6 @@ export function VisitorChatWidget() {
   const router = useRouter();
   const { toast } = useToast();
 
-  // Registry Sync: Resolve agent profile only if handoff is active
   const { data: agentProfile } = useDocMesh<any>('staff_members', responderId || '');
 
   useEffect(() => {
@@ -101,7 +107,6 @@ export function VisitorChatWidget() {
     setSessionId(sid);
   }, []);
 
-  // Registry Monitor: Listen to handoff status shifts
   useEffect(() => {
     if (!activeRoomId || !db) return;
 
@@ -121,13 +126,15 @@ export function VisitorChatWidget() {
         if (status === 'CLOSED') {
           setIsHandoffActive(false);
           setIsWaitingForHuman(false);
-          // Trigger Newsletter Invite upon mission terminus
-          if (newsletterStatus === 'IDLE') {
-            setShowNewsletterInvite(true);
+          
+          // Terminal Protocol: Determine if we show in-widget feedback
+          if (!data.metadata?.visitorEmail && !feedbackSubmitted) {
+             setShowFeedbackForm(true);
+          } else if (newsletterStatus === 'IDLE') {
+             setShowNewsletterInvite(true);
           }
         }
 
-        // Calculate time remaining based on requestedAt
         if (status === 'PENDING' && data.metadata?.requestedAt) {
           const start = data.metadata.requestedAt.toDate().getTime();
           const elapsed = Math.floor((Date.now() - start) / 1000);
@@ -143,16 +150,14 @@ export function VisitorChatWidget() {
     });
 
     return () => unsub();
-  }, [activeRoomId, newsletterStatus]);
+  }, [activeRoomId, newsletterStatus, feedbackSubmitted]);
 
-  // Sync newsletter email from booking draft
   useEffect(() => {
     if (bookingDraft?.email && !newsletterEmail) {
       setNewsletterEmail(bookingDraft.email);
     }
   }, [bookingDraft, newsletterEmail]);
 
-  // UI Timer mesh
   useEffect(() => {
     let timer: NodeJS.Timeout;
     if (isWaitingForHuman && timeLeft > 0) {
@@ -168,7 +173,7 @@ export function VisitorChatWidget() {
     if (scrollRef.current) {
       scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
     }
-  }, [messages, isLoading, handoffMode, bookingDraft, isWaitingForHuman, isFollowUpMode, isHandoffActive, showNewsletterInvite]);
+  }, [messages, isLoading, handoffMode, bookingDraft, isWaitingForHuman, isFollowUpMode, isHandoffActive, showNewsletterInvite, showFeedbackForm]);
 
   const handleAction = (label: string, value: string) => {
     const userMsg: Message = { role: 'user', content: label };
@@ -184,9 +189,7 @@ export function VisitorChatWidget() {
     setMessages(prev => [...prev, userMsg]);
     setInput('');
     
-    if (isHandoffActive || isWaitingForHuman) {
-       return;
-    }
+    if (isHandoffActive || isWaitingForHuman) return;
 
     processQuery(userMsg.content, [...messages, userMsg]);
   };
@@ -222,6 +225,16 @@ export function VisitorChatWidget() {
     }
   };
 
+  const handleEndMission = async () => {
+    if (!activeRoomId || !confirm('End current technical discovery session?')) return;
+    setIsLoading(true);
+    try {
+      await closeMission(activeRoomId, true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleConfirmHandoff = async () => {
     setIsLoading(true);
     try {
@@ -247,6 +260,29 @@ export function VisitorChatWidget() {
       setIsLoading(false);
     }
   }
+
+  const handleFeedbackSubmit = async () => {
+    if (feedbackRating === 0 || !activeRoomId) return;
+    setIsLoading(true);
+    try {
+       // We leverage the public review submission mesh
+       // For chat reviews without tokens, we associate with the Room ID
+       await submitPublicReview(`chat-${activeRoomId}`, {
+          rating: feedbackRating,
+          content: feedbackText,
+          displayName: bookingDraft?.name || 'Visitor',
+          consentToPublish: false
+       });
+       setFeedbackSubmitted(true);
+       setShowFeedbackForm(false);
+       setShowNewsletterInvite(true);
+       toast({ title: 'Reputation Node Recorded' });
+    } catch (e) {
+       toast({ variant: 'destructive', title: 'Sync Failure' });
+    } finally {
+       setIsLoading(false);
+    }
+  };
 
   const handleNewsletterSignup = async () => {
     if (!newsletterEmail || !newsletterEmail.includes('@')) {
@@ -289,8 +325,6 @@ export function VisitorChatWidget() {
     { label: 'Start Project', icon: Briefcase, value: 'I want to start a new project' },
     { label: 'Talk to a Person', icon: User, value: 'I need to speak with a human' },
   ];
-
-  const isClosed = activeRoomId && !isHandoffActive && !isWaitingForHuman && !handoffMode && !isLoading;
 
   return (
     <div className="fixed bottom-6 right-6 z-[200] flex flex-col items-end gap-4 pointer-events-none">
@@ -337,9 +371,16 @@ export function VisitorChatWidget() {
                     </div>
                   )}
                </div>
-               <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="text-white hover:bg-white/10 rounded-xl">
-                  <X className="w-6 h-6" />
-               </Button>
+               <div className="flex items-center gap-2">
+                  {isHandoffActive && (
+                    <Button variant="ghost" size="icon" onClick={handleEndMission} className="text-white hover:bg-destructive/20 hover:text-destructive-foreground rounded-xl h-10 w-10 transition-colors" title="End Mission">
+                       <LogOut className="w-5 h-5" />
+                    </Button>
+                  )}
+                  <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="text-white hover:bg-white/10 rounded-xl h-10 w-10">
+                     <X className="w-6 h-6" />
+                  </Button>
+               </div>
             </header>
 
             {/* Content Mesh */}
@@ -418,6 +459,37 @@ export function VisitorChatWidget() {
                   </motion.div>
                )}
 
+               {showFeedbackForm && (
+                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+                    <Card className="border-none bg-accent/5 border-2 border-accent/20 rounded-[2rem] p-8 space-y-6">
+                       <div className="text-center space-y-2">
+                          <h4 className="text-lg font-black uppercase tracking-tight">Mission Experience</h4>
+                          <p className="text-[10px] font-medium text-muted-foreground uppercase">Please record your clinical sentiment.</p>
+                       </div>
+                       
+                       <div className="flex items-center justify-center gap-4">
+                          {[1,2,3,4,5].map(star => (
+                            <button key={star} onClick={() => setFeedbackRating(star)} className="focus:outline-none transition-transform active:scale-90">
+                               <Star className={cn("w-8 h-8 transition-all", feedbackRating >= star ? "fill-accent text-accent" : "text-muted-foreground opacity-20")} />
+                            </button>
+                          ))}
+                       </div>
+
+                       <Textarea 
+                        placeholder="Technical comments..." 
+                        value={feedbackText}
+                        onChange={e => setFeedbackText(e.target.value)}
+                        className="min-h-[100px] text-xs rounded-2xl bg-background/50" 
+                       />
+
+                       <div className="flex gap-3">
+                          <Button variant="ghost" onClick={() => { setShowFeedbackForm(false); setShowNewsletterInvite(true); }} className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest">Skip</Button>
+                          <Button onClick={handleFeedbackSubmit} disabled={isLoading || feedbackRating === 0} className="flex-2 h-11 bg-accent text-accent-foreground font-black uppercase text-[10px] tracking-widest shadow-lg">Stabilize Feedback</Button>
+                       </div>
+                    </Card>
+                 </motion.div>
+               )}
+
                {showNewsletterInvite && (
                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
                     <Card className="border-none bg-primary/5 border-2 border-primary/20 rounded-[2rem] p-8 space-y-6 overflow-hidden relative group">
@@ -476,7 +548,7 @@ export function VisitorChatWidget() {
                  <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-primary animate-pulse ml-2"><Loader2 className="w-3 h-3 animate-spin" /> Syncing Node...</div>
                )}
 
-               {!isLoading && !handoffMode && !isHandoffActive && !isWaitingForHuman && !isFollowUpMode && !showNewsletterInvite && (
+               {!isLoading && !handoffMode && !isHandoffActive && !isWaitingForHuman && !isFollowUpMode && !showNewsletterInvite && !showFeedbackForm && (
                  <div className="pt-4 grid grid-cols-1 gap-2 animate-fade-in-up">
                     {QUICK_ACTIONS.map(action => (
                       <button key={action.label} onClick={() => handleAction(action.label, action.value)} className="flex items-center justify-between p-3 bg-primary/5 hover:bg-primary/10 border border-primary/10 rounded-xl transition-all group text-left">
@@ -490,7 +562,7 @@ export function VisitorChatWidget() {
 
             {/* Footer */}
             <footer className="p-4 border-t border-border/20 bg-secondary/10 shrink-0">
-               {!showNewsletterInvite ? (
+               {!showNewsletterInvite && !showFeedbackForm ? (
                  <>
                    <form onSubmit={handleSubmit} className="relative">
                       <Input placeholder={isHandoffActive ? "Reply to team..." : "Type a message..."} value={input} onChange={e => setInput(e.target.value)} className="h-12 pr-12 rounded-xl bg-background border-border/50 font-bold text-xs" disabled={isLoading} />
