@@ -11,7 +11,7 @@ import { verifyLegalReadiness } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Newsletter Template Orchestration Kernel - COMPLIANCE HARDENED v5.0
+ * APN Newsletter Template Orchestration Kernel - COMPLIANCE HARDENED v6.0
  * Orchestrates reusable HTML blueprints for mission-critical dispatches.
  */
 
@@ -36,7 +36,7 @@ export async function stabilizeNewsletterTemplate(adminUid: string, data: any) {
       name: data.name,
       subject: data.subject,
       htmlContent: data.htmlContent,
-      textContent: data.textContent || '', // This node serves as the "Preview Text" for inbox discovery
+      textContent: data.textContent || '', // This node serves as the "Preheader" for inbox discovery
       category: data.category || 'MARKETING',
       isActive: data.isActive ?? true,
       updatedAt: timestamp,

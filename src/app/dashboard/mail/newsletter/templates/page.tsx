@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -49,7 +48,7 @@ if (typeof window !== 'undefined') {
 import 'prismjs/components/prism-markup';
 import 'prismjs/themes/prism-tomorrow.css';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,8 +81,9 @@ import type { NewsletterTemplate } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Newsletter Template Hub - STABILIZED v5.1
- * Corrected invalid FileCheck reference to ShieldCheck.
+ * APN Newsletter Template Hub - STABILIZED v5.5
+ * 
+ * Orchestrates technical communication blueprints with source editing and multi-device preview.
  */
 
 const MERGE_VARIABLES = [
@@ -165,7 +165,7 @@ export default function NewsletterTemplateHub() {
     name: '',
     subject: '',
     htmlContent: '',
-    textContent: '',
+    textContent: '', // Preheader / Preview Text
     category: 'MARKETING',
     isActive: true
   });
@@ -192,7 +192,7 @@ export default function NewsletterTemplateHub() {
         name: 'New Newsletter Blueprint',
         subject: 'Corporate Intelligence: {{project_name}}',
         htmlContent: DEFAULT_HTML_BLUEPRINT,
-        textContent: 'Greetings {{name}},\n\nThis is a high-fidelity communication from the APN Business OS.\n\nInitialize Action Node: https://www.apnwebworks.ca/dashboard\n\nUnsubscribe: {{unsubscribe_url}}',
+        textContent: 'Greetings {{name}},\n\nThis is a high-fidelity communication from the APN Business OS.',
         category: 'MARKETING',
         isActive: true
       });
@@ -479,7 +479,7 @@ export default function NewsletterTemplateHub() {
                   <header className="p-4 md:p-6 border-b border-border/30 flex items-center justify-between bg-secondary/5">
                      <div className="flex items-center gap-6">
                         <h3 className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                           <Eye className="w-4 h-4 text-primary" /> Projection Preview
+                           <Eye className="w-4 h-4" /> Projection Preview
                         </h3>
                         <div className="flex bg-background/80 p-1 rounded-xl border border-border/50">
                            <button 
@@ -522,19 +522,29 @@ export default function NewsletterTemplateHub() {
                   </CardContent>
                   
                   {/* Meta Configuration Ribbon */}
-                  <footer className="p-4 md:p-6 border-t border-border/30 bg-secondary/5 grid grid-cols-1 md:grid-cols-2 gap-6">
-                     <div className="space-y-1.5">
-                        <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1">Blueprint Registry Name</Label>
-                        <Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="h-10 rounded-xl bg-background text-xs font-bold" />
+                  <footer className="p-4 md:p-6 border-t border-border/30 bg-secondary/5 flex flex-col gap-4">
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                           <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1">Blueprint Registry Name</Label>
+                           <Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="h-10 rounded-xl bg-background text-xs font-bold" />
+                        </div>
+                        <div className="space-y-1.5">
+                           <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1">Communication Category</Label>
+                           <Select value={form.category} onValueChange={v => setForm({...form, category: v})}>
+                              <SelectTrigger className="h-10 rounded-xl bg-background text-[10px] font-bold"><SelectValue /></SelectTrigger>
+                              <SelectContent className="rounded-xl">
+                                 {CATEGORIES.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.label}</SelectItem>)}
+                              </SelectContent>
+                           </Select>
+                        </div>
                      </div>
                      <div className="space-y-1.5">
-                        <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1">Communication Category</Label>
-                        <Select value={form.category} onValueChange={v => setForm({...form, category: v})}>
-                           <SelectTrigger className="h-10 rounded-xl bg-background text-[10px] font-bold"><SelectValue /></SelectTrigger>
-                           <SelectContent className="rounded-xl">
-                              {CATEGORIES.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.label}</SelectItem>)}
-                           </SelectContent>
-                        </Select>
+                        <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1">Email Subject Line</Label>
+                        <Input value={form.subject} onChange={e => setForm({...form, subject: e.target.value})} className="h-10 rounded-xl bg-background text-xs font-bold" />
+                     </div>
+                     <div className="space-y-1.5">
+                        <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1">Preheader (Preview Text)</Label>
+                        <Input value={form.textContent} onChange={e => setForm({...form, textContent: e.target.value})} className="h-10 rounded-xl bg-background text-[10px]" />
                      </div>
                   </footer>
                </Card>
