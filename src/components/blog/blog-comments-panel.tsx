@@ -12,7 +12,9 @@ import {
   ChevronRight,
   Reply,
   Lock,
-  Heart
+  Heart,
+  SendHorizontal,
+  Layers
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,6 +27,7 @@ import { postComment, toggleCommentLike } from '@/app/actions/blog-comments';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { where, orderBy } from 'firebase/firestore';
+import Link from 'next/link';
 
 /**
  * APN Blog Community Hub - LIQUID GLASS
@@ -53,7 +56,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !newComment.trim() || isLimitReached && charCount > 20) return;
+    if (!user || !newComment.trim() || (isLimitReached && charCount > 20)) return;
 
     setIsProcessing(true);
     const result = await postComment(postId, newComment);
@@ -189,5 +192,3 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
     </Card>
   );
 }
-
-import Link from 'next/link';
