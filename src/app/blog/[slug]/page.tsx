@@ -27,10 +27,11 @@ import { PageBackground } from '@/components/shared/page-background';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Blog Detail Node - INTEGRATED ARCHITECTURE v20.1
+ * APN Blog Detail Node - INTEGRATED ARCHITECTURE v21.0
  * 
  * Clinical discovery node synchronized with the managed_content registry.
  * Hardened for absolute resolution via Zero-Index-Risk query protocol.
+ * Redesigned for premium readability and centered architectural projection.
  */
 
 interface PageProps {
@@ -185,20 +186,82 @@ export default async function BlogDetailPage({ params }: PageProps) {
              </div>
           )}
 
-          <div className="bg-white/60 dark:bg-black/20 backdrop-blur-3xl rounded-[3.5rem] border border-border/40 shadow-2xl p-8 md:p-12 lg:p-16 relative">
+          <div className="relative">
             <style dangerouslySetInnerHTML={{ __html: `
-              .blog-content h1, .blog-content h2, .blog-content h3 { color: #082A52; margin-top: 2em; margin-bottom: 0.75em; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: -0.02em; }
-              .dark .blog-content h1, .dark .blog-content h2, .dark .blog-content h3 { color: #38bdf8; }
-              .blog-content p { margin-bottom: 1.5em; line-height: 1.8; color: #475569; font-size: 1.125rem; }
-              .dark .blog-content p { color: #94a3b8; }
-              .blog-content ul, .blog-content ol { margin-bottom: 1.5em; padding-left: 1.5rem; list-style-type: square; }
-              .blog-content li { margin-bottom: 0.75em; font-weight: 500; color: #475569; }
-              .dark .blog-content li { color: #94a3b8; }
-              .blog-content img { max-width: 100%; height: auto; border-radius: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.05); margin: 2em 0; border: 1px solid rgba(0,0,0,0.05); }
+              .blog-content { 
+                font-size: 1.125rem; 
+                line-height: 1.8; 
+                color: hsl(var(--muted-foreground)); 
+                font-weight: 500;
+              }
+              .dark .blog-content {
+                color: #94a3b8;
+              }
+              .blog-content h1, .blog-content h2, .blog-content h3 { 
+                color: #082A52; 
+                margin-top: 2.5em; 
+                margin-bottom: 1em; 
+                font-weight: 800; 
+                line-height: 1.2; 
+                text-transform: uppercase; 
+                letter-spacing: -0.02em; 
+              }
+              .dark .blog-content h1, .dark .blog-content h2, .dark .blog-content h3 { 
+                color: #ffffff; 
+              }
+              .blog-content h2 { font-size: 2rem; }
+              .blog-content h3 { font-size: 1.5rem; }
+              
+              .blog-content p { margin-bottom: 2em; }
+              
+              .blog-content ul, .blog-content ol { 
+                margin-bottom: 2em; 
+                padding-left: 1.5rem; 
+                list-style-type: square; 
+              }
+              .blog-content li { margin-bottom: 1em; }
+              
+              .blog-content blockquote {
+                margin: 3em 0;
+                padding: 2em 3em;
+                background: hsl(var(--secondary) / 0.3);
+                border-left: 6px solid #0dafbe;
+                border-radius: 2rem;
+                font-style: italic;
+                font-size: 1.25rem;
+                color: #082A52;
+              }
+              .dark .blog-content blockquote {
+                background: #ffffff05;
+                color: #e2e8f0;
+              }
+              
+              .blog-content img { 
+                max-width: 100%; 
+                height: auto; 
+                border-radius: 2.5rem; 
+                box-shadow: 0 40px 100px rgba(0,0,0,0.1); 
+                margin: 3em 0; 
+                border: 1px solid rgba(0,0,0,0.05); 
+              }
+              
               .blog-content strong { color: #082A52; font-weight: 900; }
               .dark .blog-content strong { color: #ffffff; }
+              
               .blog-content a { color: #0dafbe; text-decoration: underline; font-weight: 700; transition: opacity 0.3s; }
               .blog-content a:hover { opacity: 0.7; }
+
+              .blog-content pre {
+                background: #0f172a;
+                color: #f8fafc;
+                padding: 2em;
+                border-radius: 1.5rem;
+                overflow-x: auto;
+                margin: 2em 0;
+                font-family: var(--font-mono);
+                font-size: 0.875rem;
+              }
+              
               ${scopedCss}
             `}} />
             
@@ -207,24 +270,22 @@ export default async function BlogDetailPage({ params }: PageProps) {
               dangerouslySetInnerHTML={{ __html: cleanHtml }} 
             />
             
-            <div className="mt-20 pt-10 border-t border-border/10 flex flex-col sm:flex-row items-center justify-between gap-8">
-               <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
-                     <User className="w-6 h-6 text-primary" />
+            <div className="mt-24 pt-12 border-t border-border/10 flex flex-col sm:flex-row items-center justify-between gap-8">
+               <div className="flex items-center gap-5">
+                  <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
+                     <User className="w-7 h-7 text-primary" />
                   </div>
                   <div>
-                     <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mb-0.5">Article Author</p>
-                     <p className="text-sm font-black uppercase tracking-tight">APN Editorial Board</p>
+                     <p className="text-[10px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-0.5">Author Identity</p>
+                     <p className="text-base font-black uppercase tracking-tight">APN Editorial Node</p>
                   </div>
                </div>
                
                <div className="flex gap-4">
-                  <Button variant="outline" className="rounded-full gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest border-border/50">
-                     <Share2 className="w-4 h-4" /> Share Article
-                  </Button>
                   <Link href="/blog">
-                    <GlassButton className="h-12 px-8 rounded-full border-primary/20 text-primary">
-                       More Articles <ArrowRight className="w-4 h-4 ml-2" />
+                    <GlassButton className="h-12 px-10 rounded-full border-primary/20 text-primary group">
+                       <ArrowLeft className="w-4 h-4 mr-3 group-hover:-translate-x-1.5 transition-transform" /> 
+                       More Insights
                     </GlassButton>
                   </Link>
                </div>
