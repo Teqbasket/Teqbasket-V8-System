@@ -1,4 +1,3 @@
-
 {
   "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
   "modules": {
@@ -58,6 +57,9 @@
     "Licenses": {
       "product_mappings": { "description": "Registry linking local products to the external License Platform.", "schema": "ProductLicenseMapping" },
       "purchase_entitlements": { "description": "High-fidelity ledger for license purchase entitlements before platform synchronization.", "schema": "PurchaseEntitlement" }
+    },
+    "Community": {
+      "blog_comments": { "description": "Public comments on blog articles.", "schema": "BlogComment" }
     }
   },
   "entities": {
@@ -138,6 +140,21 @@
         "lastSyncAt": { "type": "string", "format": "date-time" },
         "lastSyncError": { "type": "string" }
       }
+    },
+    "BlogComment": {
+      "title": "BlogComment",
+      "description": "A short comment on a blog post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "text": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "likes": { "type": "array", "items": { "type": "string" } },
+        "teamReply": { "type": "string" }
+      },
+      "required": ["postId", "authorUid", "authorName", "text", "createdAt"]
     }
   },
   "firestore": {
@@ -148,6 +165,10 @@
     "/product_mappings/{mappingId}": {
       "schema": { "$ref": "#/backend/entities/ProductLicenseMapping" },
       "description": "Registry linking local ecosystem products to the external License Platform."
+    },
+    "/blog_comments/{commentId}": {
+      "schema": { "$ref": "#/backend/entities/BlogComment" },
+      "description": "Registry for blog post comments."
     }
   }
 }

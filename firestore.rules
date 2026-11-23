@@ -199,5 +199,19 @@ service cloud.firestore {
       allow read: if isStaff() || (isSignedIn() && (resource.data.customerId == request.auth.uid || resource.data.customerEmail == request.auth.token.email));
       allow write: if isStaff();
     }
+
+    match /blog_comments/{commentId} {
+      allow read: if true;
+      allow create: if isSignedIn() 
+        && request.resource.data.text.size() <= 20
+        && request.resource.data.authorUid == request.auth.uid;
+      allow update: if isSignedIn() 
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'updatedAt']))
+          ||
+          (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teamReply', 'updatedAt']))
+        );
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+    }
   }
 }
