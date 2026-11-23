@@ -8,8 +8,10 @@ import * as admin from 'firebase-admin';
 import type { ChatRoomType } from '@/types/domain';
 
 /**
- * APN Chat Orchestration Kernel - HANDOFF ENHANCED v2.0
+ * APN Chat Orchestration Kernel - IDENTITY & HANDOFF ENHANCED v3.0
+ * 
  * Orchestrates clinical stabilization of real-time communication nodes.
+ * Features: Staff Identity resolution for professional visitor handshakes.
  */
 
 export async function initializeChatRoom(data: {
@@ -87,6 +89,10 @@ export async function acceptHandoffMission(roomId: string) {
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const roomRef = adminDb.collection('chatRooms').doc(roomId);
+
+    // Resolve Staff Identity for professional joined message
+    const staffDoc = await adminDb.collection('staff_members').doc(actorUid).get();
+    const staffName = staffDoc.data()?.name || 'A technical orchestrator';
     
     await roomRef.update({
       'metadata.handoffStatus': 'ACCEPTED',
@@ -97,7 +103,7 @@ export async function acceptHandoffMission(roomId: string) {
 
     await sendMessage(roomId, {
       senderName: 'System',
-      content: 'HUMAN ORCHESTRATOR CONNECTED. Initializing technical discovery handshake...',
+      content: `${staffName.toUpperCase()} JOINED THE MESH. Initializing technical discovery handshake...`,
       type: 'system'
     });
 
@@ -107,7 +113,8 @@ export async function acceptHandoffMission(roomId: string) {
       action: 'VISITOR_HANDOFF_ACCEPTED',
       resource: 'chatRooms',
       resourceId: roomId,
-      status: 'success'
+      status: 'success',
+      metadata: { staffName }
     });
 
     return { success: true };

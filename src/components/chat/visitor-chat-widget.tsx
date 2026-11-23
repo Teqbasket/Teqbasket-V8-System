@@ -29,17 +29,20 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { initiateVisitorHandoff } from '@/app/actions/handoff-ops';
 import { db } from '@/core/firebase/client';
 import { doc, onSnapshot } from 'firebase/firestore';
+import { useDocMesh } from '@/hooks/use-db-client';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Visitor Chat Widget - TEMPORAL SYNC v4.0
+ * APN Visitor Chat Widget - IDENTITY & TEMPORAL SYNC v5.0
  * 
- * Features: 120s Wait Protocol, Follow-up Escalation, and Draft Synchronization.
+ * Features: 120s Wait Protocol, Agent Identity Propagation, and Follow-up Escalation.
+ * SECURITY: strictly isolates internal staff nodes from public discovery.
  */
 
 interface Message {
@@ -66,12 +69,17 @@ export function VisitorChatWidget() {
   const [isFollowUpMode, setIsFollowUpMode] = useState(false);
   const [timeLeft, setTimeLeft] = useState(120);
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
+  const [responderId, setResponderId] = useState<string | null>(null);
   
   const [bookingDraft, setBookingDraft] = useState<any>(null);
   const [sessionId, setSessionId] = useState('');
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+
+  // Registry Sync: Resolve agent profile only if handoff is active
+  // staff_members collection is sanitized for public discovery
+  const { data: agentProfile } = useDocMesh<any>('staff_members', responderId || '');
 
   useEffect(() => {
     let sid = localStorage.getItem(SESSION_ID_KEY);
@@ -90,6 +98,9 @@ export function VisitorChatWidget() {
       if (snap.exists()) {
         const data = snap.data();
         const status = data.metadata?.handoffStatus;
+        const respId = data.metadata?.responderId;
+        
+        if (respId) setResponderId(respId);
         
         if (status === 'ACCEPTED') {
           setIsHandoffActive(true);
@@ -147,12 +158,7 @@ export function VisitorChatWidget() {
     setInput('');
     
     if (isHandoffActive || isWaitingForHuman) {
-       setTimeout(() => {
-          setMessages(prev => [...prev, { 
-             role: 'model', 
-             content: "Synchronized. Your message is in the human discovery queue." 
-          }]);
-       }, 500);
+       // Messages are handled by Firestore listener when human joined
        return;
     }
 
@@ -245,18 +251,35 @@ export function VisitorChatWidget() {
             <header className="p-6 bg-primary text-primary-foreground flex items-center justify-between shrink-0 relative overflow-hidden">
                <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
                <div className="flex items-center gap-4 relative z-10">
-                  <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/10 shadow-xl">
-                     <Cpu className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                     <h3 className="font-black text-[11px] uppercase tracking-[0.3em] leading-none">APN Assistant</h3>
-                     <div className="flex items-center gap-1.5 mt-1.5">
-                        <div className={cn("w-1.5 h-1.5 rounded-full animate-pulse", isHandoffActive ? "bg-green-500" : "bg-orange-500")} />
-                        <span className="text-[7px] font-black uppercase tracking-widest opacity-60">
-                           {isHandoffActive ? 'Orchestrator Connected' : isWaitingForHuman ? 'Connecting...' : 'Identity Synced'}
-                        </span>
+                  {isHandoffActive && agentProfile ? (
+                     <div className="flex items-center gap-3 animate-fade-in-up">
+                        <Avatar className="h-10 w-10 border-2 border-white/20 rounded-xl shadow-xl overflow-hidden shrink-0">
+                           <AvatarImage src={normalizeStorageUrl(agentProfile.photoURL)} className="object-cover" />
+                           <AvatarFallback className="text-xs font-black bg-white/20 text-white">
+                              {agentProfile.name?.charAt(0)}
+                           </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                           <h3 className="font-black text-[11px] uppercase tracking-widest leading-none truncate">{agentProfile.name}</h3>
+                           <p className="text-[7px] font-bold opacity-60 uppercase tracking-[0.2em] mt-1">{agentProfile.designation}</p>
+                        </div>
                      </div>
-                  </div>
+                  ) : (
+                    <div className="flex items-center gap-4">
+                       <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/10 shadow-xl">
+                          <Cpu className="w-6 h-6 text-white" />
+                       </div>
+                       <div>
+                          <h3 className="font-black text-[11px] uppercase tracking-[0.3em] leading-none">APN Assistant</h3>
+                          <div className="flex items-center gap-1.5 mt-1.5">
+                             <div className={cn("w-1.5 h-1.5 rounded-full animate-pulse", isHandoffActive ? "bg-green-500" : "bg-orange-500")} />
+                             <span className="text-[7px] font-black uppercase tracking-widest opacity-60">
+                                {isHandoffActive ? 'Orchestrator Connected' : isWaitingForHuman ? 'Connecting...' : 'Identity Synced'}
+                             </span>
+                          </div>
+                       </div>
+                    </div>
+                  )}
                </div>
                <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="text-white hover:bg-white/10 rounded-xl">
                   <X className="w-6 h-6" />
