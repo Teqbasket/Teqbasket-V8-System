@@ -9,7 +9,7 @@ import { getSEOConfiguration } from '@/app/actions/seo-management';
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const res = await getSEOConfiguration();
-  const baseUrl = res.data?.canonicalBaseUrl || 'https://apnwebworks.ca';
+  const baseUrl = res.data?.canonicalBaseUrl || 'https://www.apnwebworks.ca';
 
   // 1. Static Command Nodes
   const routes = [

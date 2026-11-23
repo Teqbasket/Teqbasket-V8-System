@@ -7,7 +7,7 @@ import { getSEOConfiguration } from '@/app/actions/seo-management';
  */
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const res = await getSEOConfiguration();
-  const baseUrl = res.data?.canonicalBaseUrl || 'https://apnwebworks.ca';
+  const baseUrl = res.data?.canonicalBaseUrl || 'https://www.apnwebworks.ca';
   const isPublic = res.data?.robotsIndex ?? true;
 
   return {

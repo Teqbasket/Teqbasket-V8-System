@@ -13,7 +13,7 @@ const clientEnvSchema = z.object({
   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: z.string().default(''),
   NEXT_PUBLIC_FIREBASE_APP_ID: z.string().default(''),
   NEXT_PUBLIC_APP_URL: z.string().optional().default(''),
-  NEXT_PUBLIC_ROOT_DOMAIN: z.string().default('apnwebworks.ca'),
+  NEXT_PUBLIC_ROOT_DOMAIN: z.string().default('www.apnwebworks.ca'),
   NEXT_PUBLIC_TEAM_SUBDOMAIN_MODE: z.string().optional().default('false'),
 });
 

@@ -13,7 +13,7 @@ import { PORTALS, PortalType } from '@/core/config/portals';
  */
 export function getDomainPrefix(): string {
   const isProd = process.env.NODE_ENV === 'production';
-  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN || 'apnwebworks.ca';
+  const rootDomain = env.NEXT_PUBLIC_ROOT_DOMAIN || 'www.apnwebworks.ca';
   const protocol = isProd ? 'https:' : 'http:';
   const host = isProd ? rootDomain : 'localhost:3000';
   return `${protocol}//${host}`;
@@ -106,4 +106,3 @@ export function getBookingUrl(params: { canceled?: boolean; success?: boolean; i
   if (params.canceled) return '/bookings/new?canceled=true';
   return '/bookings/new';
 }
-

@@ -11,6 +11,7 @@ import { getAbsolutePortalUrl } from '@/lib/portal-urls';
 import * as admin from 'firebase-admin';
 import { isBefore, startOfMinute } from 'date-fns';
 import type { NewsletterCampaign, CampaignStatus, AudienceConfig } from '@/types/domain';
+import { env } from '@/core/config/env';
 
 /**
  * APN Newsletter Campaign Orchestration Kernel - RESILIENCE HARDENED v25.0
@@ -98,7 +99,7 @@ export async function initializeLegalUpdateCampaign(adminUid: string, legalNode:
     const mailboxes = await adminDb.collection('mail_accounts').where('isDeleted', '==', false).limit(1).get();
     const mailboxId = mailboxes.docs[0]?.id || '';
 
-    const rootUrl = `https://${process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'apnwebworks.ca'}`;
+    const rootUrl = `https://${env.NEXT_PUBLIC_ROOT_DOMAIN || 'www.apnwebworks.ca'}`;
     const policyUrl = `${rootUrl}/legal/${legalNode.slug}`;
 
     const data = {
