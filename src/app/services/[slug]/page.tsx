@@ -2,7 +2,6 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { 
   ArrowLeft, 
-  Loader2, 
   ShieldCheck, 
   ChevronRight,
   Zap,
@@ -26,15 +25,10 @@ import { format } from 'date-fns';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Service Detail Node - INTEGRATED ARCHITECTURE v18.0
+ * APN Service Detail Node - INTEGRATED ARCHITECTURE v18.1
  * 
  * Clinical public viewport for technical specifications.
  * Orchestrates seamless integration of admin-entered HTML/CSS.
- * 
- * FEATURES:
- * - HTML Sanitization: Strips structural and script nodes.
- * - CSS Scoping: Uses native nesting to isolate styles to the content container.
- * - Theme Sync: Support for Light/Dark modes with brand-consistent typography.
  */
 
 interface PageProps {
@@ -105,7 +99,6 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   }
 
   // --- CONTENT CLEANING MESH ---
-  // Forensicially strip structural tags and scripts to prevent "mini-website" isolation.
   const rawHtml = service.body.html || '';
   const cleanHtml = rawHtml
     .replace(/<!DOCTYPE.*?>/gi, '')
@@ -116,8 +109,6 @@ export default async function ServiceDetailPage({ params }: PageProps) {
     .replace(/<\/body>/gi, '')
     .replace(/<script.*?>[\s\S]*?<\/script>/gi, '');
 
-  // --- CSS SCOPING MESH ---
-  // Wrap admin CSS in a .service-content selector to prevent global style leakage.
   const scopedCss = service.body.css ? `.service-content { ${service.body.css} }` : '';
 
   return (
@@ -257,17 +248,6 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                   </div>
                </GlassCard>
             </aside>
-          </div>
-
-          <div className="mt-24 text-center space-y-10">
-            <div className="flex items-center justify-center gap-8 opacity-20">
-               <div className="h-px w-24 bg-foreground" />
-               <Cpu className="w-6 h-6" />
-               <div className="h-px w-24 bg-foreground" />
-            </div>
-            <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground/40 max-w-lg mx-auto leading-loose">
-              APN-SERVICE-NODE: {service.displayId} • ENCRYPTED PROJECTION • ZERO-TRUST ARCHITECTURE • STABILIZED IN REGISTRY NODE 01
-            </p>
           </div>
         </main>
       </div>
