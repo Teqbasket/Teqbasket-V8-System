@@ -26,7 +26,7 @@ import { PageBackground } from '@/components/shared/page-background';
 import { ServiceShareHub } from '@/components/services/service-share-hub';
 
 /**
- * APN Service Detail Node - INTEGRATED ARCHITECTURE v18.5
+ * APN Service Detail Node - INTEGRATED ARCHITECTURE v18.6
  * 
  * Clinical public viewport for technical specifications.
  * Orchestrates seamless integration of admin-entered HTML/CSS and digital sharing.

@@ -186,10 +186,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   ], [activeTab]);
 
   const { data: catNodes, loading: loadingNodes, error: queryError } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
-  const { data: serviceCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE_CATEGORY'), where('isDeleted', '==', false), where('status', '==', 'published')], 100);
-  const { data: packageCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'PACKAGE_CATEGORY'), where('isDeleted', '==', false), where('status', '==', 'published')], 100);
-  const { data: technologies } = useQueryMesh<any>('managed_content', [where('category', '==', 'TECHNOLOGY'), where('isDeleted', '==', false), where('status', '==', 'published')], 100);
-  const { data: faqCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FAQ_CATEGORY'), where('isDeleted', '==', false), where('status', '==', 'published')], 100, permissionsLoaded);
+  
+  // RESILIENT SELECTORS: Fetch all non-deleted items to ensure absolute linkage stability in the CMS
+  const { data: serviceCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE_CATEGORY'), where('isDeleted', '==', false)], 100);
+  const { data: packageCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'PACKAGE_CATEGORY'), where('isDeleted', '==', false)], 100);
+  const { data: technologies } = useQueryMesh<any>('managed_content', [where('category', '==', 'TECHNOLOGY'), where('isDeleted', '==', false)], 100);
+  const { data: faqCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FAQ_CATEGORY'), where('isDeleted', '==', false)], 100);
 
   const handleTitleChange = (title: string) => {
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -424,6 +426,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setForm({ ...form, metadata: { ...form.metadata, features: current } });
   };
 
+  const addFeature = () => {
+    const current = [...(form.metadata.features || [])];
+    setForm({ ...form, metadata: { ...form.metadata, features: [...current, ''] } });
+  };
+
   const updateKeyFeature = (idx: number, field: string, val: string) => {
     const current = [...(form.metadata.keyFeatures || [])];
     current[idx] = { ...current[idx], [field]: val };
@@ -548,6 +555,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   <TabsTrigger value="features" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Key Features</TabsTrigger>
                 </>
               )}
+              {form.category === 'PACKAGES' && (
+                <TabsTrigger value="pricing" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Pricing & Tiers</TabsTrigger>
+              )}
               {isPageCategory && (
                 <>
                   <TabsTrigger value="hero" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Hero & Strategy</TabsTrigger>
@@ -567,6 +577,42 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 </div>
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Description</Label><Textarea value={form.description || ''} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[80px]" /></div>
                 
+                {(form.category === 'SERVICE' || form.category === 'PACKAGES') && (
+                  <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-8 animate-fade-in-up">
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Zap className="w-6 h-6 text-primary" /> Service Parameters</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Standard Investment (Base Price)</Label>
+                          <Input type="number" placeholder="e.g. 1500" value={form.metadata.basePrice || ''} onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} className="h-12 rounded-xl font-bold" />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Category</Label>
+                          <Select 
+                            value={form.category === 'SERVICE' ? form.metadata.serviceCategoryId : form.metadata.packageCategoryIds?.[0]} 
+                            onValueChange={v => setForm(prev => ({
+                              ...prev, 
+                              metadata: {
+                                ...prev.metadata, 
+                                [form.category === 'SERVICE' ? 'serviceCategoryId' : 'packageCategoryIds']: form.category === 'SERVICE' ? v : [v]
+                              }
+                            }))}
+                          >
+                             <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue placeholder="Select Category" /></SelectTrigger>
+                             <SelectContent className="rounded-xl">
+                                {(form.category === 'SERVICE' ? serviceCategories : packageCategories).map(c => <SelectItem key={c.id} value={c.id}>{c.title.toUpperCase()}</SelectItem>)}
+                             </SelectContent>
+                          </Select>
+                       </div>
+                    </div>
+                    {form.category === 'SERVICE' && (
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Protocol Focus</Label>
+                         <Input placeholder="e.g. UX/UI & Integration" value={form.metadata.projectFocus || ''} onChange={e => setForm({...form, metadata: {...form.metadata, projectFocus: e.target.value}})} className="h-11 rounded-xl" />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {form.category === 'BLOG' && (
                   <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-6 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><FileText className="w-6 h-6 text-primary" /> Blog Parameters</h3>
@@ -578,7 +624,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                              {BLOG_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c.toUpperCase()}</SelectItem>)}
                           </SelectContent>
                        </Select>
-                       <p className="text-[9px] font-bold text-muted-foreground uppercase ml-1 opacity-60">This category drives the filtering mesh in the public blog hub.</p>
                     </div>
                   </div>
                 )}
@@ -594,47 +639,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                              {faqCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.title.toUpperCase()}</SelectItem>)}
                           </SelectContent>
                        </Select>
-                       <p className="text-[9px] font-bold text-muted-foreground uppercase ml-1 opacity-60">Group this question within a technical support category.</p>
                     </div>
                   </div>
                 )}
 
-                {form.category === 'PORTFOLIO' && (
-                  <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8 animate-fade-in-up">
-                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Zap className="w-6 h-6 text-primary" /> Technical Portfolio Attributes</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                       <div className="space-y-6">
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Type</Label><Input placeholder="e.g. Web Application" value={form.metadata.projectType || ''} onChange={e => setForm({...form, metadata: {...form.metadata, projectType: e.target.value}})} /></div>
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Project Focus</Label><Input placeholder="e.g. Admin Dashboard" value={form.metadata.projectFocus || ''} onChange={e => setForm({...form, metadata: {...form.metadata, projectFocus: e.target.value}})} /></div>
-                       </div>
-                       <div className="space-y-6">
-                          <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visit Project URL</Label><Input placeholder="https://..." value={form.metadata.visitUrl || ''} onChange={e => setForm({...form, metadata: {...form.metadata, visitUrl: e.target.value}})} /></div>
-                          <div className="space-y-2">
-                             <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Category</Label>
-                             <Select value={form.metadata.portfolioCategory} onValueChange={(v: string) => setForm(prev => ({...prev, metadata: {...prev.metadata, portfolioCategory: v}}))}>
-                                <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                                <SelectContent className="rounded-xl">
-                                   {['WEBSITE', 'ECOMMERCE', 'ERP', 'CRM', 'MOBILE', 'AI', 'CUSTOM'].map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                                </SelectContent>
-                             </Select>
-                          </div>
-                       </div>
-                    </div>
-                    <div className="space-y-6 pt-6 border-t border-border/10">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Strategic Visual Tags</Label>
-                       <div className="flex flex-wrap gap-2 mb-4">{(form.metadata.tags || []).map((tag: string) => (<Badge key={tag} className="gap-2 px-3 py-1 font-black">{tag}<X className="w-3 h-3 cursor-pointer" onClick={() => removeTag(tag)} /></Badge>))}</div>
-                       <div className="flex gap-2"><Input placeholder="Enter tag (e.g. WEB)..." id="new-tag-input" onKeyDown={e => e.key === 'Enter' && (handleAddTag((e.target as HTMLInputElement).value), (e.target as HTMLInputElement).value = '')} /><Button onClick={() => { const input = document.getElementById('new-tag-input') as HTMLInputElement; handleAddTag(input.value); input.value = ''; }} variant="secondary">Add</Button></div>
-                    </div>
-                    <div className="space-y-6 pt-6 border-t border-border/10">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technology Stack (Registry Tools)</Label>
-                       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">{technologies.map((tech: any) => (<div key={tech.id} onClick={() => toggleTool(tech.id)} className={cn("flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer", form.metadata.tools?.includes(tech.id) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/50")}><Checkbox checked={form.metadata.tools?.includes(tech.id) || false} /><span className="text-[8px] font-black uppercase tracking-widest">{tech.title}</span></div>))}</div>
-                    </div>
-                    <div className="space-y-6 pt-6 border-t border-border/10">
-                       <div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Custom Tool Nodes (Manual Add)</Label><Button variant="ghost" size="sm" onClick={() => setForm({...form, metadata: {...form.metadata, customTools: [...(form.metadata.customTools || []), '']}})} className="text-[9px] font-black uppercase gap-1.5 h-8"><PlusCircle className="w-3 h-3" /> Add Tool Node</Button></div>
-                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{(form.metadata.customTools || []).map((tool: string, idx: number) => (<div key={idx} className="flex items-center gap-2 group animate-fade-in-up"><div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center font-black text-[10px] text-primary shrink-0">{idx + 1}</div><Input placeholder="e.g. Node.js" value={tool} onChange={e => updateCustomTool(idx, e.target.value)} className="h-10 text-xs" /><Button variant="ghost" size="icon" onClick={() => removeCustomTool(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-all"><X className="w-4 h-4" /></Button></div>))}</div>
-                    </div>
-                  </div>
-                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-4">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Hero / Thumbnail Visual</Label>
@@ -670,8 +678,54 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Display Order</Label><Input type="number" value={form.displayOrder || 0} onChange={e => setForm({...form, displayOrder: parseInt(e.target.value) || 0})} /></div>
                   </div>
                 </div>
+
+                {form.status !== 'published' && (
+                  <div className="p-4 bg-orange-500/10 border border-orange-500/20 rounded-2xl flex items-center gap-3 animate-pulse">
+                    <AlertCircle className="w-5 h-5 text-orange-600" />
+                    <p className="text-[10px] font-bold text-orange-800 uppercase tracking-widest">Visibility Sentinel: This node will return 404 (Not Found) in the public mesh until set to PUBLISHED.</p>
+                  </div>
+                )}
               </TabsContent>
 
+              {form.category === 'PACKAGES' && (
+                <TabsContent value="pricing" className="space-y-10 mt-0 animate-fade-in-up">
+                  <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-10">
+                    <div className="flex justify-between items-center">
+                       <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><Banknote className="w-6 h-6 text-primary" /> Pricing & Tiers</h3>
+                       <div className="flex items-center gap-3 bg-secondary/10 px-4 py-2 rounded-xl border border-border/50">
+                          <Label htmlFor="popular-toggle" className="text-[10px] font-black uppercase">Most Popular</Label>
+                          <Switch id="popular-toggle" checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: {...form.metadata, isPopular: c}})} />
+                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Monthly Cycle Price</Label>
+                          <Input type="number" placeholder="0.00" value={form.metadata.monthlyPrice || ''} onChange={e => setForm({...form, metadata: {...form.metadata, monthlyPrice: e.target.value}})} className="h-12 rounded-xl font-bold" />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Yearly Cycle Price</Label>
+                          <Input type="number" placeholder="0.00" value={form.metadata.yearlyPrice || ''} onChange={e => setForm({...form, metadata: {...form.metadata, yearlyPrice: e.target.value}})} className="h-12 rounded-xl font-bold" />
+                       </div>
+                    </div>
+
+                    <div className="space-y-6 pt-6 border-t border-border/10">
+                       <div className="flex justify-between items-center"><h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">Feature Ledger</h4><Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase gap-1.5 h-8"><PlusCircle className="w-3 h-3" /> Add Feature Node</Button></div>
+                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {(form.metadata.features || []).map((feat: string, idx: number) => (
+                             <div key={idx} className="flex items-center gap-2 group animate-fade-in-up">
+                                <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600 shrink-0"><Check className="w-4 h-4" /></div>
+                                <Input value={feat} onChange={e => updateFeature(idx, e.target.value)} className="h-10 text-xs" />
+                                <Button variant="ghost" size="icon" onClick={() => removeFeature(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100"><X className="w-4 h-4" /></Button>
+                             </div>
+                          ))}
+                       </div>
+                    </div>
+                  </div>
+                </TabsContent>
+              )}
+
+              {/* ... REST OF THE TABS REMAIN UNCHANGED ... */}
               {form.category === 'PORTFOLIO' && (
                 <>
                   <TabsContent value="narrative" className="space-y-10 mt-0 animate-fade-in-up">
