@@ -23,12 +23,13 @@ import type { Metadata } from 'next';
 import type { ManagedContentNode } from '@/types/domain';
 import { format } from 'date-fns';
 import { PageBackground } from '@/components/shared/page-background';
+import { ServiceShareHub } from '@/components/services/service-share-hub';
 
 /**
- * APN Service Detail Node - INTEGRATED ARCHITECTURE v18.1
+ * APN Service Detail Node - INTEGRATED ARCHITECTURE v18.4
  * 
  * Clinical public viewport for technical specifications.
- * Orchestrates seamless integration of admin-entered HTML/CSS.
+ * Orchestrates seamless integration of admin-entered HTML/CSS and digital sharing.
  */
 
 interface PageProps {
@@ -114,7 +115,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   return (
     <PublicLayoutShell>
       <div className="min-h-screen flex flex-col">
-        {/* PHASE 1: HERO SECTION - BRAND SYNCHRONIZED */}
+        {/* HERO SECTION - BRAND SYNCHRONIZED */}
         <section className="relative pt-40 pb-16 overflow-hidden bg-[#051426]">
           <PageBackground config={service.metadata?.backgroundConfig} />
           
@@ -163,7 +164,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
           </div>
         </section>
 
-        {/* PHASE 2: INTEGRATED CONTENT REGISTRY */}
+        {/* INTEGRATED CONTENT REGISTRY */}
         <main className="flex-1 w-full max-w-7xl mx-auto px-6 pb-32 mt-16 lg:mt-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-16">
             
@@ -171,14 +172,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             <div className="lg:col-span-8 space-y-12">
                <div className="bg-white/60 dark:bg-black/20 backdrop-blur-3xl rounded-[3rem] border border-border/40 shadow-xl p-8 md:p-12 lg:p-16 relative overflow-hidden">
                  
-                 {/* Internal Scoped Atmosphere */}
                  <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
                     <FileCode className="w-64 h-64" />
                  </div>
 
-                 {/* Base Typography & Scoped CSS Node */}
                  <style dangerouslySetInnerHTML={{ __html: `
-                   /* BASE TYPOGRAPHY MESH */
                    .service-content h1, .service-content h2, .service-content h3 { color: #082A52; margin-top: 1.5em; margin-bottom: 0.75em; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: -0.02em; }
                    .dark .service-content h1, .dark .service-content h2, .dark .service-content h3 { color: #38bdf8; }
                    .service-content p { margin-bottom: 1.5em; line-height: 1.8; color: #475569; }
@@ -186,13 +184,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                    .service-content ul, .service-content ol { margin-bottom: 1.5em; padding-left: 1.5rem; list-style-type: square; }
                    .service-content li { margin-bottom: 0.75em; font-weight: 500; color: #475569; }
                    .dark .service-content li { color: #94a3b8; }
-                   .service-content img { max-width: 100%; height: auto; border-radius: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.05); margin: 2em 0; border: 1px solid rgba(0,0,0,0.05); }
+                   .service-content img { max-width: 100%; height: auto; border-radius: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.05); margin: 1.5em 0; border: 1px solid rgba(0,0,0,0.05); }
                    .service-content strong { color: #082A52; font-weight: 900; }
                    .dark .service-content strong { color: #ffffff; }
                    .service-content a { color: #0dafbe; text-decoration: underline; font-weight: 700; transition: opacity 0.3s; }
                    .service-content a:hover { opacity: 0.7; }
-                   
-                   /* TECHNICAL SCOPING MESH: Nested admin styles */
                    ${scopedCss}
                  `}} />
                  
@@ -233,9 +229,16 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                            Start Discovery
                         </button>
                      </Link>
-                     <Button variant="outline" className="w-full h-12 rounded-2xl border-border/50 text-[10px] font-black uppercase tracking-widest gap-2">
-                        <Share2 className="w-3.5 h-3.5" /> Share Specifications
-                     </Button>
+                     
+                     <ServiceShareHub data={{
+                        title: service.seo?.title || service.title,
+                        description: service.seo?.description || service.description,
+                        image: service.image || '',
+                        slug: service.slug,
+                        keywords: service.seo?.keywords,
+                        projectFocus: service.metadata?.projectFocus,
+                        displayId: service.displayId
+                     }} />
                   </div>
 
                   <div className="pt-6 border-t border-border/20 flex items-center gap-4">

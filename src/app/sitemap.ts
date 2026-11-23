@@ -3,13 +3,16 @@ import { adminDb } from '@/core/firebase/admin';
 import { getSEOConfiguration } from '@/app/actions/seo-management';
 
 /**
- * APN Dynamic Sitemap Architecture - REGISTRY SYNCHRONIZED v16.0
+ * APN Dynamic Sitemap Architecture - REGISTRY SYNCHRONIZED v16.1
  * Forensicially resolves all public discovery nodes from the registry.
- * Strictly filters for published and non-deleted assets.
+ * Hardened to enforce high-fidelity absolute URLs with protocol.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const res = await getSEOConfiguration();
-  const baseUrl = res.data?.canonicalBaseUrl || 'https://www.apnwebworks.ca';
+  const rawUrl = res.data?.canonicalBaseUrl || 'https://www.apnwebworks.ca';
+  
+  // Ensure the base URL has a secure protocol prefix
+  const baseUrl = rawUrl.startsWith('http') ? rawUrl.replace(/\/+$/, '') : `https://${rawUrl.replace(/\/+$/, '')}`;
 
   // 1. Static Command Nodes
   const routes = [
@@ -35,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const contentRef = adminDb.collection('managed_content');
     
-    // Technical Handshake: Fetch all published, non-deleted nodes for sitemap relevant categories
+    // Technical Handshake: Fetch all published, non-deleted nodes
     const snap = await contentRef
       .where('status', '==', 'published')
       .where('isDeleted', '==', false)
@@ -46,7 +49,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const data = doc.data();
       const category = data.category;
       
-      // Map technical category to public route prefix
       const routePrefixMap: Record<string, string> = {
         'BLOG': 'blog',
         'SERVICE': 'services',
@@ -54,17 +56,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         'SYSTEM': 'systems',
         'TECHNOLOGY': 'tech-stack',
         'SOLUTION': 'solutions',
-        'CUSTOM': 'custom'
+        'CUSTOM': 'custom',
+        'PORTFOLIO': 'portfolio'
       };
       
       const prefix = routePrefixMap[category] || 'custom';
       
-      // Special Handling for Portfolio Showcase Nodes
-      // Since portfolio detail sub-pages aren't standard, we point to the slug node if it exists
       return {
         url: `${baseUrl}/${prefix}/${data.slug}`,
         lastModified: data.updatedAt?.toDate() || new Date(),
-        // Priority mesh based on technical value
         priority: ['SERVICE', 'SOLUTION', 'SYSTEM'].includes(category) ? 0.7 : 0.6,
       };
     });
