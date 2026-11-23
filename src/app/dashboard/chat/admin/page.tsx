@@ -25,7 +25,8 @@ import {
   BarChart3,
   TrendingUp,
   Target,
-  RefreshCcw
+  RefreshCcw,
+  Lock
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -44,9 +45,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Mission Control Dashboard - ANALYTICS v5.0
+ * APN Mission Control Dashboard - STABILIZED v5.1
  * 
- * Clinical viewport for managing visitor discovery sessions with aggregated telemetry.
+ * Resolved 'TabsContent must be used within Tabs' error by unifying the context mesh.
  * Features: Live queues, operational analytics, and forensic presence monitoring.
  */
 export default function AdminChatDashboard() {
@@ -232,49 +233,53 @@ export default function AdminChatDashboard() {
       {/* 2. Main Mission Hub */}
       <div className="h-[calc(100vh-16rem)] md:h-[calc(100vh-18rem)] flex gap-4 md:gap-8">
         
-        {/* Queues Sidebar */}
-        <Card className={cn(
-          "w-full lg:w-[480px] border-none glass-card flex flex-col shrink-0 overflow-hidden",
-          selectedRoomId ? "hidden xl:flex" : "flex"
-        )}>
-          <CardHeader className="p-8 border-b border-border/30 bg-secondary/5 space-y-6">
-            <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <h2 className="text-2xl font-black tracking-tight uppercase leading-none">Mission Control</h2>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Discovery Queues</p>
-                </div>
-            </div>
-            
-            <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
-                <Input 
-                  placeholder="Query missions..." 
-                  className="pl-12 h-12 rounded-2xl bg-background shadow-inner"
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                />
-            </div>
+        {/* Queues Sidebar - Unified Tabs Context */}
+        <Tabs 
+          value={activeTab} 
+          onValueChange={setActiveTab} 
+          className={cn(
+            "w-full lg:w-[480px] flex flex-col shrink-0 overflow-hidden",
+            selectedRoomId ? "hidden xl:flex" : "flex"
+          )}
+        >
+          <Card className="flex-1 border-none glass-card flex flex-col overflow-hidden">
+            <CardHeader className="p-8 border-b border-border/30 bg-secondary/5 space-y-6">
+              <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <h2 className="text-2xl font-black tracking-tight uppercase leading-none">Mission Control</h2>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Discovery Queues</p>
+                  </div>
+              </div>
+              
+              <div className="relative">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                  <Input 
+                    placeholder="Query missions..." 
+                    className="pl-12 h-12 rounded-2xl bg-background shadow-inner"
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                  />
+              </div>
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="w-full bg-background/50 p-1 rounded-[1.5rem] border border-border/50">
-                  <TabsTrigger value="waiting" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest relative">
-                      Waiting
-                      {queues.waiting.length > 0 && <span className="absolute -top-1 -right-1 h-3 w-3 bg-destructive rounded-full animate-pulse" />}
-                  </TabsTrigger>
-                  <TabsTrigger value="active" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Active</TabsTrigger>
-                  <TabsTrigger value="followup" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Follow-up</TabsTrigger>
-                  <TabsTrigger value="closed" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Closed</TabsTrigger>
-                </TabsList>
-            </Tabs>
-          </CardHeader>
+              <TabsList className="w-full bg-background/50 p-1 rounded-[1.5rem] border border-border/50">
+                <TabsTrigger value="waiting" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest relative">
+                    Waiting
+                    {queues.waiting.length > 0 && <span className="absolute -top-1 -right-1 h-3 w-3 bg-destructive rounded-full animate-pulse" />}
+                </TabsTrigger>
+                <TabsTrigger value="active" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Active</TabsTrigger>
+                <TabsTrigger value="followup" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Follow-up</TabsTrigger>
+                <TabsTrigger value="closed" className="flex-1 rounded-xl text-[9px] font-black uppercase tracking-widest">Closed</TabsTrigger>
+              </TabsList>
+            </CardHeader>
 
-          <CardContent className="flex-1 overflow-y-auto p-6 custom-scrollbar">
-            <TabsContent value="waiting" className="mt-0"><RoomList list={queues.waiting} /></TabsContent>
-            <TabsContent value="active" className="mt-0"><RoomList list={queues.active} /></TabsContent>
-            <TabsContent value="followup" className="mt-0"><RoomList list={queues.followUp} /></TabsContent>
-            <TabsContent value="closed" className="mt-0"><RoomList list={queues.closed} /></TabsContent>
-          </CardContent>
-        </Card>
+            <CardContent className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+              <TabsContent value="waiting" className="mt-0"><RoomList list={queues.waiting} /></TabsContent>
+              <TabsContent value="active" className="mt-0"><RoomList list={queues.active} /></TabsContent>
+              <TabsContent value="followup" className="mt-0"><RoomList list={queues.followUp} /></TabsContent>
+              <TabsContent value="closed" className="mt-0"><RoomList list={queues.closed} /></TabsContent>
+            </CardContent>
+          </Card>
+        </Tabs>
 
         {/* Detail Viewer */}
         <div className={cn(
