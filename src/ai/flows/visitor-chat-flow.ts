@@ -4,7 +4,7 @@
  * 
  * Orchestrates technical responses for public visitors using ONLY published APN content.
  * Features: Booking Flow Guidance, Registry Tool Calling, and Pricing Shield Protocol.
- * Updated: Consensual Contact Preference Protocol & Marketing Isolation Mesh.
+ * Updated: Wrapped in ai.defineFlow for formal Genkit orchestration.
  */
 
 import { ai } from '@/ai/genkit';
@@ -110,7 +110,7 @@ const searchPublicRegistry = ai.defineTool(
   }
 );
 
-const prompt = ai.definePrompt({
+const visitorChatPrompt = ai.definePrompt({
   name: 'visitorChatPrompt',
   input: { schema: VisitorChatInputSchema },
   output: { schema: VisitorChatOutputSchema },
@@ -169,7 +169,18 @@ HISTORY:
 VISITOR INPUT: {{{userInput}}}`,
 });
 
+const visitorChatFlow = ai.defineFlow(
+  {
+    name: 'visitorChatFlow',
+    inputSchema: VisitorChatInputSchema,
+    outputSchema: VisitorChatOutputSchema,
+  },
+  async input => {
+    const { output } = await visitorChatPrompt(input);
+    return output!;
+  }
+);
+
 export async function processVisitorQuery(input: VisitorChatInput): Promise<VisitorChatOutput> {
-  const { output } = await prompt(input);
-  return output!;
+  return visitorChatFlow(input);
 }
