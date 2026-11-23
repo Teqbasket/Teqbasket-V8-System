@@ -23,7 +23,10 @@ import {
   Clock,
   Phone,
   Mail,
-  HelpCircle
+  HelpCircle,
+  Archive,
+  Star,
+  BellRing
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -33,15 +36,17 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { initiateVisitorHandoff } from '@/app/actions/handoff-ops';
+import { stabilizeNewsletterContact } from '@/app/actions/newsletter';
 import { db } from '@/core/firebase/client';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { normalizeStorageUrl } from '@/lib/media-utils';
+import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Visitor Chat Widget - IDENTITY & TEMPORAL SYNC v5.0
+ * APN Visitor Chat Widget - IDENTITY & TEMPORAL SYNC v6.0
  * 
- * Features: 120s Wait Protocol, Agent Identity Propagation, and Follow-up Escalation.
+ * Features: 120s Wait Protocol, Agent Identity Propagation, and Newsletter Opt-in Mesh.
  * SECURITY: strictly isolates internal staff nodes from public discovery.
  */
 
@@ -71,14 +76,20 @@ export function VisitorChatWidget() {
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [responderId, setResponderId] = useState<string | null>(null);
   
+  // Newsletter Opt-in Mesh
+  const [showNewsletterInvite, setShowNewsletterInvite] = useState(false);
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [isNewsletterProcessing, setIsNewsletterProcessing] = useState(false);
+  const [newsletterStatus, setNewsletterStatus] = useState<'IDLE' | 'SUCCESS' | 'PENDING_CONFIRMATION'>('IDLE');
+  
   const [bookingDraft, setBookingDraft] = useState<any>(null);
   const [sessionId, setSessionId] = useState('');
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const { toast } = useToast();
 
   // Registry Sync: Resolve agent profile only if handoff is active
-  // staff_members collection is sanitized for public discovery
   const { data: agentProfile } = useDocMesh<any>('staff_members', responderId || '');
 
   useEffect(() => {
@@ -107,6 +118,15 @@ export function VisitorChatWidget() {
           setIsWaitingForHuman(false);
         }
 
+        if (status === 'CLOSED') {
+          setIsHandoffActive(false);
+          setIsWaitingForHuman(false);
+          // Trigger Newsletter Invite upon mission terminus
+          if (newsletterStatus === 'IDLE') {
+            setShowNewsletterInvite(true);
+          }
+        }
+
         // Calculate time remaining based on requestedAt
         if (status === 'PENDING' && data.metadata?.requestedAt) {
           const start = data.metadata.requestedAt.toDate().getTime();
@@ -123,7 +143,14 @@ export function VisitorChatWidget() {
     });
 
     return () => unsub();
-  }, [activeRoomId]);
+  }, [activeRoomId, newsletterStatus]);
+
+  // Sync newsletter email from booking draft
+  useEffect(() => {
+    if (bookingDraft?.email && !newsletterEmail) {
+      setNewsletterEmail(bookingDraft.email);
+    }
+  }, [bookingDraft, newsletterEmail]);
 
   // UI Timer mesh
   useEffect(() => {
@@ -141,7 +168,7 @@ export function VisitorChatWidget() {
     if (scrollRef.current) {
       scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
     }
-  }, [messages, isLoading, handoffMode, bookingDraft, isWaitingForHuman, isFollowUpMode, isHandoffActive]);
+  }, [messages, isLoading, handoffMode, bookingDraft, isWaitingForHuman, isFollowUpMode, isHandoffActive, showNewsletterInvite]);
 
   const handleAction = (label: string, value: string) => {
     const userMsg: Message = { role: 'user', content: label };
@@ -158,7 +185,6 @@ export function VisitorChatWidget() {
     setInput('');
     
     if (isHandoffActive || isWaitingForHuman) {
-       // Messages are handled by Firestore listener when human joined
        return;
     }
 
@@ -222,6 +248,34 @@ export function VisitorChatWidget() {
     }
   }
 
+  const handleNewsletterSignup = async () => {
+    if (!newsletterEmail || !newsletterEmail.includes('@')) {
+      toast({ variant: 'destructive', title: 'Invalid Email Node' });
+      return;
+    }
+
+    setIsNewsletterProcessing(true);
+    try {
+      const result = await stabilizeNewsletterContact('visitor-hub', {
+        email: newsletterEmail,
+        name: bookingDraft?.name || 'Valued Partner',
+        segment: 'SUBSCRIBER',
+        source: 'chat_handoff_terminus'
+      });
+
+      if (result.success) {
+        setNewsletterStatus('SUCCESS');
+        toast({ title: 'Subscription Stabilized', description: 'Your identity is now part of our intelligence mesh.' });
+      } else {
+        toast({ variant: 'destructive', title: 'Registry Error', description: result.error });
+      }
+    } catch (e: any) {
+      toast({ variant: 'destructive', title: 'Connection Anomaly' });
+    } finally {
+      setIsNewsletterProcessing(false);
+    }
+  };
+
   const handleFinalizeBooking = () => {
     if (!bookingDraft) return;
     const draftPayload = { ...bookingDraft, timeline: bookingDraft.timeline || 'normal', brandingStatus: 'ready' };
@@ -235,6 +289,8 @@ export function VisitorChatWidget() {
     { label: 'Start Project', icon: Briefcase, value: 'I want to start a new project' },
     { label: 'Talk to a Person', icon: User, value: 'I need to speak with a human' },
   ];
+
+  const isClosed = activeRoomId && !isHandoffActive && !isWaitingForHuman && !handoffMode && !isLoading;
 
   return (
     <div className="fixed bottom-6 right-6 z-[200] flex flex-col items-end gap-4 pointer-events-none">
@@ -362,6 +418,53 @@ export function VisitorChatWidget() {
                   </motion.div>
                )}
 
+               {showNewsletterInvite && (
+                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+                    <Card className="border-none bg-primary/5 border-2 border-primary/20 rounded-[2rem] p-8 space-y-6 overflow-hidden relative group">
+                       <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none group-hover:rotate-12 transition-all">
+                          <BellRing className="w-20 h-20" />
+                       </div>
+                       <div className="space-y-2">
+                          <div className="flex items-center gap-3">
+                             <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20">
+                                <Mail className="w-4 h-4 text-primary" />
+                             </div>
+                             <h4 className="text-lg font-black uppercase tracking-tight">Stay Synchronized</h4>
+                          </div>
+                          <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+                             Join our intelligence mesh for technical insights, project ecosystem updates, and strategic discovery reports.
+                          </p>
+                       </div>
+
+                       {newsletterStatus === 'SUCCESS' ? (
+                         <div className="p-4 bg-green-500/10 border border-green-500/20 rounded-2xl flex items-center gap-3 animate-fade-in-up">
+                            <CheckCircle2 className="w-5 h-5 text-green-600" />
+                            <p className="text-[10px] font-black uppercase tracking-widest text-green-700">Identity node stabilized. Welcome.</p>
+                         </div>
+                       ) : (
+                         <div className="space-y-4">
+                            <div className="space-y-1">
+                               <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1">Email Destination</Label>
+                               <Input 
+                                 placeholder="name@entity.com" 
+                                 className="h-10 text-xs rounded-xl bg-background" 
+                                 value={newsletterEmail}
+                                 onChange={e => setNewsletterEmail(e.target.value)}
+                               />
+                            </div>
+                            <div className="flex gap-2">
+                               <Button variant="ghost" onClick={() => setShowNewsletterInvite(false)} className="flex-1 h-10 text-[9px] font-black uppercase tracking-widest">Skip</Button>
+                               <Button onClick={handleNewsletterSignup} disabled={isNewsletterProcessing || !newsletterEmail} className="flex-2 h-10 bg-primary text-white font-black uppercase text-[9px] tracking-widest shadow-xl">
+                                  {isNewsletterProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : <ShieldCheck className="w-3.5 h-3.5 mr-2" />}
+                                  Join Mission
+                               </Button>
+                            </div>
+                         </div>
+                       )}
+                    </Card>
+                 </motion.div>
+               )}
+
                {isHandoffActive && (
                   <div className="p-4 bg-green-500/5 rounded-2xl border border-green-500/20 flex items-center gap-3 animate-fade-in-up">
                      <ShieldCheck className="w-5 h-5 text-green-600" />
@@ -373,7 +476,7 @@ export function VisitorChatWidget() {
                  <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-primary animate-pulse ml-2"><Loader2 className="w-3 h-3 animate-spin" /> Syncing Node...</div>
                )}
 
-               {!isLoading && !handoffMode && !isHandoffActive && !isWaitingForHuman && !isFollowUpMode && (
+               {!isLoading && !handoffMode && !isHandoffActive && !isWaitingForHuman && !isFollowUpMode && !showNewsletterInvite && (
                  <div className="pt-4 grid grid-cols-1 gap-2 animate-fade-in-up">
                     {QUICK_ACTIONS.map(action => (
                       <button key={action.label} onClick={() => handleAction(action.label, action.value)} className="flex items-center justify-between p-3 bg-primary/5 hover:bg-primary/10 border border-primary/10 rounded-xl transition-all group text-left">
@@ -385,15 +488,24 @@ export function VisitorChatWidget() {
                )}
             </div>
 
+            {/* Footer */}
             <footer className="p-4 border-t border-border/20 bg-secondary/10 shrink-0">
-               <form onSubmit={handleSubmit} className="relative">
-                  <Input placeholder={isHandoffActive ? "Reply to team..." : "Type a message..."} value={input} onChange={e => setInput(e.target.value)} className="h-12 pr-12 rounded-xl bg-background border-border/50 font-bold text-xs" disabled={isLoading} />
-                  <Button type="submit" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-lg shadow-lg" disabled={isLoading || !input.trim()}><SendHorizontal className="w-4 h-4" /></Button>
-               </form>
-               <div className="mt-4 flex items-center justify-center gap-2 opacity-30 select-none">
-                  <ShieldCheck className="w-3 h-3 text-primary" />
-                  <span className="text-[7px] font-black uppercase tracking-[0.4em]">APN-VISITOR-MESH-STABILIZED</span>
-               </div>
+               {!showNewsletterInvite ? (
+                 <>
+                   <form onSubmit={handleSubmit} className="relative">
+                      <Input placeholder={isHandoffActive ? "Reply to team..." : "Type a message..."} value={input} onChange={e => setInput(e.target.value)} className="h-12 pr-12 rounded-xl bg-background border-border/50 font-bold text-xs" disabled={isLoading} />
+                      <Button type="submit" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-lg shadow-lg" disabled={isLoading || !input.trim()}><SendHorizontal className="w-4 h-4" /></Button>
+                   </form>
+                   <div className="mt-4 flex items-center justify-center gap-2 opacity-30 select-none">
+                      <ShieldCheck className="w-3 h-3 text-primary" />
+                      <span className="text-[7px] font-black uppercase tracking-[0.4em]">APN-VISITOR-MESH-STABILIZED</span>
+                   </div>
+                 </>
+               ) : (
+                 <div className="py-2 text-center">
+                    <p className="text-[8px] font-black uppercase tracking-[0.3em] opacity-40">Awaiting preference selection...</p>
+                 </div>
+               )}
             </footer>
           </motion.div>
         )}
