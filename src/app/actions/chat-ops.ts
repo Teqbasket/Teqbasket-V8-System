@@ -8,10 +8,10 @@ import * as admin from 'firebase-admin';
 import type { ChatRoomType } from '@/types/domain';
 
 /**
- * APN Chat Orchestration Kernel - IDENTITY & HANDOFF ENHANCED v3.0
+ * APN Chat Orchestration Kernel - MISSION CONTROL v4.0
  * 
  * Orchestrates clinical stabilization of real-time communication nodes.
- * Features: Staff Identity resolution for professional visitor handshakes.
+ * Features: Atomic Acceptance, Mission Reassignment, and Presence Monitoring.
  */
 
 export async function initializeChatRoom(data: {
@@ -82,23 +82,34 @@ export async function initializeChatRoom(data: {
   }
 }
 
+/**
+ * ATOMIC MISSION ACCEPTANCE
+ * Utilizes a transaction to prevent multiple agents from claiming the same node.
+ */
 export async function acceptHandoffMission(roomId: string) {
   try {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
 
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const roomRef = adminDb.collection('chatRooms').doc(roomId);
-
-    // Resolve Staff Identity for professional joined message
     const staffDoc = await adminDb.collection('staff_members').doc(actorUid).get();
     const staffName = staffDoc.data()?.name || 'A technical orchestrator';
-    
-    await roomRef.update({
-      'metadata.handoffStatus': 'ACCEPTED',
-      'metadata.acceptedAt': timestamp,
-      'metadata.responderId': actorUid,
-      updatedAt: timestamp
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    await adminDb.runTransaction(async (transaction) => {
+      const doc = await transaction.get(roomRef);
+      if (!doc.exists) throw new Error('Node not found.');
+      
+      const meta = doc.data()?.metadata || {};
+      if (meta.responderId) throw new Error('Mission already claimed by another agent.');
+
+      transaction.update(roomRef, {
+        'metadata.handoffStatus': 'ACCEPTED',
+        'metadata.acceptedAt': timestamp,
+        'metadata.responderId': actorUid,
+        'participants': admin.firestore.FieldValue.arrayUnion(actorUid),
+        updatedAt: timestamp
+      });
     });
 
     await sendMessage(roomId, {
@@ -121,6 +132,85 @@ export async function acceptHandoffMission(roomId: string) {
   } catch (error: any) {
     return { success: false, error: error.message };
   }
+}
+
+export async function reassignMission(roomId: string, targetUid: string) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const roomRef = adminDb.collection('chatRooms').doc(roomId);
+    const staffDoc = await adminDb.collection('staff_members').doc(targetUid).get();
+    if (!staffDoc.exists) throw new Error('Target personnel node not found.');
+    
+    const staffName = staffDoc.data()?.name;
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    await roomRef.update({
+      'metadata.responderId': targetUid,
+      'metadata.reassignedAt': timestamp,
+      'metadata.reassignedBy': actorUid,
+      'participants': admin.firestore.FieldValue.arrayUnion(targetUid),
+      updatedAt: timestamp
+    });
+
+    await sendMessage(roomId, {
+      senderName: 'System',
+      content: `MISSION REASSIGNED. ${staffName.toUpperCase()} IS NOW THE PRIMARY ORCHESTRATOR.`,
+      type: 'system'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function closeMission(roomId: string) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    await adminDb.collection('chatRooms').doc(roomId).update({
+      'metadata.handoffStatus': 'CLOSED',
+      'metadata.closedAt': timestamp,
+      'metadata.closedBy': actorUid,
+      updatedAt: timestamp
+    });
+
+    await sendMessage(roomId, {
+      senderName: 'System',
+      content: `MISSION REACHED TERMINUS. DISCOVERY SESSION CLOSED.`,
+      type: 'system'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function recordRoomView(roomId: string) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) return;
+
+    await adminDb.collection('chatRooms').doc(roomId).update({
+      'metadata.viewingUids': admin.firestore.FieldValue.arrayUnion(actorUid)
+    });
+  } catch (e) {}
+}
+
+export async function stopRoomView(roomId: string) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) return;
+
+    await adminDb.collection('chatRooms').doc(roomId).update({
+      'metadata.viewingUids': admin.firestore.FieldValue.arrayRemove(actorUid)
+    });
+  } catch (e) {}
 }
 
 export async function sendMessage(roomId: string, message: {

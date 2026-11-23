@@ -138,6 +138,15 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         { icon: Users, label: 'CRM Mesh', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Mail, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
         { 
+          icon: MessageSquare, 
+          label: 'Chat Hub', 
+          href: '#', 
+          subItems: [
+            { icon: MessageSquare, label: 'All Chats', href: '/dashboard/chat' },
+            { icon: LayoutDashboard, label: 'Mission Control', href: '/dashboard/chat/admin', permission: APN_PERMISSIONS.SUPPORT },
+          ]
+        },
+        { 
           icon: Zap, 
           label: 'Newsletter Hub', 
           href: '#', 
