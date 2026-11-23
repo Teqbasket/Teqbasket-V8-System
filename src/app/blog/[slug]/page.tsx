@@ -25,13 +25,14 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { PageBackground } from '@/components/shared/page-background';
 import { normalizeStorageUrl } from '@/lib/media-utils';
+import { BlogShareHub } from '@/components/blog/blog-share-hub';
 
 /**
- * APN Blog Detail Node - INTEGRATED ARCHITECTURE v21.0
+ * APN Blog Detail Node - INTEGRATED ARCHITECTURE v22.0
  * 
  * Clinical discovery node synchronized with the managed_content registry.
  * Hardened for absolute resolution via Zero-Index-Risk query protocol.
- * Redesigned for premium readability and centered architectural projection.
+ * Integrated with BlogShareHub for high-fidelity communication dispatches.
  */
 
 interface PageProps {
@@ -42,13 +43,10 @@ async function getBlogPost(slug: string): Promise<ManagedContentNode | null> {
   if (!adminDb) return null;
   
   // 1. Logic Node: Normalization
-  // Next.js 15 params require decoding for reliable registry comparison.
   const decodedSlug = decodeURIComponent(slug);
 
   try {
     // 2. Technical Handshake: Resilient Discovery
-    // We use a single-field equality search to bypass composite index requirements.
-    // Filtering is finalized in the server runtime for absolute stability.
     const snap = await adminDb.collection('managed_content')
       .where('slug', '==', decodedSlug)
       .limit(5) 
@@ -115,7 +113,6 @@ export default async function BlogDetailPage({ params }: PageProps) {
   }
 
   // --- INTEGRATED CONTENT MESH ---
-  // Forensicially strip structural HTML to allow native integration into the site layout.
   const rawHtml = post.body?.html || '';
   const cleanHtml = rawHtml
     .replace(/<!DOCTYPE.*?>/gi, '')
@@ -128,6 +125,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
 
   const scopedCss = post.body?.css ? `.blog-content { ${post.body.css} }` : '';
   const displayImage = normalizeStorageUrl(post.image);
+  const dateLabel = post.lastPublishedAt?.toDate ? format(post.lastPublishedAt.toDate(), 'MMMM dd, yyyy') : 'Recently';
 
   return (
     <PublicLayoutShell>
@@ -149,6 +147,17 @@ export default async function BlogDetailPage({ params }: PageProps) {
                   <Badge variant="outline" className="bg-white/5 text-white border-white/20 font-mono text-[9px] px-4 h-9 flex items-center uppercase tracking-widest backdrop-blur-md">
                     BLOG-ID: {post.displayId}
                   </Badge>
+                  
+                  {/* Share Action Node */}
+                  <BlogShareHub data={{
+                    title: post.title,
+                    description: post.description,
+                    image: post.image || '',
+                    slug: post.slug,
+                    keywords: post.seo?.keywords,
+                    displayId: post.displayId,
+                    dateLabel
+                  }} />
                 </div>
             </div>
             
@@ -163,7 +172,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                    <span className="flex items-center gap-2.5"><User className="w-4 h-4 text-apn-cyan" /> APN Team</span>
                    <span className="flex items-center gap-2.5">
                      <Clock className="w-4 h-4 text-apn-cyan" /> 
-                     {post.lastPublishedAt?.toDate ? format(post.lastPublishedAt.toDate(), 'MMMM dd, yyyy') : 'Recently'}
+                     {dateLabel}
                    </span>
                 </div>
             </div>
