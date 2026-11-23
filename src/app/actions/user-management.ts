@@ -13,7 +13,7 @@ import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
 /**
- * User Management Actions - BRAND HARDENED v12.8
+ * User Management Actions - BRAND HARDENED v12.9
  * Handles team invitations, approval, and account settings with dynamic branding.
  * ENFORCED: Initial onboarding status set to 'pending_approval' to satisfy the security mesh.
  */
@@ -28,17 +28,41 @@ async function getActorEmail(uid: string) {
   }
 }
 
+/**
+ * Verifies an invitation token and returns serialized data.
+ * SECURITY: Enforces plain object return to prevent Next.js serialization crashes.
+ */
 export async function verifyInviteToken(token: string) {
   try {
     if (!adminDb) return { valid: false, error: 'Auth system offline.' };
     const doc = await adminDb.collection('invitations').doc(token).get();
     if (!doc.exists) return { valid: false, error: 'Token node not resolved.' };
+    
     const data = doc.data()!;
+    if (data.isDeleted) return { valid: false, error: 'Token node has been purged.' };
     if (data.status !== 'pending') return { valid: false, error: 'Token already used.' };
-    if (data.expiresAt.toDate() < new Date()) return { valid: false, error: 'Token expired.' };
-    return { valid: true, data };
-  } catch (e) {
-    return { valid: false, error: 'Verification anomaly.' };
+    
+    // Resolve Expiry Node
+    const expiresAt = data.expiresAt instanceof admin.firestore.Timestamp 
+      ? data.expiresAt.toDate() 
+      : new Date(data.expiresAt);
+
+    if (expiresAt < new Date()) return { valid: false, error: 'Token expired.' };
+    
+    // --- CLINICAL SERIALIZATION MESH ---
+    // Enforce plain object return for Next.js Server Action compatibility
+    const serializedData = {
+      ...data,
+      expiresAt: expiresAt.toISOString(),
+      createdAt: data.createdAt instanceof admin.firestore.Timestamp 
+        ? data.createdAt.toDate().toISOString() 
+        : (data.createdAt || null)
+    };
+
+    return { valid: true, data: serializedData };
+  } catch (e: any) {
+    console.error('[INVITE KERNEL] verifyInviteToken error:', e.message);
+    return { valid: false, error: 'Verification anomaly detected in registry.' };
   }
 }
 

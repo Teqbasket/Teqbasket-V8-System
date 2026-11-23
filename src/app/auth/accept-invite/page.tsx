@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ShieldCheck, Loader2, Lock, User, Eye, EyeOff, AlertCircle, CheckCircle2, ShieldAlert, ChevronRight } from 'lucide-react';
+import { ShieldCheck, Loader2, Lock, User, Eye, EyeOff, ShieldAlert, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { verifyInviteToken, finalizeOnboarding } from '@/app/actions/user-management';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -14,9 +14,11 @@ import { auth } from '@/core/firebase/client';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Team & Client Invitation Handshake Node
+ * APN Team & Client Invitation Handshake Node - STABILIZED v2.0
  * Handles the secure onboarding of new identities into the mesh with premium styling.
- * Redirects directly to dashboard post-initialization.
+ * 
+ * FIXED: Infinite loading anomaly by hardening technical handshake resolution 
+ * and enforcing serialization-safe payload reception.
  */
 function AcceptInviteContent() {
   const [tokenData, setTokenData] = useState<any>(null);
@@ -40,13 +42,23 @@ function AcceptInviteContent() {
         return;
       }
 
-      const result = await verifyInviteToken(token);
-      if (result.valid) {
-        setTokenData(result.data);
-      } else {
-        setError(result.error);
+      try {
+        // --- TECHNICAL HANDSHAKE ---
+        // We await the plain serialized payload from the server action.
+        const result = await verifyInviteToken(token);
+        
+        if (result.valid) {
+          setTokenData(result.data);
+        } else {
+          setError(result.error);
+        }
+      } catch (err: any) {
+        console.error('[INVITE HUB] Handshake verification failure:', err.message);
+        setError('Ecosystem synchronization failed. Please request a new invite.');
+      } finally {
+        // ENFORCED: Terminate loading state regardless of outcome to prevent spinner hang.
+        setIsLoading(false);
       }
-      setIsLoading(false);
     }
 
     checkToken();
