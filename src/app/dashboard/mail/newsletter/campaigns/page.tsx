@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -42,15 +41,10 @@ import {
   BarChart3,
   MousePointer2,
   ShieldAlert,
-  UserMinus,
-  Frown,
-  User,
-  Activity,
-  RotateCcw,
-  TriangleAlert,
-  ShieldX,
   Rocket,
-  ArrowLeft
+  ArrowLeft,
+  TriangleAlert,
+  ShieldX
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -93,8 +87,9 @@ import type { NewsletterSegment, CampaignStatus, AudienceSelectionType, Newslett
 import { where, orderBy } from 'firebase/firestore';
 
 /**
- * APN Newsletter Campaign Hub - COMPOSITION & PREVIEW v5.0
- * Orchestrates high-fidelity technical dispatches with isolated test protocols.
+ * APN Newsletter Campaign Hub - MISSION DISPATCHMESH v6.0
+ * Orchestrates high-fidelity technical dispatches with isolated test protocols
+ * and clinical batching controls.
  */
 
 const STORAGE_KEY = 'apn_campaign_draft';
@@ -104,7 +99,6 @@ export default function CampaignHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isLaunchConfirmOpen, setIsLaunchConfirmOpen] = useState(false);
-  const [selectedAnalyticsCampaign, setSelectedAnalyticsCampaign] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [audienceReach, setAudienceReach] = useState<number | null>(null);
@@ -269,6 +263,10 @@ export default function CampaignHub() {
     handleOpenDialog(campaign);
     setTestEmail(user?.email || '');
     setIsPreviewOpen(true);
+  };
+
+  const handleOpenLaunchConfirm = () => {
+    setIsLaunchConfirmOpen(true);
   };
 
   const handleSendTest = async () => {
@@ -535,7 +533,7 @@ export default function CampaignHub() {
                    <button onClick={() => setPreviewDevice('desktop')} className={cn("p-2 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><Monitor className="w-4 h-4" /></button>
                    <button onClick={() => setPreviewDevice('mobile')} className={cn("p-2 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><Smartphone className="w-4 h-4" /></button>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => setIsPreviewOpen(false)} className="rounded-xl"><X className="w-6 h-6" /></Button>
+                <Button variant="ghost" size="icon" onClick={() => setIsPreviewOpen(false)} className="rounded-xl h-10 w-10"><X className="w-6 h-6" /></Button>
              </div>
           </header>
           
@@ -594,7 +592,7 @@ export default function CampaignHub() {
                 </div>
 
                 <div className="mt-auto pt-10 border-t border-border/10">
-                   <Button onClick={() => setIsLaunchConfirmOpen(true)} disabled={isProcessing !== null || !form.id} className="w-full h-16 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-[10px] tracking-[0.2em] gap-3">
+                   <Button onClick={handleOpenLaunchConfirm} disabled={isProcessing !== null || !form.id} className="w-full h-16 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-[10px] tracking-[0.2em] gap-3">
                       Initialize Global Launch <ChevronRight className="w-4 h-4" />
                    </Button>
                 </div>
@@ -610,19 +608,43 @@ export default function CampaignHub() {
               <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
                  <Rocket className="w-12 h-12 text-primary animate-pulse" />
               </div>
-              <DialogTitle className="text-4xl font-black tracking-tighter uppercase leading-none">Execute Mission?</DialogTitle>
-              <DialogDescription className="text-lg font-medium">Final verification for node {form.displayId || 'NEW'}.</DialogDescription>
+              <div className="space-y-2">
+                 <DialogTitle className="text-4xl font-black tracking-tighter uppercase leading-none">Execute Mission?</DialogTitle>
+                 <DialogDescription className="text-lg font-medium text-center">Final verification for node {activeTemplate?.displayId || 'NEW'}.</DialogDescription>
+              </div>
            </DialogHeader>
            <div className="py-8 space-y-6">
               <div className="grid grid-cols-2 gap-4">
-                 <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50"><p className="text-[9px] font-black uppercase opacity-40">Audience Reach</p><p className="text-2xl font-black text-primary">{audienceReach}</p></div>
-                 <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50"><p className="text-[9px] font-black uppercase opacity-40">Sender Node</p><p className="text-xs font-black truncate">{activeMailbox?.email}</p></div>
+                 <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50 text-left">
+                    <p className="text-[9px] font-black uppercase opacity-40 mb-1">Eligible Reach</p>
+                    <p className="text-2xl font-black text-primary">{audienceReach}</p>
+                 </div>
+                 <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50 text-left">
+                    <p className="text-[9px] font-black uppercase opacity-40 mb-1">Sender Node</p>
+                    <p className="text-[10px] font-bold truncate">{activeMailbox?.email}</p>
+                 </div>
               </div>
-              <div className="p-6 bg-orange-500/5 rounded-3xl border border-orange-500/20 flex gap-4"><ShieldAlert className="w-6 h-6 text-orange-600 shrink-0" /><p className="text-[10px] font-bold text-orange-800 uppercase tracking-widest leading-relaxed text-left">Zero-Trust Warning: Global propagation is irreversible.</p></div>
+
+              <div className="space-y-4">
+                 <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50 text-left">
+                    <p className="text-[9px] font-black uppercase opacity-40 mb-1">Narrative Header</p>
+                    <p className="text-xs font-bold truncate">{form.subject}</p>
+                 </div>
+                 
+                 <div className="flex items-center gap-3 p-4 bg-orange-500/5 rounded-2xl border border-orange-500/20">
+                    <TriangleAlert className="w-5 h-5 text-orange-600 shrink-0" />
+                    <p className="text-[9px] font-bold text-orange-800 uppercase tracking-widest leading-relaxed text-left">
+                       Zero-Trust Warning: Global propagation is irreversible and strictly gated by recorded newsletter consent.
+                    </p>
+                 </div>
+              </div>
            </div>
            <DialogFooter className="gap-3">
-              <Button variant="ghost" onClick={() => setIsLaunchConfirmOpen(false)} className="flex-1 h-14">Abort</Button>
-              <Button onClick={handleLaunch} disabled={isProcessing !== null} className="flex-1 h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest shadow-3xl">{isProcessing === form.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <SendHorizontal className="w-5 h-5 mr-2" />}Confirm Dispatch</Button>
+              <Button variant="ghost" onClick={() => setIsLaunchConfirmOpen(false)} className="flex-1 h-14 rounded-xl">Abort</Button>
+              <Button onClick={handleLaunch} disabled={isProcessing !== null} className="flex-1 h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest shadow-3xl">
+                 {isProcessing === form.id ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <SendHorizontal className="w-5 h-5 mr-2" />}
+                 Confirm Dispatch
+              </Button>
            </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -630,3 +652,36 @@ export default function CampaignHub() {
   );
 }
 
+function Table({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="w-full overflow-x-auto">
+      <table className="w-full border-collapse">
+        {children}
+      </table>
+    </div>
+  );
+}
+
+function TableHeader({ children }: { children: React.ReactNode }) {
+  return <thead className="bg-secondary/10 border-b border-border/20">{children}</thead>;
+}
+
+function TableBody({ children }: { children: React.ReactNode }) {
+  return <tbody className="divide-y divide-border/10">{children}</tbody>;
+}
+
+function TableHead({ children, className }: { children: React.ReactNode, className?: string }) {
+  return <th className={cn("p-6 text-left text-[10px] font-black uppercase tracking-widest text-muted-foreground", className)}>{children}</th>;
+}
+
+function TableRow({ children, key }: { children: React.ReactNode, key?: string }) {
+  return <tr className="group hover:bg-secondary/5 transition-all">{children}</tr>;
+}
+
+function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
+  return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
+}
+
+function DropdownMenuSeparator({ className }: { className?: string }) {
+  return <div className={cn("h-px bg-border/20 my-1", className)} />;
+}

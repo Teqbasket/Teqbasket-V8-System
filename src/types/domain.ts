@@ -1,4 +1,3 @@
-
 import { ApnPermission } from '@/core/security/permissions';
 
 /**
@@ -20,7 +19,7 @@ export interface BaseEntity {
 
 export type ApnRole = 
   | 'SUPER_ADMIN' | 'OWNER' | 'CEO' | 'CTO' | 'CFO' | 'COO' 
-  | 'CORE_TEAM' | 'FINANCE' | 'MARKETING' | 'SUPPORT' | 'CLIENT' | 'EMPLOYEE';
+  | 'CORE_TEAM' | 'FINANCE' | 'MARKETING' | 'SUPPORT' | 'CLIENT' | 'EMPLOYEE' | 'COMMENT_USER';
 
 export interface NotificationPreferences {
   email: boolean;
@@ -67,7 +66,7 @@ export interface StaffProfile extends BaseEntity {
   category: 'leadership' | 'core-team' | 'advisory';
   socialMesh: SocialMesh; // Only contains links where isVisible: true
   isPublic: boolean;
-  status: 'active' | 'away' | 'offline';
+  status: 'active' | 'away' | 'offline' | 'suspended';
   displayOrder: number;
 }
 
@@ -87,6 +86,11 @@ export interface UserProfile extends BaseEntity {
   identityVerified?: boolean;
   notificationPreferences: NotificationPreferences;
   audioPreferences: AudioPreferences;
+  failedAttempts?: number;
+  lockedUntil?: any;
+  lockReason?: string;
+  previousLogin?: any;
+  lastLogin?: any;
 }
 
 // =========================================================================
@@ -239,7 +243,7 @@ export type ProjectStatus =
   | 'CLIENT_REVIEW' 
   | 'COMPLETED' 
   | 'DOCUMENTS'
-  | 'PORTFOLIO_DRAFT'
+  | 'PORTFOLIO_DRAFT' 
   | 'REVIEW_REQUEST'
   | 'MONITORING'
   | 'MAINTENANCE'
@@ -270,6 +274,7 @@ export type OnboardingChecklistStatus = 'PENDING' | 'COMPLETED';
 export interface Project extends BaseEntity {
   clientId: string;
   clientName?: string;
+  clientEmail?: string;
   title: string;
   description: string;
   internalNotes?: string;
@@ -437,6 +442,7 @@ export interface Invoice extends BaseEntity {
   paymentIntentId?: string;
   manualConfirmation?: ManualConfirmationNode;
   viewToken?: string; // High-entropy secure access token
+  clientEmail?: string;
 }
 
 export interface FinancialAttachment {
@@ -460,6 +466,7 @@ export interface FinancialEntry extends BaseEntity {
   type: 'INCOME' | 'EXPENSE';
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   clientId?: string;
+  clientEmail?: string;
   projectId?: string;
   invoiceId?: string;
   bookingId?: string; // Quotation link
@@ -722,7 +729,9 @@ export type AutomationTrigger =
   | "PAYMENT_RECEIVED" 
   | "DOMAIN_EXPIRING" 
   | "SSL_EXPIRING" 
-  | "REVIEW_RECEIVED";
+  | "REVIEW_RECEIVED"
+  | "CLIENT_STATUS_CHANGE"
+  | "TAG_ADDED";
 
 export type AutomationActionType = "CREATE_NOTIFICATION" | "SEND_EMAIL" | "SEND_SMS" | "CREATE_TASK" | "CREATE_DOCUMENT" | "UPDATE_STATUS";
 
@@ -837,6 +846,7 @@ export interface EmailMessage extends BaseEntity {
   clientId?: string;
   projectId?: string;
   invoiceId?: string;
+  imapUid?: number;
 }
 
 // =========================================================================
@@ -932,11 +942,34 @@ export interface NewsletterCampaign extends BaseEntity {
     clicked: number;
     bounced: number;
     failed: number;
+    queued: number;
     unsubscribed: number;
     complaints: number;
     permanentFailures: number;
     transientFailures: number;
   };
+}
+
+export interface NewsletterAutomation extends BaseEntity {
+  name: string;
+  trigger: AutomationTrigger;
+  templateId: string;
+  mailboxId: string;
+  isActive: boolean;
+  conditions: {
+    tag?: string;
+    clientStatus?: string;
+  };
+  cooldownHours: number;
+  maxSendsPerContact: number;
+}
+
+export interface NewsletterAutomationLog extends BaseEntity {
+  automationId: string;
+  email: string;
+  lastSentAt: any;
+  sendCount: number;
+  lastError: string | null;
 }
 
 // =========================================================================
@@ -990,4 +1023,20 @@ export interface PurchaseEntitlement extends BaseEntity {
   createdBy: string;
   lastSyncAt?: any;
   lastSyncError?: string | null;
+}
+
+export interface MailHealthStats {
+  period: string;
+  volume: number;
+  delivered: number;
+  bounced: number;
+  failed: number;
+  opened: number;
+  clicked: number;
+  deliveryRate: number;
+  bounceRate: number;
+  engagementMesh: {
+    openRate: number;
+    clickRate: number;
+  };
 }

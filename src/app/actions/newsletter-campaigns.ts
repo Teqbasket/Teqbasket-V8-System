@@ -13,8 +13,9 @@ import { isBefore, startOfMinute } from 'date-fns';
 import type { NewsletterCampaign, CampaignStatus, AudienceConfig } from '@/types/domain';
 
 /**
- * APN Newsletter Campaign Orchestration Kernel - COMPLIANCE HARDENED v2.0
- * Orchestrates clinical newsletter dispatches with strictly enforced audience exclusions and verified sender selection.
+ * APN Newsletter Campaign Orchestration Kernel - SAFETY HARDENED v3.0
+ * Orchestrates clinical newsletter dispatches with strictly enforced audience exclusions,
+ * batching protocols, and forensic metrics tracking.
  */
 
 export async function stabilizeCampaignNode(adminUid: string, data: any) {
@@ -40,7 +41,7 @@ export async function stabilizeCampaignNode(adminUid: string, data: any) {
       createdBy: adminUid,
       createdByEmail,
       metrics: data.metrics || { 
-        sent: 0, opened: 0, clicked: 0, bounced: 0, failed: 0,
+        sent: 0, opened: 0, clicked: 0, bounced: 0, failed: 0, queued: 0,
         unsubscribed: 0, complaints: 0, permanentFailures: 0, transientFailures: 0
       }
     };
@@ -84,7 +85,6 @@ async function resolveRecipientList(audience: AudienceConfig): Promise<any[]> {
     } else if (audience.type === 'TAGS' && audience.tags && audience.tags.length > 0) {
       snap = await contactsRef.where('tags', 'array-contains-any', audience.tags).get();
     } else if (audience.type === 'INDIVIDUAL' && audience.contactEmails && audience.contactEmails.length > 0) {
-      // Small scale fallback for manual testing
       snap = await contactsRef.where('email', 'in', audience.contactEmails).get();
     } else {
       return [];
@@ -120,7 +120,7 @@ export async function validateCampaignReadiness(adminUid: string, campaignId: st
     if (!campaign.mailboxId) throw new Error('Dispatch mailbox node missing (Unauthorized Sender).');
     const mailboxDoc = await adminDb.collection('mail_accounts').doc(campaign.mailboxId).get();
     if (!mailboxDoc.exists || mailboxDoc.data()?.isDeleted) {
-       throw new Error('Mission Aborted: The selected sender node is no longer valid or has been purged.');
+       throw new Error('Mission Aborted: The selected sender node is no longer valid.');
     }
 
     if (!campaign.subject) throw new Error('Subject narrative missing.');
@@ -134,59 +134,100 @@ export async function validateCampaignReadiness(adminUid: string, campaignId: st
   }
 }
 
+/**
+ * MISSION EXECUTION NODE
+ * Dispatches campaign in clinical batches with real-time metric stabilization.
+ */
 export async function dispatchCampaignMission(adminUid: string, campaignId: string) {
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_SEND);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for mission execution.');
 
     const campaignRef = adminDb.collection('newsletter_campaigns').doc(campaignId);
-    const campaignDoc = await campaignRef.get();
     
-    if (!campaignDoc.exists) throw new Error('Campaign node not resolved.');
-    const campaign = campaignDoc.data() as NewsletterCampaign;
+    // --- IDEMPOTENCY HANDSHAKE ---
+    const result = await adminDb.runTransaction(async (transaction) => {
+      const doc = await transaction.get(campaignRef);
+      if (!doc.exists) throw new Error('Campaign node missing.');
+      const data = doc.data() as NewsletterCampaign;
+      
+      if (['SENDING', 'COMPLETED'].includes(data.status)) {
+        throw new Error('Mission node already in transit or completed.');
+      }
 
-    // 1. Resolve Final Audience
+      transaction.update(campaignRef, { 
+        status: 'SENDING',
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      return data;
+    });
+
+    const campaign = result;
     const recipients = await resolveRecipientList(campaign.audience);
-    if (recipients.length === 0) throw new Error('Mission Aborted: No valid audience nodes resolved.');
+    
+    if (recipients.length === 0) {
+      await campaignRef.update({ status: 'DRAFTS', lastError: 'Audience mesh resolved to zero nodes.' });
+      throw new Error('Mission Aborted: No valid audience nodes resolved.');
+    }
 
-    // 2. Resolve Narrative Blueprint
+    // 1. Resolve Narrative Blueprint
     const templateDoc = await adminDb.collection('newsletterTemplates').doc(campaign.templateId).get();
     if (!templateDoc.exists) throw new Error('Mission Aborted: Blueprint missing.');
     const template = templateDoc.data()!;
 
-    await campaignRef.update({ status: 'SENDING' });
+    // 2. Initial Metric Stabilization
+    await campaignRef.update({ 'metrics.queued': recipients.length });
 
     let sentCount = 0;
     let failedCount = 0;
 
-    // 3. Execution Cycle
-    for (const contact of recipients) {
-      const context = { 
-        name: contact.name || 'valued partner',
-        client_name: contact.company || 'your entity',
-        unsubscribe_url: getAbsolutePortalUrl('ROOT', `/unsubscribe?email=${encodeURIComponent(contact.email)}`)
-      };
-      const html = parseTemplate(template.htmlContent, context);
-      const text = parseTemplate(template.textContent || '', context);
+    // 3. Batch Cycle Orchestration
+    const BATCH_SIZE = 10;
+    for (let i = 0; i < recipients.length; i += BATCH_SIZE) {
+      const batch = recipients.slice(i, i + BATCH_SIZE);
+      
+      const batchPromises = batch.map(async (contact) => {
+        const context = { 
+          name: contact.name || 'valued partner',
+          client_name: contact.company || 'your entity',
+          unsubscribe_url: getAbsolutePortalUrl('ROOT', `/unsubscribe?email=${encodeURIComponent(contact.email)}`)
+        };
+        const html = parseTemplate(template.htmlContent, context);
+        const text = parseTemplate(template.textContent || '', context);
 
-      const result = await sendEmailFromAccount({
-        accountId: campaign.mailboxId,
-        to: contact.email,
-        subject: campaign.subject || template.subject,
-        body: text,
-        html: html
+        const dispatch = await sendEmailFromAccount({
+          accountId: campaign.mailboxId,
+          to: contact.email,
+          subject: campaign.subject || template.subject,
+          body: text,
+          html: html
+        });
+
+        if (dispatch.success) {
+          sentCount++;
+        } else {
+          failedCount++;
+          console.warn(`[CAMPAIGN DISPATCH] Node Rejection: ${contact.email} | Reason: ${dispatch.error}`);
+        }
       });
 
-      if (result.success) sentCount++; else failedCount++;
+      await Promise.all(batchPromises);
+      
+      // Clinical delay to respect SMTP relay mesh boundaries
+      if (i + BATCH_SIZE < recipients.length) {
+        await new Promise(r => setTimeout(r, 500));
+      }
     }
 
+    // 4. Final Registry Synchronization
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     await campaignRef.update({
       status: 'COMPLETED',
       sentAt: timestamp,
       updatedAt: timestamp,
       'metrics.sent': admin.firestore.FieldValue.increment(sentCount),
-      'metrics.failed': admin.firestore.FieldValue.increment(failedCount)
+      'metrics.failed': admin.firestore.FieldValue.increment(failedCount),
+      'metrics.queued': 0
     });
 
     await logAuditEvent({
@@ -196,7 +237,7 @@ export async function dispatchCampaignMission(adminUid: string, campaignId: stri
       resource: 'newsletter_campaigns',
       resourceId: campaignId,
       status: 'success',
-      metadata: { sent: sentCount, failed: failedCount, mailboxId: campaign.mailboxId }
+      metadata: { sent: sentCount, failed: failedCount, total: recipients.length }
     });
 
     return { success: true, metrics: { sent: sentCount, failed: failedCount } };
