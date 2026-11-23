@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -65,7 +64,7 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectLabel, SelectSeparator, SelectGroup } from '@/components/ui/select';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -99,9 +98,10 @@ import {
 } from '@/components/ui/table';
 
 /**
- * APN Newsletter Campaign Hub - MISSION DISPATCHMESH v7.2
+ * APN Newsletter Campaign Hub - MISSION DISPATCHMESH v7.3
  * Orchestrates high-fidelity technical dispatches with isolated test protocols
  * and clinical batching controls. Integrated with full-cycle intelligence reporting.
+ * FIXED: Removed duplicate Table component definitions causing build failures.
  */
 
 const STORAGE_KEY = 'apn_campaign_draft';
@@ -485,13 +485,13 @@ export default function CampaignHub() {
                                <span className="text-[7px] font-black opacity-40 uppercase tracking-tighter">CLICKS</span>
                             </div>
                          </TableCell>
-                         <td className="text-right">
+                         <TableCell className="text-right">
                             <Link href={`/dashboard/mail/newsletter/campaigns/${camp.id}`}>
                                <Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest hover:bg-primary hover:text-white rounded-xl">
                                   <BarChart3 className="w-3.5 h-3.5" /> Intelligence
                                </Button>
                             </Link>
-                         </td>
+                         </TableCell>
                        </TableRow>
                      );
                    })}
@@ -517,7 +517,7 @@ export default function CampaignHub() {
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-primary ml-1">Dispatch Mailbox (Sender)</Label>
                       <Select value={form.mailboxId} onValueChange={v => setForm({...form, mailboxId: v})}>
-                         <SelectTrigger className="rounded-2xl h-12 bg-secondary/10 border-border/50"><SelectValue placeholder="Select Sender Node" /></SelectTrigger>
+                         <SelectTrigger className="rounded-2xl h-12"><SelectValue placeholder="Select Sender Node" /></SelectTrigger>
                          <SelectContent className="rounded-xl">
                             {mailboxes.map((m: any) => (
                               <SelectItem key={m.id} value={m.id}>
@@ -700,38 +700,3 @@ export default function CampaignHub() {
     </div>
   );
 }
-
-function Table({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="w-full overflow-x-auto">
-      <table className="w-full border-collapse">
-        {children}
-      </table>
-    </div>
-  );
-}
-
-function TableHeader({ children }: { children: React.ReactNode }) {
-  return <thead className="bg-secondary/10 border-b border-border/20">{children}</thead>;
-}
-
-function TableBody({ children }: { children: React.ReactNode }) {
-  return <tbody className="divide-y divide-border/10">{children}</tbody>;
-}
-
-function TableHead({ children, className }: { children: React.ReactNode, className?: string }) {
-  return <th className={cn("p-6 text-left text-[10px] font-black uppercase tracking-widest text-muted-foreground", className)}>{children}</th>;
-}
-
-function TableRow({ children, key }: { children: React.ReactNode, key?: string }) {
-  return <tr className="group hover:bg-secondary/5 transition-all">{children}</tr>;
-}
-
-function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
-  return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
-}
-
-function DropdownMenuSeparator({ className }: { className?: string }) {
-  return <div className={cn("h-px bg-border/20 my-1", className)} />;
-}
-
