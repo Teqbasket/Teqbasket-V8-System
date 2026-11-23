@@ -98,6 +98,7 @@ export default function CampaignHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
+  const [isLaunchConfirmOpen, setIsLaunchConfirmOpen] = useState(false);
   const [selectedAnalyticsCampaign, setSelectedAnalyticsCampaign] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
@@ -116,9 +117,9 @@ export default function CampaignHub() {
   const canViewAnalytics = hasPermission(APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_ANALYTICS);
 
   const { data: campaigns, loading: loadingCampaigns } = useQueryMesh<NewsletterCampaign>('newsletter_campaigns');
-  const { data: templates } = useQueryMesh<any>('newsletterTemplates', [], 100, canCreate);
-  const { data: mailboxes } = useQueryMesh<any>('mail_accounts', [], 100, canCreate);
-  const { data: contacts } = useQueryMesh<any>('newsletter_contacts', [], 100, canCreate);
+  const { data: templates } = useQueryMesh<any>('newsletterTemplates', [where('isActive', '==', true)], 100, canCreate);
+  const { data: mailboxes } = useQueryMesh<any>('mail_accounts', [where('isDeleted', '==', false)], 100, canCreate);
+  const { data: contacts } = useQueryMesh<any>('newsletter_contacts', [where('status', '==', 'active')], 100, canCreate);
 
   const [form, setForm] = useState({
     id: '',
@@ -276,6 +277,11 @@ export default function CampaignHub() {
     setIsAnalyticsOpen(true);
   };
 
+  const handleOpenLaunchConfirm = () => {
+    if (!canSend) return;
+    setIsLaunchConfirmOpen(true);
+  };
+
   const handleLaunch = async () => {
     if (!user || !form.id || !canSend) return;
     
@@ -299,11 +305,7 @@ export default function CampaignHub() {
         await stabilizeCampaignNode(user.uid, { ...form, status: 'SCHEDULED' });
         toast({ title: "Mission Scheduled", description: `Dispatched aligned to ${form.scheduledAt}.` });
         setIsPreviewOpen(false);
-        return;
-      }
-
-      if (!confirm('EXECUTE DISPATCH MISSION: This will propagate real communication nodes to all targeted identities. Proceed?')) {
-        setIsProcessing(null);
+        setIsLaunchConfirmOpen(false);
         return;
       }
       
@@ -311,6 +313,7 @@ export default function CampaignHub() {
       if (result.success) {
         toast({ title: "Mission Successfully Stabilized", description: `Dispatched to ${result.metrics.sent} unique nodes.` });
         setIsPreviewOpen(false);
+        setIsLaunchConfirmOpen(false);
       } else {
         toast({ variant: "destructive", title: "Mission Failure", description: result.error });
       }
@@ -418,13 +421,13 @@ export default function CampaignHub() {
   }
 
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-12 pb-32">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Campaign Hub
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Orchestrate targeted corporate dispatches with granular audience selection.
           </p>
         </div>
@@ -664,7 +667,7 @@ export default function CampaignHub() {
       {/* Campaign Architect Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12">
-          <DialogHeader className="space-y-4">
+          <DialogHeader className="space-y-4 text-center">
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <Target className="w-10 h-10 text-primary" />
              </div>
@@ -856,9 +859,135 @@ export default function CampaignHub() {
         </DialogContent>
       </Dialog>
 
+      {/* Preview & Launch Hub */}
+      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh] shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
+          <header className="p-6 md:p-8 border-b border-border/30 bg-secondary/5 flex justify-between items-center shrink-0">
+             <div className="space-y-1">
+                <div className="flex items-center gap-3">
+                   <Monitor className="w-5 h-5 text-primary" />
+                   <h2 className="text-xl font-black uppercase tracking-tight">Mission Preview</h2>
+                </div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Handshake verification for: {form.name}</p>
+             </div>
+             <div className="flex items-center gap-4">
+                <div className="flex bg-background/50 p-1 rounded-xl border border-border/50">
+                  <button onClick={() => setPreviewDevice('desktop')} className={cn("p-2 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white shadow-lg" : "text-muted-foreground")}><Monitor className="w-4 h-4" /></button>
+                  <button onClick={() => setPreviewDevice('mobile')} className={cn("p-2 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-primary text-white shadow-lg" : "text-muted-foreground")}><Smartphone className="w-4 h-4" /></button>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => setIsPreviewOpen(false)} className="rounded-xl"><X className="w-6 h-6" /></Button>
+             </div>
+          </header>
+
+          <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+             <div className="flex-1 bg-secondary/20 p-8 md:p-12 overflow-y-auto custom-scrollbar flex justify-center items-start">
+                <div className={cn(
+                  "bg-white shadow-3xl overflow-hidden transition-all duration-700",
+                  previewDevice === 'desktop' ? "w-full max-w-2xl rounded-2xl min-h-[800px]" : "w-[375px] h-[667px] rounded-[3rem] border-[12px] border-slate-900"
+                )}>
+                   <iframe className="w-full h-full border-none" title="Live Preview" srcDoc={renderedHtml} />
+                </div>
+             </div>
+
+             <div className="w-full lg:w-96 border-l border-border/30 bg-background/40 flex flex-col p-8 space-y-10 shrink-0">
+                <div className="space-y-6">
+                   <h3 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2"><Send className="w-4 h-4" /> Dispatch Controls</h3>
+                   <div className="space-y-4">
+                      <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50 space-y-1">
+                         <p className="text-[8px] font-black uppercase opacity-60">Reach Node</p>
+                         <div className="flex items-center justify-between">
+                            <span className="text-sm font-black text-primary">{audienceReach} Identities</span>
+                            <Badge variant="outline" className="text-[7px]">{form.audience.type}</Badge>
+                         </div>
+                      </div>
+                      <div className="p-4 bg-secondary/5 rounded-2xl border border-border/50 space-y-1">
+                         <p className="text-[8px] font-black uppercase opacity-60">Sender Node</p>
+                         <p className="text-[10px] font-bold truncate">{activeMailbox?.email || 'System'}</p>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="space-y-6 pt-6 border-t border-border/10">
+                   <h3 className="text-xs font-black uppercase tracking-widest text-accent flex items-center gap-2"><ShieldCheck className="w-4 h-4" /> Technical Handshake</h3>
+                   <div className="space-y-4">
+                      <div className="space-y-1.5">
+                         <Label className="text-[9px] font-black uppercase opacity-60">Test Node Email</Label>
+                         <div className="flex gap-2">
+                            <Input placeholder="name@email.com" value={testEmail} onChange={e => setTestEmail(e.target.value)} className="h-9 text-xs rounded-lg" />
+                            <Button onClick={handleTestDispatch} disabled={isProcessing === 'test'} variant="outline" className="h-9 px-4 rounded-lg text-[9px] font-black uppercase">
+                               {isProcessing === 'test' ? <Loader2 className="w-3 h-3 animate-spin" /> : 'TEST'}
+                            </Button>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="mt-auto space-y-4">
+                   <div className="p-5 bg-primary/5 rounded-[1.5rem] border border-primary/20 flex gap-3">
+                      <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                      <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">Launch Mission: This action initiates real propagation to {audienceReach} verified nodes.</p>
+                   </div>
+                   <Button onClick={handleOpenLaunchConfirm} disabled={isProcessing !== null || !canSend} className="w-full h-16 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-[10px] tracking-[0.2em] gap-3">
+                      Initialize Launch <ChevronRight className="w-4 h-4" />
+                   </Button>
+                </div>
+             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* --- LAUNCH CONFIRMATION DIALOG --- */}
+      <Dialog open={isLaunchConfirmOpen} onOpenChange={setIsLaunchConfirmOpen}>
+        <DialogContent className="glass-card border-none max-w-md rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_rgba(0,0,0,0.6)]">
+          <DialogHeader className="space-y-6">
+             <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
+                <Rocket className="w-12 h-12 text-primary animate-pulse" />
+             </div>
+             <div className="space-y-2">
+                <DialogTitle className="text-4xl font-black tracking-tighter uppercase leading-none">Execute Mission?</DialogTitle>
+                <DialogDescription className="text-lg font-medium">Final verification for {form.name}.</DialogDescription>
+             </div>
+          </DialogHeader>
+
+          <div className="py-8 space-y-6">
+             <div className="grid grid-cols-2 gap-4">
+                <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50">
+                   <p className="text-[9px] font-black uppercase opacity-40 mb-1">Target Audience</p>
+                   <p className="text-2xl font-black text-primary">{audienceReach}</p>
+                   <p className="text-[8px] font-black uppercase text-muted-foreground">Nodes</p>
+                </div>
+                <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50">
+                   <p className="text-[9px] font-black uppercase opacity-40 mb-1">Delivery Time</p>
+                   <p className="text-sm font-black uppercase">{useScheduling ? 'SCHEDULED' : 'IMMEDIATE'}</p>
+                   <p className="text-[8px] font-black uppercase text-muted-foreground">{useScheduling ? format(new Date(form.scheduledAt), 'HH:mm O') : 'REAL-TIME'}</p>
+                </div>
+             </div>
+
+             <div className="p-6 bg-orange-500/5 rounded-3xl border border-orange-500/20 flex gap-4">
+                <ShieldAlert className="w-6 h-6 text-orange-600 shrink-0" />
+                <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed text-left">
+                  Zero-Trust Warning: Launching will propagate communication nodes that cannot be clinically recalled.
+                </p>
+             </div>
+          </div>
+
+          <DialogFooter className="gap-3">
+             <Button variant="ghost" onClick={() => setIsLaunchConfirmOpen(false)} disabled={isProcessing !== null} className="flex-1 rounded-xl h-14">Abort</Button>
+             <Button 
+               onClick={handleLaunch} 
+               disabled={isProcessing !== null}
+               className="flex-1 h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest shadow-3xl"
+             >
+                {isProcessing === form.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <SendHorizontal className="w-5 h-5 mr-2" />}
+                Confirm Dispatch
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* --- MISSION ANALYTICS DIALOG --- */}
       <Dialog open={isAnalyticsOpen} onOpenChange={setIsAnalyticsOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-12 shadow-3xl">
           <DialogHeader className="space-y-4">
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <BarChart3 className="w-10 h-10 text-primary" />
@@ -918,35 +1047,6 @@ export default function CampaignHub() {
                            </div>
                         </div>
                      ))}
-                  </div>
-               </div>
-
-               {/* Mission Metadata Summary */}
-               <div className="space-y-6 pt-6 border-t border-border/20">
-                  <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                     <FileText className="w-4 h-4" /> Mission Metadata
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                     <div className="space-y-4">
-                        <div className="flex justify-between items-center text-xs">
-                           <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Sender Node</span>
-                           <span className="font-black truncate max-w-[200px]">{mailboxes.find((m: any) => m.id === selectedAnalyticsCampaign.mailboxId)?.email || 'System'}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-xs">
-                           <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Blueprint Node</span>
-                           <span className="font-black truncate max-w-[200px]">{templates.find((t: any) => t.id === selectedAnalyticsCampaign.templateId)?.name || 'N/A'}</span>
-                        </div>
-                     </div>
-                     <div className="space-y-4">
-                        <div className="flex justify-between items-center text-xs">
-                           <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Authorizing Identity</span>
-                           <span className="font-black truncate max-w-[200px]">{selectedAnalyticsCampaign.createdByEmail || 'Kernel'}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-xs">
-                           <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Propagation Cycle</span>
-                           <span className="font-black">{selectedAnalyticsCampaign.sentAt ? format(selectedAnalyticsCampaign.sentAt.toDate(), 'PPpp') : 'STABILIZED'}</span>
-                        </div>
-                     </div>
                   </div>
                </div>
 
