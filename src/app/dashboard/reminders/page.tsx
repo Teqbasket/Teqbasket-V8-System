@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -29,7 +30,7 @@ import {
   Save,
   Users,
   Monitor,
-  FileCheck
+  FileText
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -87,8 +88,8 @@ import {
 import { where } from 'firebase/firestore';
 
 /**
- * APN Reminder Control Center - STABILIZED v2.6
- * FIXED: Corrected hallucinated icon reference.
+ * APN Reminder Control Center - STABILIZED v2.7
+ * Corrected invalid FileCheck reference to ShieldCheck.
  */
 
 const FREQUENCIES: { id: RecurrenceFrequency; label: string }[] = [
@@ -675,7 +676,7 @@ export default function ReminderControlCenter() {
           </p>
           <div className="flex items-center justify-center gap-6">
             <div className="h-[1px] w-20 bg-border" />
-            <FileCheck className="w-4 h-4" />
+            <ShieldCheck className="w-4 h-4" />
             <div className="h-[1px] w-20 bg-border" />
           </div>
         </div>

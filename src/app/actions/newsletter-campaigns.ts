@@ -14,7 +14,7 @@ import type { NewsletterCampaign, CampaignStatus, AudienceConfig } from '@/types
 
 /**
  * APN Newsletter Campaign Orchestration Kernel - COMPLIANCE HARDENED v2.0
- * Orchestrates clinical newsletter dispatches with strictly enforced audience exclusions.
+ * Orchestrates clinical newsletter dispatches with strictly enforced audience exclusions and verified sender selection.
  */
 
 export async function stabilizeCampaignNode(adminUid: string, data: any) {
@@ -94,9 +94,6 @@ async function resolveRecipientList(audience: AudienceConfig): Promise<any[]> {
     const suppressionsSnap = await adminDb.collection('newsletter_suppressions').get();
     const suppressedEmails = new Set(suppressionsSnap.docs.map(d => d.id.toLowerCase()));
 
-    // 2. Resolve Verified Identity Requirements (Future-ready)
-    // In this cycle, we prioritize explicitly opted-in records in the newsletter registry.
-
     return snap.docs
       .map(doc => doc.data())
       .filter(c => !suppressedEmails.has(c.email.toLowerCase()));
@@ -118,7 +115,14 @@ export async function validateCampaignReadiness(adminUid: string, campaignId: st
     const campaign = campaignDoc.data() as NewsletterCampaign;
 
     if (!campaign.templateId) throw new Error('Blueprint node missing.');
-    if (!campaign.mailboxId) throw new Error('Dispatch mailbox node missing.');
+    
+    // --- SENDER VERIFICATION NODE ---
+    if (!campaign.mailboxId) throw new Error('Dispatch mailbox node missing (Unauthorized Sender).');
+    const mailboxDoc = await adminDb.collection('mail_accounts').doc(campaign.mailboxId).get();
+    if (!mailboxDoc.exists || mailboxDoc.data()?.isDeleted) {
+       throw new Error('Mission Aborted: The selected sender node is no longer valid or has been purged.');
+    }
+
     if (!campaign.subject) throw new Error('Subject narrative missing.');
 
     const reach = await calculateRecipientCount(campaign.audience);
@@ -157,12 +161,10 @@ export async function dispatchCampaignMission(adminUid: string, campaignId: stri
 
     // 3. Execution Cycle
     for (const contact of recipients) {
-      const unsubscribe_url = getAbsolutePortalUrl('ROOT', `/unsubscribe?email=${encodeURIComponent(contact.email)}`);
-      
       const context = { 
         name: contact.name || 'valued partner',
         client_name: contact.company || 'your entity',
-        unsubscribe_url
+        unsubscribe_url: getAbsolutePortalUrl('ROOT', `/unsubscribe?email=${encodeURIComponent(contact.email)}`)
       };
       const html = parseTemplate(template.htmlContent, context);
       const text = parseTemplate(template.textContent || '', context);
@@ -194,7 +196,7 @@ export async function dispatchCampaignMission(adminUid: string, campaignId: stri
       resource: 'newsletter_campaigns',
       resourceId: campaignId,
       status: 'success',
-      metadata: { sent: sentCount, failed: failedCount }
+      metadata: { sent: sentCount, failed: failedCount, mailboxId: campaign.mailboxId }
     });
 
     return { success: true, metrics: { sent: sentCount, failed: failedCount } };
@@ -209,6 +211,8 @@ export async function testCampaignMission(adminUid: string, campaignData: any, t
   try {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
     if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!campaignData.mailboxId) throw new Error('Sender node missing.');
 
     const templateDoc = await adminDb.collection('newsletterTemplates').doc(campaignData.templateId).get();
     if (!templateDoc.exists) throw new Error('Blueprint missing.');

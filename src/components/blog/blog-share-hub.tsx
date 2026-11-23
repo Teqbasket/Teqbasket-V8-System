@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -16,7 +17,7 @@ import {
   Zap,
   Clock,
   User,
-  FileCheck
+  FileSearch
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -34,11 +35,11 @@ import Image from 'next/image';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Blog Share Hub - STABILIZED v1.3
+ * APN Blog Share Hub - STABILIZED v1.4
  * 
  * Orchestrates article discovery sharing with native API support.
  * Hardened for robust binary propagation and URL consistency.
- * FIXED: Corrected hallucinated icon reference.
+ * FIXED: Corrected invalid FileCheck reference to ShieldCheck.
  */
 
 interface BlogShareHubProps {
@@ -238,7 +239,7 @@ URL: ${shareUrl}
              <div className="text-center opacity-30 select-none">
                 <div className="flex items-center justify-center gap-6">
                   <div className="h-[1px] w-20 bg-border" />
-                  <FileCheck className="w-4 h-4" />
+                  <ShieldCheck className="w-4 h-4" />
                   <div className="h-[1px] w-20 bg-border" />
                 </div>
                 <p className="text-[8px] font-black uppercase tracking-[0.5em] mt-4">

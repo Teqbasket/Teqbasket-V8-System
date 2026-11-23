@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -80,6 +81,11 @@ import { format } from 'date-fns';
 import type { NewsletterTemplate } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
 
+/**
+ * APN Newsletter Template Hub - STABILIZED v5.1
+ * Corrected invalid FileCheck reference to ShieldCheck.
+ */
+
 const MERGE_VARIABLES = [
   { key: 'name', label: 'Recipient Name' },
   { key: 'client_name', label: 'Entity Hub' },
@@ -141,15 +147,15 @@ const DEFAULT_HTML_BLUEPRINT = `<!DOCTYPE html>
 </html>`;
 
 export default function NewsletterTemplateHub() {
+  const { user } = useUser();
+  const { toast } = useToast();
+  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  
   const [activeTemplateId, setActiveTemplateId] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   
-  const { user } = useUser();
-  const { toast } = useToast();
-  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
-
   const canManage = hasPermission(APN_PERMISSIONS.NEWSLETTER_TEMPLATES_MANAGE);
 
   const { data: templates, loading } = useQueryMesh<NewsletterTemplate>('newsletterTemplates', [], 100, canManage);
@@ -532,6 +538,16 @@ export default function NewsletterTemplateHub() {
                      </div>
                   </footer>
                </Card>
+            </div>
+            <div className="p-8 text-center opacity-30 select-none">
+              <div className="flex items-center justify-center gap-6">
+                <div className="h-[1px] w-20 bg-border" />
+                <ShieldCheck className="w-4 h-4" />
+                <div className="h-[1px] w-20 bg-border" />
+              </div>
+              <p className="text-[8px] font-black uppercase tracking-[0.5em] mt-4">
+                APN-TEMPLATE-MESH • REGISTRY STABILIZED
+              </p>
             </div>
           </div>
         )}

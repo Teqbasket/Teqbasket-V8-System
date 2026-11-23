@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useRef, useState, useMemo, useEffect } from 'react';
@@ -67,8 +68,8 @@ import { LegalLinks } from '@/components/shared/legal-links';
 import type { EmailMessage, Invoice, InvoiceStatus } from '@/types/domain';
 
 /**
- * APN Invoice Document Viewport - STABILIZED v10.1
- * FIXED: Replaced hallucinated icon node.
+ * APN Invoice Document Viewport - STABILIZED v10.2
+ * Corrected invalid FileCheck reference to ShieldCheck.
  */
 
 const CURRENCIES = [
@@ -217,6 +218,17 @@ export default function InvoiceDocument() {
       </div>
     );
   }
+
+  const resolveDate = (val: any) => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    if (val && typeof val === 'object' && val._seconds !== undefined) {
+      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
+  };
 
   if (!invoice || !client) {
     return (
@@ -434,7 +446,7 @@ export default function InvoiceDocument() {
                  <ShieldCheck className="w-6 h-6 text-green-600" />
                  <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase text-green-700 tracking-widest">Manual Confirmation Verified</p>
-                    <p className="text-xs font-medium text-green-600/80">Authorized by {invoice.manualConfirmation.confirmedByEmail} on {format(invoice.manualConfirmation.confirmedAt.toDate(), 'PPpp')}</p>
+                    <p className="text-xs font-medium text-green-600/80">Authorized by {invoice.manualConfirmation.confirmedByEmail} on {format(resolveDate(invoice.manualConfirmation.confirmedAt)!, 'PPpp')}</p>
                     {invoice.manualConfirmation.reason && <p className="text-[9px] italic text-green-600/60 mt-1">Reason: {invoice.manualConfirmation.reason}</p>}
                  </div>
               </div>
@@ -447,7 +459,7 @@ export default function InvoiceDocument() {
                 </p>
                 <div className="flex items-center justify-center gap-6">
                   <div className="h-[1px] w-20 bg-border" />
-                  <FileCheck className="w-4 h-4" />
+                  <ShieldCheck className="w-4 h-4" />
                   <div className="h-[1px] w-20 bg-border" />
                 </div>
               </div>
@@ -483,7 +495,7 @@ export default function InvoiceDocument() {
                                 <Badge variant="outline" className="text-[7px] font-black uppercase opacity-60">Receipt: {p.displayId}</Badge>
                               </div>
                               <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 mt-1">
-                                 <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {format(p.createdAt.toDate(), 'MMM dd, yyyy HH:mm')}</span>
+                                 <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {format(resolveDate(p.createdAt)!, 'MMM dd, yyyy HH:mm')}</span>
                                  <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" /> {p.paymentMethod}</span>
                               </div>
                            </div>
@@ -573,7 +585,7 @@ export default function InvoiceDocument() {
                    </div>
                    <div className="space-y-3 text-right">
                       <p className="text-[9px] font-black uppercase tracking-widest opacity-40">Payment Metadata</p>
-                      <p className="text-xs font-bold">Date: {format(selectedPayment.createdAt.toDate(), 'MMMM dd, yyyy')}</p>
+                      <p className="text-xs font-bold">Date: {format(resolveDate(selectedPayment.createdAt)!, 'MMMM dd, yyyy')}</p>
                       <p className="text-xs font-bold uppercase">Method: {selectedPayment.paymentMethod}</p>
                       <p className="text-[9px] font-mono opacity-40 uppercase truncate">Ref: {selectedPayment.transactionRef?.slice(0, 20)}...</p>
                    </div>

@@ -41,9 +41,10 @@ import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { auth } from '@/core/firebase/client';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
+import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Blog Community Hub - GOOGLE AUTH OPTIMIZED v21.0
+ * APN Blog Community Hub - GOOGLE AUTH OPTIMIZED v21.1
  * Orchestrates real-time comments with account standing verification.
  */
 
