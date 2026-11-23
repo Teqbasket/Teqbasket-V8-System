@@ -18,7 +18,10 @@ import {
   ShieldAlert,
   RotateCcw,
   Info,
-  AlertCircle
+  AlertCircle,
+  Terminal,
+  ExternalLink,
+  Copy
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,9 +36,11 @@ import { cn } from '@/lib/utils';
 import { where, orderBy } from 'firebase/firestore';
 import Link from 'next/link';
 import { sendEmailVerification } from 'firebase/auth';
+import { usePermissions } from '@/hooks/use-permissions';
+import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Blog Community Hub - STABILIZED v16.1
+ * APN Blog Community Hub - STABILIZED v16.2
  * Orchestrates real-time comments with forensic metadata capture and resilient UX.
  */
 
@@ -46,11 +51,15 @@ interface BlogCommentsPanelProps {
 
 export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps) {
   const { user } = useUser();
+  const { toast } = useToast();
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const [newComment, setNewComment] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // REGISTRY HANDSHAKE: Filter for approved nodes only
   // FIXED: Query now aligns with stabilized composite index for postId + status + isDeleted + createdAt
@@ -79,6 +88,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
       const result = await postComment(postId, newComment);
       if (result.success) {
         setNewComment('');
+        toast({ title: "Comment Posted", description: "Your thought has been stabilized." });
       } else {
         setSubmissionError(result.error || 'Submission handshake failed.');
       }
@@ -107,6 +117,35 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
     } finally {
       setIsVerifying(false);
     }
+  };
+
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-6 p-6 bg-destructive/5 rounded-2xl border border-destructive/20 space-y-4 text-left max-w-md mx-auto animate-fade-in-up">
+        <div className="flex items-center gap-3 border-b border-destructive/10 pb-3">
+           <Terminal className="w-4 h-4 text-destructive" />
+           <h4 className="text-[10px] font-black uppercase tracking-widest text-destructive">Diagnostic Sentinel</h4>
+        </div>
+        <div className="p-3 bg-background/50 rounded-xl border border-destructive/10">
+           <p className="text-[11px] font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[9px] tracking-widest rounded-lg h-9 px-4 gap-2">
+                <ExternalLink className="w-3.5 h-3.5" /> Initialize Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-lg border-destructive/20 text-destructive h-9 px-4 gap-2 text-[9px] font-black uppercase tracking-widest">
+              <Copy className="w-3.5 h-3.5" /> Copy Details
+           </Button>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -202,20 +241,21 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
             <p className="text-[10px] font-black uppercase tracking-widest">Syncing Registry...</p>
           </div>
         ) : queryError ? (
-          <div className="py-20 text-center space-y-6 animate-fade-in-up">
+          <div className="py-12 text-center space-y-8 animate-fade-in-up">
              <div className="w-16 h-16 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto">
                 <AlertCircle className="w-8 h-8 text-destructive" />
              </div>
              <div className="space-y-2">
-                <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Discovery Mesh Failed</h4>
+                <h4 className="text-base font-black uppercase tracking-tight text-destructive">Discovery Mesh Failed</h4>
                 <p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[200px] mx-auto">
-                   Unable to resolve comments from the production registry.
+                   Unable to resolve the community mesh. Registry handshake interrupted.
                 </p>
              </div>
+             {renderDiagnosticPanel(queryError)}
              <Button 
                 variant="outline" 
                 onClick={() => window.location.reload()} 
-                className="h-9 px-6 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 mx-auto"
+                className="h-10 px-8 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 mx-auto border-border/50 hover:bg-secondary/5"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Retry Handshake
              </Button>
