@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -18,7 +17,8 @@ import {
   Layers,
   ShieldAlert,
   RotateCcw,
-  Info
+  Info,
+  AlertCircle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -35,8 +35,8 @@ import Link from 'next/link';
 import { sendEmailVerification } from 'firebase/auth';
 
 /**
- * APN Blog Community Hub - SECURITY ENHANCED v16.0
- * Orchestrates real-time comments with forensic metadata capture.
+ * APN Blog Community Hub - STABILIZED v16.1
+ * Orchestrates real-time comments with forensic metadata capture and resilient UX.
  */
 
 interface BlogCommentsPanelProps {
@@ -53,6 +53,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // REGISTRY HANDSHAKE: Filter for approved nodes only
+  // FIXED: Query now aligns with stabilized composite index for postId + status + isDeleted + createdAt
   const { data: comments, loading, error: queryError } = useQueryMesh<any>(
     'blog_comments',
     [
@@ -71,7 +72,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmissionError(null);
-    if (!user || !newComment.trim() || (isLimitReached && charCount > 20) || !isVerified) return;
+    if (!user || !newComment.trim() || charCount > 20 || !isVerified) return;
 
     setIsProcessing(true);
     try {
@@ -100,6 +101,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
     setIsVerifying(true);
     try {
       await sendEmailVerification(user);
+      toast({ title: "Verification Node Dispatched", description: "Please check your inbox." });
     } catch (e) {
       // Silent catch
     } finally {
@@ -115,9 +117,11 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
               <MessageSquare className="w-5 h-5 text-primary" />
               <CardTitle className="text-xl font-black uppercase tracking-tight">Community Mesh</CardTitle>
            </div>
-           <Badge variant="outline" className="text-[8px] font-black uppercase bg-background border-primary/20 text-primary">
-              {comments.length} NODES
-           </Badge>
+           {!loading && !queryError && (
+             <Badge variant="outline" className="text-[8px] font-black uppercase bg-background border-primary/20 text-primary">
+                {comments.length} NODES
+             </Badge>
+           )}
         </div>
         
         {user ? (
@@ -193,16 +197,34 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
 
       <CardContent className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar space-y-6" ref={scrollRef}>
         {loading && comments.length === 0 ? (
-          <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary opacity-20" /></div>
+          <div className="flex flex-col items-center justify-center py-20 gap-4 opacity-40 animate-pulse">
+            <Loader2 className="w-10 h-10 animate-spin text-primary" />
+            <p className="text-[10px] font-black uppercase tracking-widest">Syncing Registry...</p>
+          </div>
         ) : queryError ? (
-          <div className="py-20 text-center space-y-4 opacity-40 animate-fade-in-up">
-             <ShieldAlert className="w-10 h-10 mx-auto text-destructive" />
-             <p className="text-[10px] font-black uppercase tracking-widest">Registry Sync Interrupted</p>
+          <div className="py-20 text-center space-y-6 animate-fade-in-up">
+             <div className="w-16 h-16 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto">
+                <AlertCircle className="w-8 h-8 text-destructive" />
+             </div>
+             <div className="space-y-2">
+                <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Discovery Mesh Failed</h4>
+                <p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[200px] mx-auto">
+                   Unable to resolve comments from the production registry.
+                </p>
+             </div>
+             <Button 
+                variant="outline" 
+                onClick={() => window.location.reload()} 
+                className="h-9 px-6 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 mx-auto"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Retry Handshake
+             </Button>
           </div>
         ) : comments.length === 0 ? (
-          <div className="py-20 text-center space-y-4 opacity-20">
-             <Layers className="w-10 h-10 mx-auto" />
+          <div className="py-20 text-center space-y-4 opacity-30">
+             <Layers className="w-10 h-10 mx-auto text-muted-foreground" />
              <p className="text-[10px] font-black uppercase tracking-widest">Registry Quiescent</p>
+             <p className="text-[9px] font-medium max-w-[180px] mx-auto">Be the first to stabilize a technical thought on this post.</p>
           </div>
         ) : (
           comments.map((comment: any) => {
@@ -269,10 +291,6 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
           })
         )}
       </CardContent>
-
-      <footer className="p-4 border-t border-border/10 text-center opacity-30 select-none">
-         <p className="text-[7px] font-black uppercase tracking-[0.5em]">Identity Mesh Protocol • AES-256 Verified</p>
-      </footer>
     </Card>
   );
 }
