@@ -7,32 +7,29 @@ import {
   FileText,
   Clock,
   User,
-  Share2,
   Cpu,
-  Calendar,
-  AlertCircle,
   ArrowRight
 } from 'lucide-react';
 import { adminDb } from '@/core/firebase/admin';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
-import { GlassButton, GlassCard } from '@/components/shared/glass';
+import { GlassButton } from '@/components/shared/glass';
 import type { Metadata } from 'next';
 import type { ManagedContentNode } from '@/types/domain';
 import { format } from 'date-fns';
 import Link from 'next/link';
 import Image from 'next/image';
 import { PageBackground } from '@/components/shared/page-background';
-import { normalizeStorageUrl } from '@/lib/media-utils';
 import { BlogShareHub } from '@/components/blog/blog-share-hub';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Blog Detail Node - INTEGRATED ARCHITECTURE v22.0
+ * APN Blog Detail Node - WIDE ARCHITECTURE v25.0
  * 
  * Clinical discovery node synchronized with the managed_content registry.
  * Hardened for absolute resolution via Zero-Index-Risk query protocol.
- * Integrated with BlogShareHub for high-fidelity communication dispatches.
+ * Recalibrated to max-w-7xl to align with the site's normal content width.
  */
 
 interface PageProps {
@@ -42,11 +39,9 @@ interface PageProps {
 async function getBlogPost(slug: string): Promise<ManagedContentNode | null> {
   if (!adminDb) return null;
   
-  // 1. Logic Node: Normalization
   const decodedSlug = decodeURIComponent(slug);
 
   try {
-    // 2. Technical Handshake: Resilient Discovery
     const snap = await adminDb.collection('managed_content')
       .where('slug', '==', decodedSlug)
       .limit(5) 
@@ -57,7 +52,6 @@ async function getBlogPost(slug: string): Promise<ManagedContentNode | null> {
       return null;
     }
     
-    // 3. Integrity Verification Mesh
     const doc = snap.docs.find(d => {
       const node = d.data() as ManagedContentNode;
       return node.category === 'BLOG' && node.status === 'published' && !node.isDeleted;
@@ -112,7 +106,6 @@ export default async function BlogDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  // --- INTEGRATED CONTENT MESH ---
   const rawHtml = post.body?.html || '';
   const cleanHtml = rawHtml
     .replace(/<!DOCTYPE.*?>/gi, '')
@@ -130,11 +123,11 @@ export default async function BlogDetailPage({ params }: PageProps) {
   return (
     <PublicLayoutShell>
       <div className="min-h-screen flex flex-col">
-        {/* PHASE 1: CINEMATIC HERO */}
+        {/* PHASE 1: CINEMATIC WIDE HERO */}
         <section className="relative pt-40 pb-20 overflow-hidden bg-[#051426]">
           <PageBackground config={post.metadata?.backgroundConfig} />
           
-          <div className="max-w-4xl mx-auto w-full px-6 relative z-10 space-y-12">
+          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 space-y-12">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-4">
                 <Link 
                   href="/blog"
@@ -148,7 +141,6 @@ export default async function BlogDetailPage({ params }: PageProps) {
                     BLOG-ID: {post.displayId}
                   </Badge>
                   
-                  {/* Share Action Node */}
                   <BlogShareHub data={{
                     title: post.title,
                     description: post.description,
@@ -161,11 +153,11 @@ export default async function BlogDetailPage({ params }: PageProps) {
                 </div>
             </div>
             
-            <div className="space-y-8 text-center sm:text-left">
+            <div className="space-y-8 text-center sm:text-left max-w-5xl">
                 <div className="inline-flex items-center gap-3 px-5 py-2 bg-primary/5 rounded-full border border-primary/10 text-[10px] font-black text-apn-cyan uppercase tracking-[0.4em] backdrop-blur-md">
                    <FileText className="w-4 h-4" /> Technical Insight
                 </div>
-                <h1 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tighter text-white leading-[0.95] font-headline uppercase">
+                <h1 className="text-4xl md:text-6xl lg:text-8xl font-black tracking-tighter text-white leading-[0.9] font-headline uppercase">
                   {post.title}
                 </h1>
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-10 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
@@ -179,10 +171,10 @@ export default async function BlogDetailPage({ params }: PageProps) {
           </div>
         </section>
 
-        {/* PHASE 2: INTEGRATED CONTENT REGISTRY */}
-        <main className="flex-1 w-full max-w-4xl mx-auto px-6 pb-32">
+        {/* PHASE 2: INTEGRATED WIDE CONTENT REGISTRY */}
+        <main className="flex-1 w-full max-w-7xl mx-auto px-6 pb-32">
           {displayImage && (
-             <div className="relative aspect-video w-full -mt-16 mb-20 rounded-[3.5rem] overflow-hidden shadow-3xl border-8 border-background z-20 group">
+             <div className="relative aspect-[21/9] w-full -mt-16 mb-20 rounded-[3rem] md:rounded-[4rem] overflow-hidden shadow-3xl border-8 border-background z-20 group">
                 <Image 
                   src={displayImage} 
                   alt="" 
@@ -202,6 +194,9 @@ export default async function BlogDetailPage({ params }: PageProps) {
                 line-height: 1.8; 
                 color: hsl(var(--muted-foreground)); 
                 font-weight: 500;
+                max-width: 900px;
+                margin-left: auto;
+                margin-right: auto;
               }
               .dark .blog-content {
                 color: #94a3b8;
@@ -218,8 +213,8 @@ export default async function BlogDetailPage({ params }: PageProps) {
               .dark .blog-content h1, .dark .blog-content h2, .dark .blog-content h3 { 
                 color: #ffffff; 
               }
-              .blog-content h2 { font-size: 2rem; }
-              .blog-content h3 { font-size: 1.5rem; }
+              .blog-content h2 { font-size: 2.25rem; }
+              .blog-content h3 { font-size: 1.75rem; }
               
               .blog-content p { margin-bottom: 2em; }
               
@@ -232,12 +227,12 @@ export default async function BlogDetailPage({ params }: PageProps) {
               
               .blog-content blockquote {
                 margin: 3em 0;
-                padding: 2em 3em;
+                padding: 2.5em 3.5em;
                 background: hsl(var(--secondary) / 0.3);
-                border-left: 6px solid #0dafbe;
-                border-radius: 2rem;
+                border-left: 8px solid #0dafbe;
+                border-radius: 2.5rem;
                 font-style: italic;
-                font-size: 1.25rem;
+                font-size: 1.35rem;
                 color: #082A52;
               }
               .dark .blog-content blockquote {
@@ -250,7 +245,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                 height: auto; 
                 border-radius: 2.5rem; 
                 box-shadow: 0 40px 100px rgba(0,0,0,0.1); 
-                margin: 3em 0; 
+                margin: 3.5em 0; 
                 border: 1px solid rgba(0,0,0,0.05); 
               }
               
@@ -263,12 +258,12 @@ export default async function BlogDetailPage({ params }: PageProps) {
               .blog-content pre {
                 background: #0f172a;
                 color: #f8fafc;
-                padding: 2em;
-                border-radius: 1.5rem;
+                padding: 2.5em;
+                border-radius: 2rem;
                 overflow-x: auto;
-                margin: 2em 0;
+                margin: 2.5em 0;
                 font-family: var(--font-mono);
-                font-size: 0.875rem;
+                font-size: 0.9rem;
               }
               
               ${scopedCss}
@@ -279,28 +274,33 @@ export default async function BlogDetailPage({ params }: PageProps) {
               dangerouslySetInnerHTML={{ __html: cleanHtml }} 
             />
             
-            <div className="mt-24 pt-12 border-t border-border/10 flex flex-col sm:flex-row items-center justify-between gap-8">
+            <div className="mt-24 pt-12 border-t border-border/10 flex flex-col sm:flex-row items-center justify-between gap-8 max-w-7xl mx-auto">
                <div className="flex items-center gap-5">
-                  <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
-                     <User className="w-7 h-7 text-primary" />
+                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20">
+                     <User className="w-8 h-8 text-primary" />
                   </div>
                   <div>
-                     <p className="text-[10px] font-black uppercase text-muted-foreground tracking-[0.2em] mb-0.5">Author Identity</p>
-                     <p className="text-base font-black uppercase tracking-tight">APN Editorial Node</p>
+                     <p className="text-[10px] font-black uppercase text-muted-foreground tracking-[0.25em] mb-0.5">Author Identity</p>
+                     <p className="text-lg font-black uppercase tracking-tight">APN Editorial Node</p>
                   </div>
                </div>
                
                <div className="flex gap-4">
                   <Link href="/blog">
-                    <GlassButton className="h-12 px-10 rounded-full border-primary/20 text-primary group">
+                    <GlassButton className="h-14 px-12 rounded-full border-primary/20 text-primary group">
                        <ArrowLeft className="w-4 h-4 mr-3 group-hover:-translate-x-1.5 transition-transform" /> 
-                       More Insights
+                       Discover More Insights
                     </GlassButton>
                   </Link>
                </div>
             </div>
           </div>
         </main>
+
+        <div className="py-20 text-center opacity-30 select-none border-t border-border/10">
+           <ShieldCheck className="w-8 h-8 text-primary mx-auto mb-4" />
+           <p className="text-[9px] font-black uppercase tracking-[0.5em] text-foreground">APN-BLOG-STABILIZED • GLOBAL INTELLIGENCE MESH</p>
+        </div>
       </div>
     </PublicLayoutShell>
   );
