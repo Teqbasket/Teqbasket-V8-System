@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -10,8 +9,9 @@ import * as admin from 'firebase-admin';
 import type { NewsletterSegment, NewsletterStatus } from '@/types/domain';
 
 /**
- * APN Newsletter Orchestration Kernel - REAL-TIME SYNC v5.0
+ * APN Newsletter Orchestration Kernel - REAL-TIME SYNC v5.1
  * Handles compliant subscriber management and suppression meshes with real Firestore persistence.
+ * Hardened for direct document ID mapping to prevent duplicate records.
  */
 
 export async function stabilizeNewsletterContact(adminUid: string, data: {
@@ -28,7 +28,10 @@ export async function stabilizeNewsletterContact(adminUid: string, data: {
     if (!isAuthorized) throw new Error('Unauthorized privilege level for audience management.');
 
     // --- IDENTITY NORMALIZATION MESH ---
+    // Strictly normalize email to prevent duplicate nodes (Case sensitivity / whitespace)
     const cleanEmail = data.email.toLowerCase().trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) throw new Error('Identity Mesh Violation: Malformed email node.');
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const contactRef = adminDb.collection('newsletter_contacts').doc(cleanEmail);
     const existing = await contactRef.get();
@@ -48,13 +51,13 @@ export async function stabilizeNewsletterContact(adminUid: string, data: {
       source: data.source || 'manual',
       notes: data.notes || '',
       updatedAt: timestamp,
+      isDeleted: false
     };
 
     if (!existing.exists) {
       const serial = Math.floor(Math.random() * 1000000);
       payload.displayId = generateAPNId('DOC', serial).replace('DOC', 'CON');
       payload.createdAt = timestamp;
-      payload.isDeleted = false;
       await contactRef.set(payload);
     } else {
       await contactRef.update(payload);
@@ -73,8 +76,14 @@ export async function stabilizeNewsletterContact(adminUid: string, data: {
 
     return { success: true };
   } catch (error: any) {
-    console.error('[NEWSLETTER ACTION] Stabilization Error:', error.message);
-    return { success: false, error: error.message };
+    // --- SAFE ERROR LOGGING ---
+    // Scrub PII and technical tokens from the error narrative before commit
+    const safeError = (error.message || 'Ecosystem synchronization failure')
+      .replace(data.email, '[SCRUBBED_EMAIL]')
+      .replace(/[a-f0-9]{32,}/gi, '[SCRUBBED_TOKEN]');
+      
+    console.error('[NEWSLETTER ACTION] Stabilization Error:', safeError);
+    return { success: false, error: safeError };
   }
 }
 
@@ -118,6 +127,7 @@ export async function unsubscribeContact(email: string, reason: string = 'manual
 
     return { success: true };
   } catch (error: any) {
+    console.error('[NEWSLETTER ACTION] Unsubscribe Error:', error.message);
     return { success: false, error: error.message };
   }
 }

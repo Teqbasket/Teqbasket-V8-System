@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -49,12 +48,13 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
+import { where, orderBy } from 'firebase/firestore';
 
 /**
- * APN Activity Log - STABILIZED v2.0
+ * APN Activity Log - STABILIZED v2.1
  * 
  * Forensic viewport for ecosystem state changes.
- * Hardened with diagnostic reporting for missing registry indexes.
+ * Hardened with diagnostic reporting and index alignment.
  */
 
 const RESOURCE_ICONS: Record<string, any> = {
@@ -82,8 +82,9 @@ export default function ActivityLog() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // Optimized Fetch Mesh: One-time synchronization with manual refresh
-  const { data: logs, loading, loadingMore, hasMore, loadMore, refresh, error } = usePaginatedFetchMesh<any>('auditLogs', [], 25);
+  // Optimized Fetch Mesh: Filter for isDeleted to match mandatory index
+  const constraints = useMemo(() => [where('isDeleted', '==', false), orderBy('createdAt', 'desc')], []);
+  const { data: logs, loading, loadingMore, hasMore, loadMore, refresh, error } = usePaginatedFetchMesh<any>('auditLogs', constraints, 25);
 
   const filteredLogs = useMemo(() => {
     return logs.filter(log => {
@@ -117,37 +118,23 @@ export default function ActivityLog() {
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        
         <div className="space-y-4">
            <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
-           
            <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
-              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{msg}</p>
+              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
            </div>
         </div>
-
         <div className="flex flex-wrap gap-4 pt-2">
            {indexUrl && (
-             <Button 
-              onClick={() => window.open(indexUrl, '_blank')}
-              className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
-             >
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
                 <ExternalLink className="w-4 h-4" /> Create Required Index
              </Button>
            )}
-           <Button 
-            variant="outline" 
-            onClick={() => {
-              const payload = JSON.stringify({ code: errorCode, message: msg }, null, 2);
-              navigator.clipboard.writeText(payload);
-              toast({ title: "Diagnostics Copied" });
-            }}
-            className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
-           >
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
               <Copy className="w-4 h-4" /> Copy Error Details
            </Button>
         </div>
@@ -162,18 +149,10 @@ export default function ActivityLog() {
           <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Activity Log
           </h1>
-          <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">
-            History of system changes and user actions.
-          </p>
+          <p className="text-muted-foreground text-sm md:text-lg font-medium max-w-xl">History of system changes and user actions.</p>
         </div>
-        <Button 
-          variant="outline" 
-          onClick={() => refresh()} 
-          disabled={loading}
-          className="gap-2 h-12 rounded-2xl border-primary/20 text-primary hover:bg-primary/5"
-        >
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />}
-          Update List
+        <Button variant="outline" onClick={() => refresh()} disabled={loading} className="gap-2 h-12 rounded-2xl border-primary/20 text-primary hover:bg-primary/5">
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCcw className="w-4 h-4" />} Update List
         </Button>
       </div>
 
@@ -181,44 +160,14 @@ export default function ActivityLog() {
         <div className="flex flex-col lg:flex-row items-center gap-4 md:gap-6">
           <div className="relative flex-1 w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search user or change..." 
-              className="pl-12 h-12 rounded-2xl"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-            />
+            <Input placeholder="Search user or change..." className="pl-12 h-12 rounded-2xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
           </div>
-          
           <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
             <Select value={resourceFilter} onValueChange={setResourceFilter}>
-              <SelectTrigger className="flex-1 lg:w-48 rounded-2xl h-12">
-                <SelectValue placeholder="Category" />
-              </SelectTrigger>
-              <SelectContent className="rounded-2xl">
-                <SelectItem value="ALL">ALL CATEGORIES</SelectItem>
-                {uniqueResources.map(r => (
-                  <SelectItem key={r} value={r}>{r.toUpperCase().replace(/_/g, ' ')}</SelectItem>
-                ))}
-              </SelectContent>
+              <SelectTrigger className="flex-1 lg:w-48 rounded-2xl h-12"><SelectValue placeholder="Category" /></SelectTrigger>
+              <SelectContent className="rounded-2xl"><SelectItem value="ALL">ALL CATEGORIES</SelectItem>{uniqueResources.map(r => (<SelectItem key={r} value={r}>{r.toUpperCase().replace(/_/g, ' ')}</SelectItem>))}</SelectContent>
             </Select>
-
-            <Select value={actionFilter} onValueChange={setActionFilter}>
-              <SelectTrigger className="flex-1 lg:w-48 rounded-2xl h-12">
-                <SelectValue placeholder="Action Type" />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl">
-                <SelectItem value="ALL">ALL ACTIONS</SelectItem>
-                <SelectItem value="CREATE">NEW ITEM</SelectItem>
-                <SelectItem value="UPDATE">UPDATE</SelectItem>
-                <SelectItem value="DELETE">REMOVE</SelectItem>
-                <SelectItem value="SUCCESS">SUCCESS</SelectItem>
-                <SelectItem value="FAILURE">ERROR</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Button variant="outline" size="icon" onClick={() => { setSearchQuery(''); setResourceFilter('ALL'); setActionFilter('ALL'); }} className="h-12 w-12 rounded-2xl shrink-0">
-              <X className="w-4 h-4" />
-            </Button>
+            <Button variant="outline" size="icon" onClick={() => { setSearchQuery(''); setResourceFilter('ALL'); setActionFilter('ALL'); }} className="h-12 w-12 rounded-2xl shrink-0"><X className="w-4 h-4" /></Button>
           </div>
         </div>
       </Card>
@@ -237,105 +186,38 @@ export default function ActivityLog() {
                 <p className="text-muted-foreground font-medium max-w-md mx-auto opacity-60">The technical discovery mesh for activity logs could not be established.</p>
               </div>
               {renderDiagnosticPanel(error)}
-              <Button 
-                variant="outline" 
-                onClick={() => refresh()}
-                className="rounded-full h-12 px-10 gap-3 font-black uppercase text-xs tracking-widest border-border hover:bg-secondary/5 transition-all shadow-xl"
-              >
-                <RotateCcw className="w-4 h-4" /> Retry Handshake
-              </Button>
+              <Button variant="outline" onClick={() => refresh()} className="rounded-full h-12 px-10 gap-3 font-black uppercase text-xs tracking-widest border-border hover:bg-secondary/5 transition-all shadow-xl"><RotateCcw className="w-4 h-4" /> Retry Handshake</Button>
            </div>
         ) : filteredLogs.length === 0 ? (
-          <EmptyState 
-            icon={History} 
-            title="No history found" 
-            description="No actions have been recorded yet."
-          />
+          <EmptyState icon={History} title="No history found" description="No actions have been recorded yet." />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-3 md:gap-4">
               {filteredLogs.map((log) => {
                 const Icon = RESOURCE_ICONS[log.resource] || Activity;
                 const isSecurity = log.action?.includes('SECURITY') || log.action?.includes('LOCK') || log.status === 'failure';
-                
                 return (
-                  <Card key={log.id} className={cn(
-                    "border-none glass-card group hover:scale-[1.005] transition-all duration-300 overflow-hidden",
-                    isSecurity && "bg-destructive/5 border-l-4 border-destructive",
-                    !isSecurity && "border-l-4 border-primary/20"
-                  )}>
+                  <Card key={log.id} className={cn("border-none glass-card group hover:scale-[1.005] transition-all duration-300 overflow-hidden", isSecurity && "bg-destructive/5 border-l-4 border-destructive", !isSecurity && "border-l-4 border-primary/20")}>
                     <CardContent className="p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                       <div className="flex items-center gap-4 md:gap-6 flex-1 min-w-0">
-                        <div className={cn(
-                          "w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center border shrink-0 transition-transform duration-500",
-                          isSecurity ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary group-hover:scale-110"
-                        )}>
-                          <Icon className="w-5 h-5 md:w-6 md:h-6" />
-                        </div>
-                        
+                        <div className={cn("w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center border shrink-0", isSecurity ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary group-hover:scale-110")}><Icon className="w-5 h-5 md:w-6 md:h-6" /></div>
                         <div className="min-w-0 space-y-1 md:space-y-1.5 flex-1">
                           <div className="flex flex-wrap items-center gap-2 md:gap-3">
                             <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/80">{log.action?.replace(/_/g, ' ')}</p>
-                            <Badge variant="outline" className="font-mono text-[7px] md:text-[8px] opacity-40 uppercase px-1">{log.displayId || log.id.slice(0, 8)}</Badge>
-                            <span className="text-[9px] font-bold text-muted-foreground ml-auto inline-flex items-center gap-1.5">
-                              <Clock className="w-3 h-3" /> {log.createdAt ? format(log.createdAt.toDate(), 'MMM dd, HH:mm') : 'LIVE'}
-                            </span>
+                            <span className="text-[9px] font-bold text-muted-foreground ml-auto inline-flex items-center gap-1.5"><Clock className="w-3 h-3" /> {log.createdAt ? format(log.createdAt.toDate(), 'MMM dd, HH:mm') : 'LIVE'}</span>
                           </div>
-                          
-                          <div className="flex flex-col gap-x-6 gap-y-1">
-                            <p className="text-xs md:text-sm font-black tracking-tight leading-none truncate">
-                              {log.actorEmail}
-                            </p>
-                            <p className="text-[10px] md:text-xs font-medium text-muted-foreground truncate">
-                               Item: <span className="font-bold text-foreground/80">{log.resource?.replace(/_/g, ' ')}</span>
-                               {log.resourceId && log.resourceId !== 'all' && <span className="ml-1 opacity-60">[{log.resourceId.slice(0, 6)}]</span>}
-                            </p>
-                          </div>
+                          <div className="flex flex-col gap-x-6 gap-y-1"><p className="text-xs md:text-sm font-black tracking-tight leading-none truncate">{log.actorEmail}</p><p className="text-[10px] md:text-xs font-medium text-muted-foreground truncate">Item: <span className="font-bold text-foreground/80">{log.resource?.replace(/_/g, ' ')}</span></p></div>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-4 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
-                        <StatusIndicator 
-                          status={log.status === 'success' ? 'success' : log.status === 'failure' ? 'error' : 'pending'} 
-                          label={log.status?.toUpperCase() || 'SAVED'} 
-                          showDot={false}
-                        />
-                        <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 hidden md:flex opacity-0 group-hover:opacity-100 transition-opacity">
-                           <MoreVertical className="w-4 h-4" />
-                        </Button>
-                      </div>
+                      <div className="flex items-center gap-4 shrink-0 w-full sm:w-auto justify-between sm:justify-end"><StatusIndicator status={log.status === 'success' ? 'success' : log.status === 'failure' ? 'error' : 'pending'} label={log.status?.toUpperCase() || 'SAVED'} showDot={false} /></div>
                     </CardContent>
                   </Card>
                 );
               })}
             </div>
-
-            {hasMore && (
-              <div className="pt-8 flex justify-center">
-                <Button 
-                  variant="outline" 
-                  onClick={loadMore} 
-                  disabled={loadingMore}
-                  className="rounded-[1.5rem] px-10 gap-3 font-black uppercase text-[10px] tracking-widest h-12"
-                >
-                  {loadingMore ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowDown className="w-4 h-4" />}
-                  Load more changes
-                </Button>
-              </div>
-            )}
+            {hasMore && (<div className="pt-8 flex justify-center"><Button variant="outline" onClick={loadMore} disabled={loadingMore} className="rounded-[1.5rem] px-10 gap-3 font-black uppercase text-[10px] tracking-widest h-12">{loadingMore ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowDown className="w-4 h-4" />}Load more changes</Button></div>)}
           </>
         )}
-      </div>
-
-      <div className="pt-10 md:pt-20 text-center space-y-4 opacity-30">
-        <p className="text-[8px] font-black uppercase tracking-[0.5em] px-4">
-          All system changes are protected and monitored for safety.
-        </p>
-        <div className="flex items-center justify-center gap-4 md:gap-6">
-          <div className="h-[1px] w-12 md:w-24 bg-border" />
-          <ShieldCheck className="w-4 h-4" />
-          <div className="h-[1px] w-12 md:w-24 bg-border" />
-        </div>
       </div>
     </div>
   );

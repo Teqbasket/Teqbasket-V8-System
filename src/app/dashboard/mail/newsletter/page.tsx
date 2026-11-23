@@ -20,7 +20,12 @@ import {
   CheckCircle2,
   Lock,
   UserX,
-  UserCheck
+  UserCheck,
+  AlertCircle,
+  Terminal,
+  ExternalLink,
+  Copy,
+  RefreshCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -67,10 +72,10 @@ const SEGMENTS: { id: NewsletterSegment | 'ALL' | 'SUPPRESSED'; label: string; i
 ];
 
 /**
- * APN Newsletter Hub - SUBSCRIBER REGISTRY v18.0
+ * APN Newsletter Hub - REGISTRY STABILIZED v20.0
  * 
  * Clinical viewport for high-fidelity audience management. 
- * Orchestrates real-time monitoring of newsletter consent and suppression nodes.
+ * Orchestrates real-time monitoring with advanced diagnostic reporting.
  */
 export default function NewsletterHub() {
   const [activeSegment, setActiveSegment] = useState<string>('ALL');
@@ -81,13 +86,32 @@ export default function NewsletterHub() {
   
   const { user } = useUser();
   const { toast } = useToast();
-  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
 
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   const canRead = hasPermission(APN_PERMISSIONS.NEWSLETTER_CONTACTS_READ);
   const canManage = hasPermission(APN_PERMISSIONS.NEWSLETTER_CONTACTS_MANAGE);
 
-  const { data: contacts, loading: loadingContacts } = useQueryMesh<any>('newsletter_contacts', [], 500, canRead);
-  const { data: suppressions, loading: loadingSuppressions } = useQueryMesh<any>('newsletter_suppressions', [], 500, canRead);
+  // --- REGISTRY HANDSHAKE MESH ---
+  // Using index-aligned constraints to prevent sync interruptions
+  const constraints = useMemo(() => {
+    const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
+    return base;
+  }, []);
+
+  const { data: contacts, loading: loadingContacts, error: contactsError } = useQueryMesh<any>(
+    'newsletter_contacts', 
+    constraints, 
+    500, 
+    canRead
+  );
+
+  const { data: suppressions, loading: loadingSuppressions, error: suppressionsError } = useQueryMesh<any>(
+    'newsletter_suppressions', 
+    [where('isDeleted', '==', false), orderBy('createdAt', 'desc')], 
+    500, 
+    canRead
+  );
 
   const [form, setForm] = useState({
     email: '',
@@ -152,11 +176,47 @@ export default function NewsletterHub() {
 
   const handleUnsubscribe = async (email: string) => {
     if (!canManage) return;
-    if (!confirm('EXECUTE CLINICAL SUPPRESSION: This identity node will be forensicially moved to the suppression mesh. Proceed?')) return;
+    if (!confirm('EXECUTE CLINICAL SUPPRESSION?')) return;
     const res = await unsubscribeContact(email, 'Administrative Manual Action');
     if (res.success) {
-       toast({ title: "Node Suppressed", description: "Registry updated with clinical silence request." });
+       toast({ title: "Node Suppressed" });
     }
+  };
+
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    const msg = error.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
   };
 
   if (!permissionsLoaded) return <div className="flex justify-center py-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>;
@@ -164,6 +224,8 @@ export default function NewsletterHub() {
   if (!canRead) {
     return <EmptyState icon={Lock} title="Access Denied" description="Insufficient clearance for audience discovery." />;
   }
+
+  const anyError = contactsError || suppressionsError;
 
   return (
     <div className="space-y-12 pb-32 animate-fade-in-up">
@@ -208,8 +270,23 @@ export default function NewsletterHub() {
       </div>
 
       <div className="space-y-4">
-        {loadingContacts ? (
-          <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
+        {loadingContacts || loadingSuppressions ? (
+          <div className="flex flex-col items-center justify-center p-24 gap-4">
+             <Loader2 className="w-12 h-12 animate-spin text-primary" />
+             <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Syncing Mesh...</p>
+          </div>
+        ) : anyError ? (
+          <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
+             <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+             <div className="space-y-2">
+                <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+                <p className="text-xs font-medium text-muted-foreground">The technical discovery mesh for subscribers could not be established.</p>
+             </div>
+             {renderDiagnosticPanel(anyError)}
+             <Button variant="outline" className="rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}>
+                <RefreshCcw className="w-4 h-4" /> Retry Handshake
+             </Button>
+          </div>
         ) : filteredContacts.length === 0 ? (
           <EmptyState icon={Users} title="Registry Quiescent" description="No identity nodes resolved in this segment." />
         ) : (
