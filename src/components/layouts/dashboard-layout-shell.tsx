@@ -56,7 +56,8 @@ import {
   HeartPulse,
   ListTodo,
   HelpCircle,
-  MessageSquare
+  MessageSquare,
+  Radio
 } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -136,7 +137,18 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       items: [
         { icon: Users, label: 'CRM Mesh', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Mail, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
-        { icon: Zap, label: 'Subscribers', href: '/dashboard/mail/newsletter', permission: APN_PERMISSIONS.NEWSLETTER_CONTACTS_READ },
+        { 
+          icon: Zap, 
+          label: 'Newsletter Hub', 
+          href: '#', 
+          permission: APN_PERMISSIONS.NEWSLETTER_CONTACTS_READ,
+          subItems: [
+            { icon: Users, label: 'Subscribers', href: '/dashboard/mail/newsletter' },
+            { icon: Radio, label: 'Campaign Hub', href: '/dashboard/mail/newsletter/campaigns' },
+            { icon: LayoutTemplate, label: 'Blueprints', href: '/dashboard/mail/newsletter/templates' },
+            { icon: RefreshCcw, label: 'Automations', href: '/dashboard/settings/automation' },
+          ]
+        },
       ]
     },
     {

@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -10,10 +9,12 @@ import { sendEmailFromAccount } from '@/services/mail';
 import { parseTemplate } from '@/lib/template-parser';
 import { getAbsolutePortalUrl } from '@/lib/portal-urls';
 import * as admin from 'firebase-admin';
+import { isBefore, startOfMinute } from 'date-fns';
 import type { NewsletterCampaign, CampaignStatus, AudienceConfig } from '@/types/domain';
 
 /**
- * APN Newsletter Campaign Orchestration Kernel - RESILIENCE HARDENED v1.0
+ * APN Newsletter Campaign Orchestration Kernel - RESILIENCE HARDENED v1.5
+ * Orchestrates clinical newsletter dispatches with scheduling and validation meshes.
  */
 
 export async function stabilizeCampaignNode(adminUid: string, data: any) {
@@ -27,19 +28,31 @@ export async function stabilizeCampaignNode(adminUid: string, data: any) {
 
     const isNew = !data.id;
     
+    // Resolve Author Email
+    const userDoc = await adminDb.collection('users').doc(adminUid).get();
+    const createdByEmail = userDoc.data()?.email || 'system-admin';
+
     const payload: any = {
       ...data,
       id: docId,
       updatedAt: timestamp,
       isDeleted: false,
-      metrics: data.metrics || { sent: 0, opened: 0, clicked: 0, bounced: 0, failed: 0 }
+      createdBy: adminUid,
+      createdByEmail,
+      metrics: data.metrics || { 
+        sent: 0, opened: 0, clicked: 0, bounced: 0, failed: 0,
+        unsubscribed: 0, complaints: 0, permanentFailures: 0, transientFailures: 0
+      }
     };
+
+    if (data.scheduledAt) {
+      payload.scheduledAt = admin.firestore.Timestamp.fromDate(new Date(data.scheduledAt));
+    }
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
       payload.displayId = generateAPNId('DOC', serial).replace('DOC', 'CMP');
       payload.createdAt = timestamp;
-      payload.createdBy = adminUid;
       await campaignRef.set(payload);
     } else {
       await campaignRef.update(payload);
@@ -63,6 +76,8 @@ async function resolveRecipientList(audience: AudienceConfig): Promise<any[]> {
     snap = await contactsRef.where('segment', '==', audience.segment).get();
   } else if (audience.type === 'TAGS' && audience.tags && audience.tags.length > 0) {
     snap = await contactsRef.where('tags', 'array-contains-any', audience.tags).get();
+  } else if (audience.type === 'INDIVIDUAL' && audience.contactEmails && audience.contactEmails.length > 0) {
+    snap = await contactsRef.where('email', 'in', audience.contactEmails).get();
   } else {
     return [];
   }
@@ -74,6 +89,30 @@ async function resolveRecipientList(audience: AudienceConfig): Promise<any[]> {
   return snap.docs
     .map(doc => doc.data())
     .filter(c => !suppressedEmails.has(c.email.toLowerCase()));
+}
+
+export async function calculateRecipientCount(audience: AudienceConfig): Promise<number> {
+  const list = await resolveRecipientList(audience);
+  return list.length;
+}
+
+export async function validateCampaignReadiness(adminUid: string, campaignId: string) {
+  try {
+    const campaignDoc = await adminDb.collection('newsletter_campaigns').doc(campaignId).get();
+    if (!campaignDoc.exists) throw new Error('Campaign node not resolved.');
+    const campaign = campaignDoc.data() as NewsletterCampaign;
+
+    if (!campaign.templateId) throw new Error('Blueprint blueprint node missing.');
+    if (!campaign.mailboxId) throw new Error('Dispatch mailbox node missing.');
+    if (!campaign.subject) throw new Error('Subject narrative missing.');
+
+    const reach = await calculateRecipientCount(campaign.audience);
+    if (reach === 0) throw new Error('Audience mesh is empty.');
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
 }
 
 export async function dispatchCampaignMission(adminUid: string, campaignId: string) {
@@ -142,6 +181,76 @@ export async function dispatchCampaignMission(adminUid: string, campaignId: stri
 
     return { success: true, metrics: { sent: sentCount, failed: failedCount } };
 
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function testCampaignMission(adminUid: string, campaignData: any, targetEmail: string) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const templateDoc = await adminDb.collection('newsletterTemplates').doc(campaignData.templateId).get();
+    if (!templateDoc.exists) throw new Error('Blueprint missing.');
+    const template = templateDoc.data()!;
+
+    const context = { 
+      name: 'Test Node',
+      client_name: 'Staging Entity',
+      unsubscribe_url: '#'
+    };
+    const html = parseTemplate(template.htmlContent, context);
+    const text = parseTemplate(template.textContent || '', context);
+
+    const result = await sendEmailFromAccount({
+      accountId: campaignData.mailboxId,
+      to: targetEmail,
+      subject: `[TEST] ${campaignData.subject || template.subject}`,
+      body: text,
+      html: html
+    });
+
+    return result;
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function processScheduledCampaigns(adminUid: string) {
+  try {
+    const now = new Date();
+    const snap = await adminDb.collection('newsletter_campaigns')
+      .where('status', '==', 'SCHEDULED')
+      .where('scheduledAt', '<=', admin.firestore.Timestamp.fromDate(now))
+      .where('isDeleted', '==', false)
+      .get();
+
+    if (snap.empty) return { success: true, count: 0 };
+
+    let processed = 0;
+    for (const doc of snap.docs) {
+      await dispatchCampaignMission(adminUid, doc.id);
+      processed++;
+    }
+
+    return { success: true, count: processed };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function purgeCampaignNode(adminUid: string, id: string) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    await adminDb.collection('newsletter_campaigns').doc(id).update({
+      isDeleted: true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
   }
