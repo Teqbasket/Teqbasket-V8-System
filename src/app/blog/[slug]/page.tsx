@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { 
@@ -11,7 +10,8 @@ import {
   Share2,
   Cpu,
   Calendar,
-  AlertCircle
+  AlertCircle,
+  ArrowRight
 } from 'lucide-react';
 import { adminDb } from '@/core/firebase/admin';
 import { Button } from '@/components/ui/button';
@@ -27,7 +27,7 @@ import { PageBackground } from '@/components/shared/page-background';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Blog Detail Node - INTEGRATED ARCHITECTURE v20.0
+ * APN Blog Detail Node - INTEGRATED ARCHITECTURE v20.1
  * 
  * Clinical discovery node synchronized with the managed_content registry.
  * Hardened for absolute resolution via Zero-Index-Risk query protocol.
@@ -197,6 +197,8 @@ export default async function BlogDetailPage({ params }: PageProps) {
               .blog-content img { max-width: 100%; height: auto; border-radius: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.05); margin: 2em 0; border: 1px solid rgba(0,0,0,0.05); }
               .blog-content strong { color: #082A52; font-weight: 900; }
               .dark .blog-content strong { color: #ffffff; }
+              .blog-content a { color: #0dafbe; text-decoration: underline; font-weight: 700; transition: opacity 0.3s; }
+              .blog-content a:hover { opacity: 0.7; }
               ${scopedCss}
             `}} />
             
@@ -227,17 +229,6 @@ export default async function BlogDetailPage({ params }: PageProps) {
                   </Link>
                </div>
             </div>
-          </div>
-
-          <div className="mt-20 text-center space-y-6 opacity-30 select-none">
-            <div className="flex items-center justify-center gap-8">
-               <div className="h-px w-24 bg-foreground" />
-               <ShieldCheck className="w-6 h-6 text-primary" />
-               <div className="h-px w-24 bg-foreground" />
-            </div>
-            <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground leading-loose">
-              APN-BLOG-NODE-VERIFIED • {post.displayId} • REGISTRY STABILIZED
-            </p>
           </div>
         </main>
       </div>
