@@ -136,6 +136,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       items: [
         { icon: Users, label: 'CRM Mesh', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Mail, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
+        { icon: Zap, label: 'Subscribers', href: '/dashboard/mail/newsletter', permission: APN_PERMISSIONS.NEWSLETTER_CONTACTS_READ },
       ]
     },
     {

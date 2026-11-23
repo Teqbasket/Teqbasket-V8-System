@@ -19,7 +19,7 @@ import {
   CreditCard,
   Layers,
   ChevronRight,
-  FileCheck
+  FileCheck2
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -109,7 +109,7 @@ export default function ProjectCompletionReport() {
       {/* Main Document Mesh */}
       <div className="max-w-[1000px] mx-auto" ref={printRef}>
         <Card className="border-none glass-card shadow-2xl rounded-[3rem] overflow-hidden print:shadow-none print:border-none print:rounded-none">
-          <CardContent className="p-12 md:p-20 space-y-16">
+          <CardContent className="p-12 md:p-20 space-y-16 print:p-0">
             
             {/* Branded Header Node */}
             <div className="flex flex-col md:flex-row justify-between items-start gap-12">
@@ -299,7 +299,7 @@ export default function ProjectCompletionReport() {
                 </p>
                 <div className="flex items-center justify-center gap-6">
                   <div className="h-[1px] w-20 bg-border" />
-                  <CheckCircle2 className="w-4 h-4" />
+                  <FileCheck2 className="w-4 h-4" />
                   <div className="h-[1px] w-20 bg-border" />
                 </div>
               </div>

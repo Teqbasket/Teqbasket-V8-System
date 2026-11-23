@@ -14,7 +14,6 @@ const LOCKOUT_DURATION_MINUTES = 30;
 
 export async function checkAccountLock(email: string) {
   try {
-    // 1. IP-Based Rate Limiting (10 attempts per 15 mins)
     const rateLimit = await checkRateLimit('login_check', 10, 900);
     if (!rateLimit.allowed) {
       throw new Error(`Too many attempts. Try again in ${rateLimit.waitSeconds}s.`);
@@ -40,7 +39,6 @@ export async function checkAccountLock(email: string) {
       };
     }
 
-    // Lock expired, reset failed attempts
     await userSnap.docs[0].ref.update({
       failedAttempts: 0,
       lockedUntil: null
@@ -60,7 +58,6 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
     const userSnap = await adminDb.collection('staff_members').where('email', '==', email).limit(1).get();
     
     if (userSnap.empty) {
-      // Detection: Record failure for non-existent user account
       await adminDb.collection('securityEvents').add({
         type: 'AUTH_FAILURE_UNKNOWN_USER',
         email,
@@ -87,7 +84,6 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
       updateData.lockedUntil = admin.firestore.Timestamp.fromDate(lockUntil);
       updateData.lockReason = 'Automated lockout: Too many failed tries';
 
-      // Log Security Event
       await adminDb.collection('securityEvents').add({
         type: 'ACCOUNT_LOCKED',
         uid: userDoc.id,
@@ -100,7 +96,6 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
 
     await userDoc.ref.set(updateData, { merge: true });
 
-    // Log Activity
     await adminDb.collection('auditLogs').add({
       uid: userDoc.id,
       action: 'LOGIN_FAILED',
@@ -115,17 +110,16 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
 
 /**
  * FINALIZES IDENTITY HANDSHAKE
- * Hardened to assign COMMENT_USER role for public community identities.
+ * Hardened to assign COMMENT_USER role and dispatch one-time welcome email.
  */
 export async function reportAuthSuccess(uid: string) {
   try {
-    if (!uid) return { success: false, mfaEnabled: false, roles: [], error: "Missing UID" };
+    if (!uid) return { success: false, error: "Missing UID" };
     
     if (!adminDb || !adminAuth) {
       return { success: true, mfaEnabled: false, mfaEnforced: false, requireVerification: false, roles: [], status: 'unknown' };
     }
 
-    // 1. Resolve Global Security Policy
     const policyRes = await getSecurityPolicy();
     const policy = policyRes.data;
 
@@ -140,19 +134,15 @@ export async function reportAuthSuccess(uid: string) {
     const userData = userDoc.exists ? userDoc.data() : null;
     const currentStatus = userData?.status || 'active';
     
-    // --- ROLE RESOLUTION MESH ---
     let roles = (userData?.roles && Array.isArray(userData.roles) && userData.roles.length > 0) 
       ? userData.roles 
       : [];
 
     if (roles.length === 0) {
-      // Check if they are in the staff mesh for role recovery
       if (staffDoc.exists) {
         roles = staffDoc.data()?.roles || ['EMPLOYEE'];
       } else {
-        // Clinical Fallback: Assign restricted community role for public nodes
         roles = ['COMMENT_USER'];
-        // Sync custom claims for database rule alignment
         await adminAuth.setCustomUserClaims(uid, { role: 'COMMENT_USER' });
       }
     }
@@ -160,7 +150,6 @@ export async function reportAuthSuccess(uid: string) {
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // 2. Resolve Profile Metadata if new (e.g. Google Sign-in)
     const userUpdate: any = {
       uid,
       roles,
@@ -179,10 +168,8 @@ export async function reportAuthSuccess(uid: string) {
       } catch (e) {}
     }
 
-    // 3. Update User Record (users)
     batch.set(userRef, userUpdate, { merge: true });
 
-    // 4. Update Staff Record (staff_members) only if staff exists
     if (staffDoc.exists || roles.some((r: string) => !['CLIENT', 'COMMENT_USER'].includes(r))) {
       batch.set(staffRef, {
         uid,
@@ -197,7 +184,6 @@ export async function reportAuthSuccess(uid: string) {
     
     await batch.commit();
 
-    // 5. Log Activity
     await adminDb.collection('auditLogs').add({
       uid,
       action: 'LOGIN_SUCCESS',
@@ -207,21 +193,26 @@ export async function reportAuthSuccess(uid: string) {
       status: 'success'
     });
 
-    // 6. WELCOME PROTOCOL: Dispatch one-time welcome handshake for new community members
+    // --- WELCOME PROTOCOL: One-time Dispatch ---
+    // Strictly idempotent: only triggers if lastLogin is null (first stabilization)
     if (!userData?.lastLogin && roles.includes('COMMENT_USER')) {
       const recipientEmail = userUpdate.email || userData?.email;
       const recipientName = userUpdate.displayName || userData?.displayName || 'Community Member';
       
       if (recipientEmail) {
-        const { sendEmail } = await import('@/services/mail');
-        const { getLegalFooterText } = await import('@/lib/legal-mesh');
-        const legalFooter = await getLegalFooterText();
-        
-        await sendEmail(
-          recipientEmail,
-          'Welcome to the APN Community',
-          `Greetings ${recipientName},\n\nWelcome to the APN WebWorks community mesh. Your identity node has been successfully stabilized.\n\nYou can now participate in our technical discovery discussions and contribute insights to our blog community.\n\nRegistry Status: ACTIVE\nRole: COMMENT_USER\n\nWe look forward to your contributions.${legalFooter}`
-        ).catch(e => console.warn('[WELCOME EMAIL] Propagation failed:', e.message));
+        try {
+          const { sendEmail } = await import('@/services/mail');
+          const { getLegalFooterText } = await import('@/lib/legal-mesh');
+          const legalFooter = await getLegalFooterText();
+          
+          await sendEmail(
+            recipientEmail,
+            'Welcome to the APN Community',
+            `Greetings ${recipientName},\n\nWelcome to the APN WebWorks community mesh. Your identity node has been successfully stabilized.\n\nYou can now participate in our technical discovery discussions and contribute insights to our blog community.\n\nRegistry Status: ACTIVE\nRole: COMMENT_USER\n\nWe look forward to your contributions.${legalFooter}`
+          );
+        } catch (e: any) {
+          console.warn('[WELCOME EMAIL] Propagation failed:', e.message);
+        }
       }
     }
 
@@ -234,15 +225,14 @@ export async function reportAuthSuccess(uid: string) {
       status: currentStatus 
     };
   } catch (error: any) {
-    const errorMsg = error?.message || 'Registry access rejected by server runtime.';
-    console.error('[SECURITY] Auth Success Error:', errorMsg);
+    console.error('[SECURITY] Auth Success Error:', error.message);
     return { 
       success: false, 
       mfaEnabled: false, 
       mfaEnforced: false, 
       requireVerification: false, 
       roles: [], 
-      error: errorMsg,
+      error: error.message,
       status: 'error'
     };
   }
@@ -250,17 +240,13 @@ export async function reportAuthSuccess(uid: string) {
 
 export async function requestPasswordResetLink(email: string) {
   try {
-    // Rate limit: 3 requests per 1 hour per IP
     const rateLimit = await checkRateLimit('password_reset', 3, 3600);
     if (!rateLimit.allowed) {
       throw new Error(`Password reset restricted. Try again in ${rateLimit.waitSeconds}s.`);
     }
 
     if (!adminAuth) throw new Error('Auth system offline.');
-
     const link = await adminAuth.generatePasswordResetLink(email);
-    console.log(`[SECURITY] Password Reset Link for ${email}: ${link}`);
-    
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error?.message || 'Failed to generate reset link' };

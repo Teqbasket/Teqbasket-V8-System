@@ -23,7 +23,7 @@ import {
   PlusCircle,
   Save,
   Trash2,
-  FileCheck,
+  FileCheck2,
   Send,
   Mailbox,
   SendHorizontal,
@@ -442,7 +442,7 @@ export default function InvoiceDocument() {
                 </p>
                 <div className="flex items-center justify-center gap-6">
                   <div className="h-[1px] w-20 bg-border" />
-                  <FileCheck className="w-4 h-4" />
+                  <FileCheck2 className="w-4 h-4" />
                   <div className="h-[1px] w-20 bg-border" />
                 </div>
               </div>

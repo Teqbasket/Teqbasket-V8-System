@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -20,7 +19,8 @@ import {
   Filter,
   CheckCircle2,
   Lock,
-  UserX
+  UserX,
+  UserCheck
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -62,13 +62,15 @@ const SEGMENTS: { id: NewsletterSegment | 'ALL' | 'SUPPRESSED'; label: string; i
   { id: 'ALL', label: 'All Contacts', icon: Users },
   { id: 'SUBSCRIBER', label: 'Subscribers', icon: Zap },
   { id: 'LEAD', label: 'Leads', icon: Target },
-  { id: 'ACTIVE_CLIENT', label: 'Active Clients', icon: ShieldCheck },
+  { id: 'ACTIVE_CLIENT', label: 'Active Clients', icon: UserCheck },
   { id: 'SUPPRESSED', label: 'Suppression Ledger', icon: XCircle },
 ];
 
 /**
- * APN Newsletter Hub - ACCESSIBILITY & DESIGN OPTIMIZED v17.0
- * High-fidelity audience management registry with compliant isolation.
+ * APN Newsletter Hub - SUBSCRIBER REGISTRY v18.0
+ * 
+ * Clinical viewport for high-fidelity audience management. 
+ * Orchestrates real-time monitoring of newsletter consent and suppression nodes.
  */
 export default function NewsletterHub() {
   const [activeSegment, setActiveSegment] = useState<string>('ALL');
@@ -138,8 +140,10 @@ export default function NewsletterHub() {
         tags: form.tags.split(',').map(t => t.trim()).filter(Boolean)
       });
       if (result.success) {
-        toast({ title: "Contact Synchronized", description: "Audience mesh node stabilized." });
+        toast({ title: "Registry Node Stabilized", description: "Identity node updated in the subscriber mesh." });
         setIsDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Action Refused", description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -148,28 +152,30 @@ export default function NewsletterHub() {
 
   const handleUnsubscribe = async (email: string) => {
     if (!canManage) return;
-    if (!confirm('Execute clinical suppression for this identity?')) return;
+    if (!confirm('EXECUTE CLINICAL SUPPRESSION: This identity node will be forensicially moved to the suppression mesh. Proceed?')) return;
     const res = await unsubscribeContact(email, 'Administrative Manual Action');
-    if (res.success) toast({ title: "Contact Suppressed", description: "Node moved to suppression mesh." });
+    if (res.success) {
+       toast({ title: "Node Suppressed", description: "Registry updated with clinical silence request." });
+    }
   };
 
   if (!permissionsLoaded) return <div className="flex justify-center py-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>;
 
   if (!canRead) {
-    return <EmptyState icon={Lock} title="Access Denied" description="Insufficient clearance for audience management." />;
+    return <EmptyState icon={Lock} title="Access Denied" description="Insufficient clearance for audience discovery." />;
   }
 
   return (
     <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Audience Hub</h1>
-          <p className="text-muted-foreground text-lg font-medium max-xl">Manage your subscriber registry and track communication nodes.</p>
+          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Subscribers</h1>
+          <p className="text-muted-foreground text-lg font-medium max-xl">Clinical registry of identities explicitly opted into the corporate communication mesh.</p>
         </div>
         <div className="flex gap-4">
            {canManage && (
              <Button onClick={() => handleOpenDialog()} className="h-14 px-10 rounded-[2rem] shadow-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3">
-               <Plus className="w-5 h-5" /> Add Member
+               <Plus className="w-5 h-5" /> Add Subscriber
              </Button>
            )}
         </div>
@@ -181,8 +187,6 @@ export default function NewsletterHub() {
               <button
                 key={seg.id}
                 onClick={() => setActiveSegment(seg.id)}
-                role="tab"
-                aria-selected={activeSegment === seg.id}
                 className={cn(
                   "px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all gap-2 flex items-center shrink-0 border-2",
                   activeSegment === seg.id ? "bg-primary text-white border-primary shadow-xl" : "bg-transparent border-transparent text-muted-foreground hover:bg-secondary/50"
@@ -196,7 +200,6 @@ export default function NewsletterHub() {
            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
            <Input 
             placeholder="Search registry..." 
-            aria-label="Search audience"
             className="pl-12 h-12 rounded-2xl bg-background/50 border-border/50" 
             value={searchQuery} 
             onChange={e => setSearchQuery(e.target.value)} 
@@ -216,7 +219,8 @@ export default function NewsletterHub() {
                 <TableRow>
                   <TableHead>Identity Node / ID</TableHead>
                   <TableHead>Segment</TableHead>
-                  <TableHead>Technicals (Tags)</TableHead>
+                  <TableHead>Consent Date</TableHead>
+                  <TableHead>Origin / Source</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -227,7 +231,7 @@ export default function NewsletterHub() {
                     <TableCell>
                       <div className="flex items-center gap-4">
                          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0">
-                           <Mail className="w-6 h-6 text-primary" aria-hidden="true" />
+                           <Mail className="w-6 h-6 text-primary" />
                          </div>
                          <div className="min-w-0">
                             <p className="font-bold text-sm truncate">{contact.name || 'Anonymous'}</p>
@@ -241,14 +245,12 @@ export default function NewsletterHub() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1 max-w-[200px]">
-                         {contact.tags?.map((t: string) => (
-                           <Badge key={t} variant="secondary" className="text-[7px] font-bold uppercase py-0.5 px-2">
-                             {t}
-                           </Badge>
-                         ))}
-                         {!contact.tags?.length && <span className="text-[8px] font-bold opacity-20 italic uppercase tracking-tighter">NONE</span>}
-                      </div>
+                       <span className="text-[10px] font-bold text-muted-foreground">
+                         {contact.createdAt ? format(contact.createdAt.toDate(), 'MMM dd, yyyy') : 'Recently'}
+                       </span>
+                    </TableCell>
+                    <TableCell>
+                       <span className="text-[10px] font-black uppercase text-primary/60 tracking-widest">{contact.source || 'MANUAL'}</span>
                     </TableCell>
                     <TableCell><StatusIndicator status={contact.status} label={contact.status} /></TableCell>
                     <TableCell className="text-right">
@@ -256,11 +258,11 @@ export default function NewsletterHub() {
                          {canManage && (
                            <>
                              <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(contact)} className="h-10 w-10 rounded-xl hover:bg-primary/10 text-primary">
-                               <Edit3 className="w-4 h-4" aria-hidden="true" />
+                               <Edit3 className="w-4 h-4" />
                              </Button>
                              {activeSegment !== 'SUPPRESSED' && (
                                <Button variant="ghost" size="icon" onClick={() => handleUnsubscribe(contact.email)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5">
-                                 <UserX className="w-4 h-4" aria-hidden="true" />
+                                 <UserX className="w-4 h-4" />
                                </Button>
                              )}
                            </>
@@ -282,9 +284,9 @@ export default function NewsletterHub() {
                 <Plus className="w-10 h-10 text-primary" />
              </div>
              <DialogTitle className="text-3xl font-black uppercase tracking-tight text-center">
-               {selectedContact ? 'Modify Identity' : 'Initialize Identity'}
+               {selectedContact ? 'Modify Identity' : 'Initialize Node'}
              </DialogTitle>
-             <DialogDescription className="text-lg font-medium text-center">Define parameters for the audience node.</DialogDescription>
+             <DialogDescription className="text-lg font-medium text-center">Define parameters for the communication node.</DialogDescription>
           </DialogHeader>
 
           <div className="py-6 space-y-8 max-h-[50vh] overflow-y-auto custom-scrollbar pr-4">
@@ -293,12 +295,12 @@ export default function NewsletterHub() {
                 <Input id="nodeEmail" placeholder="officer@entity.com" value={form.email} onChange={e => setForm({...form, email: e.target.value})} disabled={!!selectedContact} className="h-12 rounded-xl" />
              </div>
              <div className="space-y-2">
-                <Label htmlFor="nodeName" className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Legal Name</Label>
+                <Label htmlFor="nodeName" className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Name / Alias</Label>
                 <Input id="nodeName" placeholder="Identity Name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="h-12 rounded-xl" />
              </div>
              <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Contact Segment</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Segment</Label>
                    <Select value={form.segment} onValueChange={(v: any) => setForm({...form, segment: v})}>
                       <SelectTrigger className="rounded-xl h-12 bg-secondary/10 border-border/50"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
@@ -310,7 +312,7 @@ export default function NewsletterHub() {
                    </Select>
                 </div>
                 <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Status</Label>
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Current Status</Label>
                    <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
                       <SelectTrigger className="rounded-xl h-12 bg-secondary/10 border-border/50"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
@@ -323,11 +325,7 @@ export default function NewsletterHub() {
              </div>
              <div className="space-y-2">
                 <Label htmlFor="nodeTags" className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Tags (Comma separated)</Label>
-                <Input id="nodeTags" placeholder="SAAS, ENTERPRISE, PRO" value={form.tags} onChange={e => setForm({...form, tags: e.target.value})} className="h-12 rounded-xl" />
-             </div>
-             <div className="space-y-2">
-                <Label htmlFor="nodeNotes" className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Internal Ledger Notes</Label>
-                <Textarea id="nodeNotes" placeholder="Confidential metadata..." value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} className="rounded-2xl bg-secondary/10 border-border/50 min-h-[100px]" />
+                <Input id="nodeTags" placeholder="TAG_1, TAG_2" value={form.tags} onChange={e => setForm({...form, tags: e.target.value})} className="h-12 rounded-xl" />
              </div>
           </div>
 
@@ -335,18 +333,11 @@ export default function NewsletterHub() {
              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-xl h-14 px-8 font-black uppercase text-[10px]">Abort</Button>
              <Button onClick={handleSave} disabled={isProcessing !== null || !form.email} className="flex-1 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                Stabilize Node
+                Stabilize Registry
              </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <div className="pt-20 text-center space-y-6 opacity-30 select-none border-t border-border/20">
-         <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" aria-hidden="true" />
-         <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4">
-            APN BUSINESS OS • AUDIENCE MESH • REGISTRY SYNCHRONIZED
-         </p>
-      </div>
     </div>
   );
 }

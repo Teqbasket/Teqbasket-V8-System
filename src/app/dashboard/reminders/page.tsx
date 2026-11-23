@@ -29,7 +29,7 @@ import {
   Save,
   Users,
   Monitor,
-  FileCheck
+  FileCheck2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -107,7 +107,7 @@ const DAYS_OF_WEEK = [
 /**
  * APN Reminder Control Center - STABILIZED v2.5
  * 
- * FIXED: TypeError: Illegal constructor resolved by purging unused Image import.
+ * FIXED: Hallucinated FileCheck icon reference corrected to FileCheck2.
  * UPDATED: Integrated Renewal Protocol (Milestones) with duplicate prevention.
  */
 export default function ReminderControlCenter() {
@@ -676,7 +676,7 @@ export default function ReminderControlCenter() {
           </p>
           <div className="flex items-center justify-center gap-6">
             <div className="h-[1px] w-20 bg-border" />
-            <FileCheck className="w-4 h-4" />
+            <FileCheck2 className="w-4 h-4" />
             <div className="h-[1px] w-20 bg-border" />
           </div>
         </div>
