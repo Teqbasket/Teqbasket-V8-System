@@ -48,8 +48,8 @@ export async function checkAccountLock(email: string) {
 
     return { locked: false };
   } catch (error: any) {
-    console.error('[SECURITY] Lock Check Error:', error);
-    return { locked: false, error: error.message };
+    console.error('[SECURITY] Lock Check Error:', error?.message || error);
+    return { locked: false, error: error?.message || 'Lock check failed' };
   }
 }
 
@@ -108,8 +108,8 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
       metadata: { attempts: newAttempts, ...metadata }
     });
 
-  } catch (error) {
-    console.error('[SECURITY] Auth Failure Error:', error);
+  } catch (error: any) {
+    console.error('[SECURITY] Auth Failure Error:', error?.message || error);
   }
 }
 
@@ -137,7 +137,10 @@ export async function reportAuthSuccess(uid: string) {
     const mfaEnabled = userData?.mfaEnabled || false;
     const currentStatus = userData?.status || 'active';
     
-    const roles = userData?.roles?.length ? userData.roles : ['EMPLOYEE'];
+    const roles = (userData?.roles && Array.isArray(userData.roles) && userData.roles.length > 0) 
+      ? userData.roles 
+      : ['EMPLOYEE'];
+      
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
     const batch = adminDb.batch();
@@ -185,14 +188,15 @@ export async function reportAuthSuccess(uid: string) {
       status: currentStatus 
     };
   } catch (error: any) {
-    console.error('[SECURITY] Auth Success Error:', error.message);
+    const errorMsg = error?.message || 'Registry access rejected by server runtime.';
+    console.error('[SECURITY] Auth Success Error:', errorMsg);
     return { 
       success: false, 
       mfaEnabled: false, 
       mfaEnforced: false, 
       requireVerification: false, 
       roles: [], 
-      error: error.message,
+      error: errorMsg,
       status: 'error'
     };
   }
@@ -213,6 +217,6 @@ export async function requestPasswordResetLink(email: string) {
     
     return { success: true };
   } catch (error: any) {
-    return { success: false, error: error.message };
+    return { success: false, error: error?.message || 'Failed to generate reset link' };
   }
 }

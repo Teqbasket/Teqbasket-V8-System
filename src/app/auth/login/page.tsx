@@ -18,7 +18,7 @@ import { useDocMesh } from '@/hooks/use-db-client';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * Sign In Page - SECURITY HARDENED v2.7
+ * Sign In Page - SECURITY HARDENED v2.8
  * 
  * Orchestrates identity handshakes with support for MFA and OTP verification nodes.
  * ENFORCED: Pending Approval protocol to prevent unauthorized dashboard access.
@@ -101,11 +101,12 @@ function LoginContent() {
       // 3. Direct Entry
       window.location.href = finalRedirect;
     } catch (e: any) {
-      console.error('[AUTH] Protocol failure:', e.message);
+      const errorMsg = e?.message || "Access node synchronization failed.";
+      console.error('[AUTH] Protocol failure:', errorMsg);
       toast({ 
         variant: "destructive", 
         title: "Security Anomaly", 
-        description: e.message || "Access node synchronization failed." 
+        description: errorMsg 
       });
       setIsLoading(false);
       setStatusMessage(null);
@@ -124,7 +125,7 @@ function LoginContent() {
       if (lockStatus.locked) {
         toast({
           title: "Account Locked",
-          description: `Registry lock active until ${new Date(lockStatus.until!).toLocaleTimeString()}.`,
+          description: lockStatus.reason || `Registry lock active until ${new Date(lockStatus.until!).toLocaleTimeString()}.`,
           variant: "destructive",
         });
         setIsLoading(false);
@@ -142,7 +143,7 @@ function LoginContent() {
 
       toast({
         title: "Access Denied",
-        description: "Check your email and password.",
+        description: error?.message || "Check your email and password.",
         variant: "destructive",
       });
       setIsLoading(false);

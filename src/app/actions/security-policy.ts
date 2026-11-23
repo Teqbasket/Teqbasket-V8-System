@@ -14,6 +14,10 @@ import { getVerifiedUid } from '@/core/security/server-auth';
 
 export async function getSecurityPolicy() {
   try {
+    if (!adminDb) {
+      return { success: false, error: 'Database mesh not resolved.' };
+    }
+
     const doc = await adminDb.collection('managed_content').doc('security-configuration').get();
     if (!doc.exists) {
       return {
@@ -45,18 +49,20 @@ export async function getSecurityPolicy() {
       data: serializedData
     };
   } catch (error: any) {
-    console.error('[SECURITY] Load Error:', error.message);
-    return { success: false, error: error.message };
+    console.error('[SECURITY] Load Error:', error?.message || error);
+    return { success: false, error: error?.message || 'Failed to resolve security configuration.' };
   }
 }
 
 export async function updateSecurityPolicy(data: any) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('You must be signed in.');
+    if (!uid) throw new Error('Unauthenticated identity node.');
 
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.SECURITY_POLICY_MANAGE);
     if (!isAuthorized) throw new Error('Access denied to security rules.');
+
+    if (!adminDb) throw new Error('Database gateway offline.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     await adminDb.collection('managed_content').doc('security-configuration').set({
@@ -77,7 +83,7 @@ export async function updateSecurityPolicy(data: any) {
 
     return { success: true };
   } catch (error: any) {
-    console.error('[SECURITY] Save Error:', error.message);
-    return { success: false, error: error.message };
+    console.error('[SECURITY] Save Error:', error?.message || error);
+    return { success: false, error: error?.message || 'Failed to update security registry.' };
   }
 }
