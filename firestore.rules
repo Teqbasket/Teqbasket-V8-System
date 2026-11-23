@@ -219,7 +219,7 @@ service cloud.firestore {
         && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'updatedAt']))
           ||
-          (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teamReply', 'updatedAt']))
+          (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['teamReply', 'status', 'updatedAt']))
         );
       allow delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
     }

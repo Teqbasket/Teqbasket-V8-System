@@ -33,8 +33,8 @@ import Link from 'next/link';
 import { sendEmailVerification } from 'firebase/auth';
 
 /**
- * APN Blog Community Hub - LIQUID GLASS
- * Orchestrates real-time comments and community handshakes.
+ * APN Blog Community Hub - LIQUID GLASS v2.0
+ * Orchestrates real-time comments and official team responses.
  */
 
 interface BlogCommentsPanelProps {
@@ -49,9 +49,15 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
   const [isVerifying, setIsVerifying] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // REGISTRY HANDSHAKE: Filter for approved nodes only
   const { data: comments, loading } = useQueryMesh<any>(
     'blog_comments',
-    [where('postId', '==', postId), where('isDeleted', '==', false), orderBy('createdAt', 'desc')],
+    [
+      where('postId', '==', postId), 
+      where('status', '==', 'approved'),
+      where('isDeleted', '==', false), 
+      orderBy('createdAt', 'desc')
+    ],
     50
   );
 
@@ -147,11 +153,6 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
                     </Button>
                   </div>
                 </div>
-                {isLimitReached && (
-                  <p className="text-[8px] font-black text-orange-500 uppercase tracking-widest animate-fade-in-up">
-                    Constraint Threshold Reached: Node capacity 20 characters.
-                  </p>
-                )}
               </form>
             )}
           </div>
@@ -183,6 +184,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
           comments.map((comment: any) => {
             const isLiked = user && comment.likes?.includes(user.uid);
             const date = comment.createdAt?.toDate ? comment.createdAt.toDate() : new Date();
+            const reply = comment.teamReply;
             
             return (
               <div key={comment.id} className="space-y-3 animate-fade-in-up group/item">
@@ -219,13 +221,23 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
                    </button>
                 </div>
 
-                {comment.teamReply && (
-                  <div className="ml-4 p-4 rounded-2xl bg-primary/5 border border-primary/10 relative mt-4">
-                     <div className="flex items-center gap-2 mb-2">
-                        <ShieldCheck className="w-3 h-3 text-primary" />
-                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">APN Official Response</span>
+                {reply && (
+                  <div className="ml-4 p-4 rounded-2xl bg-primary/5 border border-primary/10 relative mt-4 shadow-sm">
+                     <div className="flex items-center justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck className="w-3 h-3 text-primary" />
+                          <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Official Team Reply</span>
+                        </div>
+                        <span className="text-[7px] font-black uppercase text-muted-foreground opacity-40">
+                          {reply.createdAt?.toDate ? format(reply.createdAt.toDate(), 'HH:mm') : 'Sync'}
+                        </span>
                      </div>
-                     <p className="text-[11px] font-medium leading-relaxed italic text-foreground/80">{comment.teamReply}</p>
+                     <p className="text-[11px] font-bold leading-relaxed text-foreground/80">{reply.text || reply}</p>
+                     <div className="mt-2 flex items-center gap-2 opacity-60">
+                        <Badge variant="secondary" className="text-[6px] font-black uppercase tracking-widest bg-primary/5">
+                          {reply.authorName || 'APN Official'} • {reply.authorDept || 'Team'}
+                        </Badge>
+                     </div>
                   </div>
                 )}
               </div>

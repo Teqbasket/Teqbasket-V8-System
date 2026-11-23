@@ -1,4 +1,4 @@
-'use server';
+'use client';
 
 import { adminDb } from '@/core/firebase/admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
@@ -9,8 +9,8 @@ import { checkRateLimit } from '@/lib/rate-limiter';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Blog Community Actions - SECURITY HARDENED v13.0
- * Orchestrates clinical comment stabilization and reputation mesh.
+ * APN Blog Community Actions - SECURITY HARDENED v14.0
+ * Orchestrates clinical comment stabilization, reputation mesh, and team replies.
  */
 
 export async function postComment(postId: string, text: string) {
@@ -49,6 +49,7 @@ export async function postComment(postId: string, text: string) {
       authorUid: uid,
       authorName,
       text: text.trim(),
+      status: 'approved', // Default state for verified users
       createdAt: timestamp,
       updatedAt: timestamp,
       likes: [],
@@ -99,6 +100,102 @@ export async function toggleCommentLike(commentId: string) {
         likes: newLikes,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * ADMINISTRATIVE MISSION: Team Reply
+ * Forensicially attributes an official response to an authorized staff node.
+ */
+export async function adminReplyToComment(commentId: string, text: string) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.CMS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized privilege level for team replies.');
+
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    const hrDoc = await adminDb.collection('hr_employees').doc(uid).get();
+    
+    const authorName = userDoc.data()?.displayName || 'APN Officer';
+    const authorDept = hrDoc.data()?.department || 'Engineering';
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    
+    await adminDb.collection('blog_comments').doc(commentId).update({
+      teamReply: {
+        text: text.trim(),
+        authorName,
+        authorDept,
+        createdAt: admin.firestore.Timestamp.now()
+      },
+      updatedAt: timestamp
+    });
+
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: userDoc.data()?.email || 'admin-node',
+      action: 'BLOG_COMMENT_TEAM_REPLY',
+      resource: 'blog_comments',
+      resourceId: commentId,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * ADMINISTRATIVE MISSION: Moderate Status
+ * Reversibly toggles visibility nodes within the community mesh.
+ */
+export async function moderateComment(commentId: string, status: 'approved' | 'hidden' | 'pending') {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.CMS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    await adminDb.collection('blog_comments').doc(commentId).update({
+      status,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: 'system-moderator',
+      action: `BLOG_COMMENT_MODERATE_${status.toUpperCase()}`,
+      resource: 'blog_comments',
+      resourceId: commentId,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function purgeCommentNode(commentId: string) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.ADMIN);
+    if (!isAuthorized) throw new Error('Insufficient clearance for registry purge.');
+
+    await adminDb.collection('blog_comments').doc(commentId).update({
+      isDeleted: true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
     return { success: true };

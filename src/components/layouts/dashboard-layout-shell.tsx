@@ -55,7 +55,8 @@ import {
   Trophy,
   HeartPulse,
   ListTodo,
-  HelpCircle
+  HelpCircle,
+  MessageSquare
 } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -161,6 +162,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             { label: 'Packages', href: '/dashboard/cms/packages', icon: Box },
             { label: 'Package Categories', href: '/dashboard/cms/package-categories', icon: ListTodo },
             { label: 'Blog', href: '/dashboard/cms/blog', icon: FileText },
+            { label: 'Comments Mesh', href: '/dashboard/cms/comments', icon: MessageSquare },
             { label: 'FAQs', href: '/dashboard/cms/faq', icon: HelpCircle },
             { label: 'FAQ Categories', href: '/dashboard/cms/faq-categories', icon: ListTodo },
             { label: 'Portfolio', href: '/dashboard/cms/portfolio-registry', icon: BadgeCheck },
