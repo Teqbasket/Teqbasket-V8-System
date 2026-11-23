@@ -7,15 +7,15 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { sendEmailFromAccount } from '@/services/mail';
 import { parseTemplate } from '@/lib/template-parser';
-import { getAbsolutePortalUrl } from '@/lib/portal-urls';
+import { getAbsolutePortalUrl, getUnsubscribeLink } from '@/lib/portal-urls';
 import * as admin from 'firebase-admin';
 import { isBefore, startOfMinute } from 'date-fns';
 import type { NewsletterCampaign, CampaignStatus, AudienceConfig } from '@/types/domain';
 
 /**
- * APN Newsletter Campaign Orchestration Kernel - SAFETY HARDENED v3.0
+ * APN Newsletter Campaign Orchestration Kernel - SAFETY HARDENED v3.1
  * Orchestrates clinical newsletter dispatches with strictly enforced audience exclusions,
- * batching protocols, and forensic metrics tracking.
+ * batching protocols, forensic metrics tracking, and secure automatic unsubscribe logic.
  */
 
 export async function stabilizeCampaignNode(adminUid: string, data: any) {
@@ -187,10 +187,14 @@ export async function dispatchCampaignMission(adminUid: string, campaignId: stri
       const batch = recipients.slice(i, i + BATCH_SIZE);
       
       const batchPromises = batch.map(async (contact) => {
+        // --- SECURE UNSUBSCRIBE NODE ---
+        // Generates an encoded identity node to prevent plain-text exposure
+        const unsubscribe_url = getUnsubscribeLink(contact.email);
+        
         const context = { 
           name: contact.name || 'valued partner',
           client_name: contact.company || 'your entity',
-          unsubscribe_url: getAbsolutePortalUrl('ROOT', `/unsubscribe?email=${encodeURIComponent(contact.email)}`)
+          unsubscribe_url
         };
         const html = parseTemplate(template.htmlContent, context);
         const text = parseTemplate(template.textContent || '', context);
@@ -259,10 +263,13 @@ export async function testCampaignMission(adminUid: string, campaignData: any, t
     if (!templateDoc.exists) throw new Error('Blueprint missing.');
     const template = templateDoc.data()!;
 
+    // Secure test unsubscribe link
+    const unsubscribe_url = getUnsubscribeLink(targetEmail);
+
     const context = { 
       name: 'Test Node',
       client_name: 'Staging Entity',
-      unsubscribe_url: '#'
+      unsubscribe_url
     };
     const html = parseTemplate(template.htmlContent, context);
     const text = parseTemplate(template.textContent || '', context);

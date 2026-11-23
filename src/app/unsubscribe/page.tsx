@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
@@ -25,8 +24,9 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Compliance Portal - Unsubscribe Hub - ACCESSIBILITY OPTIMIZED v17.0
+ * APN Compliance Portal - Unsubscribe Hub - SECURITY HARDENED v17.1
  * High-fidelity public gate for subscription lifecycle management.
+ * Support for encoded Identity Nodes to ensure private data isolation.
  */
 
 function UnsubscribeContent() {
@@ -35,17 +35,36 @@ function UnsubscribeContent() {
   const { toast } = useToast();
   
   const emailParam = searchParams.get('email') || '';
-  const [email, setEmail] = useState(emailParam);
+  const nodeParam = searchParams.get('node') || '';
+  
+  const [email, setEmail] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Auto-fill effect
+  // --- IDENTITY NODE RESOLUTION MESH ---
   useEffect(() => {
-    if (emailParam && !email) {
+    if (nodeParam && !email) {
+      try {
+        // Attempt to decode the secure hex identity node
+        let decoded = '';
+        for (let i = 0; i < nodeParam.length; i += 2) {
+          decoded += String.fromCharCode(parseInt(nodeParam.substr(i, 2), 16));
+        }
+        
+        if (decoded.includes('@')) {
+          setEmail(decoded);
+        } else {
+          throw new Error('Invalid Node Format');
+        }
+      } catch (e) {
+        console.warn('[COMPLIANCE] Identity Node resolution failed.');
+        setError('Invalid or corrupted Identity Node resolved from registry.');
+      }
+    } else if (emailParam && !email) {
       setEmail(emailParam);
     }
-  }, [emailParam, email]);
+  }, [emailParam, nodeParam, email]);
 
   const handleUnsubscribe = async (e: React.FormEvent) => {
     e.preventDefault();

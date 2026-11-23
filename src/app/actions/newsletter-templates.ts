@@ -8,11 +8,13 @@ import { generateAPNId } from '@/lib/id-generator';
 import { sendEmail } from '@/services/mail';
 import { parseTemplate, getSampleTemplateContext } from '@/lib/template-parser';
 import { verifyLegalReadiness } from '@/lib/legal-mesh';
+import { getUnsubscribeLink } from '@/lib/portal-urls';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Newsletter Template Orchestration Kernel - COMPLIANCE HARDENED v6.0
- * Orchestrates reusable HTML blueprints for mission-critical dispatches.
+ * APN Newsletter Template Orchestration Kernel - COMPLIANCE HARDENED v6.1
+ * Orchestrates reusable HTML blueprints for mission-critical dispatches with
+ * secure automatic unsubscribe link support.
  */
 
 export async function stabilizeNewsletterTemplate(adminUid: string, data: any) {
@@ -128,9 +130,12 @@ export async function testNewsletterDispatch(adminUid: string, templateId: strin
     const template = templateDoc.data()!;
     const context = getSampleTemplateContext();
     
+    // Secure test unsubscribe link
+    const unsubscribe_url = getUnsubscribeLink(targetEmail);
+
     const fullContext = {
       ...context,
-      unsubscribe_url: 'https://www.apnwebworks.ca/unsubscribe/test-node'
+      unsubscribe_url
     };
 
     const finalHtml = parseTemplate(template.htmlContent, fullContext);

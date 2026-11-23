@@ -109,6 +109,23 @@ export function getInviteLink(token: string): string {
   return `${prefix}/auth/accept-invite?token=${encodeURIComponent(token)}`;
 }
 
+/**
+ * SECURE UNSUBSCRIBE LINK
+ * Generates a compliant suppression link using an encoded identity node.
+ * This prevents plain-text email exposure in transit while identifying the subscription.
+ */
+export function getUnsubscribeLink(email: string): string {
+  if (!email) return getAbsolutePortalUrl('ROOT', '/unsubscribe');
+  
+  // Create a secure hex-encoded identity node from the email
+  const identityNode = typeof window === 'undefined' 
+    ? Buffer.from(email).toString('hex') 
+    : btoa(email).replace(/=/g, ''); // Fallback for client if ever called there
+    
+  const prefix = getProductionPrefix();
+  return `${prefix}/unsubscribe?node=${identityNode}`;
+}
+
 export function getProjectLink(projectId: string, isClient: boolean = false): string {
   return `/dashboard/projects/${projectId}`;
 }

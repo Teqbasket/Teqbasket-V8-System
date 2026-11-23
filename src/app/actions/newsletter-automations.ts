@@ -7,14 +7,15 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { sendEmailFromAccount } from '@/services/mail';
 import { parseTemplate } from '@/lib/template-parser';
-import { getAbsolutePortalUrl } from '@/lib/portal-urls';
+import { getAbsolutePortalUrl, getUnsubscribeLink } from '@/lib/portal-urls';
 import * as admin from 'firebase-admin';
 import { differenceInHours } from 'date-fns';
 import type { NewsletterAutomation, NewsletterAutomationTrigger, NewsletterAutomationLog } from '@/types/domain';
 
 /**
- * APN Newsletter Automation Kernel - RESILIENCE HARDENED v1.2
- * Orchestrates event-driven dispatch missions with detailed failure tracking and retry cooldowns.
+ * APN Newsletter Automation Kernel - RESILIENCE HARDENED v1.3
+ * Orchestrates event-driven dispatch missions with detailed failure tracking,
+ * retry cooldowns, and secure automatic unsubscribe logic.
  */
 
 export async function processNewsletterAutomation(
@@ -93,7 +94,9 @@ async function executeAutomationDispatch(rule: NewsletterAutomation, contact: an
   if (!templateDoc.exists) return;
 
   const template = templateDoc.data()!;
-  const unsubscribe_url = getAbsolutePortalUrl('ROOT', `/unsubscribe?email=${encodeURIComponent(contact.email)}`);
+  
+  // --- SECURE UNSUBSCRIBE NODE ---
+  const unsubscribe_url = getUnsubscribeLink(contact.email);
   
   const templateContext = {
     name: contact.name || 'valued partner',
