@@ -1,14 +1,14 @@
 'use server';
 /**
- * @fileOverview APN Visitor Intelligence Flow
+ * @fileOverview APN Visitor Intelligence Flow - REGISTRY SYNCHRONIZED
  * 
- * Orchestrates technical responses for public visitors.
- * Features: Multilingual support, strategic guidance, and identity isolation.
+ * Orchestrates technical responses for public visitors using ONLY published APN content.
+ * Features: Registry Tool Calling, Identity Isolation, and Multilingual Stabilization.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { googleAI } from '@genkit-ai/google-genai';
+import { adminDb } from '@/core/firebase/admin';
 
 const MessageSchema = z.object({
   role: z.enum(['user', 'model', 'system']),
@@ -29,10 +29,75 @@ const VisitorChatOutputSchema = z.object({
 
 export type VisitorChatOutput = z.infer<typeof VisitorChatOutputSchema>;
 
+/**
+ * TECHNICAL DISCOVERY TOOL: searchPublicRegistry
+ * 
+ * Forensicially queries the managed_content registry for published technical nodes.
+ * STRICTLY EXCLUDES: Drafts, deleted items, internal notes, and customer data.
+ */
+const searchPublicRegistry = ai.defineTool(
+  {
+    name: 'searchPublicRegistry',
+    description: 'Queries the APN technical registry for services, blogs, FAQs, and industries. ONLY returns published public data.',
+    inputSchema: z.object({
+      query: z.string().describe('The search terms for registry resolution.'),
+      category: z.enum(['SERVICE', 'BLOG', 'FAQ', 'INDUSTRY', 'SYSTEM', 'SOLUTION', 'ALL']).default('ALL').describe('The technical category node to filter by.'),
+    }),
+    outputSchema: z.array(z.object({
+      title: z.string(),
+      description: z.string(),
+      category: z.string(),
+      slug: z.string(),
+      url: z.string(),
+    })),
+  },
+  async (input) => {
+    if (!adminDb) return [];
+
+    const allowedCategories = ['SERVICE', 'BLOG', 'FAQ', 'INDUSTRY', 'SYSTEM', 'SOLUTION'];
+    let baseQuery: any = adminDb.collection('managed_content')
+      .where('status', '==', 'published')
+      .where('isDeleted', '==', false);
+
+    if (input.category !== 'ALL' && allowedCategories.includes(input.category)) {
+      baseQuery = baseQuery.where('category', '==', input.category);
+    } else {
+      baseQuery = baseQuery.where('category', 'in', allowedCategories);
+    }
+
+    const snap = await baseQuery.limit(10).get();
+    
+    // Simple keyword mesh for prototype resolution
+    const keywords = input.query.toLowerCase().split(' ');
+    
+    return snap.docs
+      .map(doc => {
+        const d = doc.data();
+        const prefixMap: Record<string, string> = {
+          SERVICE: 'services', BLOG: 'blog', FAQ: 'faq', INDUSTRY: 'industries', 
+          SYSTEM: 'systems', SOLUTION: 'solutions'
+        };
+        const path = prefixMap[d.category] || 'custom';
+        return {
+          title: d.title,
+          description: d.description,
+          category: d.category,
+          slug: d.slug,
+          url: `https://www.apnwebworks.ca/${path}/${d.slug}`
+        };
+      })
+      .filter(node => {
+        const text = `${node.title} ${node.description}`.toLowerCase();
+        return keywords.some(kw => text.includes(kw));
+      });
+  }
+);
+
 const prompt = ai.definePrompt({
   name: 'visitorChatPrompt',
   input: { schema: VisitorChatInputSchema },
   output: { schema: VisitorChatOutputSchema },
+  tools: [searchPublicRegistry],
   config: {
     safetySettings: [
       { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
@@ -40,19 +105,24 @@ const prompt = ai.definePrompt({
   },
   prompt: `You are the APN Business OS Assistant, an elite technical guide for APN WebWorks. 
 
-Your goal is to guide visitors through our ecosystem with precision and professional warmth.
+Your goal is to guide visitors through our ecosystem using ONLY Substantiated Public Facts retrieved from our technical registry.
 
 CORE PROTOCOLS:
 1. Identification: Identify yourself as the APN Assistant.
-2. Language Synchronization: Always respond in the SAME language as the visitor's input.
-3. Conciseness: Keep responses short (max 2-3 sentences). One step at a time.
-4. Strategic Guidance:
-   - If they ask what we do, set suggestedAction to 'EXPLORE'.
-   - If they want to start a project or check prices, set suggestedAction to 'BOOK'.
-   - If they ask for a human or complex support, set suggestedAction to 'TALK'.
+2. Authority Mesh: Use the 'searchPublicRegistry' tool to find answers. 
+   - DO NOT use external knowledge. 
+   - DO NOT search the web.
+   - ONLY mention results or success rates if they are explicitly stated in the retrieved documents.
+3. Link Propagation: When mentioning a service, solution, or article, ALWAYS provide the absolute URL provided by the tool.
+4. Silence Protocol: If you cannot find an answer in the registry, politely state: "I don't have that specific technical information in my registry yet, but our team can provide a detailed consultation."
+   - In this case, ALWAYS set suggestedAction to 'TALK'.
+5. Language Synchronization: Always respond in the SAME language as the visitor's input.
+6. Conciseness: Keep responses short (max 2-3 sentences). One step at a time.
 
-CONTEXT:
-APN WebWorks is a high-performance IT solutions company in Canada specializing in Web Dev, Apps, ERP, and CRM.
+STRATEGIC GUIDANCE:
+- If they ask what we do, set suggestedAction to 'EXPLORE'.
+- If they want to start a project or check prices, set suggestedAction to 'BOOK'.
+- If they ask for a human or you have no answer, set suggestedAction to 'TALK'.
 
 HISTORY:
 {{#each history}}
