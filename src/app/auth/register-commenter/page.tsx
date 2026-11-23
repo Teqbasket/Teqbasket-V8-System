@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState } from 'react';
@@ -13,7 +14,8 @@ import {
   MessageSquare,
   ArrowLeft,
   Eye,
-  EyeOff
+  EyeOff,
+  Zap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,15 +23,19 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { registerCommenter } from '@/app/actions/user-management';
+import { stabilizeNewsletterContact } from '@/app/actions/newsletter';
 import { signInWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { auth } from '@/core/firebase/client';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /**
  * APN Commenter Registration Hub
  * High-fidelity public gate for community identity nodes.
+ * UPDATED: Integrated Newsletter Consent Protocol.
  */
 export default function RegisterCommenterPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [newsletterConsent, setNewsletterConsent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -46,12 +52,24 @@ export default function RegisterCommenterPage() {
 
     setIsLoading(true);
     try {
+      // 1. Create Identity Node
       const result = await registerCommenter(form);
+      
       if (result.success) {
-        // 1. Sign in to trigger verification
+        // 2. Newsletter Handshake (If Consented)
+        if (newsletterConsent) {
+          await stabilizeNewsletterContact(result.uid, {
+            email: form.email,
+            name: form.name,
+            segment: 'SUBSCRIBER',
+            source: 'comment_registration'
+          });
+        }
+
+        // 3. Sign in to trigger verification
         const userCred = await signInWithEmailAndPassword(auth!, form.email, form.password);
         
-        // 2. Dispatch verification handshake
+        // 4. Dispatch verification handshake
         await sendEmailVerification(userCred.user);
         
         setIsSuccess(true);
@@ -166,6 +184,14 @@ export default function RegisterCommenterPage() {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+              </div>
+
+              <div className="p-5 bg-primary/5 rounded-2xl border border-primary/20 flex items-start gap-4 cursor-pointer" onClick={() => setNewsletterConsent(!newsletterConsent)}>
+                 <Checkbox checked={newsletterConsent} onCheckedChange={(c) => setNewsletterConsent(c === true)} />
+                 <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase text-primary leading-none">APN Intelligence Dispatch</p>
+                    <p className="text-[9px] font-medium text-muted-foreground leading-relaxed">I agree to receive the corporate newsletter and technical discovery updates.</p>
+                 </div>
               </div>
 
               <Button 

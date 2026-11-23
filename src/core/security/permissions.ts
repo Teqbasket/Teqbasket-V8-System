@@ -1,3 +1,4 @@
+
 /**
  * APN Business OS - Permissions Kernel
  * 
@@ -53,7 +54,6 @@ export const APN_PERMISSIONS = {
   NEWSLETTER_CAMPAIGNS_CREATE: 'newsletter.campaigns.create',
   NEWSLETTER_CAMPAIGNS_SEND: 'newsletter.campaigns.send',
   NEWSLETTER_CAMPAIGNS_ANALYTICS: 'newsletter.campaigns.analytics',
-  NEWSLETTER_AUTOMATION_MANAGE: 'newsletter.automation.manage',
   // --- SYSTEM ---
   SYSTEM_SETTINGS_MANAGE: 'system.settings.manage',
   BRANDING_MANAGE: 'system.branding.manage',
@@ -162,7 +162,6 @@ export const ROLE_PERMISSIONS: Record<string, ApnPermission[]> = {
     APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_CREATE,
     APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_SEND,
     APN_PERMISSIONS.NEWSLETTER_CAMPAIGNS_ANALYTICS,
-    APN_PERMISSIONS.NEWSLETTER_AUTOMATION_MANAGE,
     APN_PERMISSIONS.BRANDING_MANAGE,
     APN_PERMISSIONS.SEO_MANAGE,
     APN_PERMISSIONS.BLOG_COMMENT_POST,

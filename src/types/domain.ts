@@ -1,3 +1,4 @@
+
 import { ApnPermission } from '@/core/security/permissions';
 
 /**
@@ -939,32 +940,6 @@ export interface NewsletterCampaign extends BaseEntity {
 }
 
 // =========================================================================
-// NEWSLETTER AUTOMATION MESH
-// =========================================================================
-
-export type NewsletterAutomationTrigger = 
-  | "NEW_SUBSCRIBER" 
-  | "TAG_ADDED" 
-  | "CLIENT_STATUS_CHANGE";
-
-export interface NewsletterAutomation extends BaseEntity {
-  name: string;
-  trigger: NewsletterAutomationTrigger;
-  actions: AutomationAction[];
-  isActive: boolean;
-  cooldownHours: number;
-  maxSendsPerContact: number;
-}
-
-export interface NewsletterAutomationLog extends BaseEntity {
-  automationId: string;
-  email: string;
-  lastSentAt: any;
-  sendCount: number;
-  lastError?: string | null;
-}
-
-// =========================================================================
 // LICENSE & ENTITLEMENT MESH
 // =========================================================================
 
@@ -1016,4 +991,3 @@ export interface PurchaseEntitlement extends BaseEntity {
   lastSyncAt?: any;
   lastSyncError?: string | null;
 }
-

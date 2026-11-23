@@ -1,3 +1,4 @@
+
 {
   "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
   "modules": {
@@ -169,6 +170,14 @@
     "/blog_comments/{commentId}": {
       "schema": { "$ref": "#/backend/entities/BlogComment" },
       "description": "Registry for blog post comments."
+    },
+    "/newsletter_contacts/{email}": {
+      "schema": "NewsletterContactSchema",
+      "description": "Identity nodes in the corporate mailing list."
+    },
+    "/newsletter_campaigns/{id}": {
+      "schema": "NewsletterCampaignSchema",
+      "description": "Coordinated newsletter dispatch missions."
     }
   }
 }

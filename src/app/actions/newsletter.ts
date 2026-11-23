@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -5,7 +6,6 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
-import { processNewsletterAutomation } from './newsletter-automations';
 import * as admin from 'firebase-admin';
 import type { NewsletterSegment, NewsletterStatus } from '@/types/domain';
 
@@ -56,20 +56,8 @@ export async function stabilizeNewsletterContact(adminUid: string, data: {
       payload.createdAt = timestamp;
       payload.isDeleted = false;
       await contactRef.set(payload);
-      
-      // TRIGGER: New Subscriber Automation Mesh
-      await processNewsletterAutomation('NEW_SUBSCRIBER', payload);
     } else {
-      const existingData = existing.data()!;
       await contactRef.update(payload);
-
-      // TRIGGER: Tag Added Automation Mesh
-      const newTags = payload.tags.filter((t: string) => !existingData.tags?.includes(t));
-      if (newTags.length > 0) {
-        for (const tag of newTags) {
-          await processNewsletterAutomation('TAG_ADDED', { ...payload, tags: [tag] });
-        }
-      }
     }
 
     // 2. Forensic Auditing
