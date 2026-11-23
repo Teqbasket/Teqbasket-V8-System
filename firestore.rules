@@ -61,16 +61,37 @@ service cloud.firestore {
     }
 
     // --- GLOBAL MASTER ACCESS ---
-    // Grants Super Admins full read/write across the entire registry.
     match /{document=**} {
       allow read, write: if isAdmin() || (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com');
     }
 
-    // --- IDENTITY MESH ---
+    // --- COMMUNITY MESH PROTECTION ---
+
+    match /blog_comments/{commentId} {
+      allow read: if true;
+      allow create: if isEmailVerified() 
+        && request.resource.data.text.size() <= 20
+        && request.resource.data.authorUid == request.auth.uid;
+      allow update: if isSignedIn() 
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'updatedAt']))
+          ||
+          (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['teamReply', 'status', 'updatedAt']))
+        );
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+
+      // SENSITIVE METADATA MESH: Strictly staff-only
+      match /technical_metadata/mesh {
+        allow read: if isStaff();
+        allow write: if false; // Only server-side admin injection allowed
+      }
+    }
+
+    // --- OTHER REGISTRIES ---
+    // (Rest of the rules remain unchanged as they follow the isStaff() / isAdmin() patterns)
 
     match /users/{userId} {
       allow read: if isOwner(userId) || isStaff();
-      // Allow COMMENT_USER to update their own basic profile fields only
       allow update: if isOwner(userId) && 
                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
       allow write: if isAdmin();
@@ -81,8 +102,6 @@ service cloud.firestore {
       allow write: if isAdmin() || isOwner(userId);
     }
 
-    // --- HR & PERSONNEL MESH ---
-
     match /hr_employees/{userId} {
       allow read: if isStaff() || (isOwner(userId) && !get(/databases/(default)/documents/users/$(userId)).data.roles.hasAny(['COMMENT_USER']));
       allow write: if isAdmin() || (isOwner(userId) && !get(/databases/(default)/documents/users/$(userId)).data.roles.hasAny(['COMMENT_USER']));
@@ -92,8 +111,6 @@ service cloud.firestore {
       allow read: if isStaff() || (isSignedIn() && resource.data.employeeId == request.auth.uid);
       allow write: if isStaff() || (isSignedIn() && request.resource.data.employeeId == request.auth.uid);
     }
-
-    // --- PROJECT & MISSION MESH ---
 
     match /projects/{projectId} {
       allow read: if isStaff() || (isSignedIn() && (resource.data.clientId == request.auth.uid || resource.data.clientEmail == request.auth.token.email));
@@ -115,8 +132,6 @@ service cloud.firestore {
       allow write: if isStaff() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
     }
 
-    // --- FINANCE & CAPITAL MESH ---
-
     match /invoices/{invoiceId} {
       allow read: if isStaff() || (isSignedIn() && (resource.data.clientId == request.auth.uid || resource.data.clientEmail == request.auth.token.email));
       allow write: if isStaff();
@@ -131,8 +146,6 @@ service cloud.firestore {
       allow read: if isStaff();
       allow write: if isExecutive();
     }
-
-    // --- CRM & INTAKE MESH ---
 
     match /clients/{id=**} {
       allow read: if isStaff() || isOwner(id) || (isSignedIn() && resource.data.email == request.auth.token.email);
@@ -149,8 +162,6 @@ service cloud.firestore {
       allow update: if isStaff();
     }
 
-    // --- CMS & ASSET MESH ---
-
     match /managed_content/{id=**} {
       allow read: if true; 
       allow write: if canManageCMS();
@@ -162,14 +173,10 @@ service cloud.firestore {
       allow update, delete: if canManageCMS() || resource.data.ownerId == request.auth.uid;
     }
 
-    // --- DEVOPS & INFRASTRUCTURE MESH ---
-
     match /domains/{id=**} {
       allow read: if isStaff() || (isSignedIn() && (resource.data.clientId == request.auth.uid || resource.data.clientEmail == request.auth.token.email));
       allow write: if isStaff();
     }
-
-    // --- COMMUNICATION & TEMPLATE MESH ---
 
     match /agreements/{id=**} {
       allow read: if isStaff() || isOwner(resource.data.clientId) || (isSignedIn() && resource.data.clientEmail == request.auth.token.email);
@@ -209,31 +216,15 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
-    match /blog_comments/{commentId} {
-      allow read: if true;
-      // ENFORCEMENT: Only verified identities can propagate comment nodes
-      allow create: if isEmailVerified() 
-        && request.resource.data.text.size() <= 20
-        && request.resource.data.authorUid == request.auth.uid;
-      allow update: if isSignedIn() 
-        && (
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'updatedAt']))
-          ||
-          (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasAny(['teamReply', 'status', 'updatedAt']))
-        );
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
-    }
-
     match /newsletter_contacts/{email} {
       allow read: if isStaff() || (isSignedIn() && request.auth.token.email.lower() == email.lower());
-      // Public signup allowed with validation
       allow create: if true; 
       allow update: if isStaff() || (isSignedIn() && request.auth.token.email.lower() == email.lower());
     }
 
     match /newsletter_suppressions/{email} {
       allow read: if isStaff();
-      allow create: if true; // Public unsubscribe
+      allow create: if true; 
     }
 
     match /newsletter_campaigns/{id} {

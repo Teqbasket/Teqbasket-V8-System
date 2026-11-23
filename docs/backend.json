@@ -99,8 +99,8 @@
       "description": "Mapping configuration for software licenses.",
       "type": "object",
       "properties": {
-        "businessOsProductId": { "type": "string", "description": "The local Database ID for the product." },
-        "licensePlatformProductId": { "type": "string", "description": "The external ID in the License Platform." },
+        "businessOsProductId": { "type": "string", description: "The local Database ID for the product." },
+        "licensePlatformProductId": { "type": "string", description: "The external ID in the License Platform." },
         "productName": { "type": "string" },
         "licenseRequired": { "type": "boolean" },
         "defaultLicenseType": { "type": "string", "enum": ["monthly", "yearly", "one_time", "lifetime"] },
@@ -115,8 +115,8 @@
       "description": "A ledger record of a successful purchase waiting for license activation.",
       "type": "object",
       "properties": {
-        "entitlementId": { "type": "string", "description": "The human-readable ID (displayId)." },
-        "orderId": { "type": "string", "description": "The linked order or invoice node ID." },
+        "entitlementId": { "type": "string", description: "The human-readable ID (displayId)." },
+        "orderId": { "type": "string", description: "The linked order or invoice node ID." },
         "projectId": { "type": "string" },
         "customerId": { "type": "string" },
         "customerEmail": { "type": "string" },
@@ -136,7 +136,7 @@
         "expiryDate": { "type": "string", "format": "date-time" },
         "status": { "type": "string", "enum": ["pending", "ready", "synced", "cancelled"] },
         "syncStatus": { "type": "string", "enum": ["not_sent", "sending", "synced", "failed"] },
-        "internalReferenceToken": { "type": "string", "description": "Cryptographically secure reference for platform handshake." },
+        "internalReferenceToken": { "type": "string", description: "Cryptographically secure reference for platform handshake." },
         "licensePlatformReferenceId": { "type": "string" },
         "lastSyncAt": { "type": "string", "format": "date-time" },
         "lastSyncError": { "type": "string" }
@@ -153,7 +153,8 @@
         "text": { "type": "string", "maxLength": 20 },
         "createdAt": { "type": "string", "format": "date-time" },
         "likes": { "type": "array", "items": { "type": "string" } },
-        "teamReply": { "type": "string" }
+        "teamReply": { "type": "string" },
+        "status": { "type": "string", "enum": ["approved", "hidden", "pending"] }
       },
       "required": ["postId", "authorUid", "authorName", "text", "createdAt"]
     }
@@ -170,6 +171,9 @@
     "/blog_comments/{commentId}": {
       "schema": { "$ref": "#/backend/entities/BlogComment" },
       "description": "Registry for blog post comments."
+    },
+    "/blog_comments/{commentId}/technical_metadata/mesh": {
+      "description": "Protected server-side metadata for comment moderation (IP, User-Agent)."
     },
     "/newsletter_contacts/{email}": {
       "schema": "NewsletterContactSchema",

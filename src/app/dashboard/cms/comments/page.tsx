@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -23,7 +24,14 @@ import {
   FileText,
   Clock,
   User,
-  AlertCircle
+  AlertCircle,
+  Globe,
+  Terminal,
+  Activity,
+  Heart,
+  Smartphone,
+  Shield,
+  Zap
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -44,16 +52,17 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { adminReplyToComment, moderateComment, purgeCommentNode } from '@/app/actions/blog-comments';
+import { adminReplyToComment, moderateComment, purgeCommentNode, getCommentMetadata } from '@/app/actions/blog-comments';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { where, orderBy } from 'firebase/firestore';
+import Link from 'next/link';
 
 /**
- * APN Comment Management Hub
- * Forensic viewport for community moderation and team engagement.
+ * APN Comment Management Hub - SECURITY HARDENED v16.0
+ * Forensic viewport for community moderation and technical metadata auditing.
  */
 export default function CommentManagementHub() {
   const { user } = useUser();
@@ -63,8 +72,10 @@ export default function CommentManagementHub() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [isReplyDialogOpen, setIsReplyDialogOpen] = useState(false);
+  const [isMetadataDialogOpen, setIsMetadataDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [selectedComment, setSelectedComment] = useState<any>(null);
+  const [technicalMetadata, setTechnicalMetadata] = useState<any>(null);
   const [replyText, setReplyText] = useState('');
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
@@ -100,13 +111,29 @@ export default function CommentManagementHub() {
     }
   };
 
+  const handleViewMetadata = async (comment: any) => {
+    setSelectedComment(comment);
+    setIsProcessing(comment.id);
+    try {
+      const result = await getCommentMetadata(comment.id);
+      if (result.success) {
+        setTechnicalMetadata(result.data);
+        setIsMetadataDialogOpen(true);
+      } else {
+        toast({ variant: 'destructive', title: 'Audit Failed', description: result.error });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
   const handleReplySubmit = async () => {
     if (!selectedComment || !replyText.trim()) return;
     setIsProcessing('reply');
     try {
       const result = await adminReplyToComment(selectedComment.id, replyText);
       if (result.success) {
-        toast({ title: "Reply Dispatched", description: "Official response stabilized in mesh." });
+        toast({ title: "Reply Dispatched", description: "Official response stabilized." });
         setIsReplyDialogOpen(false);
         setReplyText('');
       }
@@ -179,7 +206,7 @@ export default function CommentManagementHub() {
         {loading ? (
           <div className="flex justify-center p-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
         ) : filteredComments.length === 0 ? (
-          <EmptyState icon={MessageSquare} title="Registry Quiescent" description="No comments match the current discovery parameters." />
+          <EmptyState icon={MessageSquare} title="Registry Quiescent" description="No comments match the current parameters." />
         ) : (
           <div className="grid grid-cols-1 gap-6">
              {filteredComments.map((comment: any) => {
@@ -217,7 +244,7 @@ export default function CommentManagementHub() {
                                   <div className="ml-8 p-5 rounded-2xl bg-primary/5 border border-primary/10 relative shadow-sm">
                                      <div className="flex items-center gap-2 mb-2">
                                         <ShieldCheck className="w-3 h-3 text-primary" />
-                                        <span className="text-[8px] font-black uppercase text-primary">Team Response</span>
+                                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Team Response</span>
                                      </div>
                                      <p className="text-xs font-bold leading-relaxed">{comment.teamReply.text || comment.teamReply}</p>
                                      <p className="text-[8px] font-black uppercase text-muted-foreground mt-2">By {comment.teamReply.authorName} • {comment.teamReply.authorDept}</p>
@@ -241,6 +268,17 @@ export default function CommentManagementHub() {
                                className="w-full h-11 rounded-xl gap-3 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-xl"
                              >
                                 <Reply className="w-4 h-4" /> Team Reply
+                             </Button>
+                             
+                             <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => handleViewMetadata(comment)}
+                              disabled={isProcessing === comment.id}
+                              className="w-full h-10 gap-3 font-black uppercase text-[9px] tracking-widest border-border/50"
+                             >
+                                {isProcessing === comment.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Terminal className="w-4 h-4" />}
+                                Audit Mesh
                              </Button>
                              
                              <div className="grid grid-cols-2 gap-2">
@@ -284,6 +322,60 @@ export default function CommentManagementHub() {
         )}
       </div>
 
+      {/* --- AUDIT METADATA DIALOG --- */}
+      <Dialog open={isMetadataDialogOpen} onOpenChange={setIsMetadataDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
+           <DialogHeader className="space-y-4 text-center">
+              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                 <ShieldCheck className="w-10 h-10 text-primary" />
+              </div>
+              <DialogTitle className="text-3xl font-black tracking-tight uppercase">Forensic Metadata</DialogTitle>
+              <DialogDescription className="text-lg font-medium text-center">Technical telemetry for identity node validation.</DialogDescription>
+           </DialogHeader>
+
+           {technicalMetadata && (
+             <div className="py-8 space-y-6">
+                <div className="grid grid-cols-1 gap-4">
+                   <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50 space-y-1">
+                      <p className="text-[9px] font-black uppercase text-primary tracking-widest">Requester IP Node</p>
+                      <div className="flex items-center gap-3">
+                         <Globe className="w-4 h-4 text-muted-foreground opacity-40" />
+                         <p className="font-mono text-sm font-bold">{technicalMetadata.ip}</p>
+                      </div>
+                   </div>
+
+                   <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50 space-y-1">
+                      <p className="text-[9px] font-black uppercase text-primary tracking-widest">Approximate Location</p>
+                      <div className="flex items-center gap-3">
+                         <MapPin className="w-4 h-4 text-muted-foreground opacity-40" />
+                         <p className="font-bold text-sm uppercase">{technicalMetadata.approximateLocation || 'Unknown Mesh'}</p>
+                      </div>
+                   </div>
+
+                   <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50 space-y-2">
+                      <p className="text-[9px] font-black uppercase text-primary tracking-widest">Device Propagation Node (User-Agent)</p>
+                      <div className="flex items-start gap-3">
+                         <Smartphone className="w-4 h-4 text-muted-foreground opacity-40 mt-1 shrink-0" />
+                         <p className="font-mono text-[10px] leading-relaxed break-all opacity-80">{technicalMetadata.userAgent}</p>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="p-6 bg-primary/5 rounded-3xl border border-primary/20 flex gap-4">
+                   <Shield className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                   <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
+                     This metadata is strictly server-side and isolated from public discovery. Retention period: 90 days for moderation auditing.
+                   </p>
+                </div>
+             </div>
+           )}
+
+           <DialogFooter>
+              <Button variant="ghost" onClick={() => setIsMetadataDialogOpen(false)} className="w-full h-12 rounded-xl font-black uppercase tracking-widest text-[10px]">Close Viewport</Button>
+           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* --- TEAM REPLY DIALOG --- */}
       <Dialog open={isReplyDialogOpen} onOpenChange={setIsReplyDialogOpen}>
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
@@ -316,7 +408,7 @@ export default function CommentManagementHub() {
                  <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase tracking-widest text-primary">Identity Attribution</p>
                     <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase">
-                      Replied as: <span className="text-primary">{profile?.displayName} ({profile?.designation})</span>. All team replies are forensicially logged and attributed.
+                      Replied as: <span className="text-primary">{profile?.displayName} ({profile?.designation})</span>. All team replies are forensicially logged.
                     </p>
                  </div>
               </div>

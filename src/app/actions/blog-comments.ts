@@ -1,4 +1,5 @@
-'use client';
+
+'use server';
 
 import { adminDb } from '@/core/firebase/admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
@@ -6,54 +7,73 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { checkRateLimit } from '@/lib/rate-limiter';
+import { headers } from 'next/headers';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Blog Community Actions - SECURITY HARDENED v14.0
- * Orchestrates clinical comment stabilization, reputation mesh, and team replies.
+ * APN Blog Community Actions - SECURITY HARDENED v16.0
+ * Orchestrates clinical comment stabilization with server-side metadata capture.
  */
 
 export async function postComment(postId: string, text: string) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Authentication Required: Identity node not verified.');
+    if (!uid) throw new Error('Authentication Required.');
 
     // 1. Authorization Handshake
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.BLOG_COMMENT_POST);
-    if (!isAuthorized) throw new Error('Unauthorized Access: Your identity node lacks commenting privileges.');
+    if (!isAuthorized) throw new Error('Unauthorized Access.');
 
-    // 2. Email Verification Check (Server-side)
+    // 2. Email Verification Check
     const userAuth = await admin.auth().getUser(uid);
     if (!userAuth.emailVerified) {
-      throw new Error('Compliance Violation: Email node must be forensicially verified before posting.');
+      throw new Error('Verification Required: Please verify your email node.');
     }
 
     // 3. Technical Boundary Verification
     if (text.length > 20) {
-      throw new Error('Registry Constraint Violation: Narrative exceeds 20 character limit.');
+      throw new Error('Registry Constraint Violation: Max 20 characters.');
     }
 
     // 4. Anti-Spam Handshake
     const rateLimit = await checkRateLimit('blog_comment', 5, 300, uid);
     if (!rateLimit.allowed) {
-      throw new Error(`Spam Guard Active: Please wait ${rateLimit.waitSeconds}s.`);
+      throw new Error(`Spam Guard: Please wait ${rateLimit.waitSeconds}s.`);
     }
+
+    // 5. SERVER-SIDE METADATA CAPTURE
+    const headerList = await headers();
+    const ip = headerList.get('x-forwarded-for')?.split(',')[0] || '127.0.0.1';
+    const userAgent = headerList.get('user-agent') || 'unknown';
+    const country = headerList.get('x-vercel-ip-country') || 'unknown';
 
     const userDoc = await adminDb.collection('users').doc(uid).get();
     const authorName = userDoc.data()?.displayName || 'Anonymous Partner';
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     
+    // 6. Primary Registry Stabilization
     const commentRef = await adminDb.collection('blog_comments').add({
       postId,
       authorUid: uid,
       authorName,
       text: text.trim(),
-      status: 'approved', // Default state for verified users
+      status: 'approved',
       createdAt: timestamp,
       updatedAt: timestamp,
       likes: [],
       isDeleted: false
+    });
+
+    // 7. SENSITIVE METADATA ISOLATION
+    // Stored in a sub-collection with restricted rules for privacy compliance.
+    await commentRef.collection('technical_metadata').doc('mesh').set({
+      ip,
+      userAgent,
+      approximateLocation: country,
+      retentionTerminus: '90_DAYS',
+      capturedAt: timestamp,
+      identityNode: uid
     });
 
     await logAuditEvent({
@@ -63,10 +83,38 @@ export async function postComment(postId: string, text: string) {
       resource: 'blog_comments',
       resourceId: commentRef.id,
       status: 'success',
-      metadata: { postId }
+      metadata: { postId, ip }
     });
 
     return { success: true, id: commentRef.id };
+  } catch (error: any) {
+    console.error('[COMMENT KERNEL] Post failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * ADMINISTRATIVE MISSION: Get Metadata
+ * Forensicially retrieves technical metadata for a specific comment.
+ * STRICTLY STAFF ONLY.
+ */
+export async function getCommentMetadata(commentId: string) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.CMS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const snap = await adminDb.collection('blog_comments')
+      .doc(commentId)
+      .collection('technical_metadata')
+      .doc('mesh')
+      .get();
+
+    if (!snap.exists) return { success: false, error: 'Metadata node not resolved.' };
+
+    return { success: true, data: snap.data() };
   } catch (error: any) {
     return { success: false, error: error.message };
   }
@@ -108,17 +156,13 @@ export async function toggleCommentLike(commentId: string) {
   }
 }
 
-/**
- * ADMINISTRATIVE MISSION: Team Reply
- * Forensicially attributes an official response to an authorized staff node.
- */
 export async function adminReplyToComment(commentId: string, text: string) {
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.CMS_MANAGE);
-    if (!isAuthorized) throw new Error('Unauthorized privilege level for team replies.');
+    if (!isAuthorized) throw new Error('Unauthorized');
 
     const userDoc = await adminDb.collection('users').doc(uid).get();
     const hrDoc = await adminDb.collection('hr_employees').doc(uid).get();
@@ -153,10 +197,6 @@ export async function adminReplyToComment(commentId: string, text: string) {
   }
 }
 
-/**
- * ADMINISTRATIVE MISSION: Moderate Status
- * Reversibly toggles visibility nodes within the community mesh.
- */
 export async function moderateComment(commentId: string, status: 'approved' | 'hidden' | 'pending') {
   try {
     const uid = await getVerifiedUid();
@@ -191,7 +231,7 @@ export async function purgeCommentNode(commentId: string) {
     if (!uid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.ADMIN);
-    if (!isAuthorized) throw new Error('Insufficient clearance for registry purge.');
+    if (!isAuthorized) throw new Error('Insufficient clearance.');
 
     await adminDb.collection('blog_comments').doc(commentId).update({
       isDeleted: true,

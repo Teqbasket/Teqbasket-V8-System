@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -16,7 +17,8 @@ import {
   SendHorizontal,
   Layers,
   ShieldAlert,
-  RotateCcw
+  RotateCcw,
+  Info
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,8 +35,8 @@ import Link from 'next/link';
 import { sendEmailVerification } from 'firebase/auth';
 
 /**
- * APN Blog Community Hub - LIQUID GLASS v2.0
- * Orchestrates real-time comments and official team responses.
+ * APN Blog Community Hub - SECURITY ENHANCED v16.0
+ * Orchestrates real-time comments with forensic metadata capture.
  */
 
 interface BlogCommentsPanelProps {
@@ -47,10 +49,11 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
   const [newComment, setNewComment] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // REGISTRY HANDSHAKE: Filter for approved nodes only
-  const { data: comments, loading } = useQueryMesh<any>(
+  const { data: comments, loading, error: queryError } = useQueryMesh<any>(
     'blog_comments',
     [
       where('postId', '==', postId), 
@@ -67,19 +70,29 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmissionError(null);
     if (!user || !newComment.trim() || (isLimitReached && charCount > 20) || !isVerified) return;
 
     setIsProcessing(true);
-    const result = await postComment(postId, newComment);
-    if (result.success) {
-      setNewComment('');
+    try {
+      const result = await postComment(postId, newComment);
+      if (result.success) {
+        setNewComment('');
+      } else {
+        setSubmissionError(result.error || 'Submission handshake failed.');
+      }
+    } catch (e: any) {
+      setSubmissionError('Network anomaly detected. Registry sync interrupted.');
+    } finally {
+      setIsProcessing(false);
     }
-    setIsProcessing(false);
   };
 
   const handleLike = async (commentId: string) => {
     if (!user || !isVerified) return;
-    await toggleCommentLike(commentId);
+    await toggleCommentLike(commentId).catch(() => {
+      // Silent failure for likes to prevent UI disruption
+    });
   };
 
   const handleResendVerification = async () => {
@@ -87,7 +100,8 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
     setIsVerifying(true);
     try {
       await sendEmailVerification(user);
-      alert('Verification node dispatched. Please check your inbox.');
+    } catch (e) {
+      // Silent catch
     } finally {
       setIsVerifying(false);
     }
@@ -109,13 +123,13 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
         {user ? (
           <div className="space-y-4">
             {!isVerified ? (
-              <div className="p-4 bg-orange-500/5 border border-orange-500/20 rounded-2xl space-y-3">
+              <div className="p-4 bg-orange-500/5 border border-orange-500/20 rounded-2xl space-y-3 animate-fade-in-up">
                  <div className="flex items-center gap-2">
                     <ShieldAlert className="w-4 h-4 text-orange-600" />
                     <span className="text-[9px] font-black uppercase tracking-widest text-orange-700">Verification Required</span>
                  </div>
                  <p className="text-[10px] font-medium text-muted-foreground leading-relaxed">
-                   Verify your email node to post comments in the registry.
+                   Verify your email node to participate in the community registry.
                  </p>
                  <Button 
                    variant="outline" 
@@ -129,7 +143,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
                  </Button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-3">
+              <form onSubmit={handleSubmit} className="space-y-3 animate-fade-in-up">
                 <div className="relative group">
                   <Input 
                     placeholder="Share technical thought..." 
@@ -153,6 +167,11 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
                     </Button>
                   </div>
                 </div>
+                {submissionError && <p className="text-[8px] font-bold text-destructive uppercase tracking-widest ml-1">{submissionError}</p>}
+                <div className="flex items-center gap-2 px-1 opacity-40">
+                   <Info className="w-2.5 h-2.5" />
+                   <p className="text-[7px] font-black uppercase tracking-widest">Metadata collection active for moderation security.</p>
+                </div>
               </form>
             )}
           </div>
@@ -175,6 +194,11 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
       <CardContent className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar space-y-6" ref={scrollRef}>
         {loading && comments.length === 0 ? (
           <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary opacity-20" /></div>
+        ) : queryError ? (
+          <div className="py-20 text-center space-y-4 opacity-40 animate-fade-in-up">
+             <ShieldAlert className="w-10 h-10 mx-auto text-destructive" />
+             <p className="text-[10px] font-black uppercase tracking-widest">Registry Sync Interrupted</p>
+          </div>
         ) : comments.length === 0 ? (
           <div className="py-20 text-center space-y-4 opacity-20">
              <Layers className="w-10 h-10 mx-auto" />
@@ -222,7 +246,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
                 </div>
 
                 {reply && (
-                  <div className="ml-4 p-4 rounded-2xl bg-primary/5 border border-primary/10 relative mt-4 shadow-sm">
+                  <div className="ml-4 p-4 rounded-2xl bg-primary/5 border border-primary/10 relative mt-4 shadow-sm animate-fade-in-up">
                      <div className="flex items-center justify-between gap-2 mb-2">
                         <div className="flex items-center gap-2">
                           <ShieldCheck className="w-3 h-3 text-primary" />
