@@ -220,7 +220,10 @@ export default function EmployeeHRDetail() {
     return intervalDays.map(day => {
       const dayStr = format(day, 'yyyy-MM-dd');
       const dayEntries = userTimeEntries.filter(e => e.date === dayStr);
-      const totalSeconds = dayEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
+      const attendanceEntry = dayEntries.find(e => e.type === 'ATTENDANCE');
+      const totalSeconds = attendanceEntry?.totalSeconds || 0;
+      const taskSeconds = dayEntries.filter(e => e.type === 'TASK').reduce((acc, c) => acc + c.totalSeconds, 0);
+
       const approvedLeave = userLeaves.find(l => {
         if (l.status !== 'APPROVED') return false;
         const s = resolveDate(l.startDate);
@@ -237,6 +240,7 @@ export default function EmployeeHRDetail() {
         date: day,
         status,
         totalSeconds,
+        taskSeconds,
         isOvertime: totalSeconds > 28800, 
         hasCorrection: dayEntries.some(e => e.isManual),
         leaveType: approvedLeave?.type,
@@ -321,7 +325,7 @@ export default function EmployeeHRDetail() {
             { id: 'overview', label: 'Profile', icon: User },
             { id: 'card', label: 'ID Card', icon: Contact },
             { id: 'performance', label: 'Performance', icon: Award },
-            { id: 'attendance', label: 'Attendance', icon: HeartPulse },
+            { id: 'attendance', label: 'Work Telemetry', icon: HeartPulse },
             { id: 'leave', label: 'Leave Ledger', icon: Calendar },
             { id: 'compensation', label: 'Compensation', icon: Wallet, restricted: !canSeeCompensation },
             { id: 'activity', label: 'Activity Notes', icon: Activity },
@@ -414,85 +418,52 @@ export default function EmployeeHRDetail() {
            </div>
         </TabsContent>
 
-        <TabsContent value="leave" className="animate-fade-in-up space-y-8 print:hidden">
-           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 space-y-6">
-                 <h3 className="text-xl font-black flex items-center gap-3 ml-4">
-                    <Calendar className="w-5 h-5 text-primary" /> Request History
-                 </h3>
-                 <div className="space-y-4">
-                    {loadingLeaves ? (
-                      <div className="flex justify-center p-12"><Loader2 className="animate-spin text-primary" /></div>
-                    ) : userLeaves.length === 0 ? (
-                      <EmptyState icon={Plane} title="No Requests Found" description="This identity node has no leave requests in the current registry." />
-                    ) : (
-                      userLeaves.map((req: any) => {
-                        const start = resolveDate(req.startDate);
-                        const end = resolveDate(req.endDate);
-
-                        return (
-                          <Card key={req.id} className="border-none glass-card p-6 group hover:border-primary/20 transition-all">
-                             <div className="flex justify-between items-start">
-                                <div className="flex items-center gap-6">
-                                   <div className={cn(
-                                     "w-12 h-12 rounded-2xl flex items-center justify-center border",
-                                     req.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-500" : "bg-primary/10 border-primary/20 text-primary"
-                                   )}>
-                                      <Plane className="w-6 h-6" />
-                                   </div>
-                                   <div className="space-y-1">
-                                      <div className="flex items-center gap-3">
-                                         <p className="font-bold text-lg leading-tight uppercase">{req.type} Leave</p>
-                                         <Badge variant="outline" className="text-[8px] font-mono opacity-60 uppercase">{req.displayId}</Badge>
-                                      </div>
-                                      <p className="text-xs font-medium text-muted-foreground">
-                                         {start ? format(start, 'MMM dd') : '---'} - {end ? format(end, 'MMM dd, yyyy') : '---'} ({req.totalDays} Days)
-                                      </p>
-                                   </div>
-                                </div>
-                                <div className="flex items-center gap-4">
-                                   <StatusIndicator status={req.status} label={req.status} />
-                                   {canAdjudicate && req.status === 'PENDING' && (
-                                     <Button 
-                                      size="sm" 
-                                      onClick={() => { setSelectedLeave(req); setIsAdjudicateOpen(true); }}
-                                      className="rounded-xl h-9 px-4 gap-2 font-black uppercase text-[9px] tracking-widest bg-primary text-white shadow-xl"
-                                     >
-                                        <Gavel className="w-3.5 h-3.5" /> Adjudicate
-                                     </Button>
-                                   )}
-                                </div>
+        <TabsContent value="attendance" className="animate-fade-in-up space-y-12">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+               <div className="lg:col-span-8 space-y-6">
+                  <h3 className="text-2xl font-black uppercase flex items-center gap-3 ml-4">
+                     <Activity className="w-6 h-6 text-primary" /> Registry Telemetry (14 Days)
+                  </h3>
+                  <div className="grid grid-cols-1 gap-3">
+                     {attendanceMesh.map((day, i) => (
+                       <Card key={i} className="border-none glass-card p-5 group hover:border-primary/20 transition-all flex items-center justify-between">
+                          <div className="flex items-center gap-6">
+                             <div className="text-center w-12">
+                                <p className="text-xs font-black text-primary">{format(day.date, 'dd')}</p>
+                                <p className="text-[8px] font-bold text-muted-foreground uppercase">{format(day.date, 'EEE')}</p>
                              </div>
-                             <div className="mt-6 pt-6 border-t border-border/10">
-                                <p className="text-[10px] font-black uppercase text-primary tracking-widest mb-1 opacity-60">Submission Narrative</p>
-                                <p className="text-sm font-medium text-muted-foreground leading-relaxed italic">"{req.reason}"</p>
+                             <div className="h-10 w-px bg-border/40" />
+                             <div>
+                                <StatusIndicator status={day.status} label={day.status} className="mb-1" />
+                                {day.totalSeconds > 0 && (
+                                   <p className="text-[10px] font-bold text-muted-foreground">
+                                      Shift: {Math.round(day.totalSeconds / 3600)}h • Productive: {Math.round(day.taskSeconds / 3600)}h
+                                   </p>
+                                )}
+                                {day.status === 'LEAVE' && <p className="text-[10px] font-black uppercase text-accent tracking-widest">{day.leaveType} PROTOCOL ACTIVE</p>}
                              </div>
-                          </Card>
-                        );
-                      })
-                    )}
-                 </div>
-              </div>
-
-              <div className="space-y-8">
-                 <GlassCard className="p-8 space-y-6">
-                    <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Balance Mesh</h4>
-                    <div className="space-y-4">
-                       {Object.entries(hrProfile.leaveBalances || {}).map(([type, bal]) => (
-                         <div key={type} className="flex items-center justify-between p-4 bg-background/50 rounded-2xl border border-border/50">
-                            <div>
-                               <p className="text-[8px] font-black uppercase text-muted-foreground">{type}</p>
-                               <p className="text-lg font-black">{bal as number} Days</p>
-                            </div>
-                            <div className={cn("p-2 rounded-lg bg-primary/5", type === 'ANNUAL' ? "text-primary" : "text-accent")}>
-                               {type === 'ANNUAL' ? <Plane className="w-4 h-4" /> : <HeartPulse className="w-4 h-4" />}
-                            </div>
-                         </div>
-                       ))}
-                    </div>
-                 </GlassCard>
-              </div>
-           </div>
+                          </div>
+                          {day.isOvertime && <Badge variant="warning" className="text-[7px] font-black">OVERTIME</Badge>}
+                       </Card>
+                     ))}
+                  </div>
+               </div>
+               <div className="lg:col-span-4 space-y-8">
+                  <GlassCard className="p-8 space-y-8 bg-primary/5">
+                     <h4 className="text-xs font-black uppercase text-primary">Monthly Accumulation</h4>
+                     <div className="space-y-6">
+                        <div className="space-y-1">
+                           <p className="text-[8px] font-black text-muted-foreground uppercase opacity-40">Presence</p>
+                           <p className="text-3xl font-black">{Math.round(performanceMesh?.metrics.totalTasks || 0)}h</p>
+                        </div>
+                        <div className="space-y-1">
+                           <p className="text-[8px] font-black text-muted-foreground uppercase opacity-40">Tasks</p>
+                           <p className="text-3xl font-black text-primary">{Math.round(performanceMesh?.metrics.completedCount || 0)}h</p>
+                        </div>
+                     </div>
+                  </GlassCard>
+               </div>
+            </div>
         </TabsContent>
 
         <TabsContent value="performance" className="animate-fade-in-up space-y-12 print:hidden">
@@ -579,55 +550,10 @@ export default function EmployeeHRDetail() {
                      <p className="text-4xl font-black tracking-tighter">#{performanceMesh?.ranks.departmentRank || '--'}</p>
                      <p className="text-[10px] font-black uppercase text-muted-foreground mt-1">{hrProfile.department} STANDINGS</p>
                   </div>
-               </GlassCard>
+               </div>
             </div>
           </div>
         </TabsContent>
-
-        <TabsContent value="activity" className="animate-fade-in-up space-y-8 print:hidden">
-           <div className="space-y-4">
-              {loadingActivity ? (
-                <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>
-              ) : userActivity.length === 0 ? (
-                <EmptyState icon={Activity} title="No Activity Found" description="No activity records have been logged for this personnel node." />
-              ) : (
-                <div className="grid grid-cols-1 gap-4">
-                   {userActivity.map((log: any) => {
-                     const date = resolveDate(log.createdAt);
-                     return (
-                       <Card key={log.id} className="border-none glass-card p-6 hover:border-primary/20 transition-all group">
-                          <div className="flex justify-between items-start">
-                             <div className="flex items-center gap-6">
-                                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 group-hover:scale-110 transition-all">
-                                   <Activity className="w-6 h-6 text-primary" />
-                                </div>
-                                <div>
-                                   <p className="font-bold text-sm uppercase tracking-tight">{log.action?.replace(/_/g, ' ')}</p>
-                                   <div className="flex items-center gap-4 mt-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                                      <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {date ? format(date, 'MMM dd, yyyy HH:mm:ss') : 'LIVE'}</span>
-                                      <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" /> {log.status}</span>
-                                   </div>
-                                </div>
-                             </div>
-                             <Badge variant="outline" className="text-[8px] font-mono opacity-40">{log.displayId}</Badge>
-                          </div>
-                          {log.metadata?.reason && (
-                             <p className="text-xs font-medium text-muted-foreground mt-4 italic border-l-2 border-primary/20 pl-4 py-1">{log.metadata.reason}</p>
-                          )}
-                       </Card>
-                     );
-                   })}
-                </div>
-              )}
-           </div>
-        </TabsContent>
-
-        {/* Other Tabs Fallback */}
-        {['attendance', 'compensation'].map(tid => (
-          <TabsContent key={tid} value={tid} className="animate-fade-in-up print:hidden">
-            <EmptyState icon={Activity} title={`${tid.toUpperCase()} Records`} description={`The ${tid} registry for this identity is currently being synchronized.`} />
-          </TabsContent>
-        ))}
       </Tabs>
 
       {/* Adjudication Dialog */}

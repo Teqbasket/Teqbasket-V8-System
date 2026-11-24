@@ -6,29 +6,157 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
-import { format } from 'date-fns';
+import { format, startOfWeek } from 'date-fns';
+import { headers } from 'next/headers';
+import type { TimeEntry, TimeEntryType, TimerStatus, TimesheetStatus } from '@/types/domain';
 
 /**
- * APN Time Intelligence Kernel
- * Orchestrates high-precision time tracking and forensic telemetry.
+ * APN Time Intelligence Kernel - STABILIZED v3.0
+ * Orchestrates high-precision time tracking, attendance, and weekly adjudication.
  */
 
+async function getClientMetadata() {
+  const headerList = await headers();
+  return {
+    ip: headerList.get('x-forwarded-for')?.split(',')[0] || 'unknown',
+    userAgent: headerList.get('user-agent') || 'unknown'
+  };
+}
+
 /**
- * Initializes or Resumes a task timer.
- * Automatically pauses any other active timer for the user.
+ * ATTENDANCE: Clock In Protocol
+ */
+export async function clockInNode(uid: string) {
+  try {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const entryId = `${uid}_ATTENDANCE_${today}`;
+    const entryRef = adminDb.collection('timeEntries').doc(entryId);
+    
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const meta = await getClientMetadata();
+
+    const entryDoc = await entryRef.get();
+    if (entryDoc.exists && entryDoc.data()?.status === 'RUNNING') {
+       return { success: true, message: 'Already clocked in.' };
+    }
+
+    const segment = { startTime: timestamp, ...meta };
+
+    if (!entryDoc.exists) {
+      const serial = Math.floor(Math.random() * 1000000);
+      const displayId = generateAPNId('INC', serial).replace('INC', 'ATT');
+
+      await entryRef.set({
+        id: entryId,
+        displayId,
+        userId: uid,
+        type: 'ATTENDANCE' as TimeEntryType,
+        date: today,
+        totalSeconds: 0,
+        status: 'RUNNING' as TimerStatus,
+        activeStartTime: timestamp,
+        isManual: false,
+        isOvertime: false,
+        segments: [segment],
+        editHistory: [],
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false
+      });
+    } else {
+      const segments = entryDoc.data()?.segments || [];
+      await entryRef.update({
+        status: 'RUNNING',
+        activeStartTime: timestamp,
+        segments: [...segments, segment],
+        updatedAt: timestamp
+      });
+    }
+
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: 'personnel-node',
+      action: 'CLOCK_IN',
+      resource: 'timeEntries',
+      resourceId: entryId,
+      status: 'success',
+      metadata: { ...meta }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * ATTENDANCE: Clock Out Protocol
+ */
+export async function clockOutNode(uid: string) {
+  try {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const entryId = `${uid}_ATTENDANCE_${today}`;
+    const entryRef = adminDb.collection('timeEntries').doc(entryId);
+    const entryDoc = await entryRef.get();
+
+    if (!entryDoc.exists || entryDoc.data()?.status !== 'RUNNING') {
+      throw new Error('No active attendance session found.');
+    }
+
+    const data = entryDoc.data()!;
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const now = new Date();
+    
+    const startTime = (data.activeStartTime as admin.firestore.Timestamp).toDate();
+    const diffSeconds = Math.floor((now.getTime() - startTime.getTime()) / 1000);
+    const newTotal = (data.totalSeconds || 0) + diffSeconds;
+
+    const segments = data.segments || [];
+    if (segments.length > 0) {
+      segments[segments.length - 1].endTime = timestamp;
+      segments[segments.length - 1].durationSeconds = diffSeconds;
+    }
+
+    await entryRef.update({
+      status: 'IDLE',
+      activeStartTime: null,
+      totalSeconds: newTotal,
+      segments,
+      updatedAt: timestamp,
+      isOvertime: newTotal > 28800 // > 8h
+    });
+
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: 'personnel-node',
+      action: 'CLOCK_OUT',
+      resource: 'timeEntries',
+      resourceId: entryId,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * TASK: Start/Resume Timer
  */
 export async function startTimer(uid: string, taskId: string, projectId: string) {
   try {
     const today = format(new Date(), 'yyyy-MM-dd');
-    const entryId = `${uid}_${taskId}_${today}`;
+    const entryId = `${uid}_TASK_${taskId}_${today}`;
     const entryRef = adminDb.collection('timeEntries').doc(entryId);
     
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const now = new Date();
 
-    // 1. Audit check: Pause any other running timers for this user
+    // 1. Pause any other running TASK timers for this user
     const runningTimers = await adminDb.collection('timeEntries')
       .where('userId', '==', uid)
+      .where('type', '==', 'TASK')
       .where('status', '==', 'RUNNING')
       .get();
 
@@ -42,7 +170,6 @@ export async function startTimer(uid: string, taskId: string, projectId: string)
       const diffSeconds = Math.floor((now.getTime() - startTime.getTime()) / 1000);
       const newTotal = (data.totalSeconds || 0) + diffSeconds;
       
-      // Close segment
       const segments = data.segments || [];
       if (segments.length > 0) {
         segments[segments.length - 1].endTime = timestamp;
@@ -64,7 +191,7 @@ export async function startTimer(uid: string, taskId: string, projectId: string)
 
     if (!entryDoc.exists) {
       const serial = Math.floor(Math.random() * 1000000);
-      const displayId = generateAPNId('DOC', serial);
+      const displayId = generateAPNId('INC', serial).replace('INC', 'TSK');
 
       batch.set(entryRef, {
         id: entryId,
@@ -72,6 +199,7 @@ export async function startTimer(uid: string, taskId: string, projectId: string)
         userId: uid,
         taskId,
         projectId,
+        type: 'TASK',
         date: today,
         totalSeconds: 0,
         status: 'RUNNING',
@@ -97,23 +225,22 @@ export async function startTimer(uid: string, taskId: string, projectId: string)
     await batch.commit();
     return { success: true };
   } catch (error: any) {
-    console.error('[TIME KERNEL] Start Error:', error);
     return { success: false, error: error.message };
   }
 }
 
 /**
- * Pauses an active task timer and stabilizes the audit segment.
+ * TASK: Pause Timer
  */
 export async function pauseTimer(uid: string, taskId: string) {
   try {
     const today = format(new Date(), 'yyyy-MM-dd');
-    const entryId = `${uid}_${taskId}_${today}`;
+    const entryId = `${uid}_TASK_${taskId}_${today}`;
     const entryRef = adminDb.collection('timeEntries').doc(entryId);
     const entryDoc = await entryRef.get();
 
     if (!entryDoc.exists || entryDoc.data()?.status !== 'RUNNING') {
-      return { success: false, error: 'No active timer found to pause.' };
+      return { success: false, error: 'No active timer found.' };
     }
 
     const data = entryDoc.data()!;
@@ -124,7 +251,6 @@ export async function pauseTimer(uid: string, taskId: string) {
     const diffSeconds = Math.floor((now.getTime() - startTime.getTime()) / 1000);
     const newTotal = (data.totalSeconds || 0) + diffSeconds;
 
-    // Update last segment
     const segments = data.segments || [];
     if (segments.length > 0) {
       segments[segments.length - 1].endTime = timestamp;
@@ -136,11 +262,10 @@ export async function pauseTimer(uid: string, taskId: string) {
       activeStartTime: null,
       totalSeconds: newTotal,
       segments,
-      updatedAt: timestamp,
-      isOvertime: newTotal > 28800 // > 8h
+      updatedAt: timestamp
     });
 
-    // Update Task summary (Hours)
+    // Sync total to Task Node
     const taskRef = adminDb.collection('tasks').doc(taskId);
     await taskRef.update({
       trackedHours: admin.firestore.FieldValue.increment(diffSeconds / 3600)
@@ -148,7 +273,103 @@ export async function pauseTimer(uid: string, taskId: string) {
 
     return { success: true, totalSeconds: newTotal };
   } catch (error: any) {
-    console.error('[TIME KERNEL] Pause Error:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * TIMESHEETS: Submit Weekly Registry
+ */
+export async function submitTimesheet(uid: string, weekStartDate: string) {
+  try {
+    const timesheetId = `${uid}_${weekStartDate}`;
+    const tsRef = adminDb.collection('timesheets').doc(timesheetId);
+    
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    const userName = userDoc.data()?.displayName || 'Unknown';
+
+    // 1. Calculate Aggregate Totals from Registry
+    const entriesSnap = await adminDb.collection('timeEntries')
+      .where('userId', '==', uid)
+      .where('date', '>=', weekStartDate)
+      .where('date', '<=', format(addMonths(new Date(weekStartDate), 0.25), 'yyyy-MM-dd')) // approx week
+      .get();
+
+    let totalSec = 0;
+    let taskSec = 0;
+    
+    entriesSnap.docs.forEach(doc => {
+      const d = doc.data();
+      if (d.type === 'ATTENDANCE') totalSec += d.totalSeconds;
+      if (d.type === 'TASK') taskSec += d.totalSeconds;
+    });
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const serial = Math.floor(Math.random() * 1000000);
+    const displayId = generateAPNId('DOC', serial).replace('DOC', 'TSH');
+
+    await tsRef.set({
+      id: timesheetId,
+      displayId,
+      userId: uid,
+      userName,
+      weekStartDate,
+      status: 'SUBMITTED' as TimesheetStatus,
+      totalSeconds: totalSec,
+      totalTaskSeconds: taskSec,
+      totalBreakSeconds: 0,
+      submittedAt: timestamp,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      isDeleted: false
+    });
+
+    await logAuditEvent({
+      actorUid: uid,
+      actorEmail: userDoc.data()?.email,
+      action: 'TIMESHEET_SUBMIT',
+      resource: 'timesheets',
+      resourceId: timesheetId,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * TIMESHEETS: Adjudicate (Approve/Reject)
+ */
+export async function adjudicateTimesheet(adminUid: string, timesheetId: string, status: TimesheetStatus, note: string) {
+  try {
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.FINANCE_APPROVE);
+    if (!isAuthorized) throw new Error('Unauthorized.');
+
+    const tsRef = adminDb.collection('timesheets').doc(timesheetId);
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    await tsRef.update({
+      status,
+      reviewNote: note,
+      reviewedBy: adminUid,
+      reviewedAt: timestamp,
+      updatedAt: timestamp
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'finance-officer',
+      action: `TIMESHEET_${status}`,
+      resource: 'timesheets',
+      resourceId: timesheetId,
+      status: 'success',
+      metadata: { note }
+    });
+
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }
@@ -188,11 +409,13 @@ export async function updateTimeManual(
       updatedAt: serverTimestamp
     });
 
-    // Adjust Task total
-    const diffHours = (newSeconds - oldData.totalSeconds) / 3600;
-    await adminDb.collection('tasks').doc(oldData.taskId).update({
-      trackedHours: admin.firestore.FieldValue.increment(diffHours)
-    });
+    // Adjust Task total if it was a task entry
+    if (oldData.type === 'TASK' && oldData.taskId) {
+      const diffHours = (newSeconds - oldData.totalSeconds) / 3600;
+      await adminDb.collection('tasks').doc(oldData.taskId).update({
+        trackedHours: admin.firestore.FieldValue.increment(diffHours)
+      });
+    }
 
     await logAuditEvent({
       actorUid: adminUid,

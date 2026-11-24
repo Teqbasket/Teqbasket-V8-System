@@ -248,17 +248,22 @@ export interface ShiftChangeRequest extends BaseEntity {
 // =========================================================================
 
 export type TimerStatus = 'RUNNING' | 'IDLE' | 'COMPLETED';
+export type TimeEntryType = 'ATTENDANCE' | 'TASK' | 'BREAK';
+export type TimesheetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'CHANGES_REQUESTED' | 'REJECTED';
 
 export interface TimeSegment {
   startTime: any;
   endTime?: any;
   durationSeconds?: number;
+  ip?: string;
+  userAgent?: string;
 }
 
 export interface TimeEntry extends BaseEntity {
   userId: string;
-  taskId: string;
-  projectId: string;
+  taskId?: string;
+  projectId?: string;
+  type: TimeEntryType;
   date: string; // yyyy-MM-dd
   totalSeconds: number;
   status: TimerStatus;
@@ -267,6 +272,20 @@ export interface TimeEntry extends BaseEntity {
   isOvertime: boolean;
   segments: TimeSegment[];
   editHistory: any[];
+}
+
+export interface Timesheet extends BaseEntity {
+  userId: string;
+  userName: string;
+  weekStartDate: string; // yyyy-MM-dd (Monday)
+  status: TimesheetStatus;
+  totalSeconds: number;
+  totalTaskSeconds: number;
+  totalBreakSeconds: number;
+  submittedAt?: any;
+  reviewedBy?: string;
+  reviewedAt?: any;
+  reviewNote?: string;
 }
 
 // =========================================================================
