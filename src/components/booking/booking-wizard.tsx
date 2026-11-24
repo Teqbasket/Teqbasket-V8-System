@@ -28,7 +28,9 @@ import {
   Clock,
   Eye,
   Box,
-  FileText
+  FileText,
+  MousePointer2,
+  Check
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,7 +46,7 @@ import { saveBookingRequest } from '@/app/actions/booking';
 import { orderBy, where } from 'firebase/firestore';
 import { useCurrency } from '@/components/currency-context';
 
-const STORAGE_KEY = 'apn_booking_draft_v2';
+const STORAGE_KEY = 'apn_booking_draft_v3';
 
 interface BookingWizardProps {
   initialPackageId?: string;
@@ -53,7 +55,7 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - MASTER STABILIZED v3.0
+ * APN Project Initiation Wizard - MASTER STABILIZED v3.5
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
  * Hardened for absolute registry discipline and forensic data capture.
@@ -82,7 +84,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     // Step 1: Identity
     name: '', email: '', company: '', phone: '',
     // Step 2-3: Services & Packages
-    serviceId: '', packageId: initialPackageId || '', selectedAddOns: [],
+    serviceId: '', packageId: initialPackageId || '', selectedAddOns: [] as string[],
     // Step 4: Digital Presence
     existingWebsite: '', brandingStatus: 'ready',
     // Step 5: Mission Parameters
@@ -127,13 +129,27 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
   const nextStep = () => {
     if (!canProgress()) {
-      toast({ variant: "destructive", title: "Validation Sentinel", description: "Please satisfy all mandatory registry nodes before progressing." });
+      toast({ 
+        variant: "destructive", 
+        title: "Validation Sentinel", 
+        description: "Please satisfy all mandatory registry nodes before progressing." 
+      });
       return;
     }
     setStep(prev => Math.min(prev + 1, totalSteps));
   };
   
   const prevStep = () => setStep(prev => Math.max(prev - 1, 1));
+
+  const toggleAddOn = (id: string) => {
+    setForm((prev: any) => {
+      const current = prev.selectedAddOns || [];
+      const updated = current.includes(id) 
+        ? current.filter((a: string) => a !== id)
+        : [...current, id];
+      return { ...prev, selectedAddOns: updated };
+    });
+  };
 
   const handleFinalSubmit = async () => {
     setIsProcessing(true);
@@ -177,6 +193,13 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     { label: 'Finalize', icon: ShieldCheck, desc: 'Handshake' },
   ];
 
+  const addOns = [
+    { id: 'ADDON_SEO', label: 'Technical SEO Mesh', price: '+$499', icon: Search },
+    { id: 'ADDON_CMS', label: 'Content Architect Hub', price: '+$799', icon: Layout },
+    { id: 'ADDON_SUPPORT', label: 'Priority Response Node', price: '+$199/mo', icon: Headset },
+    { id: 'ADDON_AUTH', label: 'Identity Guard (SSO)', price: '+$399', icon: Lock }
+  ];
+
   return (
     <div className={cn("flex flex-col h-full", isModal ? "" : "max-w-5xl mx-auto space-y-12")}>
       
@@ -189,7 +212,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
              </div>
              <div>
                 <Badge variant="outline" className="border-primary/20 text-primary font-black uppercase tracking-widest text-[9px] mb-1">Step 0{step} of 0{totalSteps}</Badge>
-                <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-gradient leading-none font-headline uppercase">{STEP_TITLES[step-1].label}</h1>
+                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black tracking-tighter text-gradient leading-none font-headline uppercase">{STEP_TITLES[step-1].label}</h1>
              </div>
           </div>
         </div>
@@ -246,7 +269,9 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         {step === 2 && (
           <div className="space-y-8 animate-fade-in-up">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {services.map((s: any) => (
+              {loadingServices ? (
+                <div className="col-span-full flex justify-center p-12"><Loader2 className="animate-spin" /></div>
+              ) : services.map((s: any) => (
                 <button 
                   key={s.id}
                   onClick={() => setForm({...form, serviceId: s.id})}
@@ -271,9 +296,11 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
         {/* STEP 3: TIER & ADD-ONS */}
         {step === 3 && (
-          <div className="space-y-10 animate-fade-in-up">
+          <div className="space-y-12 animate-fade-in-up">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {packages.map((p: any) => (
+              {loadingPackages ? (
+                <div className="col-span-full flex justify-center p-12"><Loader2 className="animate-spin" /></div>
+              ) : packages.map((p: any) => (
                 <button 
                   key={p.id}
                   onClick={() => setForm({...form, packageId: p.id})}
@@ -293,6 +320,35 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                   <p className={cn("text-[10px] font-medium leading-relaxed opacity-70", form.packageId === p.id ? "text-white" : "")}>{p.description}</p>
                 </button>
               ))}
+            </div>
+
+            <div className="space-y-6 pt-10 border-t border-border/10">
+               <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                 <PlusCircle className="w-4 h-4" /> Technical Add-Ons
+               </h3>
+               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {addOns.map((addon) => (
+                    <div 
+                      key={addon.id}
+                      onClick={() => toggleAddOn(addon.id)}
+                      className={cn(
+                        "p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between gap-4 group",
+                        form.selectedAddOns?.includes(addon.id) ? "bg-primary/5 border-primary shadow-lg" : "bg-secondary/5 border-transparent hover:border-primary/10"
+                      )}
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className="w-9 h-9 rounded-xl bg-background flex items-center justify-center border border-border/50 group-hover:border-primary/20">
+                          <addon.icon className="w-4 h-4 text-primary" />
+                        </div>
+                        <Checkbox checked={form.selectedAddOns?.includes(addon.id)} />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-black uppercase tracking-tight leading-none">{addon.label}</p>
+                        <p className="text-[11px] font-black text-primary mt-1">{addon.price}</p>
+                      </div>
+                    </div>
+                  ))}
+               </div>
             </div>
           </div>
         )}
@@ -314,7 +370,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                    {[
                      { id: 'ready', label: 'Assets Ready', desc: 'Logos and style guide finalized.', icon: ShieldCheck },
                      { id: 'needed', label: 'Need New Brand', desc: 'Require design and identity nodes.', icon: Palette },
-                     { id: 'partial', label: 'Partial Polish', desc: 'Need updates to existing assets.', icon: RefreshCcw }
+                     { id: 'partial', label: 'Partial Polish', desc: 'Need updates to existing assets.', icon: RotateCcw }
                    ].map(opt => (
                      <button 
                       key={opt.id}
@@ -355,7 +411,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                      <SelectTrigger className="h-14 rounded-2xl bg-secondary/10 px-6">
                         <SelectValue placeholder="Select Range" />
                      </SelectTrigger>
-                     <SelectContent className="rounded-2xl">
+                     <SelectContent className="rounded-xl">
                         <SelectItem value="2500-5000">$2,500 - $5,000</SelectItem>
                         <SelectItem value="5000-10000">$5,000 - $10,000</SelectItem>
                         <SelectItem value="10000-25000">$10,000 - $25,000</SelectItem>
@@ -369,7 +425,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                      <SelectTrigger className="h-14 rounded-2xl bg-secondary/10 px-6">
                         <SelectValue placeholder="Select Duration" />
                      </SelectTrigger>
-                     <SelectContent className="rounded-2xl">
+                     <SelectContent className="rounded-xl">
                         <SelectItem value="asap">ASAP (Immediate Node)</SelectItem>
                         <SelectItem value="normal">Normal (4-8 Weeks)</SelectItem>
                         <SelectItem value="long">Extended (3+ Months)</SelectItem>
@@ -416,20 +472,20 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                     <div className="space-y-6">
                        <h4 className="text-sm font-black uppercase tracking-[0.3em] text-primary border-b border-primary/10 pb-2">Identity Hub</h4>
                        <div className="space-y-3">
-                          <p className="text-xl font-black">{form.company}</p>
-                          <p className="text-xs font-bold text-muted-foreground">{form.name} • {form.email}</p>
+                          <p className="text-xl font-black">{form.company || '(Draft Entity)'}</p>
+                          <p className="text-xs font-bold text-muted-foreground">{form.name || '(Draft Identity)'} • {form.email || '(Draft Node)'}</p>
                        </div>
                     </div>
                     <div className="space-y-6">
                        <h4 className="text-sm font-black uppercase tracking-[0.3em] text-primary border-b border-primary/10 pb-2">Technical Path</h4>
                        <div className="space-y-3">
                           <p className="text-xl font-black uppercase">{selectedService?.title || 'Custom Protocol'}</p>
-                          <p className="text-xs font-bold text-muted-foreground">{selectedPackage?.title} • {selectedCurrency} {selectedPackage?.metadata?.basePrice}</p>
+                          <p className="text-xs font-bold text-muted-foreground">{selectedPackage?.title} • {selectedCurrency} {selectedPackage?.metadata?.basePrice || 'Custom'}</p>
                        </div>
                     </div>
                     <div className="col-span-full space-y-4">
                        <h4 className="text-sm font-black uppercase tracking-[0.3em] text-primary border-b border-primary/10 pb-2">Mission Parameters</h4>
-                       <p className="text-xs font-medium leading-relaxed italic text-muted-foreground">"{form.requirements.substring(0, 300)}..."</p>
+                       <p className="text-xs font-medium leading-relaxed italic text-muted-foreground">"{form.requirements?.substring(0, 300) || 'No narrative established.'}..."</p>
                     </div>
                  </div>
               </div>
@@ -440,7 +496,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
            </div>
         )}
 
-        {/* STEP 8: SETTLEMENT */}
+        {/* STEP 8: FINALIZATION / OPTIONAL PAYMENT */}
         {step === 8 && (
           <div className="space-y-12 animate-fade-in-up text-center max-w-3xl mx-auto">
             <div className="space-y-6">
