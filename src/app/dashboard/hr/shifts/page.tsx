@@ -34,6 +34,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { 
   Dialog, 
   DialogContent, 
@@ -76,8 +77,8 @@ import {
 import type { Shift, ShiftChangeRequest, ShiftChangeStatus } from '@/types/domain';
 
 /**
- * APN Shift Management Hub - STABILIZED v1.1
- * Corrected missing PlusCircle icon node.
+ * APN Shift Management Hub - STABILIZED v1.2
+ * Corrected missing Switch component import.
  */
 export default function ShiftSchedulePage() {
   const { user } = useUser();
@@ -225,7 +226,10 @@ export default function ShiftSchedulePage() {
            ) : (
              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                {shifts.map((s: Shift) => (
-                 <Card key={s.id} className="border-none glass-card group hover:scale-[1.02] transition-all duration-500 overflow-hidden relative">
+                 <Card key={s.id} className={cn(
+                   "border-none glass-card group hover:scale-[1.02] transition-all duration-500 overflow-hidden relative",
+                   s.status === 'CANCELLED' && "opacity-60 grayscale"
+                 )}>
                     <CardHeader className="p-8 pb-4">
                        <div className="flex justify-between items-start mb-4">
                           <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{s.displayId}</Badge>
@@ -362,7 +366,7 @@ export default function ShiftSchedulePage() {
 
              <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
                 <div className="space-y-1"><p className="text-[10px] font-black uppercase tracking-widest text-primary">Recurrence Protocol</p><p className="text-[8px] font-medium text-muted-foreground uppercase">Automatically generate nodes for the next 4 weeks.</p></div>
-                <Switch checked={shiftForm.isRecurring} onCheckedChange={c => setForm({...shiftForm, isRecurring: c})} />
+                <Switch checked={shiftForm.isRecurring} onCheckedChange={c => setShiftForm({...shiftForm, isRecurring: c})} />
              </div>
           </div>
 
@@ -387,7 +391,7 @@ export default function ShiftSchedulePage() {
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Modification Type</Label>
                 <Select value={requestForm.type} onValueChange={v => setRequestForm({...requestForm, type: v})}>
-                   <SelectTrigger className="h-12 rounded-xl bg-secondary/10"><SelectValue /></SelectTrigger>
+                   <SelectTrigger className="h-12 rounded-xl bg-secondary/10"><SelectValue /></SelectValue>
                    <SelectContent className="rounded-xl"><SelectItem value="TIME_CHANGE">Time Shift</SelectItem><SelectItem value="SWAP">Identity Swap</SelectItem><SelectItem value="UNAVAILABLE">Registry Removal</SelectItem></SelectContent>
                 </Select>
              </div>
@@ -428,5 +432,17 @@ export default function ShiftSchedulePage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function StatusIndicator({ status, label, className, showDot = true }: { status: string, label: string, className?: string, showDot?: boolean }) {
+  return (
+    <Badge 
+      variant="success" 
+      className={cn("gap-1.5 px-2 py-0.5 font-black text-[7px] uppercase tracking-tighter", className)}
+    >
+      {showDot && <span className="h-1 w-1 rounded-full bg-green-500 animate-pulse" />}
+      {label}
+    </Badge>
   );
 }
