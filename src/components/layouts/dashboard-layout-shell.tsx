@@ -120,6 +120,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       label: 'PRODUCTION',
       items: [
         { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
+        { icon: ListTodo, label: 'Global Tasks', href: '/dashboard/tasks', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: ClipboardCheck, label: 'Onboarding', href: '/dashboard/onboarding', permission: APN_PERMISSIONS.PROJECTS_READ },
         { icon: Calendar, label: 'Calendar', href: '/dashboard/calendar' },
       ]
