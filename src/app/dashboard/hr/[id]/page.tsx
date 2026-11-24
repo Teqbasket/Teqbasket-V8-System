@@ -97,9 +97,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Employee HR Hub - STABILIZED v6.0
- * Forensic viewport for personnel performance, identity, and temporal telemetry.
- * FIXED: Resolved JSX parsing anomaly in TabsList.
+ * APN Employee HR Hub - STABILIZED v6.1
+ * 
+ * Clinical viewport for personnel performance, identity, and temporal telemetry.
+ * FIXED: Build failure caused by undefined loading variables and unclosed JSX syntax.
  */
 export default function EmployeeHRDetail() {
   const params = useParams();
@@ -107,7 +108,7 @@ export default function EmployeeHRDetail() {
   const router = useRouter();
   const { toast } = useToast();
   const { user } = useUser();
-  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const [activeTab, setActiveTab] = useState('overview');
   const [period, setPeriod] = useState<Period>('month');
   const [isAdjudicateOpen, setIsAdjudicateOpen] = useState(false);
@@ -117,17 +118,17 @@ export default function EmployeeHRDetail() {
 
   // Synchronize Master Records
   const { data: hrProfile, loading: profileLoading } = useDocMesh<HREmployeeProfile>('hr_employees', id);
-  const { data: staffMember } = useDocMesh<any>('staff_members', id);
+  const { data: staffMember, loading: staffMemberLoading } = useDocMesh<any>('staff_members', id);
   
   // Real-time synchronization mesh for performance context
   const { data: allStaff, loading: loadingStaff } = useQueryMesh<any>('hr_employees');
   const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks');
-  const { data: allProjects } = useQueryMesh<any>('projects');
-  const { data: allTimeEntries } = useQueryMesh<any>('timeEntries');
+  const { data: allProjects, loading: loadingProjects } = useQueryMesh<any>('projects');
+  const { data: allTimeEntries, loading: loadingTimeEntries } = useQueryMesh<any>('timeEntries');
 
   // Identity-specific subsets for detailed views
-  const { data: userLeaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
-  const { data: userTimeEntries } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
+  const { data: userLeaves, loading: loadingLeaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
+  const { data: userTimeEntries, loading: loadingUserTime } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
@@ -229,7 +230,9 @@ export default function EmployeeHRDetail() {
     }
   };
 
-  if (profileLoading) {
+  const isLoading = !permissionsLoaded || profileLoading || staffMemberLoading || loadingStaff || loadingTasks || loadingProjects || loadingTimeEntries || loadingLeaves || loadingUserTime;
+
+  if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -674,12 +677,12 @@ function TableHeader({ children }: { children: React.ReactNode }) {
 function TableBody({ children }: { children: React.ReactNode }) {
   return <tbody className="divide-y divide-border/20">{children}</tbody>;
 }
-function TableRow({ children }: { children: React.ReactNode }) {
-  return <tr>{children}</tr>;
+function TableRow({ children, className }: { children: React.ReactNode, className?: string }) {
+  return <tr className={cn("group", className)}>{children}</tr>;
 }
-function TableHead({ children }: { children: React.ReactNode }) {
-  return <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">{children}</th>;
+function TableHead({ children, className }: { children: React.ReactNode, className?: string }) {
+  return <th className={cn("p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground", className)}>{children}</th>;
 }
-function TableCell({ children }: { children: React.ReactNode }) {
-  return <td className="p-6 text-sm font-medium">{children}</td>;
+function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
+  return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
