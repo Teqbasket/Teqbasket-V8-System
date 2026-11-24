@@ -43,7 +43,8 @@ import {
   ShieldX,
   Target,
   UserCheck,
-  CheckCircle2
+  CheckCircle2,
+  Send
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -102,7 +103,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 const MAX_PHOTO_SIZE = 2 * 1024 * 1024; // 2MB
 
 /**
- * APN Team Management Hub - STABILIZED v4.0
+ * APN Team Management Hub - STABILIZED v4.1
  * Forensicially manage personnel profiles, roles, permissions and account standing.
  */
 export default function TeamManagementPage() {
