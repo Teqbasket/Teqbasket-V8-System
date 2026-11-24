@@ -37,7 +37,8 @@ import {
   ExternalLink,
   Save,
   Filter,
-  RotateCcw
+  RotateCcw,
+  User
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -74,11 +75,11 @@ import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking
 const STATUS_OPTIONS = ['ALL', 'DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'QUOTED', 'ACCEPTED', 'REJECTED', 'CONVERTED'];
 
 /**
- * APN Administrative Intake Registry - STABILIZED v4.1
+ * APN Administrative Intake Registry - STABILIZED v4.2
  * 
  * High-fidelity command node for mission-critical service requests.
  * Orchestrates technical discovery and status transitions.
- * FIXED: ReferenceError for RotateCcw.
+ * FIXED: Resolved ReferenceError for 'User' icon node.
  */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
