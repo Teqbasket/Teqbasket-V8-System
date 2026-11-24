@@ -97,6 +97,12 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
+/**
+ * APN Personnel HR Detail Node - STABILIZED v4.5
+ * 
+ * Orchestrates clinical synchronization across HR, Staff, and Telemetry registries.
+ * Fixed: Variable initialization order and redundant component collision.
+ */
 export default function EmployeeHRDetail() {
   const params = useParams();
   const id = params?.id as string;
@@ -112,7 +118,7 @@ export default function EmployeeHRDetail() {
   const [reviewNote, setReviewNote] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Synchronize Master Records
+  // --- REGISTRY HANDSHAKE MESH ---
   const { data: hrProfile, loading: profileLoading } = useDocMesh<HREmployeeProfile>('hr_employees', id);
   const { data: staffMember, loading: staffMemberLoading } = useDocMesh<any>('staff_members', id);
   
@@ -126,7 +132,8 @@ export default function EmployeeHRDetail() {
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  const resolveDate = (val: any) => {
+  // --- TEMPORAL RESOLUTION KERNEL ---
+  const resolveDate = (val: any): Date | null => {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
     if (val instanceof Date) return val;
@@ -149,6 +156,7 @@ export default function EmployeeHRDetail() {
     }
   }, [period]);
 
+  // --- ANALYTICS SYNTHESIS ---
   const performanceMesh = useMemo(() => {
     if (!hrProfile || allStaff.length === 0 || loadingStaff || loadingTasks) return null;
 
@@ -191,7 +199,7 @@ export default function EmployeeHRDetail() {
         return s && (isSameDay(day, s) || (e && day >= s && day <= e));
       });
 
-      let status: 'PRESENT' | 'LEAVE' | 'ABSENT' | 'WEEKEND' = 'ABSENT';
+      let status: any = 'ABSENT';
       if (isWeekend(day)) status = 'WEEKEND';
       else if (approvedLeave) status = 'LEAVE';
       else if (totalSeconds > 0) status = 'PRESENT';
@@ -227,7 +235,7 @@ export default function EmployeeHRDetail() {
   };
 
   const TAB_CONFIG = useMemo(() => {
-    const base = [
+    const items = [
       { id: 'overview', label: 'Profile', icon: User },
       { id: 'card', label: 'ID Card', icon: Contact },
       { id: 'performance', label: 'Performance', icon: Award },
@@ -236,9 +244,9 @@ export default function EmployeeHRDetail() {
       { id: 'activity', label: 'Activity Notes', icon: Activity }
     ];
     if (canSeeCompensation) {
-      base.splice(5, 0, { id: 'compensation', label: 'Compensation', icon: Wallet });
+      items.splice(5, 0, { id: 'compensation', label: 'Compensation', icon: Wallet });
     }
-    return base;
+    return items;
   }, [canSeeCompensation]);
 
   const isLoading = !permissionsLoaded || profileLoading || staffMemberLoading || loadingStaff || loadingTasks || loadingProjects || loadingAllTime || loadingLeaves || loadingUserTime;
@@ -247,7 +255,7 @@ export default function EmployeeHRDetail() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground animate-pulse">Synchronizing HR Registry Node...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Synchronizing HR Registry Node...</p>
       </div>
     );
   }
@@ -267,7 +275,7 @@ export default function EmployeeHRDetail() {
           <Avatar className="h-28 w-28 border-4 border-background shadow-2xl rounded-[2.5rem]">
             <AvatarImage src={normalizeStorageUrl(staffMember?.photoURL || hrProfile.photoURL)} />
             <AvatarFallback className="text-4xl font-black bg-primary/10 text-primary">
-              {hrProfile.name.charAt(0)}
+              {hrProfile.name?.charAt(0) || 'U'}
             </AvatarFallback>
           </Avatar>
           <div className="space-y-3">
@@ -276,7 +284,7 @@ export default function EmployeeHRDetail() {
                 {hrProfile.name}
               </h1>
               <StatusIndicator 
-                status={hrProfile.isActive ? 'success' : 'error'} 
+                status={hrProfile.isActive ? 'ACTIVE' : 'INACTIVE'} 
                 label={hrProfile.isActive ? 'ACTIVE NODE' : 'OFFLINE'} 
               />
             </div>
