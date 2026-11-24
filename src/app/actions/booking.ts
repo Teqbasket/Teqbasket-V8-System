@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -16,12 +15,13 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { getLicenseMapping } from '@/services/license-mapping-service';
 import * as admin from 'firebase-admin';
+import { format } from 'date-fns';
 
 /**
- * APN Booking Management - STABILIZED v5.2
+ * APN Booking Management - STABILIZED v6.0
  * 
- * Orchestrates the clinical intake of project missions.
- * Hardened status sequence and unique ID enforcement.
+ * Orchestrates the clinical intake of project missions with branded notifications.
+ * Hardened for absolute registry discipline and high-fidelity dispatches.
  */
 
 export async function saveBookingRequest(data: any, actorUid?: string) {
@@ -31,6 +31,8 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
     if (!rateLimit.allowed) {
       throw new Error(`Security Sentinel: Please wait ${rateLimit.waitSeconds}s before initializing another request.`);
     }
+
+    if (!adminDb) throw new Error('Registry gateway offline.');
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
@@ -131,6 +133,7 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
       const brandingDoc = await adminDb.collection('managed_content').doc('branding-configuration').get();
       const branding = brandingDoc.data();
       const logoUrl = branding?.logoPrimary || null;
+      const todayLabel = format(new Date(), 'MMMM dd, yyyy');
 
       const emailHtml = `
         <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
@@ -153,6 +156,9 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
                     <td style="color: #082A52; font-weight: 700; font-family: monospace;">${displayId}</td>
                     <td style="color: #0dafbe; font-weight: 700; text-align: right;">SUBMITTED</td>
                   </tr>
+                  <tr>
+                    <td colspan="2" style="padding-top: 12px; border-top: 1px solid #E2E8F0; color: #64748B; font-size: 9px; font-weight: 700; text-transform: uppercase;">Node Stabilized: ${todayLabel}</td>
+                  </tr>
                 </table>
               </div>
 
@@ -168,7 +174,7 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
       notificationPromises.push(sendEmail(
         data.email,
         'APN WebWorks: Project Mission Initialized',
-        `Greetings ${data.name},\n\nYour technical discovery request (${displayId}) has been successfully stabilized.\n\nRegistry ID: ${displayId}\nStatus: SUBMITTED\n\nA technical orchestrator will initialize contact within 12 business hours.${legalFooterText}`,
+        `Greetings ${data.name},\n\nYour technical discovery request (${displayId}) has been successfully stabilized.\n\nRegistry ID: ${displayId}\nStatus: SUBMITTED\nDate: ${todayLabel}\n\nA technical orchestrator will initialize contact within 12 business hours.${legalFooterText}`,
         emailHtml
       ).catch(e => console.error('[BOOKING] Email failed:', e.message)));
 
