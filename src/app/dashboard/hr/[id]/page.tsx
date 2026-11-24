@@ -100,11 +100,11 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Employee HR Hub - STABILIZED v7.0
+ * APN Employee HR Hub - STABILIZED v7.1
  * 
  * Clinical viewport for personnel performance, identity, and temporal telemetry.
- * RESOLVED: Build Error: Failed to compile (Unexpected token div).
- * HARDENED: Registry synchronization and icon mesh alignment.
+ * RESOLVED: Build Error: Unexpected token div (Parsing failure fixed).
+ * HARDENED: Synchronized performance metrics mesh (allTimeEntries resolution).
  */
 export default function EmployeeHRDetail() {
   const params = useParams();
@@ -162,13 +162,13 @@ export default function EmployeeHRDetail() {
   const performanceMesh = useMemo(() => {
     if (!hrProfile || allStaff.length === 0 || loadingStaff || loadingTasks) return null;
 
-    const metrics = synthesizeUserMetrics(id, allTasks, allProjects, allAllTime, interval);
+    const metrics = synthesizeUserMetrics(id, allTasks, allProjects, allTimeEntries, interval);
     const synthesis = calculatePerformanceScore(metrics);
 
-    const allRanks = calculateRankings(allStaff, allTasks, allProjects, allAllTime, interval);
+    const allRanks = calculateRankings(allStaff, allTasks, allProjects, allTimeEntries, interval);
     const userRank = allRanks.find(r => r.uid === id) || { overallRank: 0, departmentRank: 0 };
 
-    const trend = calculateHistoricalTrend(id, allTasks, allProjects, allAllTime, 6);
+    const trend = calculateHistoricalTrend(id, allTasks, allProjects, allTimeEntries, 6);
 
     return {
       metrics,
@@ -178,7 +178,7 @@ export default function EmployeeHRDetail() {
       totalPersonnel: allStaff.length,
       deptPersonnel: allStaff.filter(s => s.department === hrProfile.department).length
     };
-  }, [id, hrProfile, allStaff, allTasks, allProjects, allAllTime, interval, loadingStaff, loadingTasks]);
+  }, [id, hrProfile, allStaff, allTasks, allProjects, allTimeEntries, interval, loadingStaff, loadingTasks]);
 
   const attendanceMesh = useMemo(() => {
     if (!userTimeEntries || !userLeaves) return [];
@@ -600,7 +600,7 @@ export default function EmployeeHRDetail() {
                  <Gavel className="w-10 h-10 text-primary" />
               </div>
               <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Leave Adjudication</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Review and finalize the temporal request for {hrProfile.name}.</DialogDescription>
+              <DialogDescription className="text-lg font-medium text-center text-muted-foreground">Review and finalize the temporal request for {hrProfile.name}.</DialogDescription>
            </DialogHeader>
 
            {selectedLeave && (
