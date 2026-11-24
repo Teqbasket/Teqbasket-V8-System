@@ -57,7 +57,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { clockInNode, clockOutNode, submitTimesheet, updateTimeManual, adjudicateTimesheet } from '@/app/actions/time-tracking';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
-import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, isWeekend, addDays } from 'date-fns';
+import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, isWeekend, addDays, addMonths } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -73,7 +73,7 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Workforce Telemetry Hub - STABILIZED v4.0
+ * APN Workforce Telemetry Hub - STABILIZED v4.1
  * High-fidelity interface for attendance, task timers, and weekly adjudication.
  */
 export default function TimesheetHub() {
@@ -122,6 +122,14 @@ export default function TimesheetHub() {
     timesheets.find(ts => ts.userId === user?.uid),
     [timesheets, user?.uid]
   );
+
+  const resolveDate = (val: any) => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    if (val._seconds !== undefined) return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    return new Date(val);
+  };
 
   const handleClockIn = async () => {
     if (!user) return;
@@ -318,7 +326,7 @@ export default function TimesheetHub() {
                                      </div>
                                   </TableCell>
                                   <TableCell className="text-center">
-                                     <div className="space-y-0.5" onClick={() => dayAttendance && handleEditTime(dayAttendance)}>
+                                     <div className="space-y-0.5 cursor-pointer" onClick={() => dayAttendance && handleEditTime(dayAttendance)}>
                                         <p className="text-sm font-black text-primary">{(taskTotal / 3600).toFixed(2)}h / {( (dayAttendance?.totalSeconds || 0) / 3600).toFixed(2)}h</p>
                                         <p className="text-[8px] font-black opacity-40 uppercase">Task / Total</p>
                                      </div>
@@ -365,7 +373,7 @@ export default function TimesheetHub() {
                </Card>
 
                <Card className="border-none glass-card p-10 space-y-8 bg-destructive/[0.01]">
-                  <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3 font-headline"><TriangleAlert className="w-5 h-5 text-destructive" /> Missing Punches</h3>
+                  <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3 font-headline"><AlertTriangle className="w-5 h-5 text-destructive" /> Missing Punches</h3>
                   <div className="space-y-4">
                     {/* Heuristic for missed punches: weekday, no attendance entry, not on leave */}
                     {days.filter(d => !isWeekend(d) && isBefore(d, startOfDay(new Date())) && !entries.some(e => e.userId === user?.uid && e.type === 'ATTENDANCE' && e.date === format(d, 'yyyy-MM-dd'))).map(d => (

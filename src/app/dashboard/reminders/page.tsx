@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -47,7 +46,6 @@ import {
   DialogFooter
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -88,8 +86,8 @@ import {
 import { where } from 'firebase/firestore';
 
 /**
- * APN Reminder Control Center - STABILIZED v2.7
- * Corrected invalid FileCheck reference to ShieldCheck.
+ * APN Reminder Control Center - STABILIZED v2.8
+ * Forensic synchronization for temporal nodes.
  */
 
 const FREQUENCIES: { id: RecurrenceFrequency; label: string }[] = [
@@ -111,16 +109,15 @@ const DAYS_OF_WEEK = [
 ];
 
 export default function ReminderControlCenter() {
+  const { user } = useUser();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   
-  const { user } = useUser();
-  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
-  const { toast } = useToast();
-
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   const isClient = profile?.roles?.includes('CLIENT');
 

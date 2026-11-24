@@ -66,6 +66,9 @@ import {
   startOfYear,
   endOfDay,
   endOfQuarter,
+  endOfWeek,
+  endOfMonth,
+  endOfYear
 } from 'date-fns';
 import { adjudicateLeaveRequest } from '@/app/actions/leave-management';
 import { calculatePerformanceScore, synthesizeUserMetrics, calculateRankings, calculateHistoricalTrend } from '@/lib/performance-scoring';
@@ -642,4 +645,23 @@ export default function EmployeeHRDetail() {
       </Dialog>
     </div>
   );
+}
+
+function Table({ children }: { children: React.ReactNode }) {
+  return <table className="w-full text-left">{children}</table>;
+}
+function TableHeader({ children }: { children: React.ReactNode }) {
+  return <thead className="bg-secondary/5 border-b border-border/30">{children}</thead>;
+}
+function TableBody({ children }: { children: React.ReactNode }) {
+  return <tbody className="divide-y divide-border/20">{children}</tbody>;
+}
+function TableRow({ children }: { children: React.ReactNode }) {
+  return <tr>{children}</tr>;
+}
+function TableHead({ children }: { children: React.ReactNode }) {
+  return <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">{children}</th>;
+}
+function TableCell({ children }: { children: React.ReactNode }) {
+  return <td className="p-6 text-sm font-medium">{children}</td>;
 }

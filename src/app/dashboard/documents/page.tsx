@@ -1,7 +1,6 @@
-
 'use client';
 
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   FileText, 
   FileSignature, 
@@ -71,7 +70,7 @@ import { generateAPNId } from '@/lib/id-generator';
 
 /**
  * APN Document Center - STABILIZED v1.1
- * Corrected invalid FileCheck reference to ShieldCheck.
+ * Corrected icon mesh and registry resolution.
  */
 
 const DOCUMENT_CATEGORIES = [
@@ -88,12 +87,10 @@ const DOCUMENT_CATEGORIES = [
 export default function DocumentCenter() {
   const [activeTab, setActiveTab] = useState('AGREEMENT');
   const [searchQuery, setSearchQuery] = useState('');
-  const [isUploadDialogOpen] = useState(false);
-  const [setIsUploadDialogOpen] = useState<any>(null); // Placeholder for future expansion
   const [isProcessing, setIsProcessing] = useState(false);
   
   const { user } = useUser();
-  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');

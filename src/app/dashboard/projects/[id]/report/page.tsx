@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useRef } from 'react';
@@ -20,7 +19,8 @@ import {
   CreditCard,
   Layers,
   ChevronRight,
-  FileSearch
+  FileSearch,
+  FileCheck
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -35,7 +35,6 @@ import { LegalLinks } from '@/components/shared/legal-links';
 /**
  * APN Branded Project Completion Report - STABILIZED v1.2
  * Optimized for Print-to-PDF. Clinical delivery artifact for Client nodes.
- * FIXED: Corrected invalid FileCheck reference to ShieldCheck.
  */
 export default function ProjectCompletionReport() {
   const { id } = useParams();
