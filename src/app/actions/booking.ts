@@ -8,7 +8,7 @@ import { dispatchNotification } from '@/services/notifications/kernel';
 import { createBookingCheckoutSession } from '@/services/billing';
 import { sendEmail } from '@/services/mail';
 import { resolvePackagePriceServer } from '@/services/pricing-service';
-import { getLegalFooterText } from '@/lib/legal-mesh';
+import { getLegalFooterText, getLegalFooterHtml } from '@/lib/legal-mesh';
 import { createProjectNode } from '@/app/actions/project-management';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { verifyPermission } from '@/core/security/server-permissions';
@@ -16,10 +16,10 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Booking Management - STABILIZED v3.0
+ * APN Booking Management - STABILIZED v4.0
  * 
  * Orchestrates the clinical intake of project missions.
- * Status Mesh: DRAFT, SUBMITTED, UNDER_REVIEW, QUOTED, ACCEPTED, REJECTED, CONVERTED
+ * Features: Multi-channel notifications, branded acknowledgments, and priority escalation.
  */
 
 export async function saveBookingRequest(data: any, actorUid?: string) {
@@ -93,7 +93,7 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
         }
       }
 
-      // 5. Team Notification Handshake
+      // 5. Team Notification Handshake (Admins/Owners)
       const adminsSnap = await adminDb.collection('users')
         .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN', 'COO', 'ADMIN'])
         .limit(10)
@@ -112,12 +112,51 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
         })
       );
 
-      // 6. Dispatch Email Artifact
-      const legalFooter = await getLegalFooterText();
+      // 6. Branded Customer Acknowledgment Dispatch
+      const legalFooterText = await getLegalFooterText();
+      const legalFooterHtml = await getLegalFooterHtml();
+      const brandingDoc = await adminDb.collection('managed_content').doc('branding-configuration').get();
+      const branding = brandingDoc.data();
+      const logoUrl = branding?.logoPrimary || null;
+
+      const emailHtml = `
+        <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
+          <div style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 24px; overflow: hidden; border: 1px solid #E2E8F0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+            <div style="background-color: #082A52; padding: 32px; text-align: center;">
+              ${logoUrl ? `<img src="${logoUrl}" height="40" alt="APN" />` : '<h1 style="color: #FFFFFF; margin: 0; font-size: 24px;">APN WebWorks</h1>'}
+            </div>
+            <div style="padding: 40px;">
+              <p style="color: #0DAFBE; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">Project Discovery Initialized</p>
+              <h2 style="color: #082A52; font-size: 24px; margin-top: 0;">Greetings ${data.name},</h2>
+              <p style="color: #475569; font-size: 16px; line-height: 1.6;">Your technical discovery request has been successfully stabilized in our registry. Our orchestrators are reviewing your requirements to engineer the optimal production path.</p>
+              
+              <div style="background-color: #F1F5F9; border-radius: 16px; padding: 24px; margin: 32px 0;">
+                <table style="width: 100%; border-collapse: collapse;">
+                  <tr>
+                    <td style="color: #64748B; font-size: 10px; font-weight: 800; text-transform: uppercase; padding-bottom: 4px;">Registry ID</td>
+                    <td style="color: #64748B; font-size: 10px; font-weight: 800; text-transform: uppercase; padding-bottom: 4px; text-align: right;">Status</td>
+                  </tr>
+                  <tr>
+                    <td style="color: #082A52; font-weight: 700; font-family: monospace;">${displayId}</td>
+                    <td style="color: #0dafbe; font-weight: 700; text-align: right;">SUBMITTED</td>
+                  </tr>
+                </table>
+              </div>
+
+              <p style="color: #475569; font-size: 14px;">A technical orchestrator will initialize contact within 12 business hours to discuss your mission parameters.</p>
+            </div>
+            <div style="padding: 32px; border-top: 1px solid #E2E8F0; background-color: #F8FAFC;">
+              ${legalFooterHtml}
+            </div>
+          </div>
+        </div>
+      `;
+
       notificationPromises.push(sendEmail(
         data.email,
         'APN WebWorks: Project Mission Initialized',
-        `Greetings ${data.name},\n\nYour technical discovery request (${displayId}) has been successfully stabilized in our registry.\n\nMission: ${packageName}\nStatus: SUBMITTED\n\nA technical orchestrator will review your requirements and initialize contact within 12 business hours.${legalFooter}`
+        `Greetings ${data.name},\n\nYour technical discovery request (${displayId}) has been successfully stabilized.\n\nRegistry ID: ${displayId}\nStatus: SUBMITTED\n\nA technical orchestrator will initialize contact within 12 business hours.${legalFooterText}`,
+        emailHtml
       ).catch(e => console.error('[BOOKING] Email failed:', e.message)));
 
       await Promise.all(notificationPromises);
@@ -193,7 +232,7 @@ export async function acceptBookingMission(bookingId: string) {
       }
     }
 
-    // 2. Initialize Project Node with 8-step context
+    // 2. Initialize Project Node
     const projectResult = await createProjectNode({
       title: `${booking.packageName || 'New Project'}: ${booking.company}`,
       description: booking.requirements || `New project mission initiated from intake node ${booking.displayId}`,
