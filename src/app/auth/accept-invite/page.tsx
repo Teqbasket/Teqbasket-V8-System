@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
@@ -9,15 +10,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ShieldCheck, Loader2, Lock, User, Eye, EyeOff, ShieldAlert, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { verifyInviteToken, finalizeOnboarding } from '@/app/actions/user-management';
+import { reportAuthSuccess } from '@/app/actions/auth-security';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/core/firebase/client';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Team & Client Invitation Handshake Node - STABILIZED v3.0
- * Handles the secure onboarding of new identities into the mesh with premium styling.
- * 
- * FIXED: Redundant error states by hardening token verification.
+ * APN Team & Client Invitation Handshake Node - STABILIZED v3.1
+ * Handles the secure onboarding of new identities into the mesh.
+ * UPDATED: Integrated Client OTP flow detection.
  */
 function AcceptInviteContent() {
   const [tokenData, setTokenData] = useState<any>(null);
@@ -35,7 +36,6 @@ function AcceptInviteContent() {
 
   useEffect(() => {
     async function checkToken() {
-      // 1. Initial Constraint Verification
       if (!token) {
         setError('A valid invitation token is required to resolve this node.');
         setIsLoading(false);
@@ -43,12 +43,10 @@ function AcceptInviteContent() {
       }
 
       try {
-        // 2. Technical Handshake with Registry
         const result = await verifyInviteToken(token);
-        
         if (result.valid) {
           setTokenData(result.data);
-          setError(null); // Clear any transient errors
+          setError(null);
         } else {
           setError(result.error || 'Invitation node expired or invalid.');
         }
@@ -71,11 +69,11 @@ function AcceptInviteContent() {
     try {
       const result = await finalizeOnboarding(token, password);
       if (result.success) {
-        toast({ title: "Identity Stabilized", description: "Verifying your email node..." });
+        toast({ title: "Identity Stabilized", description: "Finalizing authentication mesh..." });
         
-        await signInWithEmailAndPassword(auth, tokenData.email, password);
+        const userCred = await signInWithEmailAndPassword(auth, tokenData.email, password);
+        const user = userCred.user;
         
-        const user = auth.currentUser;
         if (user) {
           const idToken = await user.getIdToken();
           await fetch('/api/auth/session', {
@@ -83,9 +81,16 @@ function AcceptInviteContent() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ idToken }),
           });
+
+          // SECURE HANDSHAKE DETECTION
+          const successData = await reportAuthSuccess(user.uid);
+          
+          if (successData.requireVerification) {
+            router.push('/auth/otp');
+            return;
+          }
         }
 
-        // Direct redirection to dashboard.
         router.push('/dashboard');
       } else {
         toast({ variant: "destructive", title: "Handshake Failed", description: result.error });
@@ -196,7 +201,7 @@ function AcceptInviteContent() {
           <div className="flex items-start gap-4 p-5 bg-primary/5 rounded-[2rem] border border-primary/10">
             <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">
-              {isClient ? 'Portal access granted upon email verification.' : 'Account activation pending clinical administrative review.'}
+              {isClient ? 'Portal access granted upon email confirmation.' : 'Account activation pending clinical administrative review.'}
             </p>
           </div>
         </CardContent>

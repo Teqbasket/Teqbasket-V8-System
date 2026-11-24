@@ -85,21 +85,20 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Onboarding Hub - STABILIZED v6.1
+ * APN Onboarding Hub - HMR STABILIZED v7.0
  * 
- * Resolved Module Factory error by stabilizing component definitions and imports.
- * Features: Staff Lifecycle tracking (Invite -> Signup -> Verify -> Approve).
+ * Orchestrates Project Discovery and Identity Readiness (Staff & Partners).
+ * RESOLVED: Next.js Module Factory anomaly by consolidating architectural mesh.
  */
 
 const ICON_MAP: Record<string, any> = {
-  Building2, FileText, ImageIcon: FileText, ListTodo, Palette, Mail, Globe, ShoppingCart, Layers, Lock, BadgeCheck, ClipboardList, FileSignature
+  Building2, FileText, ListTodo, Palette, Mail, Globe, ShoppingCart, Layers, Lock, BadgeCheck, ClipboardList, FileSignature
 };
 
-// --- SUB-COMPONENTS STABILIZATION ---
-
+// --- TECHNICAL HELPER: Activity Mesh ---
 function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; clientId: string }) {
   const constraints = useMemo(() => [
-    where('resourceId', 'in', [projectId, clientId])
+    where('resourceId', 'in', [projectId || 'NONE', clientId || 'NONE'])
   ], [projectId, clientId]);
 
   const { data: logs, loading } = useQueryMesh<any>('auditLogs', constraints, 20);
@@ -128,7 +127,7 @@ function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; cl
                 <span className="text-[8px] font-bold text-muted-foreground whitespace-nowrap">{log.createdAt ? format(log.createdAt.toDate ? log.createdAt.toDate() : new Date(log.createdAt), 'HH:mm') : 'LIVE'}</span>
              </div>
              <p className="text-[11px] font-medium text-muted-foreground leading-snug line-clamp-2 mt-0.5">
-                {log.actorEmail} on {log.resource}
+                {log.actorEmail}
              </p>
           </div>
         </div>
@@ -143,6 +142,7 @@ export default function OnboardingHub() {
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isProcessingNode, setIsProcessingNode] = useState<string | null>(null);
+  const [isProcessingIdentity, setIsProcessingIdentity] = useState<string | null>(null);
   
   const { user } = useUser();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
@@ -150,7 +150,7 @@ export default function OnboardingHub() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // --- REGISTRY HANDSHAKE: PROJECTS ---
+  // --- REGISTRY HANDSHAKE: Managed Requirements ---
   const { data: requirementNodes, loading: loadingRequirements } = useQueryMesh<any>(
     'managed_content',
     [
@@ -161,6 +161,7 @@ export default function OnboardingHub() {
     ]
   );
 
+  // --- REGISTRY HANDSHAKE: Onboarding Missions ---
   const onboardingConstraints = useMemo(() => {
     if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
     const base = [where('status', 'in', ['PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS']), where('isDeleted', '==', false)];
@@ -175,26 +176,25 @@ export default function OnboardingHub() {
   const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
   const { data: agreements } = useQueryMesh<any>('agreements', [where('isDeleted', '==', false)], 500, permissionsLoaded);
 
-  // --- REGISTRY HANDSHAKE: IDENTITIES ---
+  // --- REGISTRY HANDSHAKE: Identities ---
   const { data: invitations, loading: loadingInvites } = useQueryMesh<any>(
     'invitations',
     [where('isDeleted', '==', false)],
     100,
     isStaffMember
   );
-  const { data: hrProfiles } = useQueryMesh<any>('hr_employees', [], 500, isStaffMember);
   const { data: allUsers, loading: loadingUsers } = useQueryMesh<any>('users', [], 500, isStaffMember);
 
-  // --- DATA SYNTHESIS: IDENTITY ONBOARDING ---
+  // --- DATA SYNCHRONIZATION: IDENTITY ONBOARDING MESH ---
   const identityOnboardingRecords = useMemo(() => {
     if (!isStaffMember) return [];
     
     const records: any[] = [];
 
-    // 1. Staff Lifecycle Mapping (Invite -> User -> HR)
+    // 1. Unified Lifecycle Mapping (Invite -> User -> HR)
     invitations.forEach((inv: any) => {
       const userNode = allUsers.find(u => u.email?.toLowerCase() === inv.email?.toLowerCase());
-      const hrNode = hrProfiles.find(hr => hr.officialEmail?.toLowerCase() === inv.email?.toLowerCase());
+      const isClient = inv.roles?.includes('CLIENT');
       
       let progress = 20;
       let pendingAction = 'Awaiting Signup';
@@ -202,10 +202,12 @@ export default function OnboardingHub() {
 
       if (userNode) {
         if (!userNode.emailVerified) {
-          progress = 40;
-          pendingAction = 'Verify Email';
+          // Both paths require email verification
+          progress = isClient ? 60 : 40;
+          pendingAction = isClient ? 'OTP Verification' : 'Verify Email';
           status = 'PENDING_VERIFY';
-        } else if (userNode.status === 'pending_approval') {
+        } else if (userNode.status === 'pending_approval' && !isClient) {
+          // STAFF only: Requires manual executive activation
           progress = 75;
           pendingAction = 'Admin Approval';
           status = 'PENDING_APPROVAL';
@@ -221,7 +223,7 @@ export default function OnboardingHub() {
         uid: userNode?.uid,
         name: inv.name || userNode?.displayName || 'Awaiting Identity',
         email: inv.email,
-        type: 'STAFF',
+        type: isClient ? 'CLIENT' : 'STAFF',
         status: status.toUpperCase(),
         progress,
         pendingAction,
@@ -229,18 +231,20 @@ export default function OnboardingHub() {
       });
     });
 
-    // 2. Client Initializations
+    // 2. Client Initializations (Planned only)
     clients.filter(c => c.status === 'PLANNED').forEach((c: any) => {
-      records.push({
-        id: c.id,
-        name: c.company,
-        email: c.email,
-        type: 'CLIENT',
-        status: 'PLANNED',
-        progress: 10,
-        pendingAction: 'Portal Activation',
-        updatedAt: c.updatedAt || c.createdAt
-      });
+      if (!invitations.some((inv: any) => inv.email.toLowerCase() === c.email.toLowerCase())) {
+        records.push({
+          id: c.id,
+          name: c.company,
+          email: c.email,
+          type: 'CLIENT',
+          status: 'PLANNED',
+          progress: 10,
+          pendingAction: 'Portal Activation',
+          updatedAt: c.updatedAt || c.createdAt
+        });
+      }
     });
 
     return records.sort((a, b) => {
@@ -248,7 +252,7 @@ export default function OnboardingHub() {
       const db = b.updatedAt?.toDate ? b.updatedAt.toDate() : new Date(0);
       return db.getTime() - da.getTime();
     });
-  }, [invitations, allUsers, hrProfiles, clients, isStaffMember]);
+  }, [invitations, allUsers, clients, isStaffMember]);
 
   const filteredIdentities = useMemo(() => {
     return identityOnboardingRecords.filter(r => 
@@ -264,18 +268,6 @@ export default function OnboardingHub() {
       p.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [projects, searchQuery]);
-
-  // Registry Observer for detail view
-  useEffect(() => {
-    if (selectedProject?.id) {
-      const updated = projects.find(p => p.id === selectedProject.id);
-      if (updated) {
-        const clientNode = clients.find(c => c.id === updated.clientId);
-        const agreementNode = agreements.find(a => a.projectId === updated.id && !a.isDeleted);
-        setSelectedProject({ ...updated, client: clientNode, agreement: agreementNode });
-      }
-    }
-  }, [projects, clients, agreements]);
 
   const stats = useMemo(() => ({
     total: projects.length,
@@ -295,7 +287,7 @@ export default function OnboardingHub() {
 
   const handleApproveIdentity = async (targetUid: string) => {
     if (!user || !targetUid) return;
-    setIsProcessingNode(targetUid);
+    setIsProcessingIdentity(targetUid);
     try {
       const result = await approveStaffMember(user.uid, targetUid);
       if (result.success) {
@@ -304,7 +296,7 @@ export default function OnboardingHub() {
         toast({ variant: "destructive", title: "Approval Refused", description: result.error });
       }
     } finally {
-      setIsProcessingNode(null);
+      setIsProcessingIdentity(null);
     }
   };
 
@@ -325,13 +317,6 @@ export default function OnboardingHub() {
         </div>
       </div>
     );
-  };
-
-  const handleOpenDetail = (p: any) => {
-    const clientNode = clients.find(c => c.id === p.clientId);
-    const agreementNode = agreements.find(a => a.projectId === p.id && !a.isDeleted);
-    setSelectedProject({ ...p, client: clientNode, agreement: agreementNode });
-    setIsDetailOpen(true);
   };
 
   return (
@@ -409,7 +394,11 @@ export default function OnboardingHub() {
 
                         <div className="flex items-center gap-4">
                            <StatusIndicator label={p.status} status={p.status} />
-                           <Button onClick={() => handleOpenDetail(p)} variant="ghost" className="rounded-xl h-10 px-6 gap-2 font-black uppercase text-[10px] tracking-widest">Details <Info className="w-3.5 h-3.5" /></Button>
+                           <Button onClick={() => {
+                             const projectWithLinks = { ...p, client: clientNode, agreement: agreementNode };
+                             setSelectedProject(projectWithLinks);
+                             setIsDetailOpen(true);
+                           }} variant="ghost" className="rounded-xl h-10 px-6 gap-2 font-black uppercase text-[10px] tracking-widest">Details <Info className="w-3.5 h-3.5" /></Button>
                            <Link href={`/dashboard/projects/${p.id}`}><Button className="h-10 px-6 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-xl">Hub <ArrowUpRight className="w-4 h-4" /></Button></Link>
                         </div>
                      </CardContent>
@@ -423,21 +412,21 @@ export default function OnboardingHub() {
         <TabsContent value="identities" className="animate-fade-in-up">
            <Card className="border-none glass-card overflow-hidden shadow-2xl">
              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="pl-10">Identity Node</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Pill Status</TableHead>
-                      <TableHead className="text-center">Progress</TableHead>
-                      <TableHead>Pending Mission</TableHead>
-                      <TableHead className="text-right pr-10">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <table className="w-full text-left">
+                  <thead className="bg-secondary/10 border-b border-border/50">
+                    <tr>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground pl-10">Identity Node</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Type</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Pill Status</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Progress</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Pending Mission</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-right pr-10">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/20">
                     {filteredIdentities.map((r) => (
-                      <TableRow key={r.id} className="group hover:bg-secondary/5 transition-all">
-                        <TableCell className="pl-10">
+                      <tr key={r.id} className="group hover:bg-secondary/5 transition-all">
+                        <td className="p-6 pl-10">
                            <div className="flex items-center gap-4">
                               <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
                                  {r.type === 'STAFF' ? <Users className="w-5 h-5 text-primary" /> : <UserCheck className="w-5 h-5 text-accent" />}
@@ -447,25 +436,25 @@ export default function OnboardingHub() {
                                  <p className="text-[10px] font-mono opacity-40 uppercase truncate">{r.email}</p>
                               </div>
                            </div>
-                        </TableCell>
-                        <TableCell><Badge variant="outline" className="text-[8px] font-black uppercase">{r.type}</Badge></TableCell>
-                        <TableCell><StatusIndicator status={r.status} label={r.status} /></TableCell>
-                        <TableCell className="text-center">
+                        </td>
+                        <td className="p-6"><Badge variant="outline" className="text-[8px] font-black uppercase">{r.type}</Badge></td>
+                        <td className="p-6"><StatusIndicator status={r.status} label={r.status} /></td>
+                        <td className="p-6 text-center">
                            <div className="w-24 mx-auto space-y-1">
                               <Progress value={r.progress} className="h-1" />
                               <span className="text-[8px] font-black opacity-40">{r.progress}%</span>
                            </div>
-                        </TableCell>
-                        <TableCell><span className={cn("text-[10px] font-bold uppercase tracking-widest", r.progress < 100 ? "text-primary" : "text-muted-foreground opacity-40")}>{r.pendingAction}</span></TableCell>
-                        <TableCell className="text-right pr-10">
+                        </td>
+                        <td className="p-6"><span className={cn("text-[10px] font-bold uppercase tracking-widest", r.progress < 100 ? "text-primary" : "text-muted-foreground opacity-40")}>{r.pendingAction}</span></td>
+                        <td className="p-6 text-right pr-10">
                            <div className="flex justify-end gap-3">
                               {r.status === 'PENDING_APPROVAL' && isStaffMember && (
                                 <Button 
                                   onClick={() => handleApproveIdentity(r.uid)} 
-                                  disabled={isProcessingNode === r.uid}
+                                  disabled={isProcessingIdentity === r.uid}
                                   className="h-9 px-4 rounded-xl bg-primary text-white font-black uppercase text-[8px] tracking-widest shadow-lg"
                                 >
-                                   {isProcessingNode === r.uid ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3 mr-2" />}
+                                   {isProcessingIdentity === r.uid ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 mr-2" />}
                                    Approve Node
                                 </Button>
                               )}
@@ -473,14 +462,14 @@ export default function OnboardingHub() {
                                  {r.updatedAt ? format(r.updatedAt.toDate ? r.updatedAt.toDate() : new Date(r.updatedAt), 'MMM dd') : '---'}
                               </span>
                            </div>
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     ))}
                     {filteredIdentities.length === 0 && (
-                      <TableRow><TableCell colSpan={6} className="p-24 text-center text-xs font-black uppercase text-muted-foreground opacity-30">No identity nodes resolved in current mesh</TableCell></TableRow>
+                      <tr><td colSpan={6} className="p-24 text-center text-xs font-black uppercase text-muted-foreground opacity-30">No identity nodes resolved in current mesh</td></tr>
                     )}
-                  </TableBody>
-                </Table>
+                  </tbody>
+                </table>
              </div>
            </Card>
         </TabsContent>

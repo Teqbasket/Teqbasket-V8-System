@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -7,7 +8,7 @@ import { sendEmail } from '@/services/mail';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Privileged OTP Actions - STABILIZED v2.0
+ * APN Privileged OTP Actions - STABILIZED v2.1
  * 
  * Synchronized with the Universal Identity Mesh (users collection).
  * Enforces SMTP propagation with clinical error logging.
@@ -40,7 +41,6 @@ export async function initiateEmailOtp(uid: string, email: string) {
     });
 
     // 3. Dispatch Email via SMTP
-    // This calls the high-fidelity mail service in src/services/mail.ts
     try {
       await sendEmail(
         email,
@@ -70,7 +70,8 @@ export async function initiateEmailOtp(uid: string, email: string) {
 export async function verifyEmailOtp(uid: string, token: string) {
   if (!adminDb) return { success: false, error: 'Registry offline.' };
 
-  const otpRef = adminDb.collection('users').doc(uid).collection('otp_challenges').doc('current');
+  const userRef = adminDb.collection('users').doc(uid);
+  const otpRef = userRef.collection('otp_challenges').doc('current');
   const otpDoc = await otpRef.get();
 
   if (!otpDoc.exists) return { success: false, error: 'No active verification session.' };
@@ -97,6 +98,12 @@ export async function verifyEmailOtp(uid: string, token: string) {
   if (inputHash === hash) {
     // Cleanup on success
     await otpRef.delete();
+
+    // REGISTRY STABILIZATION: Update Firestore identity node as verified
+    await userRef.update({
+      emailVerified: true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
 
     // Audit Log
     await adminDb.collection('auditLogs').add({

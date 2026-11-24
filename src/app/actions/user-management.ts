@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
@@ -281,52 +280,57 @@ export async function finalizeOnboarding(token: string, password: string) {
     }
     
     const primaryRole = (inviteData.roles?.[0] || 'EMPLOYEE').toUpperCase();
+    const isClient = primaryRole === 'CLIENT';
+    
     await adminAuth.setCustomUserClaims(uid, { role: primaryRole });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // STABILIZE PENDING STATE
+    // STABILIZE STATE
+    // SEPARATION: Clients are auto-approved upon invite usage, Staff require manual executive activation.
     batch.set(adminDb.collection('users').doc(uid), {
       uid, 
       email: inviteData.email, 
       displayName: inviteData.name, 
       roles: inviteData.roles,
-      status: 'pending_approval', 
+      status: isClient ? 'active' : 'pending_approval', 
       createdAt: timestamp, 
       updatedAt: timestamp, 
       isDeleted: false,
       emailVerified: false
     }, { merge: true });
 
-    batch.set(adminDb.collection('staff_members').doc(uid), {
-      uid, 
-      name: inviteData.name, 
-      designation: inviteData.designation || 'Team Member',
-      category: 'core-team', 
-      isPublic: true, 
-      roles: inviteData.roles,
-      status: 'pending_approval', 
-      socialMesh: {}, 
-      bio: '',
-      createdAt: timestamp, 
-      updatedAt: timestamp, 
-      isDeleted: false,
-      displayOrder: 0,
-    }, { merge: true });
+    if (!isClient) {
+      batch.set(adminDb.collection('staff_members').doc(uid), {
+        uid, 
+        name: inviteData.name, 
+        designation: inviteData.designation || 'Team Member',
+        category: 'core-team', 
+        isPublic: true, 
+        roles: inviteData.roles,
+        status: 'pending_approval', 
+        socialMesh: {}, 
+        bio: '',
+        createdAt: timestamp, 
+        updatedAt: timestamp, 
+        isDeleted: false,
+        displayOrder: 0,
+      }, { merge: true });
 
+      await stabilizeHREmployeeProfile(uid, {
+        email: inviteData.email,
+        name: inviteData.name,
+        designation: inviteData.designation
+      });
+    }
+    
     batch.update(adminDb.collection('invitations').doc(token), { 
       status: 'active',
       updatedAt: timestamp 
     });
     
     await batch.commit();
-
-    await stabilizeHREmployeeProfile(uid, {
-      email: inviteData.email,
-      name: inviteData.name,
-      designation: inviteData.designation
-    });
     
     await logAuditEvent({
       actorUid: uid, 
@@ -334,7 +338,8 @@ export async function finalizeOnboarding(token: string, password: string) {
       action: 'USER_ONBOARDING_INITIALIZED',
       resource: 'users', 
       resourceId: uid, 
-      status: 'success'
+      status: 'success',
+      metadata: { role: primaryRole }
     });
 
     return { success: true };

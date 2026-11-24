@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminAuth, adminDb } from '@/core/firebase/admin';
@@ -126,6 +125,7 @@ export async function reportAuthFailure(email: string, metadata: { ip?: string; 
 /**
  * FINALIZES IDENTITY HANDSHAKE
  * Hardened to assign COMMENT_USER role and dispatch one-time welcome email.
+ * UPDATED: Enforce OTP verification for Client identities.
  */
 export async function reportAuthSuccess(uid: string) {
   try {
@@ -211,7 +211,6 @@ export async function reportAuthSuccess(uid: string) {
     });
 
     // --- WELCOME PROTOCOL: One-time Dispatch ---
-    // Strictly idempotent: only triggers if lastLogin is null (first stabilization)
     if (!userData?.lastLogin && roles.includes('COMMENT_USER')) {
       const recipientEmail = userUpdate.email || userData?.email;
       const recipientName = userUpdate.displayName || userData?.displayName || 'Community Member';
@@ -233,11 +232,15 @@ export async function reportAuthSuccess(uid: string) {
       }
     }
 
+    // --- VERIFICATION HANDSHAKE ---
+    // ENFORCEMENT: Force OTP verification for all CLIENT identities until email node is confirmed.
+    const requireVerification = policy?.requireIdentityVerification || (roles.includes('CLIENT') && !userData?.emailVerified);
+
     return { 
       success: true, 
       mfaEnabled: userData?.mfaEnabled || false, 
       mfaEnforced: policy?.mfaEnforced || false,
-      requireVerification: policy?.requireIdentityVerification || false,
+      requireVerification,
       roles,
       status: currentStatus 
     };
