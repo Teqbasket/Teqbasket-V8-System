@@ -13,34 +13,35 @@ import {
   ArrowUpRight,
   BadgeCheck,
   Clock,
-  Briefcase,
-  Plus,
-  X,
-  Loader2,
-  Trash2,
-  Edit3,
-  MapPin,
-  Tag as TagIcon,
-  ShieldAlert,
-  CalendarDays,
-  StickyNote,
-  Zap,
-  ImageIcon,
-  AlertCircle,
-  Upload,
-  Link as LinkIcon,
-  RotateCcw,
-  Terminal,
-  Copy,
-  ExternalLink,
-  ShieldCheck,
-  Shield,
-  Camera,
-  Save,
-  MessageSquare,
-  Lock,
-  Unlock,
-  ShieldX
+  Briefcase, 
+  Plus, 
+  X, 
+  Loader2, 
+  Trash2, 
+  Edit3, 
+  MapPin, 
+  Tag as TagIcon, 
+  ShieldAlert, 
+  CalendarDays, 
+  StickyNote, 
+  Zap, 
+  ImageIcon, 
+  AlertCircle, 
+  Upload, 
+  Link as LinkIcon, 
+  RotateCcw, 
+  Terminal, 
+  Copy, 
+  ExternalLink, 
+  ShieldCheck, 
+  Shield, 
+  Camera, 
+  Save, 
+  MessageSquare, 
+  Lock, 
+  Unlock, 
+  ShieldX,
+  Target
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -276,6 +277,15 @@ export default function TeamManagementPage() {
       await updateUserRoles(currentUser.uid, selectedUser.uid || selectedUser.id, userRoles);
       toast({ title: "Node Synchronized" });
       setIsManageDialogOpen(false);
+    } finally { setIsProcessing(null); }
+  };
+
+  const handlePurgeInvite = async (token: string) => {
+    if (!confirm('Execute clinical removal of this invitation node?')) return;
+    setIsProcessing(token);
+    try {
+      const res = await purgeInvitation(token);
+      if (res.success) toast({ title: "Invite Purged" });
     } finally { setIsProcessing(null); }
   };
 
