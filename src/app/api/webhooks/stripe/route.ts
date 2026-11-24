@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 
               // Notify Administration
               const adminsSnap = await adminDb.collection('users')
-                .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN', 'COO'])
+                .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN', 'COO', 'ADMIN'])
                 .limit(5)
                 .get();
 
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
               await sendEmail(
                 bookingData.email,
                 'APN WebWorks: Priority Node Stabilized',
-                `Greetings ${bookingData.name},\n\nYour priority deposit has been verified. Your project node (${bookingData.displayId}) is now locked for immediate execution.\n\nRegistry Status: ACCEPTED\nPayment Status: VERIFIED\n\nA senior command officer will initiate technical discovery within 12 operational hours.`
+                `Greetings ${bookingData.name},\n\nYour priority deposit has been verified. Your project node (${bookingData.displayId}) is now locked for immediate execution.\n\nRegistry Status: ACCEPTED\nPayment Status: VERIFIED\n\nA senior technical orchestrator will initiate discovery within 12 operational hours.`
               );
 
               await logAuditEvent({

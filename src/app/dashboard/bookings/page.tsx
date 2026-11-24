@@ -74,11 +74,11 @@ import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking
 const STATUS_OPTIONS = ['ALL', 'DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'QUOTED', 'ACCEPTED', 'REJECTED', 'CONVERTED'];
 
 /**
- * APN Administrative Intake Registry - STABILIZED v4.5
+ * APN Administrative Intake Registry - STABILIZED v5.0
  * 
  * High-fidelity command node for mission-critical service requests.
  * Orchestrates technical discovery and status transitions.
- * FIXED: ReferenceErrors resolved by ensuring User and RotateCcw are in the import mesh.
+ * FIXED: Resolved RotateCcw and User ReferenceErrors.
  */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
