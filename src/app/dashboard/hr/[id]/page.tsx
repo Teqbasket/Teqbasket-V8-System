@@ -100,11 +100,11 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Employee HR Hub - STABILIZED v7.1
+ * APN Employee HR Hub - STABILIZED v8.0
  * 
  * Clinical viewport for personnel performance, identity, and temporal telemetry.
- * RESOLVED: Build Error: Unexpected token div (Parsing failure fixed).
- * HARDENED: Synchronized performance metrics mesh (allTimeEntries resolution).
+ * RESOLVED: Build Error: Unexpected token div (JSX parsing mesh failure).
+ * HARDENED: Corrected variable naming and synchronized performance metrics mesh.
  */
 export default function EmployeeHRDetail() {
   const params = useParams();
@@ -261,9 +261,12 @@ export default function EmployeeHRDetail() {
     { id: 'performance', label: 'Performance', icon: Award },
     { id: 'attendance', label: 'Work Telemetry', icon: HeartPulse },
     { id: 'leave', label: 'Leave Ledger', icon: Calendar },
-    ...(canSeeCompensation ? [{ id: 'compensation', label: 'Compensation', icon: Wallet }] : []),
     { id: 'activity', label: 'Activity Notes', icon: Activity }
   ];
+
+  if (canSeeCompensation) {
+    TAB_CONFIG.splice(5, 0, { id: 'compensation', label: 'Compensation', icon: Wallet });
+  }
 
   return (
     <div className="space-y-12 pb-32">
@@ -303,7 +306,7 @@ export default function EmployeeHRDetail() {
 
       <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:m-0">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2.5rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar print:hidden">
-          {TAB_CONFIG.map(tab => {
+          {TAB_CONFIG.map((tab) => {
             const Icon = tab.icon;
             return (
               <TabsTrigger key={tab.id} value={tab.id} className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
@@ -330,9 +333,11 @@ export default function EmployeeHRDetail() {
                      <div className="space-y-6">
                         <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Skills</h4>
                         <div className="flex flex-wrap gap-2">
-                           {hrProfile.skills?.length > 0 ? hrProfile.skills.map((skill: string) => (
-                             <Badge key={skill} variant="secondary" className="px-3 py-1 bg-primary/5 text-primary border-primary/10 font-bold uppercase text-[9px]">{skill}</Badge>
-                           )) : (
+                           {hrProfile.skills?.length > 0 ? hrProfile.skills.map((skill: string) => {
+                             return (
+                               <Badge key={skill} variant="secondary" className="px-3 py-1 bg-primary/5 text-primary border-primary/10 font-bold uppercase text-[9px]">{skill}</Badge>
+                             );
+                           }) : (
                              <p className="text-xs text-muted-foreground italic">Skills pending synchronization.</p>
                            )}
                         </div>
@@ -387,7 +392,7 @@ export default function EmployeeHRDetail() {
             departmentRank={performanceMesh?.ranks.departmentRank}
            />
            <div className="flex gap-4 print:hidden">
-              <Button variant="outline" onClick={() => window.print()} className="rounded-xl gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest">
+              <Button variant="outline" onClick={() => { window.print(); }} className="rounded-xl gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest">
                  <Printer className="w-4 h-4" /> Print Artifact
               </Button>
            </div>
@@ -400,27 +405,29 @@ export default function EmployeeHRDetail() {
                      <Activity className="w-6 h-6 text-primary" /> Registry Telemetry (14 Days)
                   </h3>
                   <div className="grid grid-cols-1 gap-3">
-                     {attendanceMesh.map((day, i) => (
-                       <Card key={i} className="border-none glass-card p-5 group hover:border-primary/20 transition-all flex items-center justify-between">
-                          <div className="flex items-center gap-6">
-                             <div className="text-center w-12">
-                                <p className="text-xs font-black text-primary">{format(day.date, 'dd')}</p>
-                                <p className="text-[8px] font-bold text-muted-foreground uppercase">{format(day.date, 'EEE')}</p>
-                             </div>
-                             <div className="h-10 w-px bg-border/40" />
-                             <div>
-                                <StatusIndicator status={day.status} label={day.status} className="mb-1" />
-                                {day.totalSeconds > 0 && (
-                                   <p className="text-[10px] font-bold text-muted-foreground uppercase">
-                                      Shift: {Math.round(day.totalSeconds / 3600)}h • Productive: {Math.round(day.taskSeconds / 3600)}h
-                                   </p>
-                                )}
-                                {day.status === 'LEAVE' && <p className="text-[10px] font-black uppercase text-accent tracking-widest">{day.leaveType} PROTOCOL ACTIVE</p>}
-                             </div>
-                          </div>
-                          {day.isOvertime && <Badge variant="warning" className="text-[7px] font-black">OVERTIME</Badge>}
-                       </Card>
-                     ))}
+                     {attendanceMesh.map((day, i) => {
+                       return (
+                        <Card key={i} className="border-none glass-card p-5 group hover:border-primary/20 transition-all flex items-center justify-between">
+                           <div className="flex items-center gap-6">
+                              <div className="text-center w-12">
+                                 <p className="text-xs font-black text-primary">{format(day.date, 'dd')}</p>
+                                 <p className="text-[8px] font-bold text-muted-foreground uppercase">{format(day.date, 'EEE')}</p>
+                              </div>
+                              <div className="h-10 w-px bg-border/40" />
+                              <div>
+                                 <StatusIndicator status={day.status} label={day.status} className="mb-1" />
+                                 {day.totalSeconds > 0 && (
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase">
+                                       Shift: {Math.round(day.totalSeconds / 3600)}h • Productive: {Math.round(day.taskSeconds / 3600)}h
+                                    </p>
+                                 )}
+                                 {day.status === 'LEAVE' && <p className="text-[10px] font-black uppercase text-accent tracking-widest">{day.leaveType} PROTOCOL ACTIVE</p>}
+                              </div>
+                           </div>
+                           {day.isOvertime && <Badge variant="warning" className="text-[7px] font-black">OVERTIME</Badge>}
+                        </Card>
+                       );
+                     })}
                   </div>
                </div>
                <div className="lg:col-span-4 space-y-8">
@@ -447,7 +454,7 @@ export default function EmployeeHRDetail() {
                <h3 className="text-xl font-black uppercase">Performance Analytics</h3>
                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider opacity-60">Select reporting interval for clinical review.</p>
             </div>
-            <Select value={period} onValueChange={(v: any) => setPeriod(v)}>
+            <Select value={period} onValueChange={(v: any) => { setPeriod(v); }}>
               <SelectTrigger className="w-full md:w-64 rounded-2xl h-12">
                 <SelectValue placeholder="Period" />
               </SelectTrigger>
@@ -478,12 +485,14 @@ export default function EmployeeHRDetail() {
                      </p>
                      
                      <div className="flex flex-wrap gap-4 pt-4">
-                        {performanceMesh?.scoring.breakdown.map((f, i) => (
-                          <div key={i} className="px-4 py-2 bg-secondary/10 rounded-xl border border-border/50 group hover:border-primary/40 transition-all">
-                             <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">{f.factor}</p>
-                             <p className="text-sm font-black">{Math.round(f.value)}%</p>
-                          </div>
-                        ))}
+                        {performanceMesh?.scoring.breakdown.map((f, i) => {
+                          return (
+                            <div key={i} className="px-4 py-2 bg-secondary/10 rounded-xl border border-border/50 group hover:border-primary/40 transition-all">
+                               <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">{f.factor}</p>
+                               <p className="text-sm font-black">{Math.round(f.value)}%</p>
+                            </div>
+                          );
+                        })}
                      </div>
                   </div>
 
@@ -533,26 +542,28 @@ export default function EmployeeHRDetail() {
         <TabsContent value="leave" className="animate-fade-in-up space-y-8">
            <Card className="border-none glass-card overflow-hidden">
              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Period</TableHead>
-                      <TableHead>Days</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {userLeaves.map((l: any) => (
-                      <TableRow key={l.id}>
-                        <TableCell><Badge variant="outline">{l.type}</Badge></TableCell>
-                        <TableCell>{format(resolveDate(l.startDate)!, 'MMM dd')} - {format(resolveDate(l.endDate)!, 'MMM dd, yyyy')}</TableCell>
-                        <TableCell>{l.totalDays}</TableCell>
-                        <TableCell><StatusIndicator status={l.status} label={l.status} /></TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <table className="w-full text-left">
+                  <thead className="bg-secondary/10 border-b border-border/30">
+                    <tr>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Type</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Period</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Days</th>
+                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/20">
+                    {userLeaves.map((l: any) => {
+                      return (
+                        <tr key={l.id} className="group">
+                          <td className="p-6 text-sm font-medium"><Badge variant="outline">{l.type}</Badge></td>
+                          <td className="p-6 text-sm font-medium">{format(resolveDate(l.startDate)!, 'MMM dd')} - {format(resolveDate(l.endDate)!, 'MMM dd, yyyy')}</td>
+                          <td className="p-6 text-sm font-medium">{l.totalDays}</td>
+                          <td className="p-6 text-sm font-medium"><StatusIndicator status={l.status} label={l.status} /></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
              </div>
            </Card>
         </TabsContent>
@@ -577,16 +588,18 @@ export default function EmployeeHRDetail() {
            <Card className="border-none glass-card p-10">
               <h3 className="text-xl font-black uppercase font-headline mb-6">Identity Logs</h3>
               <div className="space-y-4">
-                 {userTimeEntries.slice(0, 10).map((e: any) => (
-                   <div key={e.id} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-border/20 group hover:border-primary/20 transition-all">
-                      <div className="flex items-center gap-4">
-                         <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center"><Clock className="w-5 h-5 text-primary opacity-40" /></div>
-                         <span className="text-xs font-bold">{e.date}</span>
-                      </div>
-                      <Badge variant="outline" className="text-[9px] font-black uppercase">{e.type}</Badge>
-                      <span className="text-xs font-black text-primary">{Math.round(e.totalSeconds / 3600)}h Logged</span>
-                   </div>
-                 ))}
+                 {userTimeEntries.slice(0, 10).map((e: any) => {
+                   return (
+                    <div key={e.id} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-border/20 group hover:border-primary/20 transition-all">
+                       <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center"><Clock className="w-5 h-5 text-primary opacity-40" /></div>
+                          <span className="text-xs font-bold">{e.date}</span>
+                       </div>
+                       <Badge variant="outline" className="text-[9px] font-black uppercase">{e.type}</Badge>
+                       <span className="text-xs font-black text-primary">{Math.round(e.totalSeconds / 3600)}h Logged</span>
+                    </div>
+                   );
+                 })}
               </div>
            </Card>
         </TabsContent>
@@ -642,18 +655,18 @@ export default function EmployeeHRDetail() {
            )}
 
            <DialogFooter className="pt-8 border-t border-border/20 gap-3">
-              <Button variant="ghost" onClick={() => setIsAdjudicateOpen(false)} disabled={isProcessing}>Abort</Button>
+              <Button variant="ghost" onClick={() => { setIsAdjudicateOpen(false); }} disabled={isProcessing}>Abort</Button>
               <div className="flex-1 flex gap-3">
                  <Button 
                   variant="destructive" 
-                  onClick={() => handleDecision('REJECT')} 
+                  onClick={() => { handleDecision('REJECT'); }} 
                   disabled={isProcessing || !reviewNote}
                   className="flex-1 rounded-xl h-12 font-black uppercase text-[10px] tracking-widest"
                  >
                     <XCircle className="w-3.5 h-3.5 mr-2" /> Reject
                  </Button>
                  <Button 
-                  onClick={() => handleDecision('APPROVE')} 
+                  onClick={() => { handleDecision('APPROVE'); }} 
                   disabled={isProcessing || !reviewNote}
                   className="flex-1 rounded-xl h-12 font-black uppercase text-[10px] tracking-widest bg-green-500 text-white shadow-xl"
                  >
@@ -672,23 +685,4 @@ export default function EmployeeHRDetail() {
       </div>
     </div>
   );
-}
-
-function Table({ children }: { children: React.ReactNode }) {
-  return <table className="w-full text-left">{children}</table>;
-}
-function TableHeader({ children }: { children: React.ReactNode }) {
-  return <thead className="bg-secondary/10 border-b border-border/30">{children}</thead>;
-}
-function TableBody({ children }: { children: React.ReactNode }) {
-  return <tbody className="divide-y divide-border/20">{children}</tbody>;
-}
-function TableRow({ children, className }: { children: React.ReactNode, className?: string }) {
-  return <tr className={cn("group", className)}>{children}</tr>;
-}
-function TableHead({ children, className }: { children: React.ReactNode, className?: string }) {
-  return <th className={cn("p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground", className)}>{children}</th>;
-}
-function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
-  return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
