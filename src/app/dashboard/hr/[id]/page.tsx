@@ -96,6 +96,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
+/**
+ * APN Employee HR Hub - STABILIZED v5.0
+ * Forensic viewport for personnel performance, identity, and temporal telemetry.
+ */
 export default function EmployeeHRDetail() {
   const { id } = useParams();
   const router = useRouter();
@@ -278,26 +282,30 @@ export default function EmployeeHRDetail() {
 
       <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:m-0">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2.5rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar print:hidden">
-          {[
-            { id: 'overview', label: 'Profile', icon: User },
-            { id: 'card', label: 'ID Card', icon: Contact },
-            { id: 'performance', label: 'Performance', icon: Award },
-            { id: 'attendance', label: 'Work Telemetry', icon: HeartPulse },
-            { id: 'leave', label: 'Leave Ledger', icon: Calendar },
-            { id: 'compensation', label: 'Compensation', icon: Wallet, restricted: !canSeeCompensation },
-            { id: 'activity', label: 'Activity Notes', icon: Activity },
-          ].filter(t => !t.restricted).map(tab => {
-            const Icon = tab.icon;
-            return (
-              <TabsTrigger 
-                key={tab.id} 
-                value={tab.id} 
-                className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs"
-              >
-                <Icon className="w-4 h-4" /> {tab.label}
-              </TabsTrigger>
-            );
-          })}
+          {
+            [
+              { id: 'overview', label: 'Profile', icon: User },
+              { id: 'card', label: 'ID Card', icon: Contact },
+              { id: 'performance', label: 'Performance', icon: Award },
+              { id: 'attendance', label: 'Work Telemetry', icon: HeartPulse },
+              { id: 'leave', label: 'Leave Ledger', icon: Calendar },
+              { id: 'compensation', label: 'Compensation', icon: Wallet, restricted: !canSeeCompensation },
+              { id: 'activity', label: 'Activity Notes', icon: Activity },
+            ]
+            .filter(t => !t.restricted)
+            .map(tab => {
+              const Icon = tab.icon;
+              return (
+                <TabsTrigger 
+                  key={tab.id} 
+                  value={tab.id} 
+                  className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs"
+                >
+                  <Icon className="w-4 h-4" /> {tab.label}
+                </TabsTrigger>
+              );
+            })
+          }
         </TabsList>
 
         <TabsContent value="overview" className="animate-fade-in-up space-y-8 print:hidden">
@@ -517,26 +525,28 @@ export default function EmployeeHRDetail() {
 
         <TabsContent value="leave" className="animate-fade-in-up space-y-8">
            <Card className="border-none glass-card overflow-hidden">
-             <Table>
-               <TableHeader>
-                 <TableRow>
-                   <TableHead>Type</TableHead>
-                   <TableHead>Period</TableHead>
-                   <TableHead>Days</TableHead>
-                   <TableHead>Status</TableHead>
-                 </TableRow>
-               </TableHeader>
-               <TableBody>
-                 {userLeaves.map((l: any) => (
-                   <TableRow key={l.id}>
-                     <TableCell><Badge variant="outline">{l.type}</Badge></TableCell>
-                     <TableCell>{format(resolveDate(l.startDate)!, 'MMM dd')} - {format(resolveDate(l.endDate)!, 'MMM dd, yyyy')}</TableCell>
-                     <TableCell>{l.totalDays}</TableCell>
-                     <TableCell><StatusIndicator status={l.status} label={l.status} /></TableCell>
-                   </TableRow>
-                 ))}
-               </TableBody>
-             </Table>
+             <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Period</TableHead>
+                      <TableHead>Days</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {userLeaves.map((l: any) => (
+                      <TableRow key={l.id}>
+                        <TableCell><Badge variant="outline">{l.type}</Badge></TableCell>
+                        <TableCell>{format(resolveDate(l.startDate)!, 'MMM dd')} - {format(resolveDate(l.endDate)!, 'MMM dd, yyyy')}</TableCell>
+                        <TableCell>{l.totalDays}</TableCell>
+                        <TableCell><StatusIndicator status={l.status} label={l.status} /></TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+             </div>
            </Card>
         </TabsContent>
 
@@ -643,6 +653,13 @@ export default function EmployeeHRDetail() {
            </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      <div className="pt-20 text-center space-y-6 opacity-30 select-none border-t border-border/20 print:hidden">
+         <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
+         <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4">
+            APN BUSINESS OS • REGISTRY COMMAND CENTER • PROTECTED IDENTITY MESH
+         </p>
+      </div>
     </div>
   );
 }
