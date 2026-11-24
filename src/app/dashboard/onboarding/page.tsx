@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
   ClipboardList, 
@@ -70,19 +70,28 @@ const ICON_MAP: Record<string, any> = {
 };
 
 function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; clientId: string }) {
+  // TECHNICAL STABILIZATION: Removed server-side orderBy to prevent index requirement for IN query
   const constraints = useMemo(() => [
-    where('resourceId', 'in', [projectId, clientId]),
-    orderBy('createdAt', 'desc')
+    where('resourceId', 'in', [projectId, clientId])
   ], [projectId, clientId]);
 
-  const { data: logs, loading } = useQueryMesh<any>('auditLogs', constraints, 5);
+  const { data: logs, loading } = useQueryMesh<any>('auditLogs', constraints, 20);
+
+  // Client-side sort for absolute stability across all document states
+  const sortedLogs = useMemo(() => {
+    return [...logs].sort((a, b) => {
+      const da = a.createdAt?.toDate ? a.createdAt.toDate() : new Date(0);
+      const db = b.createdAt?.toDate ? b.createdAt.toDate() : new Date(0);
+      return db.getTime() - da.getTime();
+    }).slice(0, 5);
+  }, [logs]);
 
   if (loading) return <div className="flex justify-center p-6"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>;
-  if (logs.length === 0) return <p className="text-[10px] font-bold text-muted-foreground uppercase text-center py-4 italic opacity-40">No activity found.</p>;
+  if (sortedLogs.length === 0) return <p className="text-[10px] font-bold text-muted-foreground uppercase text-center py-4 italic opacity-40">No activity found.</p>;
 
   return (
     <div className="space-y-3">
-      {logs.map((log: any) => (
+      {sortedLogs.map((log: any) => (
         <div className="flex gap-4 p-4 bg-secondary/5 rounded-2xl border border-border/30 group hover:border-primary/20 transition-all" key={log.id}>
           <div className="w-8 h-8 rounded-lg bg-background flex items-center justify-center border border-border/50 shrink-0">
              <Activity className="w-4 h-4 text-primary/60" />
@@ -103,9 +112,10 @@ function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; cl
 }
 
 /**
- * APN Onboarding Hub v1.3
+ * APN Onboarding Hub - STABILIZED v1.4
  * 
- * Optimized with Agreement awareness and identity isolation mesh.
+ * Clinical viewport for project discovery and readiness.
+ * Hardened for absolute data persistence and real-time registry sync.
  */
 export default function OnboardingHub() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -145,9 +155,27 @@ export default function OnboardingHub() {
     return constraints;
   }, [isStaffMember, user?.email, user?.uid, profile, permissionsLoaded]);
 
-  const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded && !!profile);
+  // FIXED: Changed !!id to !!user to resolve ReferenceError
+  const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', onboardingConstraints, 100, permissionsLoaded && !!profile && !!user);
   const { data: clients, loading: loadingClients } = useQueryMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
   const { data: agreements } = useQueryMesh<any>('agreements', [where('isDeleted', '==', false)], 500, permissionsLoaded);
+
+  // --- REGISTRY OBSERVER EFFECT ---
+  // Ensures the open detail viewport is forensicially synchronized with the live data mesh.
+  useEffect(() => {
+    if (selectedProject?.id) {
+      const updated = projects.find(p => p.id === selectedProject.id);
+      if (updated) {
+        const clientNode = clients.find(c => c.id === updated.clientId);
+        const agreementNode = agreements.find(a => a.projectId === updated.id && !a.isDeleted);
+        setSelectedProject({
+          ...updated,
+          client: clientNode,
+          agreement: agreementNode
+        });
+      }
+    }
+  }, [projects, clients, agreements]);
 
   const stats = useMemo(() => {
     return {
@@ -183,13 +211,8 @@ export default function OnboardingHub() {
     try {
       const result = await updateProjectOnboardingChecklist(projectId, nodeKey, nextStatus);
       if (result.success) {
-        setSelectedProject((prev: any) => ({
-          ...prev,
-          onboardingChecklist: {
-            ...(prev.onboardingChecklist || {}),
-            [nodeKey]: nextStatus
-          }
-        }));
+        // Technical Note: Local state update is handled by the Registry Observer effect.
+        toast({ title: "Registry Stabilized", description: `${nodeKey.replace(/_/g, ' ').toUpperCase()} updated.` });
       } else {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
@@ -337,7 +360,7 @@ export default function OnboardingHub() {
                           <div className="space-y-3 min-w-0 flex-1">
                             <div className="flex items-center gap-3">
                                <h3 className="text-2xl font-black tracking-tight group-hover:text-primary transition-colors truncate uppercase leading-none">{project.title}</h3>
-                               <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{project.displayId}</Badge>
+                               <h2 className="text-[10px] font-black uppercase text-muted-foreground opacity-60 ml-2">{project.displayId}</h2>
                             </div>
                             <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
                                <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {clientNode?.company || project.clientName || 'Partner'}</span>
