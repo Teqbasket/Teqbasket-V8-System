@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
@@ -45,7 +44,8 @@ import {
   UserPlus,
   Send,
   ShieldAlert,
-  ArrowUpRight
+  ArrowUpRight,
+  UserCircle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -61,6 +61,7 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { usePermissions } from '@/hooks/use-permissions';
 import { where, orderBy } from 'firebase/firestore';
@@ -69,6 +70,7 @@ import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { updateProjectOnboardingChecklist } from '@/app/actions/project-management';
+import { approveStaffMember } from '@/app/actions/user-management';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { 
@@ -82,9 +84,18 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
+/**
+ * APN Onboarding Hub - STABILIZED v6.1
+ * 
+ * Resolved Module Factory error by stabilizing component definitions and imports.
+ * Features: Staff Lifecycle tracking (Invite -> Signup -> Verify -> Approve).
+ */
+
 const ICON_MAP: Record<string, any> = {
   Building2, FileText, ImageIcon: FileText, ListTodo, Palette, Mail, Globe, ShoppingCart, Layers, Lock, BadgeCheck, ClipboardList, FileSignature
 };
+
+// --- SUB-COMPONENTS STABILIZATION ---
 
 function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; clientId: string }) {
   const constraints = useMemo(() => [
@@ -126,11 +137,6 @@ function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; cl
   );
 }
 
-/**
- * APN Onboarding Hub - UNIFIED v5.0
- * 
- * Clinical viewport for tracking the entry path of both projects and personnel.
- */
 export default function OnboardingHub() {
   const [activeTab, setActiveTab] = useState('projects');
   const [searchQuery, setSearchQuery] = useState('');
@@ -170,8 +176,14 @@ export default function OnboardingHub() {
   const { data: agreements } = useQueryMesh<any>('agreements', [where('isDeleted', '==', false)], 500, permissionsLoaded);
 
   // --- REGISTRY HANDSHAKE: IDENTITIES ---
-  const { data: invitations, loading: loadingInvites } = useQueryMesh<any>('invitations', [where('isDeleted', '==', false)], 100, isStaffMember);
+  const { data: invitations, loading: loadingInvites } = useQueryMesh<any>(
+    'invitations',
+    [where('isDeleted', '==', false)],
+    100,
+    isStaffMember
+  );
   const { data: hrProfiles } = useQueryMesh<any>('hr_employees', [], 500, isStaffMember);
+  const { data: allUsers, loading: loadingUsers } = useQueryMesh<any>('users', [], 500, isStaffMember);
 
   // --- DATA SYNTHESIS: IDENTITY ONBOARDING ---
   const identityOnboardingRecords = useMemo(() => {
@@ -179,38 +191,45 @@ export default function OnboardingHub() {
     
     const records: any[] = [];
 
-    // 1. Staff Invitations (Pending Entry)
+    // 1. Staff Lifecycle Mapping (Invite -> User -> HR)
     invitations.forEach((inv: any) => {
+      const userNode = allUsers.find(u => u.email?.toLowerCase() === inv.email?.toLowerCase());
+      const hrNode = hrProfiles.find(hr => hr.officialEmail?.toLowerCase() === inv.email?.toLowerCase());
+      
+      let progress = 20;
+      let pendingAction = 'Awaiting Signup';
+      let status = inv.status;
+
+      if (userNode) {
+        if (!userNode.emailVerified) {
+          progress = 40;
+          pendingAction = 'Verify Email';
+          status = 'PENDING_VERIFY';
+        } else if (userNode.status === 'pending_approval') {
+          progress = 75;
+          pendingAction = 'Admin Approval';
+          status = 'PENDING_APPROVAL';
+        } else if (userNode.status === 'active') {
+          progress = 100;
+          pendingAction = 'Node Stabilized';
+          status = 'ACTIVE';
+        }
+      }
+
       records.push({
         id: inv.id,
-        name: inv.name || 'Awaiting Identity',
+        uid: userNode?.uid,
+        name: inv.name || userNode?.displayName || 'Awaiting Identity',
         email: inv.email,
         type: 'STAFF',
-        status: inv.status,
-        progress: inv.status === 'active' ? 100 : 20,
-        pendingAction: inv.status === 'pending' ? 'User Signup' : 'Profile Completion',
-        updatedAt: inv.updatedAt || inv.createdAt
+        status: status.toUpperCase(),
+        progress,
+        pendingAction,
+        updatedAt: userNode?.updatedAt || inv.updatedAt || inv.createdAt
       });
     });
 
-    // 2. Active HR Profiles (Setup Phase)
-    hrProfiles.filter(hr => hr.onboardingStatus !== 'COMPLETED').forEach((hr: any) => {
-      // Avoid duplicate if invitation already listed
-      if (records.some(r => r.email === hr.officialEmail)) return;
-      
-      records.push({
-        id: hr.id,
-        name: hr.name,
-        email: hr.officialEmail,
-        type: 'STAFF',
-        status: 'ACCEPTED',
-        progress: hr.onboardingStatus === 'IN_PROGRESS' ? 60 : 0,
-        pendingAction: 'Manager Review',
-        updatedAt: hr.updatedAt || hr.createdAt
-      });
-    });
-
-    // 3. Client Initializations
+    // 2. Client Initializations
     clients.filter(c => c.status === 'PLANNED').forEach((c: any) => {
       records.push({
         id: c.id,
@@ -229,7 +248,7 @@ export default function OnboardingHub() {
       const db = b.updatedAt?.toDate ? b.updatedAt.toDate() : new Date(0);
       return db.getTime() - da.getTime();
     });
-  }, [invitations, hrProfiles, clients, isStaffMember]);
+  }, [invitations, allUsers, hrProfiles, clients, isStaffMember]);
 
   const filteredIdentities = useMemo(() => {
     return identityOnboardingRecords.filter(r => 
@@ -246,7 +265,7 @@ export default function OnboardingHub() {
     );
   }, [projects, searchQuery]);
 
-  // Registry Observer
+  // Registry Observer for detail view
   useEffect(() => {
     if (selectedProject?.id) {
       const updated = projects.find(p => p.id === selectedProject.id);
@@ -274,6 +293,21 @@ export default function OnboardingHub() {
     } finally { setIsProcessingNode(null); }
   };
 
+  const handleApproveIdentity = async (targetUid: string) => {
+    if (!user || !targetUid) return;
+    setIsProcessingNode(targetUid);
+    try {
+      const result = await approveStaffMember(user.uid, targetUid);
+      if (result.success) {
+        toast({ title: "Identity Approved", description: "Personnel node clinically activated." });
+      } else {
+        toast({ variant: "destructive", title: "Approval Refused", description: result.error });
+      }
+    } finally {
+      setIsProcessingNode(null);
+    }
+  };
+
   const renderDiagnosticPanel = (err: any) => {
     if (!err || !isStaffMember) return null;
     const msg = err.message || '';
@@ -284,7 +318,7 @@ export default function OnboardingHub() {
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        <div className="p-4 bg-background/5 rounded-xl border border-destructive/10"><p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p></div>
+        <div className="p-4 bg-background/5 rounded-xl border border-border/10"><p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p></div>
         <div className="flex gap-4">
            {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive text-white text-[10px] uppercase font-black tracking-widest h-11 px-6 rounded-xl">Create Index</Button>}
            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-border/50 h-11 px-6 text-[10px] font-black uppercase tracking-widest">Copy Error</Button>
@@ -293,14 +327,12 @@ export default function OnboardingHub() {
     );
   };
 
-  if (!permissionsLoaded || loadingProjects || loadingRequirements) {
-    return (
-      <div className="flex flex-col items-center justify-center p-24 space-y-6">
-        <div className="relative"><Loader2 className="w-16 h-16 text-primary animate-spin" /><ClipboardList className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary/40" /></div>
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing Readiness Mesh...</p>
-      </div>
-    );
-  }
+  const handleOpenDetail = (p: any) => {
+    const clientNode = clients.find(c => c.id === p.clientId);
+    const agreementNode = agreements.find(a => a.projectId === p.id && !a.isDeleted);
+    setSelectedProject({ ...p, client: clientNode, agreement: agreementNode });
+    setIsDetailOpen(true);
+  };
 
   return (
     <div className="space-y-12 pb-32">
@@ -396,10 +428,10 @@ export default function OnboardingHub() {
                     <TableRow>
                       <TableHead className="pl-10">Identity Node</TableHead>
                       <TableHead>Type</TableHead>
-                      <TableHead>Invite Status</TableHead>
+                      <TableHead>Pill Status</TableHead>
                       <TableHead className="text-center">Progress</TableHead>
-                      <TableHead>Pending Action</TableHead>
-                      <TableHead className="text-right pr-10">Terminus Update</TableHead>
+                      <TableHead>Pending Mission</TableHead>
+                      <TableHead className="text-right pr-10">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -424,9 +456,23 @@ export default function OnboardingHub() {
                               <span className="text-[8px] font-black opacity-40">{r.progress}%</span>
                            </div>
                         </TableCell>
-                        <TableCell><span className="text-[10px] font-bold text-primary uppercase tracking-widest">{r.pendingAction}</span></TableCell>
+                        <TableCell><span className={cn("text-[10px] font-bold uppercase tracking-widest", r.progress < 100 ? "text-primary" : "text-muted-foreground opacity-40")}>{r.pendingAction}</span></TableCell>
                         <TableCell className="text-right pr-10">
-                           <span className="text-[10px] font-black text-muted-foreground uppercase">{r.updatedAt ? format(r.updatedAt.toDate ? r.updatedAt.toDate() : new Date(r.updatedAt), 'MMM dd, yyyy') : 'Recently'}</span>
+                           <div className="flex justify-end gap-3">
+                              {r.status === 'PENDING_APPROVAL' && isStaffMember && (
+                                <Button 
+                                  onClick={() => handleApproveIdentity(r.uid)} 
+                                  disabled={isProcessingNode === r.uid}
+                                  className="h-9 px-4 rounded-xl bg-primary text-white font-black uppercase text-[8px] tracking-widest shadow-lg"
+                                >
+                                   {isProcessingNode === r.uid ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3 mr-2" />}
+                                   Approve Node
+                                </Button>
+                              )}
+                              <span className="text-[10px] font-black text-muted-foreground uppercase self-center opacity-40">
+                                 {r.updatedAt ? format(r.updatedAt.toDate ? r.updatedAt.toDate() : new Date(r.updatedAt), 'MMM dd') : '---'}
+                              </span>
+                           </div>
                         </TableCell>
                       </TableRow>
                     ))}

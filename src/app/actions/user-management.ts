@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
@@ -13,8 +14,9 @@ import * as admin from 'firebase-admin';
 import crypto from 'crypto';
 
 /**
- * User Management Actions - BRAND HARDENED v13.0
+ * User Management Actions - BRAND HARDENED v14.0
  * Handles team invitations, commenter registration, and account settings.
+ * UPDATED: Precise status management for staff approval flow.
  */
 
 /**
@@ -262,35 +264,62 @@ export async function finalizeOnboarding(token: string, password: string) {
     if (!inviteDoc.exists) throw new Error('Invalid token.');
     const inviteData = inviteDoc.data()!;
     
-    const authUser = await adminAuth.createUser({
-      email: inviteData.email,
-      displayName: inviteData.name,
-      password: password,
-      emailVerified: true // Administrative invites are pre-verified
-    });
+    // ENFORCEMENT: Check if user already exists
+    let uid: string;
+    try {
+      const existing = await adminAuth.getUserByEmail(inviteData.email);
+      uid = existing.uid;
+      await adminAuth.updateUser(uid, { password });
+    } catch (e) {
+      const authUser = await adminAuth.createUser({
+        email: inviteData.email,
+        displayName: inviteData.name,
+        password: password,
+        emailVerified: false // Forces email verification handshake
+      });
+      uid = authUser.uid;
+    }
     
-    const uid = authUser.uid;
     const primaryRole = (inviteData.roles?.[0] || 'EMPLOYEE').toUpperCase();
     await adminAuth.setCustomUserClaims(uid, { role: primaryRole });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
+    // STABILIZE PENDING STATE
     batch.set(adminDb.collection('users').doc(uid), {
-      uid, email: inviteData.email, displayName: inviteData.name, roles: inviteData.roles,
-      status: 'pending_approval', createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
-      emailVerified: true
+      uid, 
+      email: inviteData.email, 
+      displayName: inviteData.name, 
+      roles: inviteData.roles,
+      status: 'pending_approval', 
+      createdAt: timestamp, 
+      updatedAt: timestamp, 
+      isDeleted: false,
+      emailVerified: false
     }, { merge: true });
 
     batch.set(adminDb.collection('staff_members').doc(uid), {
-      uid, name: inviteData.name, designation: inviteData.designation || 'Team Member',
-      category: 'core-team', isPublic: true, roles: inviteData.roles,
-      status: 'pending_approval', socialMesh: {}, bio: '',
-      createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
+      uid, 
+      name: inviteData.name, 
+      designation: inviteData.designation || 'Team Member',
+      category: 'core-team', 
+      isPublic: true, 
+      roles: inviteData.roles,
+      status: 'pending_approval', 
+      socialMesh: {}, 
+      bio: '',
+      createdAt: timestamp, 
+      updatedAt: timestamp, 
+      isDeleted: false,
       displayOrder: 0,
     }, { merge: true });
 
-    batch.update(adminDb.collection('invitations').doc(token), { status: 'active' });
+    batch.update(adminDb.collection('invitations').doc(token), { 
+      status: 'active',
+      updatedAt: timestamp 
+    });
+    
     await batch.commit();
 
     await stabilizeHREmployeeProfile(uid, {
@@ -300,8 +329,12 @@ export async function finalizeOnboarding(token: string, password: string) {
     });
     
     await logAuditEvent({
-      actorUid: uid, actorEmail: inviteData.email, action: 'USER_ONBOARDING_COMPLETE',
-      resource: 'users', resourceId: uid, status: 'success'
+      actorUid: uid, 
+      actorEmail: inviteData.email, 
+      action: 'USER_ONBOARDING_INITIALIZED',
+      resource: 'users', 
+      resourceId: uid, 
+      status: 'success'
     });
 
     return { success: true };
@@ -314,12 +347,22 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
   try {
     if (!adminDb) throw new Error('Database offline.');
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
-    if (!isAuthorized) throw new Error('Unauthorized');
+    if (!isAuthorized) throw new Error('Unauthorized privilege level for identity activation.');
+
+    // CLINICAL VALIDATION: Ensure user exists and is verified
+    const userRef = adminDb.collection('users').doc(targetUid);
+    const userDoc = await userRef.get();
+    if (!userDoc.exists) throw new Error('Identity node not resolved.');
+    
+    const userData = userDoc.data()!;
+    if (!userData.emailVerified) {
+       throw new Error('Compliance Violation: Approval blocked. User has not verified their email node.');
+    }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
     
-    batch.update(adminDb.collection('users').doc(targetUid), { status: 'active', updatedAt: timestamp });
+    batch.update(userRef, { status: 'active', updatedAt: timestamp });
     batch.update(adminDb.collection('staff_members').doc(targetUid), { status: 'active', updatedAt: timestamp });
     batch.update(adminDb.collection('hr_employees').doc(targetUid), { 
       contractStatus: 'ACTIVE', 
@@ -328,6 +371,16 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
     });
     
     await batch.commit();
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-security',
+      action: 'USER_APPROVAL_STABILIZED',
+      resource: 'users',
+      resourceId: targetUid,
+      status: 'success'
+    });
+
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -404,5 +457,5 @@ export async function purgeInvitation(token: string) {
   const verifiedAdminUid = await getVerifiedUid();
   if (!verifiedAdminUid) throw new Error('Unauthenticated');
   await adminDb.collection('invitations').doc(token).update({ isDeleted: true, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-  return { success: true };
+  return { true: true };
 }
