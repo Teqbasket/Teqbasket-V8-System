@@ -19,7 +19,6 @@ import {
   Mail,
   ShieldAlert,
   ChevronRight,
-  ChevronLeft,
   Activity,
   HeartPulse,
   Award,
@@ -99,13 +98,6 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
-/**
- * APN Employee HR Hub - STABILIZED v8.0
- * 
- * Clinical viewport for personnel performance, identity, and temporal telemetry.
- * RESOLVED: Build Error: Unexpected token div (JSX parsing mesh failure).
- * HARDENED: Corrected variable naming and synchronized performance metrics mesh.
- */
 export default function EmployeeHRDetail() {
   const params = useParams();
   const id = params?.id as string;
@@ -125,7 +117,6 @@ export default function EmployeeHRDetail() {
   const { data: hrProfile, loading: profileLoading } = useDocMesh<HREmployeeProfile>('hr_employees', id);
   const { data: staffMember, loading: staffMemberLoading } = useDocMesh<any>('staff_members', id);
   
-  // Real-time synchronization mesh
   const { data: allStaff, loading: loadingStaff } = useQueryMesh<any>('hr_employees');
   const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks');
   const { data: allProjects, loading: loadingProjects } = useQueryMesh<any>('projects');
@@ -236,6 +227,21 @@ export default function EmployeeHRDetail() {
     }
   };
 
+  const TAB_CONFIG = useMemo(() => {
+    const base = [
+      { id: 'overview', label: 'Profile', icon: User },
+      { id: 'card', label: 'ID Card', icon: Contact },
+      { id: 'performance', label: 'Performance', icon: Award },
+      { id: 'attendance', label: 'Work Telemetry', icon: HeartPulse },
+      { id: 'leave', label: 'Leave Ledger', icon: Calendar },
+      { id: 'activity', label: 'Activity Notes', icon: Activity }
+    ];
+    if (canSeeCompensation) {
+      base.splice(5, 0, { id: 'compensation', label: 'Compensation', icon: Wallet });
+    }
+    return base;
+  }, [canSeeCompensation]);
+
   const isLoading = !permissionsLoaded || profileLoading || staffMemberLoading || loadingStaff || loadingTasks || loadingProjects || loadingAllTime || loadingLeaves || loadingUserTime;
 
   if (isLoading) {
@@ -254,19 +260,6 @@ export default function EmployeeHRDetail() {
   }
 
   const totalTrackedSeconds = userTimeEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
-
-  const TAB_CONFIG = [
-    { id: 'overview', label: 'Profile', icon: User },
-    { id: 'card', label: 'ID Card', icon: Contact },
-    { id: 'performance', label: 'Performance', icon: Award },
-    { id: 'attendance', label: 'Work Telemetry', icon: HeartPulse },
-    { id: 'leave', label: 'Leave Ledger', icon: Calendar },
-    { id: 'activity', label: 'Activity Notes', icon: Activity }
-  ];
-
-  if (canSeeCompensation) {
-    TAB_CONFIG.splice(5, 0, { id: 'compensation', label: 'Compensation', icon: Wallet });
-  }
 
   return (
     <div className="space-y-12 pb-32">
@@ -333,7 +326,7 @@ export default function EmployeeHRDetail() {
                      <div className="space-y-6">
                         <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Skills</h4>
                         <div className="flex flex-wrap gap-2">
-                           {hrProfile.skills?.length > 0 ? hrProfile.skills.map((skill: string) => {
+                           {hrProfile.skills && hrProfile.skills.length > 0 ? hrProfile.skills.map((skill: string) => {
                              return (
                                <Badge key={skill} variant="secondary" className="px-3 py-1 bg-primary/5 text-primary border-primary/10 font-bold uppercase text-[9px]">{skill}</Badge>
                              );
@@ -485,7 +478,7 @@ export default function EmployeeHRDetail() {
                      </p>
                      
                      <div className="flex flex-wrap gap-4 pt-4">
-                        {performanceMesh?.scoring.breakdown.map((f, i) => {
+                        {performanceMesh && performanceMesh.scoring.breakdown.map((f, i) => {
                           return (
                             <div key={i} className="px-4 py-2 bg-secondary/10 rounded-xl border border-border/50 group hover:border-primary/40 transition-all">
                                <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">{f.factor}</p>
@@ -568,21 +561,23 @@ export default function EmployeeHRDetail() {
            </Card>
         </TabsContent>
 
-        <TabsContent value="compensation" className="animate-fade-in-up">
-           <Card className="border-none glass-card p-10 space-y-8">
-              <h3 className="text-2xl font-black uppercase font-headline">Compensation Ledger</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                 <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
-                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mb-1">Base Salary</p>
-                    <p className="text-3xl font-black">${hrProfile.compensation?.baseSalary?.toLocaleString()} <span className="text-sm opacity-40 font-bold">{hrProfile.compensation?.currency}</span></p>
-                 </div>
-                 <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
-                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mb-1">Frequency</p>
-                    <p className="text-xl font-black uppercase">{hrProfile.compensation?.payFrequency}</p>
-                 </div>
-              </div>
-           </Card>
-        </TabsContent>
+        {canSeeCompensation && (
+          <TabsContent value="compensation" className="animate-fade-in-up">
+            <Card className="border-none glass-card p-10 space-y-8">
+                <h3 className="text-2xl font-black uppercase font-headline">Compensation Ledger</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                      <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mb-1">Base Salary</p>
+                      <p className="text-3xl font-black">${hrProfile.compensation?.baseSalary?.toLocaleString()} <span className="text-sm opacity-40 font-bold">{hrProfile.compensation?.currency}</span></p>
+                  </div>
+                  <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                      <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mb-1">Frequency</p>
+                      <p className="text-xl font-black uppercase">{hrProfile.compensation?.payFrequency}</p>
+                  </div>
+                </div>
+            </Card>
+          </TabsContent>
+        )}
 
         <TabsContent value="activity" className="animate-fade-in-up">
            <Card className="border-none glass-card p-10">
@@ -605,7 +600,6 @@ export default function EmployeeHRDetail() {
         </TabsContent>
       </Tabs>
 
-      {/* Adjudication Dialog */}
       <Dialog open={isAdjudicateOpen} onOpenChange={setIsAdjudicateOpen}>
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
            <DialogHeader className="space-y-4 text-center">
