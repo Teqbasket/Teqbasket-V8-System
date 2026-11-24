@@ -97,11 +97,13 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Employee HR Hub - STABILIZED v5.0
+ * APN Employee HR Hub - STABILIZED v6.0
  * Forensic viewport for personnel performance, identity, and temporal telemetry.
+ * FIXED: Resolved JSX parsing anomaly in TabsList.
  */
 export default function EmployeeHRDetail() {
-  const { id } = useParams();
+  const params = useParams();
+  const id = params?.id as string;
   const router = useRouter();
   const { toast } = useToast();
   const { user } = useUser();
@@ -114,8 +116,8 @@ export default function EmployeeHRDetail() {
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Synchronize Master Records
-  const { data: hrProfile, loading: profileLoading } = useDocMesh<HREmployeeProfile>('hr_employees', id as string);
-  const { data: staffMember } = useDocMesh<any>('staff_members', id as string);
+  const { data: hrProfile, loading: profileLoading } = useDocMesh<HREmployeeProfile>('hr_employees', id);
+  const { data: staffMember } = useDocMesh<any>('staff_members', id);
   
   // Real-time synchronization mesh for performance context
   const { data: allStaff, loading: loadingStaff } = useQueryMesh<any>('hr_employees');
@@ -153,13 +155,13 @@ export default function EmployeeHRDetail() {
   const performanceMesh = useMemo(() => {
     if (!hrProfile || allStaff.length === 0 || loadingStaff || loadingTasks) return null;
 
-    const metrics = synthesizeUserMetrics(id as string, allTasks, allProjects, allTimeEntries, interval);
+    const metrics = synthesizeUserMetrics(id, allTasks, allProjects, allTimeEntries, interval);
     const synthesis = calculatePerformanceScore(metrics);
 
     const allRanks = calculateRankings(allStaff, allTasks, allProjects, allTimeEntries, interval);
     const userRank = allRanks.find(r => r.uid === id) || { overallRank: 0, departmentRank: 0 };
 
-    const trend = calculateHistoricalTrend(id as string, allTasks, allProjects, allTimeEntries, 6);
+    const trend = calculateHistoricalTrend(id, allTasks, allProjects, allTimeEntries, 6);
 
     return {
       metrics,
@@ -238,7 +240,7 @@ export default function EmployeeHRDetail() {
 
   if (!hrProfile) {
     return (
-      <EmptyState icon={User} title="Node Not Found" description="The requested personnel node does not exist." />
+      <EmptyState icon={User} title="Node Not Found" description="The requested personnel node does not exist in the active registry." />
     );
   }
 
@@ -282,30 +284,29 @@ export default function EmployeeHRDetail() {
 
       <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:m-0">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2.5rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar print:hidden">
-          {
-            [
-              { id: 'overview', label: 'Profile', icon: User },
-              { id: 'card', label: 'ID Card', icon: Contact },
-              { id: 'performance', label: 'Performance', icon: Award },
-              { id: 'attendance', label: 'Work Telemetry', icon: HeartPulse },
-              { id: 'leave', label: 'Leave Ledger', icon: Calendar },
-              { id: 'compensation', label: 'Compensation', icon: Wallet, restricted: !canSeeCompensation },
-              { id: 'activity', label: 'Activity Notes', icon: Activity },
-            ]
-            .filter(t => !t.restricted)
-            .map(tab => {
-              const Icon = tab.icon;
-              return (
-                <TabsTrigger 
-                  key={tab.id} 
-                  value={tab.id} 
-                  className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs"
-                >
-                  <Icon className="w-4 h-4" /> {tab.label}
-                </TabsTrigger>
-              );
-            })
-          }
+          <TabsTrigger value="overview" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
+            <User className="w-4 h-4" /> Profile
+          </TabsTrigger>
+          <TabsTrigger value="card" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
+            <Contact className="w-4 h-4" /> ID Card
+          </TabsTrigger>
+          <TabsTrigger value="performance" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
+            <Award className="w-4 h-4" /> Performance
+          </TabsTrigger>
+          <TabsTrigger value="attendance" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
+            <HeartPulse className="w-4 h-4" /> Work Telemetry
+          </TabsTrigger>
+          <TabsTrigger value="leave" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
+            <Calendar className="w-4 h-4" /> Leave Ledger
+          </TabsTrigger>
+          {canSeeCompensation && (
+            <TabsTrigger value="compensation" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
+              <Wallet className="w-4 h-4" /> Compensation
+            </TabsTrigger>
+          )}
+          <TabsTrigger value="activity" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
+            <Activity className="w-4 h-4" /> Activity Notes
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="animate-fade-in-up space-y-8 print:hidden">

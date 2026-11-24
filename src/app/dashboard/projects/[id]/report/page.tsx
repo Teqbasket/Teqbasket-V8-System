@@ -20,7 +20,7 @@ import {
   Layers,
   ChevronRight,
   FileSearch,
-  FileCheck
+  Receipt
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -33,7 +33,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { LegalLinks } from '@/components/shared/legal-links';
 
 /**
- * APN Branded Project Completion Report - STABILIZED v1.2
+ * APN Branded Project Completion Report - STABILIZED v1.3
  * Optimized for Print-to-PDF. Clinical delivery artifact for Client nodes.
  */
 export default function ProjectCompletionReport() {
@@ -110,6 +110,9 @@ export default function ProjectCompletionReport() {
       {/* Main Document Mesh */}
       <div className="max-w-[1000px] mx-auto" ref={printRef}>
         <Card className="border-none glass-card shadow-2xl rounded-[3rem] overflow-hidden print:shadow-none print:border-none print:rounded-none">
+          {project.status === 'COMPLETED' && (
+            <div className="bg-primary h-2 w-full" />
+          )}
           <CardContent className="p-12 md:p-20 space-y-16 print:p-0">
             
             {/* Branded Header Node */}
@@ -127,7 +130,7 @@ export default function ProjectCompletionReport() {
               </div>
 
               <div className="text-right space-y-4">
-                <h2 className="text-5xl font-black tracking-tighter text-muted-foreground/10 uppercase select-none leading-none">
+                <h2 className="text-6xl font-black tracking-tighter text-muted-foreground/10 uppercase select-none leading-none">
                   DELIVERY REPORT
                 </h2>
                 <div className="space-y-1">

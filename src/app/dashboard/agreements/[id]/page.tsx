@@ -49,10 +49,12 @@ import { recordAgreementView, executeAgreementSignature, declineAgreementNode, v
 import { LegalLinks } from '@/components/shared/legal-links';
 import { useTheme } from 'next-themes';
 import { normalizeStorageUrl } from '@/lib/media-utils';
+import { Label } from '@/components/ui/label';
 
 /**
- * APN Agreement Document Viewport - STABILIZED v10.0
+ * APN Agreement Document Viewport - STABILIZED v10.1
  * Engineered for clean multi-page A4 portrait PDF generation and digital signature.
+ * FIXED: Corrected invalid icon references.
  */
 export default function AgreementDocument() {
   const { id } = useParams();
@@ -194,7 +196,7 @@ export default function AgreementDocument() {
                </Button>
              </div>
           )}
-          <Button variant="outline" onClick={handlePrint} className="rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest h-12">
+          <Button variant="outline" onClick={handlePrint} className="rounded-2xl gap-2 h-12 font-black uppercase text-[10px] tracking-widest border-border/50">
             <Printer className="w-4 h-4" /> Print PDF
           </Button>
         </div>
@@ -328,7 +330,7 @@ export default function AgreementDocument() {
                 </p>
                 <div className="flex items-center justify-center gap-6">
                   <div className="h-[1px] w-20 bg-border print:bg-black/20" />
-                  <FileCheck className="w-4 h-4" />
+                  <ShieldCheck className="w-4 h-4" />
                   <div className="h-[1px] w-20 bg-border print:bg-black/20" />
                 </div>
               </div>
