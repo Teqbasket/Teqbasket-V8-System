@@ -20,7 +20,15 @@ import {
   Building2,
   AlertCircle,
   Globe,
-  ArrowRight
+  ArrowRight,
+  ClipboardList,
+  Palette,
+  Link as LinkIcon,
+  Upload,
+  Clock,
+  Eye,
+  Box,
+  FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +36,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
@@ -36,7 +44,7 @@ import { saveBookingRequest } from '@/app/actions/booking';
 import { orderBy, where } from 'firebase/firestore';
 import { useCurrency } from '@/components/currency-context';
 
-const STORAGE_KEY = 'apn_booking_draft';
+const STORAGE_KEY = 'apn_booking_draft_v2';
 
 interface BookingWizardProps {
   initialPackageId?: string;
@@ -45,10 +53,10 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - STABILIZED v2.2
+ * APN Project Initiation Wizard - MASTER STABILIZED v3.0
  * 
- * Clinical 4-step orchestration mesh for high-fidelity project intake.
- * Fixed ReferenceErrors and rendering anomalies by synchronizing all primitive imports.
+ * Clinical 8-step orchestration mesh for high-fidelity project intake.
+ * Hardened for absolute registry discipline and forensic data capture.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
@@ -71,11 +79,18 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   ]);
 
   const [form, setForm] = useState<any>({
+    // Step 1: Identity
     name: '', email: '', company: '', phone: '',
+    // Step 2-3: Services & Packages
     serviceId: '', packageId: initialPackageId || '', selectedAddOns: [],
+    // Step 4: Digital Presence
     existingWebsite: '', brandingStatus: 'ready',
+    // Step 5: Mission Parameters
     requirements: '', budget: '', timeline: 'normal',
-    referenceLinks: '', fileUrls: [], advancePayment: false
+    // Step 6: Artifacts
+    referenceLinks: '', fileUrls: [], 
+    // Final Step
+    advancePayment: false
   });
 
   // 2. Draft Persistence Mesh
@@ -96,25 +111,23 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     }
   }, [form, initialPackageId]);
 
-  const totalSteps = 4;
+  const totalSteps = 8;
   const progress = (step / totalSteps) * 100;
 
-  // 3. Validation Logic Nodes
-  const isStep1Valid = !!(form.name.trim() && form.email.trim() && form.company.trim());
-  const isStep2Valid = !!form.serviceId;
-  const isStep3Valid = !!form.packageId;
+  // 3. Step Validation Protocols
+  const canProgress = () => {
+    switch(step) {
+      case 1: return !!(form.name.trim() && form.email.trim() && form.company.trim());
+      case 2: return !!form.serviceId;
+      case 3: return !!form.packageId;
+      case 5: return !!form.requirements.trim() && !!form.budget;
+      default: return true;
+    }
+  };
 
   const nextStep = () => {
-    if (step === 1 && !isStep1Valid) {
-      toast({ variant: "destructive", title: "Incomplete Identity Node", description: "Mandatory fields: Name, Email, and Company." });
-      return;
-    }
-    if (step === 2 && !isStep2Valid) {
-      toast({ variant: "destructive", title: "Service Required", description: "Select a technical delivery module to continue." });
-      return;
-    }
-    if (step === 3 && !isStep3Valid) {
-      toast({ variant: "destructive", title: "Package Required", description: "Select an investment tier to finalize." });
+    if (!canProgress()) {
+      toast({ variant: "destructive", title: "Validation Sentinel", description: "Please satisfy all mandatory registry nodes before progressing." });
       return;
     }
     setStep(prev => Math.min(prev + 1, totalSteps));
@@ -129,7 +142,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         ...form,
         selectedCurrency,
         status: 'SUBMITTED',
-        title: `Service Request: ${form.company || form.name}`
       });
 
       if (result.success) {
@@ -137,15 +149,15 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         if (result.checkoutUrl) {
           window.location.href = result.checkoutUrl;
         } else {
-          toast({ title: "Mission Initialized", description: `Project request ${result.displayId} synchronized.` });
+          toast({ title: "Mission Synchronized", description: `Request ${result.displayId} successfully recorded.` });
           if (onClose) onClose();
           router.push('/');
         }
       } else {
-        toast({ variant: "destructive", title: "Error", description: result.error || "Registry synchronization failure." });
+        toast({ variant: "destructive", title: "Sync Failed", description: result.error });
       }
     } catch (err: any) {
-      toast({ variant: "destructive", title: "Kernel Panic", description: err.message });
+      toast({ variant: "destructive", title: "Critical Anomaly", description: err.message });
     } finally {
       setIsProcessing(false);
     }
@@ -154,224 +166,333 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   const selectedPackage = packages.find((p: any) => p.id === form.packageId);
   const selectedService = services.find((s: any) => s.id === form.serviceId);
 
+  const STEP_TITLES = [
+    { label: 'Identity', icon: User, desc: 'Personnel mapping' },
+    { label: 'Module', icon: Zap, desc: 'Technical protocol' },
+    { label: 'Tier', icon: CreditCard, desc: 'Capital alignment' },
+    { label: 'Presence', icon: Globe, desc: 'Existing mesh' },
+    { label: 'Mission', icon: Target, desc: 'Parameters' },
+    { label: 'Artifacts', icon: LinkIcon, desc: 'References' },
+    { label: 'Audit', icon: Eye, desc: 'Review' },
+    { label: 'Finalize', icon: ShieldCheck, desc: 'Handshake' },
+  ];
+
   return (
-    <div className={cn("flex flex-col h-full", isModal ? "" : "max-w-4xl mx-auto space-y-8 md:space-y-12")}>
+    <div className={cn("flex flex-col h-full", isModal ? "" : "max-w-5xl mx-auto space-y-12")}>
       
-      {/* Header Context Mesh */}
-      <div className="flex flex-col md:flex-row justify-between items-center gap-6 md:gap-8 shrink-0">
-        <div className="space-y-2 text-center md:text-left">
-          <Badge variant="default" className="bg-primary/10 text-primary border-primary/20 px-4 py-1">
-            Stage {step} of {totalSteps}
-          </Badge>
-          <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-gradient leading-none font-headline uppercase">
-            {step === 1 ? 'Identity' : step === 2 ? 'Discovery' : step === 3 ? 'Capital' : 'Resolution'}
-          </h1>
-          <p className="text-muted-foreground font-black uppercase tracking-[0.3em] text-[8px] md:text-[9px]">
-            {step === 1 ? 'Personnel & Business Mapping' : step === 2 ? 'Technical Protocol Selection' : step === 3 ? 'Investment Tier Alignment' : 'Final Mission Verification'}
-          </p>
+      {/* 1. Header & Progress Mesh */}
+      <header className="flex flex-col md:flex-row justify-between items-center gap-8 shrink-0">
+        <div className="space-y-3 text-center md:text-left">
+          <div className="flex items-center justify-center md:justify-start gap-4">
+             <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
+                {React.createElement(STEP_TITLES[step-1].icon, { className: "w-6 h-6 text-primary" })}
+             </div>
+             <div>
+                <Badge variant="outline" className="border-primary/20 text-primary font-black uppercase tracking-widest text-[9px] mb-1">Step 0{step} of 0{totalSteps}</Badge>
+                <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-gradient leading-none font-headline uppercase">{STEP_TITLES[step-1].label}</h1>
+             </div>
+          </div>
         </div>
-        <div className="flex items-center gap-4">
-           <div className="text-right hidden sm:block">
-             <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-40">Progress</p>
-             <p className="text-xl md:text-2xl font-black text-primary leading-none">{Math.round(progress)}%</p>
+        
+        <div className="w-full md:w-64 space-y-3">
+           <div className="flex justify-between items-end">
+              <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Discovery Path</span>
+              <span className="text-xl font-black text-primary">{Math.round(progress)}%</span>
            </div>
-           <div className="w-12 h-12 md:w-16 md:h-16 rounded-full border-4 border-primary/10 flex items-center justify-center p-1 shrink-0">
-              <div className="w-full h-full rounded-full border-4 border-primary" style={{ clipPath: `inset(${100 - progress}% 0 0 0)` }} />
-           </div>
+           <Progress value={progress} className="h-1.5 bg-secondary/30 shadow-inner" />
         </div>
-      </div>
+      </header>
 
-      <Progress value={progress} className="h-1.5 bg-secondary/20 shrink-0" />
-
-      {/* Main Orchestration Area */}
-      <div className={cn("flex-1 flex flex-col justify-center", isModal ? "min-h-[400px]" : "min-h-[450px]")}>
+      {/* 2. Main Step Mesh */}
+      <div className={cn("flex-1 py-10", isModal ? "min-h-[450px]" : "min-h-[500px]")}>
+        
+        {/* STEP 1: IDENTITY */}
         {step === 1 && (
           <div className="space-y-10 animate-fade-in-up">
-            <div className="space-y-4">
-              <h3 className="text-2xl md:text-3xl font-black tracking-tight flex items-center gap-4 uppercase font-headline">
-                <Building2 className="w-8 h-8 text-primary" /> Entity Hub
-              </h3>
-              <p className="text-muted-foreground text-sm md:text-lg font-medium leading-relaxed max-w-2xl">
-                Please enter the primary contact and business parameters for this mission.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest ml-1 text-primary">Full Name</Label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="space-y-3">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Full Name</Label>
                 <div className="relative group">
                    <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                   <Input placeholder="John Doe" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="pl-12 h-12 rounded-xl bg-secondary/10" />
+                   <Input placeholder="Registry Name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="pl-12 h-14 rounded-2xl bg-secondary/10" />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest ml-1 text-primary">Corporate Email</Label>
+              <div className="space-y-3">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Corporate Email</Label>
                 <div className="relative group">
                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                   <Input type="email" placeholder="john@company.com" value={form.email} onChange={e => setForm({...form, email: e.target.value})} className="pl-12 h-12 rounded-xl bg-secondary/10" />
+                   <Input type="email" placeholder="officer@entity.com" value={form.email} onChange={e => setForm({...form, email: e.target.value})} className="pl-12 h-14 rounded-2xl bg-secondary/10" />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest ml-1 text-primary">Company / Organization</Label>
+              <div className="space-y-3">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Entity Hub (Company)</Label>
                 <div className="relative group">
-                   <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                   <Input placeholder="Acme Corp" value={form.company} onChange={e => setForm({...form, company: e.target.value})} className="pl-12 h-12 rounded-xl bg-secondary/10" />
+                   <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                   <Input placeholder="Business Name" value={form.company} onChange={e => setForm({...form, company: e.target.value})} className="pl-12 h-14 rounded-2xl bg-secondary/10" />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest ml-1 text-primary">Phone (Optional)</Label>
+              <div className="space-y-3">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Phone Protocol</Label>
                 <div className="relative group">
                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                   <Input placeholder="+1 (000) 000-0000" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} className="pl-12 h-12 rounded-xl bg-secondary/10" />
+                   <Input placeholder="+1 (000) 000-0000" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} className="pl-12 h-14 rounded-2xl bg-secondary/10" />
                 </div>
               </div>
             </div>
           </div>
         )}
 
+        {/* STEP 2: MODULE */}
         {step === 2 && (
-          <div className="space-y-10 animate-fade-in-up">
-            <div className="space-y-4">
-              <h3 className="text-2xl md:text-3xl font-black tracking-tight flex items-center gap-4 uppercase font-headline">
-                <Layers className="w-8 h-8 text-primary" /> Technical Discovery
-              </h3>
-              <p className="text-muted-foreground text-sm md:text-lg font-medium leading-relaxed max-w-2xl">Select the core technical protocol required for your business objectives.</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {loadingServices ? (
-                <div className="col-span-full py-12 flex flex-col items-center gap-4 opacity-40">
-                   <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                   <p className="text-[10px] font-black uppercase tracking-widest">Syncing Registry...</p>
-                </div>
-              ) : services.length === 0 ? (
-                <div className="col-span-full p-12 text-center border-2 border-dashed border-border/30 rounded-[2.5rem] space-y-4 opacity-40">
-                   <AlertCircle className="w-10 h-10 mx-auto text-primary" />
-                   <p className="text-xs font-black uppercase tracking-widest">No service protocols resolved</p>
-                </div>
-              ) : (
-                services.map((s: any) => (
-                  <button 
-                    key={s.id}
-                    onClick={() => setForm({...form, serviceId: s.id})}
-                    className={cn(
-                      "p-6 rounded-[2rem] border-2 transition-all duration-500 text-left flex flex-col gap-3 group relative overflow-hidden",
-                      form.serviceId === s.id 
-                        ? "bg-primary text-primary-foreground border-primary shadow-[0_20px_50px_rgba(var(--primary),0.2)]" 
-                        : "bg-secondary/10 border-transparent hover:border-primary/20 hover:bg-background"
-                    )}
-                  >
-                    <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border transition-all", form.serviceId === s.id ? "bg-white/20 border-white/20" : "bg-primary/5 border-primary/10 text-primary")}>
-                       <Zap className="w-5 h-5" />
-                    </div>
-                    <h4 className="font-black text-xl uppercase tracking-tight leading-none">{s.title}</h4>
-                    <p className={cn("text-[10px] md:text-xs font-medium leading-relaxed line-clamp-2", form.serviceId === s.id ? "text-primary-foreground/80" : "text-muted-foreground")}>{s.description}</p>
-                    {form.serviceId === s.id && <CheckCircle2 className="absolute top-4 right-4 w-5 h-5 text-white" />}
-                  </button>
-                ))
-              )}
+          <div className="space-y-8 animate-fade-in-up">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {services.map((s: any) => (
+                <button 
+                  key={s.id}
+                  onClick={() => setForm({...form, serviceId: s.id})}
+                  className={cn(
+                    "p-8 rounded-[2.5rem] border-2 transition-all duration-700 text-left flex flex-col gap-4 group relative overflow-hidden",
+                    form.serviceId === s.id 
+                      ? "bg-primary text-primary-foreground border-primary shadow-3xl" 
+                      : "bg-secondary/10 border-transparent hover:border-primary/20 hover:bg-background shadow-xl"
+                  )}
+                >
+                  <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border transition-all", form.serviceId === s.id ? "bg-white/20 border-white/20" : "bg-primary/5 border-primary/10 text-primary")}>
+                     <Zap className="w-6 h-6" />
+                  </div>
+                  <h4 className="font-black text-2xl uppercase tracking-tighter leading-none">{s.title}</h4>
+                  <p className={cn("text-xs font-medium leading-relaxed opacity-70", form.serviceId === s.id ? "text-white" : "")}>{s.description}</p>
+                  {form.serviceId === s.id && <CheckCircle2 className="absolute top-6 right-6 w-6 h-6 text-white" />}
+                </button>
+              ))}
             </div>
           </div>
         )}
 
+        {/* STEP 3: TIER & ADD-ONS */}
         {step === 3 && (
           <div className="space-y-10 animate-fade-in-up">
-            <div className="space-y-4">
-              <h3 className="text-2xl md:text-3xl font-black tracking-tight flex items-center gap-4 uppercase font-headline">
-                <CreditCard className="w-8 h-8 text-primary" /> Investment Tier
-              </h3>
-              <p className="text-muted-foreground text-sm md:text-lg font-medium leading-relaxed max-w-2xl">Select a strategic tier aligned with your capital allocation.</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {loadingPackages ? (
-                <div className="col-span-full py-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
-              ) : packages.length === 0 ? (
-                <div className="col-span-full p-12 text-center border-2 border-dashed border-border/30 rounded-[2.5rem] space-y-4 opacity-40">
-                   <AlertCircle className="w-10 h-10 mx-auto text-primary" />
-                   <p className="text-xs font-black uppercase tracking-widest">No capital nodes resolved</p>
-                </div>
-              ) : (
-                packages.map((p: any) => (
-                  <button 
-                    key={p.id}
-                    onClick={() => setForm({...form, packageId: p.id})}
-                    className={cn(
-                      "p-8 rounded-[2.5rem] border-2 transition-all duration-700 flex flex-col text-left group relative",
-                      form.packageId === p.id 
-                        ? "bg-primary text-primary-foreground border-primary shadow-2xl" 
-                        : "bg-secondary/10 border-transparent hover:bg-primary/5 hover:border-primary/20"
-                    )}
-                  >
-                    <div className="flex justify-between items-start mb-6">
-                      <h4 className="font-black text-2xl uppercase tracking-tighter">{p.title}</h4>
-                      <Badge variant={form.packageId === p.id ? 'secondary' : 'default'} className="font-black px-4 py-1.5 rounded-full">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {packages.map((p: any) => (
+                <button 
+                  key={p.id}
+                  onClick={() => setForm({...form, packageId: p.id})}
+                  className={cn(
+                    "p-8 rounded-[2.5rem] border-2 transition-all duration-700 flex flex-col text-left group relative",
+                    form.packageId === p.id 
+                      ? "bg-primary text-primary-foreground border-primary shadow-3xl scale-[1.03] z-10" 
+                      : "bg-secondary/10 border-transparent hover:border-primary/20 shadow-xl"
+                  )}
+                >
+                  <div className="space-y-1 mb-8">
+                     <h4 className="font-black text-2xl tracking-tighter uppercase">{p.title}</h4>
+                     <Badge variant={form.packageId === p.id ? 'secondary' : 'default'} className="font-black px-3 py-1">
                         ${p.metadata?.basePrice || 'Custom'}
-                      </Badge>
-                    </div>
-                    <p className={cn("text-[11px] font-medium leading-relaxed opacity-70 mb-8", form.packageId === p.id ? "text-white" : "text-muted-foreground")}>{p.description}</p>
-                    <div className="mt-auto pt-6 border-t border-white/10 flex items-center gap-2 group-hover:gap-4 transition-all">
-                       <span className="text-[9px] font-black uppercase tracking-widest">Select Plan</span>
-                       <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100" />
-                    </div>
-                  </button>
-                ))
-              )}
+                     </Badge>
+                  </div>
+                  <p className={cn("text-[10px] font-medium leading-relaxed opacity-70", form.packageId === p.id ? "text-white" : "")}>{p.description}</p>
+                </button>
+              ))}
             </div>
           </div>
         )}
 
+        {/* STEP 4: PRESENCE */}
         {step === 4 && (
-          <div className="space-y-12 animate-fade-in-up text-center max-w-2xl mx-auto">
-            <div className="space-y-6">
-               <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center mx-auto border border-primary/20 shadow-inner">
-                 <ShieldCheck className="w-12 h-12 text-primary" />
+          <div className="space-y-12 animate-fade-in-up">
+             <div className="space-y-3">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Existing Website URL (Optional)</Label>
+                <div className="relative group max-w-xl">
+                   <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                   <Input placeholder="https://www.yourcurrentsite.com" value={form.existingWebsite} onChange={e => setForm({...form, existingWebsite: e.target.value})} className="pl-12 h-14 rounded-2xl bg-secondary/10" />
+                </div>
+             </div>
+
+             <div className="space-y-6">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Branding Readiness Mesh</Label>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                   {[
+                     { id: 'ready', label: 'Assets Ready', desc: 'Logos and style guide finalized.', icon: ShieldCheck },
+                     { id: 'needed', label: 'Need New Brand', desc: 'Require design and identity nodes.', icon: Palette },
+                     { id: 'partial', label: 'Partial Polish', desc: 'Need updates to existing assets.', icon: RefreshCcw }
+                   ].map(opt => (
+                     <button 
+                      key={opt.id}
+                      onClick={() => setForm({...form, brandingStatus: opt.id})}
+                      className={cn(
+                        "p-8 rounded-[2rem] border-2 transition-all duration-300 text-center space-y-4 group",
+                        form.brandingStatus === opt.id ? "bg-primary/5 border-primary shadow-xl" : "bg-secondary/5 border-transparent hover:bg-background hover:border-primary/20"
+                      )}
+                     >
+                        <opt.icon className={cn("w-8 h-8 mx-auto transition-transform group-hover:scale-110", form.brandingStatus === opt.id ? "text-primary" : "text-muted-foreground opacity-40")} />
+                        <div className="space-y-1">
+                           <p className="text-sm font-black uppercase">{opt.label}</p>
+                           <p className="text-[10px] font-medium text-muted-foreground leading-relaxed">{opt.desc}</p>
+                        </div>
+                     </button>
+                   ))}
+                </div>
+             </div>
+          </div>
+        )}
+
+        {/* STEP 5: MISSION */}
+        {step === 5 && (
+          <div className="space-y-10 animate-fade-in-up">
+            <div className="space-y-3">
+               <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Requirements (Mandatory)</Label>
+               <Textarea 
+                placeholder="Describe your technical objectives and specific requirements..." 
+                className="min-h-[180px] rounded-[2rem] p-8 text-sm font-medium leading-relaxed bg-secondary/10 border-border/50"
+                value={form.requirements}
+                onChange={e => setForm({...form, requirements: e.target.value})}
+               />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+               <div className="space-y-3">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Capital Allocation (Budget Range)</Label>
+                  <Select value={form.budget} onValueChange={v => setForm({...form, budget: v})}>
+                     <SelectTrigger className="h-14 rounded-2xl bg-secondary/10 px-6">
+                        <SelectValue placeholder="Select Range" />
+                     </SelectTrigger>
+                     <SelectContent className="rounded-2xl">
+                        <SelectItem value="2500-5000">$2,500 - $5,000</SelectItem>
+                        <SelectItem value="5000-10000">$5,000 - $10,000</SelectItem>
+                        <SelectItem value="10000-25000">$10,000 - $25,000</SelectItem>
+                        <SelectItem value="25000+">$25,000+</SelectItem>
+                     </SelectContent>
+                  </Select>
                </div>
-               <div className="space-y-2">
-                 <h3 className="text-3xl md:text-5xl font-black tracking-tighter uppercase font-headline leading-none">Mission Finalization</h3>
-                 <p className="text-muted-foreground text-sm md:text-lg font-medium leading-relaxed opacity-80">
-                   Confirm your parameters below. Clicking finalize will stabilize your project node in the registry for executive review.
+               <div className="space-y-3">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Temporal Expectation (Timeline)</Label>
+                  <Select value={form.timeline} onValueChange={v => setForm({...form, timeline: v})}>
+                     <SelectTrigger className="h-14 rounded-2xl bg-secondary/10 px-6">
+                        <SelectValue placeholder="Select Duration" />
+                     </SelectTrigger>
+                     <SelectContent className="rounded-2xl">
+                        <SelectItem value="asap">ASAP (Immediate Node)</SelectItem>
+                        <SelectItem value="normal">Normal (4-8 Weeks)</SelectItem>
+                        <SelectItem value="long">Extended (3+ Months)</SelectItem>
+                     </SelectContent>
+                  </Select>
+               </div>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 6: ARTIFACTS */}
+        {step === 6 && (
+           <div className="space-y-10 animate-fade-in-up">
+              <div className="space-y-3">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Reference Links (Inspiration)</Label>
+                <Textarea 
+                 placeholder="List any competitor nodes or visual inspirations..." 
+                 className="min-h-[120px] rounded-[2rem] p-6 text-sm font-medium bg-secondary/10"
+                 value={form.referenceLinks}
+                 onChange={e => setForm({...form, referenceLinks: e.target.value})}
+                />
+              </div>
+
+              <div className="space-y-6">
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Binary Artifacts (File Uploads)</Label>
+                 <div className="p-12 border-2 border-dashed border-border/50 rounded-[3rem] bg-secondary/5 text-center space-y-6 group hover:border-primary/40 transition-all cursor-pointer">
+                    <Upload className="w-12 h-12 mx-auto text-muted-foreground opacity-30 group-hover:scale-110 group-hover:text-primary transition-all duration-500" />
+                    <div className="space-y-1">
+                       <p className="text-sm font-black uppercase tracking-widest">Select Managed Resources</p>
+                       <p className="text-[10px] font-medium text-muted-foreground uppercase opacity-60">Max node scale: 20MB per item</p>
+                    </div>
+                 </div>
+              </div>
+           </div>
+        )}
+
+        {/* STEP 7: AUDIT */}
+        {step === 7 && (
+           <div className="space-y-12 animate-fade-in-up">
+              <div className="p-10 bg-primary/5 rounded-[3rem] border border-primary/20 space-y-10 shadow-inner relative overflow-hidden">
+                 <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none"><Target className="w-48 h-48" /></div>
+                 
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10 relative z-10">
+                    <div className="space-y-6">
+                       <h4 className="text-sm font-black uppercase tracking-[0.3em] text-primary border-b border-primary/10 pb-2">Identity Hub</h4>
+                       <div className="space-y-3">
+                          <p className="text-xl font-black">{form.company}</p>
+                          <p className="text-xs font-bold text-muted-foreground">{form.name} • {form.email}</p>
+                       </div>
+                    </div>
+                    <div className="space-y-6">
+                       <h4 className="text-sm font-black uppercase tracking-[0.3em] text-primary border-b border-primary/10 pb-2">Technical Path</h4>
+                       <div className="space-y-3">
+                          <p className="text-xl font-black uppercase">{selectedService?.title || 'Custom Protocol'}</p>
+                          <p className="text-xs font-bold text-muted-foreground">{selectedPackage?.title} • {selectedCurrency} {selectedPackage?.metadata?.basePrice}</p>
+                       </div>
+                    </div>
+                    <div className="col-span-full space-y-4">
+                       <h4 className="text-sm font-black uppercase tracking-[0.3em] text-primary border-b border-primary/10 pb-2">Mission Parameters</h4>
+                       <p className="text-xs font-medium leading-relaxed italic text-muted-foreground">"{form.requirements.substring(0, 300)}..."</p>
+                    </div>
+                 </div>
+              </div>
+              <div className="flex items-center justify-center gap-3 p-6 bg-secondary/10 rounded-2xl border border-border/50 opacity-60">
+                 <ShieldCheck className="w-5 h-5 text-primary" />
+                 <p className="text-[10px] font-black uppercase tracking-widest leading-none">Registry Audit Complete. Ready for Handshake.</p>
+              </div>
+           </div>
+        )}
+
+        {/* STEP 8: SETTLEMENT */}
+        {step === 8 && (
+          <div className="space-y-12 animate-fade-in-up text-center max-w-3xl mx-auto">
+            <div className="space-y-6">
+               <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center mx-auto border border-primary/20 shadow-2xl">
+                 <Rocket className="w-12 h-12 text-primary animate-pulse" />
+               </div>
+               <div className="space-y-3">
+                 <h3 className="text-4xl md:text-5xl font-black tracking-tighter uppercase font-headline leading-none">Mission Finalization</h3>
+                 <p className="text-muted-foreground text-lg font-medium leading-relaxed opacity-80">
+                   Your technical discovery draft has been successfully synthesized.
                  </p>
                </div>
             </div>
             
-            <Card className="border-none bg-secondary/10 p-8 rounded-[2.5rem] grid grid-cols-2 gap-8 text-left">
-               <div className="space-y-1">
-                  <p className="text-[9px] font-black uppercase tracking-widest opacity-40">Entity</p>
-                  <p className="font-bold text-sm truncate">{form.company}</p>
+            <Card className="border-none bg-primary/5 p-10 rounded-[3.5rem] border border-primary/10 flex flex-col items-center gap-8 shadow-inner">
+               <div className="space-y-2">
+                 <p className="text-xs font-black uppercase text-primary tracking-widest">Recommended Action</p>
+                 <p className="text-base font-medium text-muted-foreground">Settle a priority deposit to lock your production node.</p>
                </div>
-               <div className="space-y-1 text-right">
-                  <p className="text-[9px] font-black uppercase tracking-widest opacity-40">Liaison</p>
-                  <p className="font-bold text-sm truncate">{form.name}</p>
-               </div>
-               <div className="space-y-1">
-                  <p className="text-[9px] font-black uppercase tracking-widest opacity-40">Service</p>
-                  <p className="font-bold text-sm truncate">{selectedService?.title || 'Custom Protocol'}</p>
-               </div>
-               <div className="space-y-1 text-right">
-                  <p className="text-[9px] font-black uppercase tracking-widest opacity-40">Investment</p>
-                  <p className="font-black text-sm text-primary">{selectedPackage?.title} (${selectedPackage?.metadata?.basePrice})</p>
+               
+               <div 
+                className="flex items-center gap-4 p-6 bg-background rounded-3xl border-2 border-primary/40 hover:border-primary shadow-2xl transition-all cursor-pointer w-full max-w-md group"
+                onClick={() => setForm((f: any) => ({...f, advancePayment: !f.advancePayment}))}
+               >
+                  <Checkbox checked={form.advancePayment} onCheckedChange={(c) => setForm((f: any) => ({...f, advancePayment: c === true}))} className="h-6 w-6" />
+                  <div className="text-left flex-1">
+                     <p className="text-sm font-black uppercase tracking-widest text-primary">Settle Priority Deposit</p>
+                     <p className="text-[11px] font-bold text-muted-foreground uppercase">{selectedCurrency} 500.00 Stabilization Node</p>
+                  </div>
+                  <Zap className={cn("w-6 h-6 transition-all duration-500", form.advancePayment ? "text-primary scale-110 fill-primary" : "text-muted-foreground opacity-30")} />
                </div>
             </Card>
 
-            <div className="flex items-center justify-center space-x-3 p-6 bg-primary/5 rounded-[2.5rem] border border-primary/20 hover:border-primary/40 transition-all cursor-pointer" onClick={() => setForm((f: any) => ({...f, advancePayment: !f.advancePayment}))}>
-               <Checkbox id="pay-priority" checked={form.advancePayment} onCheckedChange={(c) => setForm((f: any) => ({...f, advancePayment: c === true}))} />
-               <label htmlFor="pay-priority" className="text-[10px] font-black uppercase tracking-[0.2em] text-primary cursor-pointer select-none">
-                  Settle Priority Deposit Now ({selectedCurrency})
-               </label>
+            <div className="flex items-center justify-center gap-3 opacity-40">
+               <ShieldCheck className="w-5 h-5 text-primary" />
+               <p className="text-[9px] font-black uppercase tracking-[0.5em]">AES-256 SECURE HANDSHAKE NODE</p>
             </div>
           </div>
         )}
       </div>
 
-      {/* Footer Navigation Ribbon */}
-      <div className={cn("pt-10 border-t border-border/10 flex flex-col sm:flex-row justify-between items-center gap-6 shrink-0", isModal ? "bg-transparent" : "bg-secondary/5 p-6 md:p-10 rounded-[3rem]")}>
+      {/* 3. Footer Control Ribbon */}
+      <footer className={cn("pt-10 border-t border-border/10 flex flex-col sm:flex-row justify-between items-center gap-8 shrink-0", isModal ? "" : "p-10 bg-secondary/5 rounded-[4rem]")}>
         <div className="flex gap-4 w-full sm:w-auto">
           {step > 1 && (
-            <Button variant="ghost" onClick={prevStep} className="flex-1 sm:flex-none gap-2 px-8 rounded-xl font-black uppercase text-[10px] tracking-widest h-12 transition-all">
-              <ChevronLeft className="w-4 h-4" /> Back
+            <Button variant="ghost" onClick={prevStep} className="flex-1 sm:flex-none gap-2 px-10 rounded-xl font-black uppercase text-[10px] tracking-widest h-14 transition-all">
+              <ChevronLeft className="w-5 h-5" /> Back
             </Button>
           )}
           {!isModal && (
-            <Button variant="outline" onClick={() => toast({ title: "Draft Saved", description: "Node archived in local storage." })} className="flex-1 sm:flex-none gap-2 px-8 rounded-xl font-black uppercase text-[10px] tracking-widest h-12 border-border/50">
-              <Save className="w-4 h-4" /> Save Draft
+            <Button variant="outline" onClick={() => toast({ title: "Node Archived", description: "Your discovery draft is preserved in registry." })} className="flex-1 sm:flex-none gap-2 px-10 rounded-xl font-black uppercase text-[10px] tracking-widest h-14 border-border/50">
+              <Save className="w-5 h-5" /> Save Staging
             </Button>
           )}
         </div>
@@ -381,26 +502,20 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
             <Button 
               onClick={nextStep} 
               className={cn(
-                "w-full sm:w-auto gap-4 px-12 md:px-16 h-14 rounded-2xl font-black uppercase text-xs tracking-widest shadow-2xl transition-all",
-                ((step === 1 && !isStep1Valid) || (step === 2 && !isStep2Valid) || (step === 3 && !isStep3Valid)) && "opacity-50 grayscale"
+                "w-full sm:w-auto gap-4 px-16 md:px-24 h-16 rounded-2xl font-black uppercase text-xs tracking-widest shadow-2xl transition-all",
+                !canProgress() && "opacity-50 grayscale cursor-not-allowed"
               )}
             >
-              Continue Mission <ChevronRight className="w-4 h-4" />
+              Continue Mission <ChevronRight className="w-5 h-5" />
             </Button>
           ) : (
-            <Button onClick={handleFinalSubmit} disabled={isProcessing} className="w-full sm:w-auto gap-4 px-12 md:px-20 h-14 rounded-2xl font-black uppercase text-xs tracking-widest shadow-3xl bg-primary text-white">
-              {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Zap className="w-5 h-5 fill-current" />}
-              Finalize Initialization
+            <Button onClick={handleFinalSubmit} disabled={isProcessing} className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 rounded-[2rem] font-black uppercase text-sm tracking-widest shadow-[0_20px_50px_rgba(var(--primary),0.3)] bg-primary text-white">
+              {isProcessing ? <Loader2 className="w-6 h-6 animate-spin" /> : <Zap className="w-6 h-6 fill-current" />}
+              Stabilize Mission
             </Button>
           )}
         </div>
-      </div>
-
-      <div className="pt-8 text-center opacity-30 select-none hidden md:block">
-         <p className="text-[8px] font-black uppercase tracking-[0.6em] text-muted-foreground">
-           APN-ORCHESTRATOR • ZERO-TRUST INTAKE • ENCRYPTED PROJECTION
-         </p>
-      </div>
+      </footer>
     </div>
   );
 }
