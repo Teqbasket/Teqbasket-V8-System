@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -33,7 +34,10 @@ import {
   ArrowRight,
   Palette,
   Rocket,
-  ExternalLink
+  ExternalLink,
+  Save,
+  Filter,
+  RotateCcw
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -67,15 +71,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { where } from 'firebase/firestore';
 import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking';
 
+const STATUS_OPTIONS = ['ALL', 'DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'QUOTED', 'ACCEPTED', 'REJECTED', 'CONVERTED'];
+
 /**
- * APN Administrative Intake Registry - STABILIZED v3.1
+ * APN Administrative Intake Registry - STABILIZED v4.1
  * 
  * High-fidelity command node for mission-critical service requests.
- * Synchronized with the 8-stage project discovery mesh.
- * FIXED: Missing icon imports (Palette, Rocket).
+ * Orchestrates technical discovery and status transitions.
+ * FIXED: ReferenceError for RotateCcw.
  */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isProcessingAction, setIsProcessingAction] = useState(false);
@@ -96,23 +103,25 @@ export default function AdminBookingRegistry() {
   const stats = useMemo(() => {
     return {
       total: bookings.length,
-      pending: bookings.filter(b => b.status === 'SUBMITTED' || b.status === 'UNDER_REVIEW').length,
+      pending: bookings.filter(b => ['SUBMITTED', 'UNDER_REVIEW'].includes(b.status)).length,
       priority: bookings.filter(b => b.advancePayment).length,
       converted: bookings.filter(b => b.status === 'CONVERTED').length
     };
   }, [bookings]);
 
   const filteredBookings = useMemo(() => {
-    return bookings.filter((b: any) => 
-      b.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-      b.company?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      b.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
-    ).sort((a, b) => {
+    return bookings.filter((b: any) => {
+      const matchesSearch = b.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          b.company?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          b.displayId?.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesStatus = statusFilter === 'ALL' || b.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    }).sort((a, b) => {
       const da = a.createdAt?.toDate?.() || new Date(0);
       const db = b.createdAt?.toDate?.() || new Date(0);
       return db.getTime() - da.getTime();
     });
-  }, [bookings, searchQuery]);
+  }, [bookings, searchQuery, statusFilter]);
 
   const handleOpenDetails = (booking: any) => {
     setSelectedBooking(booking);
@@ -166,7 +175,7 @@ export default function AdminBookingRegistry() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Intake Registry
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Orchestrate incoming discovery missions and priority project nodes.
           </p>
         </div>
@@ -196,14 +205,33 @@ export default function AdminBookingRegistry() {
         </Card>
       </div>
 
-      <div className="relative w-full lg:max-w-md">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input 
-          placeholder="Query Liaison, Company, or ID..." 
-          className="pl-12 h-12 rounded-2xl bg-background/50 border-border/50"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
+      <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
+        <div className="relative w-full lg:max-w-md">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input 
+            placeholder="Query Liaison, Company, or ID..." 
+            className="pl-12 h-12 rounded-2xl bg-background/50 border-border/50"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+
+        <div className="flex items-center gap-4 w-full lg:w-auto">
+          <div className="flex items-center gap-3 px-4 py-2 bg-secondary/10 rounded-2xl border border-border/50">
+             <Filter className="w-4 h-4 text-muted-foreground" />
+             <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-48 h-10 border-none bg-transparent shadow-none font-bold text-[10px] uppercase tracking-widest">
+                   <SelectValue placeholder="Status Protocol" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                   {STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s.replace(/_/g, ' ')}</SelectItem>)}
+                </SelectContent>
+             </Select>
+          </div>
+          <button onClick={() => { setSearchQuery(''); setStatusFilter('ALL'); }} className="h-12 px-6 rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest flex items-center hover:bg-secondary/50 transition-all">
+            <RotateCcw className="w-4 h-4" /> Reset
+          </button>
+        </div>
       </div>
 
       {error ? (
@@ -250,8 +278,8 @@ export default function AdminBookingRegistry() {
                       </div>
                     </td>
                     <td className="p-6">
-                       <div className="space-y-1">
-                          <p className="text-xs font-bold text-foreground/80">{booking.name}</p>
+                       <div className="space-y-0.5">
+                          <p className="font-bold text-xs text-foreground/80">{booking.name}</p>
                           <p className="text-[10px] text-muted-foreground opacity-60 uppercase">{booking.email}</p>
                        </div>
                     </td>
@@ -267,7 +295,7 @@ export default function AdminBookingRegistry() {
                     </td>
                     <td className="p-6">
                        <StatusIndicator 
-                        status={booking.status === 'CONVERTED' ? 'success' : booking.status === 'REJECTED' ? 'error' : 'pending'} 
+                        status={booking.status} 
                         label={booking.status} 
                        />
                     </td>
@@ -345,7 +373,7 @@ export default function AdminBookingRegistry() {
                             <p className="font-black text-sm uppercase">{selectedBooking?.timeline || 'Normal'}</p>
                          </div>
                       </div>
-                   </div>
+                </div>
                 </div>
 
                 <div className="space-y-10">
@@ -422,11 +450,9 @@ export default function AdminBookingRegistry() {
                            <SelectValue placeholder="Update Status Protocol" />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl">
-                           <SelectItem value="SUBMITTED">SUBMITTED</SelectItem>
-                           <SelectItem value="UNDER_REVIEW">UNDER REVIEW</SelectItem>
-                           <SelectItem value="QUOTED">QUOTED</SelectItem>
-                           <SelectItem value="ACCEPTED">ACCEPTED</SelectItem>
-                           <SelectItem value="REJECTED">REJECTED</SelectItem>
+                           {STATUS_OPTIONS.filter(s => s !== 'ALL').map(status => (
+                             <SelectItem key={status} value={status}>{status}</SelectItem>
+                           ))}
                         </SelectContent>
                       </Select>
                       <Textarea 

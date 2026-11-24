@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -58,7 +59,8 @@ import {
   HelpCircle,
   MessageSquare,
   Radio,
-  Timer
+  Timer,
+  Inbox
 } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -138,6 +140,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     {
       label: 'RELATIONSHIPS',
       items: [
+        { icon: Inbox, label: 'Intake Registry', href: '/dashboard/bookings', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Users, label: 'CRM Mesh', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
         { icon: Mail, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
         { 

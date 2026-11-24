@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -17,11 +18,10 @@ import { getLicenseMapping } from '@/services/license-mapping-service';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Booking Management - STABILIZED v5.1
+ * APN Booking Management - STABILIZED v5.2
  * 
  * Orchestrates the clinical intake of project missions.
- * Features: Multi-channel notifications, branded acknowledgments, and priority escalation.
- * UPDATED: Optimized imports and removed unused temporal utilities.
+ * Hardened status sequence and unique ID enforcement.
  */
 
 export async function saveBookingRequest(data: any, actorUid?: string) {
