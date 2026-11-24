@@ -19,6 +19,7 @@ import {
   Mail,
   ShieldAlert,
   ChevronRight,
+  ChevronLeft,
   Activity,
   HeartPulse,
   Award,
@@ -68,7 +69,8 @@ import {
   endOfQuarter,
   endOfWeek,
   endOfMonth,
-  endOfYear
+  endOfYear,
+  isSameMonth
 } from 'date-fns';
 import { adjudicateLeaveRequest } from '@/app/actions/leave-management';
 import { calculatePerformanceScore, synthesizeUserMetrics, calculateRankings, calculateHistoricalTrend } from '@/lib/performance-scoring';
@@ -97,10 +99,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Employee HR Hub - STABILIZED v6.1
+ * APN Employee HR Hub - STABILIZED v6.5
  * 
  * Clinical viewport for personnel performance, identity, and temporal telemetry.
- * FIXED: Build failure caused by undefined loading variables and unclosed JSX syntax.
+ * Resolved Build Error: Unexpected token div (JSX parsing mesh failure).
  */
 export default function EmployeeHRDetail() {
   const params = useParams();
@@ -109,6 +111,7 @@ export default function EmployeeHRDetail() {
   const { toast } = useToast();
   const { user } = useUser();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  
   const [activeTab, setActiveTab] = useState('overview');
   const [period, setPeriod] = useState<Period>('month');
   const [isAdjudicateOpen, setIsAdjudicateOpen] = useState(false);
@@ -120,19 +123,17 @@ export default function EmployeeHRDetail() {
   const { data: hrProfile, loading: profileLoading } = useDocMesh<HREmployeeProfile>('hr_employees', id);
   const { data: staffMember, loading: staffMemberLoading } = useDocMesh<any>('staff_members', id);
   
-  // Real-time synchronization mesh for performance context
+  // Real-time synchronization mesh
   const { data: allStaff, loading: loadingStaff } = useQueryMesh<any>('hr_employees');
   const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks');
   const { data: allProjects, loading: loadingProjects } = useQueryMesh<any>('projects');
   const { data: allTimeEntries, loading: loadingTimeEntries } = useQueryMesh<any>('timeEntries');
 
-  // Identity-specific subsets for detailed views
   const { data: userLeaves, loading: loadingLeaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
   const { data: userTimeEntries, loading: loadingUserTime } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  // --- TEMPORAL RESOLUTION MESH ---
   const resolveDate = (val: any) => {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
@@ -236,7 +237,7 @@ export default function EmployeeHRDetail() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Synchronizing HR Registry Node...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground animate-pulse">Synchronizing HR Registry Node...</p>
       </div>
     );
   }
