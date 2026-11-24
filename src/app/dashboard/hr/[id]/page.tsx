@@ -69,8 +69,7 @@ import {
   endOfQuarter,
   endOfWeek,
   endOfMonth,
-  endOfYear,
-  isSameMonth
+  endOfYear
 } from 'date-fns';
 import { adjudicateLeaveRequest } from '@/app/actions/leave-management';
 import { calculatePerformanceScore, synthesizeUserMetrics, calculateRankings, calculateHistoricalTrend } from '@/lib/performance-scoring';
