@@ -50,7 +50,7 @@ import { useUser } from '@/hooks/use-user';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { GlassCard, GlassButton } from '@/components/shared/glass';
+import { GlassCard, GlassSurface, GlassButton } from '@/components/shared/glass';
 import { 
   format, 
   isSameDay, 
@@ -283,15 +283,18 @@ export default function EmployeeHRDetail() {
             { id: 'leave', label: 'Leave Ledger', icon: Calendar },
             { id: 'compensation', label: 'Compensation', icon: Wallet, restricted: !canSeeCompensation },
             { id: 'activity', label: 'Activity Notes', icon: Activity },
-          ].filter(t => !t.restricted).map(tab => (
-            <TabsTrigger 
-              key={tab.id} 
-              value={tab.id} 
-              className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs"
-            >
-              <tab.icon className="w-4 h-4" /> {tab.label}
-            </TabsTrigger>
-          ))}
+          ].filter(t => !t.restricted).map(tab => {
+            const Icon = tab.icon;
+            return (
+              <TabsTrigger 
+                key={tab.id} 
+                value={tab.id} 
+                className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs"
+              >
+                <Icon className="w-4 h-4" /> {tab.label}
+              </TabsTrigger>
+            );
+          })}
         </TabsList>
 
         <TabsContent value="overview" className="animate-fade-in-up space-y-8 print:hidden">
@@ -507,6 +510,62 @@ export default function EmployeeHRDetail() {
                </div>
             </div>
           </div>
+        </TabsContent>
+
+        <TabsContent value="leave" className="animate-fade-in-up space-y-8">
+           <Card className="border-none glass-card overflow-hidden">
+             <Table>
+               <TableHeader>
+                 <TableRow>
+                   <TableHead>Type</TableHead>
+                   <TableHead>Period</TableHead>
+                   <TableHead>Days</TableHead>
+                   <TableHead>Status</TableHead>
+                 </TableRow>
+               </TableHeader>
+               <TableBody>
+                 {userLeaves.map((l: any) => (
+                   <TableRow key={l.id}>
+                     <TableCell><Badge variant="outline">{l.type}</Badge></TableCell>
+                     <TableCell>{format(resolveDate(l.startDate)!, 'MMM dd')} - {format(resolveDate(l.endDate)!, 'MMM dd, yyyy')}</TableCell>
+                     <TableCell>{l.totalDays}</TableCell>
+                     <TableCell><StatusIndicator status={l.status} label={l.status} /></TableCell>
+                   </TableRow>
+                 ))}
+               </TableBody>
+             </Table>
+           </Card>
+        </TabsContent>
+
+        <TabsContent value="compensation" className="animate-fade-in-up">
+           <Card className="border-none glass-card p-10 space-y-8">
+              <h3 className="text-2xl font-black uppercase">Compensation Ledger</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                 <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50">
+                    <p className="text-[10px] font-black uppercase text-muted-foreground">Base Salary</p>
+                    <p className="text-3xl font-black">${hrProfile.compensation?.baseSalary?.toLocaleString()} <span className="text-sm opacity-40">{hrProfile.compensation?.currency}</span></p>
+                 </div>
+                 <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50">
+                    <p className="text-[10px] font-black uppercase text-muted-foreground">Frequency</p>
+                    <p className="text-xl font-black uppercase">{hrProfile.compensation?.payFrequency}</p>
+                 </div>
+              </div>
+           </Card>
+        </TabsContent>
+
+        <TabsContent value="activity" className="animate-fade-in-up">
+           <Card className="border-none glass-card p-10">
+              <h3 className="text-xl font-black uppercase mb-6">Identity Logs</h3>
+              <div className="space-y-4">
+                 {userTimeEntries.slice(0, 10).map((e: any) => (
+                   <div key={e.id} className="flex items-center justify-between p-4 bg-secondary/5 rounded-xl border border-border/20">
+                      <span className="text-xs font-bold">{e.date}</span>
+                      <Badge variant="outline" className="text-[9px]">{e.type}</Badge>
+                      <span className="text-xs font-black">{Math.round(e.totalSeconds / 3600)}h</span>
+                   </div>
+                 ))}
+              </div>
+           </Card>
         </TabsContent>
       </Tabs>
 
