@@ -52,7 +52,7 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
+  DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
@@ -73,10 +73,11 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useUser } from '@/hooks/use-user';
 
 /**
- * APN Global Task Registry - MISSION COMMAND v2.0
+ * APN Global Task Registry - MISSION COMMAND v2.1
  * 
  * Clinical 360-degree viewport for all production mission tasks.
  * Orchestrates centralized creation, editing, and workload telemetry.
+ * FIXED: Duplicate key collision in status filter.
  */
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'APPROVED', 'DONE'];
@@ -87,6 +88,12 @@ const TASK_PRIORITY_OPTIONS = [
   { id: 'URGENT', label: 'Urgent' },
   { id: 'CRITICAL', label: 'Critical' }
 ];
+
+const ICON_MAP: Record<string, any> = {
+  Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
+  Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
+  MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase
+};
 
 export default function GlobalTaskRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -149,6 +156,10 @@ export default function GlobalTaskRegistry() {
   }, [tasks]);
 
   const activeProject = useMemo(() => projects.find(p => p.id === form.projectId), [projects, form.projectId]);
+
+  const handleTitleChange = (title: string) => {
+    setForm((prev: any) => ({ ...prev, title }));
+  };
 
   const handleOpenDialog = (task: any = null) => {
     if (task) {
@@ -261,8 +272,8 @@ export default function GlobalTaskRegistry() {
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        <div className="p-4 bg-background/5 rounded-xl border border-border/10">
-           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+        <div className="p-4 bg-background/5 rounded-xl border border-border/50">
+           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
         </div>
         <div className="flex gap-4">
            {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
@@ -272,6 +283,20 @@ export default function GlobalTaskRegistry() {
         </div>
       </div>
     );
+  };
+
+  const toggleTechnology = (techId: string) => {
+    // This function can be kept for future expansion if tasks ever link directly to tech stack
+  };
+
+  const toggleStaffMember = (uid: string) => {
+    setForm(prev => {
+      const current = prev.assignees || [];
+      const updated = current.includes(uid) 
+        ? current.filter(id => id !== uid) 
+        : [...current, uid];
+      return { ...prev, assignees: updated };
+    });
   };
 
   if (!permissionsLoaded || loadingTasks || loadingProjects || (isStaffMember && loadingStaff)) {
@@ -335,7 +360,7 @@ export default function GlobalTaskRegistry() {
             </SelectTrigger>
             <SelectContent className="rounded-xl">
                <SelectItem value="ALL">ALL STATUSES</SelectItem>
-               {TASK_STATUS_OPTIONS.concat(['SUBMITTED', 'APPROVED', 'DONE']).map(s => (
+               {TASK_STATUS_OPTIONS.map(s => (
                  <SelectItem key={s} value={s}>{s}</SelectItem>
                ))}
             </SelectContent>
@@ -403,7 +428,7 @@ export default function GlobalTaskRegistry() {
                         <div className="flex items-center gap-4">
                            <div className={cn(
                              "w-10 h-10 rounded-xl flex items-center justify-center border transition-all duration-500",
-                             task.priority === 'CRITICAL' || task.priority === 'URGENT' ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary group-hover:scale-110"
+                             task.priority === 'CRITICAL' || task.priority === 'URGENT' ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary"
                            )}>
                               {task.priority === 'CRITICAL' ? <Zap className="w-5 h-5 fill-current" /> : <Layers className="w-5 h-5" />}
                            </div>
@@ -497,7 +522,7 @@ export default function GlobalTaskRegistry() {
              <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)}><X className="w-6 h-6" /></Button>
           </header>
 
-          <div className="flex-1 py-8 px-8 md:px-12 space-y-10 overflow-y-auto custom-scrollbar">
+          <div className="flex-1 py-8 px-8 md:px-12 space-y-10 overflow-y-auto custom-scrollbar pr-4">
              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                 <div className="space-y-8">
                    <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><FileText className="w-4 h-4" /> Technical Blueprint</h3>
@@ -516,7 +541,7 @@ export default function GlobalTaskRegistry() {
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Description</Label>
-                      <Textarea placeholder="Define technical objectives..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" />
+                      <Textarea placeholder="Define objectives..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" />
                    </div>
 
                    <div className="grid grid-cols-2 gap-6">
