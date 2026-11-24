@@ -24,7 +24,8 @@ import {
   Check,
   Undo2,
   ListTodo,
-  Info
+  Info,
+  PlusCircle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -53,14 +54,30 @@ import {
   adjudicateShiftChange,
   purgeShiftNode
 } from '@/app/actions/shift-management';
-import { format, startOfWeek, endOfWeek, addDays, isSameDay } from 'date-fns';
+import { format, startOfWeek, endOfWeek, addWeeks, isSameDay } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { where, orderBy } from 'firebase/firestore';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
+import type { Shift, ShiftChangeRequest, ShiftChangeStatus } from '@/types/domain';
 
 /**
- * APN Shift Management Hub - STABILIZED v1.0
+ * APN Shift Management Hub - STABILIZED v1.1
+ * Corrected missing PlusCircle icon node.
  */
 export default function ShiftSchedulePage() {
   const { user } = useUser();
@@ -165,7 +182,19 @@ export default function ShiftSchedulePage() {
     toast({ title: "Node Purged" });
   };
 
-  if (loadingShifts) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
+  const handleNewNode = () => {
+    setSelectedShift(null);
+    setShiftForm({
+      staffId: '', staffName: '', date: format(new Date(), 'yyyy-MM-dd'),
+      startTime: '09:00', endTime: '17:00', breakMinutes: 30,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      location: 'Remote', department: 'General', role: 'Personnel',
+      notes: '', isRecurring: false
+    });
+    setIsDialogOpen(true);
+  };
+
+  if (loadingShifts) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
   return (
     <div className="space-y-12 pb-32 animate-fade-in-up">
@@ -176,7 +205,7 @@ export default function ShiftSchedulePage() {
         </div>
         <div className="flex gap-4">
            {isManager && (
-             <Button onClick={() => { setSelectedShift(null); setIsDialogOpen(true); }} className="h-14 px-10 rounded-[2rem] shadow-2xl gap-3">
+             <Button onClick={handleNewNode} className="h-14 px-10 rounded-[2rem] shadow-2xl gap-3">
                <Plus className="w-5 h-5" /> Initialize Shift
              </Button>
            )}
@@ -184,10 +213,10 @@ export default function ShiftSchedulePage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-        <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto">
-          <TabsTrigger value="my-schedule" className="px-8 py-3 rounded-xl font-bold">My Shifts</TabsTrigger>
-          {isManager && <TabsTrigger value="team-schedule" className="px-8 py-3 rounded-xl font-bold">Team Mesh</TabsTrigger>}
-          {isManager && <TabsTrigger value="requests" className="px-8 py-3 rounded-xl font-bold">Change Queue</TabsTrigger>}
+        <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 backdrop-blur-sm h-auto inline-flex overflow-x-auto">
+          <TabsTrigger value="my-schedule" className="px-8 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest">My Shifts</TabsTrigger>
+          {isManager && <TabsTrigger value="team-schedule" className="px-8 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest">Team Mesh</TabsTrigger>}
+          {isManager && <TabsTrigger value="requests" className="px-8 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest">Change Queue</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="my-schedule" className="animate-fade-in-up">
@@ -302,9 +331,11 @@ export default function ShiftSchedulePage() {
 
       {/* Shift Initiation Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12">
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12 shadow-2xl">
           <DialogHeader className="space-y-4 text-center">
-             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto"><PlusCircle className="w-10 h-10 text-primary" /></div>
+             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+               <PlusCircle className="w-10 h-10 text-primary" />
+             </div>
              <DialogTitle className="text-3xl font-black tracking-tight uppercase">Shift Architect</DialogTitle>
              <DialogDescription className="text-lg font-medium">Orchestrate a new temporal assignment node.</DialogDescription>
           </DialogHeader>
@@ -314,7 +345,7 @@ export default function ShiftSchedulePage() {
                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Staff Identity</Label>
                 <Select value={shiftForm.staffId} onValueChange={v => setShiftForm({...shiftForm, staffId: v})}>
                    <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Staff Member" /></SelectTrigger>
-                   <SelectContent className="rounded-xl">{staff.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name} ({s.designation})</SelectItem>)}</SelectContent>
+                   <SelectContent className="rounded-xl">{staff.map(s => <SelectItem key={s.uid || s.id} value={s.uid || s.id}>{s.name} ({s.designation})</SelectItem>)}</SelectContent>
                 </Select>
              </div>
 
@@ -331,7 +362,7 @@ export default function ShiftSchedulePage() {
 
              <div className="flex items-center justify-between p-6 bg-secondary/10 rounded-[2rem] border border-border/50">
                 <div className="space-y-1"><p className="text-[10px] font-black uppercase tracking-widest text-primary">Recurrence Protocol</p><p className="text-[8px] font-medium text-muted-foreground uppercase">Automatically generate nodes for the next 4 weeks.</p></div>
-                <Switch checked={shiftForm.isRecurring} onCheckedChange={c => setShiftForm({...shiftForm, isRecurring: c})} />
+                <Switch checked={shiftForm.isRecurring} onCheckedChange={c => setForm({...shiftForm, isRecurring: c})} />
              </div>
           </div>
 
@@ -380,7 +411,7 @@ export default function ShiftSchedulePage() {
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-3xl">
            <DialogHeader className="space-y-4 text-center">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto"><ShieldCheck className="w-10 h-10 text-primary" /></div>
-              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Adjudicate Change</DialogTitle>
+              <DialogTitle className="text-3xl font-black tracking-tight">Adjudicate Change</DialogTitle>
               <DialogDescription className="text-center font-medium">Review and finalize the modification request.</DialogDescription>
            </DialogHeader>
            <div className="py-8 space-y-6">
