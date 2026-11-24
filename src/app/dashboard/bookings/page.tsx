@@ -74,7 +74,7 @@ import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking
 const STATUS_OPTIONS = ['ALL', 'DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'QUOTED', 'ACCEPTED', 'REJECTED', 'CONVERTED'];
 
 /**
- * APN Administrative Intake Registry - STABILIZED v5.0
+ * APN Administrative Intake Registry - STABILIZED v6.0
  * 
  * High-fidelity command node for mission-critical service requests.
  * Orchestrates technical discovery and status transitions.

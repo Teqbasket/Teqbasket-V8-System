@@ -18,10 +18,11 @@ import * as admin from 'firebase-admin';
 import { format } from 'date-fns';
 
 /**
- * APN Booking Management - STABILIZED v6.0
+ * APN Booking Management - STABILIZED v7.0
  * 
  * Orchestrates the clinical intake of project missions with branded notifications.
  * Hardened for absolute registry discipline and high-fidelity dispatches.
+ * FIXED: Integrated status protocol and date node validation.
  */
 
 export async function saveBookingRequest(data: any, actorUid?: string) {

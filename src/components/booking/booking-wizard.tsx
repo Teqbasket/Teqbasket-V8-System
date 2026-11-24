@@ -55,10 +55,10 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - MASTER STABILIZED v3.5
+ * APN Project Initiation Wizard - MASTER STABILIZED v4.0
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
- * Hardened for absolute registry discipline and forensic data capture.
+ * Hardened for absolute registry discipline and success redirection.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
@@ -165,9 +165,9 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         if (result.checkoutUrl) {
           window.location.href = result.checkoutUrl;
         } else {
-          toast({ title: "Mission Synchronized", description: `Request ${result.displayId} successfully recorded.` });
+          toast({ title: "Mission Synchronized", description: "Project discovery mission initialized." });
+          router.push(`/bookings/success?id=${result.displayId}`);
           if (onClose) onClose();
-          router.push('/');
         }
       } else {
         toast({ variant: "destructive", title: "Sync Failed", description: result.error });
@@ -193,7 +193,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     { label: 'Finalize', icon: ShieldCheck, desc: 'Handshake' },
   ];
 
-  const addOns = [
+  const addOnsList = [
     { id: 'ADDON_SEO', label: 'Technical SEO Mesh', price: '+$499', icon: Search },
     { id: 'ADDON_CMS', label: 'Content Architect Hub', price: '+$799', icon: Layout },
     { id: 'ADDON_SUPPORT', label: 'Priority Response Node', price: '+$199/mo', icon: Headset },
@@ -327,7 +327,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                  <PlusCircle className="w-4 h-4" /> Technical Add-Ons
                </h3>
                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {addOns.map((addon) => (
+                  {addOnsList.map((addon) => (
                     <div 
                       key={addon.id}
                       onClick={() => toggleAddOn(addon.id)}

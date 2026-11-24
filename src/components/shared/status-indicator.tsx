@@ -48,14 +48,14 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   DECLINED: { variant: "destructive", dotColor: "bg-red-500" },
 
   // INFO / PROCESSING NODES
-  PROCESSING: { variant: "info", dotColor: "bg-apn-cyan" },
-  SENDING: { variant: "info", dotColor: "bg-apn-cyan" },
-  VIEWED: { variant: "info", dotColor: "bg-apn-cyan" },
-  SENT: { variant: "info", dotColor: "bg-apn-cyan" },
-  INFO: { variant: "info", dotColor: "bg-apn-cyan" },
-  PUBLISHED: { variant: "info", dotColor: "bg-apn-cyan" },
-  READY: { variant: "info", dotColor: "bg-apn-cyan" },
-  QUOTED: { variant: "info", dotColor: "bg-apn-cyan" },
+  PROCESSING: { variant: "info", dotColor: "bg-cyan-500" },
+  SENDING: { variant: "info", dotColor: "bg-cyan-500" },
+  VIEWED: { variant: "info", dotColor: "bg-cyan-500" },
+  SENT: { variant: "info", dotColor: "bg-cyan-500" },
+  INFO: { variant: "info", dotColor: "bg-cyan-500" },
+  PUBLISHED: { variant: "info", dotColor: "bg-cyan-500" },
+  READY: { variant: "info", dotColor: "bg-cyan-500" },
+  QUOTED: { variant: "info", dotColor: "bg-cyan-500" },
 
   // PENDING / DRAFT NODES
   PENDING: { variant: "secondary", dotColor: "bg-muted-foreground" },
