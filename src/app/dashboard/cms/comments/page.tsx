@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { 
   MessageSquare, 
   Search, 
   Loader2, 
   Reply, 
   Trash2, 
-  RotateCcw,
   Check,
   EyeOff,
   SendHorizontal,
@@ -22,12 +21,15 @@ import {
   ChevronRight,
   LayoutGrid,
   Layers,
-  History,
   Clock,
   ArrowLeft,
   X,
   RefreshCcw,
-  Undo2
+  Undo2,
+  Filter,
+  ArrowRight,
+  ExternalLink,
+  RotateCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -58,6 +60,12 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { where, orderBy } from 'firebase/firestore';
 import { Switch } from '@/components/ui/switch';
 
+/**
+ * APN Comment Management Hub - STABILIZED v22.0
+ * 
+ * Clinical viewport for orchestrating the corporate community mesh.
+ * Engineered for absolute registry discipline and forensic identity audit.
+ */
 export default function CommentManagementHub() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -76,19 +84,21 @@ export default function CommentManagementHub() {
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
+  // --- REGISTRY HANDSHAKE MESH ---
   // Synchronize with the Global Comment Mesh
   const { data: allComments, loading: loadingComments, error: queryError } = useQueryMesh<any>(
     'blog_comments',
     [where('isDeleted', '==', showDeleted), orderBy('createdAt', 'desc')],
-    500,
+    1000,
     permissionsLoaded && canManage
   );
 
-  // Resolve Post Titles for Grouping
+  // Resolve Post Titles for Grouping - Published BLOG category
   const { data: posts, loading: loadingPosts } = useQueryMesh<any>(
     'managed_content', 
     [where('category', '==', 'BLOG'), where('isDeleted', '==', false)], 
-    200
+    500,
+    permissionsLoaded && canManage
   );
 
   const postGroups = useMemo(() => {
@@ -96,8 +106,14 @@ export default function CommentManagementHub() {
     
     allComments.forEach(comment => {
       const postId = comment.postId;
+      if (!postId) return; // Ignore orphaned nodes
+      
       if (!groups[postId]) {
-        const post = posts.find(p => p.id === postId) || { title: 'Unknown or Deleted Post', id: postId };
+        const post = posts.find(p => p.id === postId) || { 
+          title: 'Unknown or Deleted Post', 
+          id: postId,
+          slug: 'unknown'
+        };
         groups[postId] = { post, comments: [], count: 0 };
       }
       groups[postId].comments.push(comment);
@@ -122,12 +138,16 @@ export default function CommentManagementHub() {
     });
   }, [activeGroup, searchQuery, statusFilter]);
 
+  // --- MODERATION ACTIONS ---
+
   const handleModerate = async (commentId: string, status: any) => {
     setIsProcessing(commentId);
     try {
       const result = await moderateComment(commentId, status);
       if (result.success) {
         toast({ title: `Node Status: ${status.toUpperCase()}` });
+      } else {
+        toast({ variant: 'destructive', title: 'Action Failed', description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -159,6 +179,8 @@ export default function CommentManagementHub() {
         toast({ title: "Reply Dispatched", description: "Official response stabilized." });
         setIsReplyDialogOpen(false);
         setReplyText('');
+      } else {
+        toast({ variant: 'destructive', title: 'Sync Failed', description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -166,7 +188,7 @@ export default function CommentManagementHub() {
   };
 
   const handlePurge = async (commentId: string) => {
-    if (!confirm('EXECUTE CLINICAL REMOVAL? This action can be reversed using the Version Ledger.')) return;
+    if (!confirm('EXECUTE CLINICAL REMOVAL?')) return;
     setIsProcessing(commentId);
     try {
       const result = await purgeCommentNode(commentId);
@@ -186,10 +208,39 @@ export default function CommentManagementHub() {
     }
   };
 
-  if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-6 p-6 bg-destructive/5 rounded-2xl border border-destructive/20 space-y-4 text-left max-w-md mx-auto animate-fade-in-up">
+        <div className="flex items-center gap-3 border-b border-destructive/10 pb-3">
+           <Terminal className="w-4 h-4 text-destructive" />
+           <h4 className="text-[10px] font-black uppercase tracking-widest text-destructive">Diagnostic Sentinel</h4>
+        </div>
+        <div className="p-3 bg-background/5 rounded-xl border border-destructive/10">
+           <p className="text-[11px] font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[9px] tracking-widest rounded-lg h-9 px-4 gap-2">
+                <ExternalLink className="w-3.5 h-3.5 mr-2" /> Initialize Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-lg border-destructive/20 text-destructive h-9 px-4 gap-2 text-[9px] font-black uppercase tracking-widest">
+              <Copy className="w-3.5 h-3.5" /> Copy Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
+  if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>;
 
   if (!canManage) {
-    return <EmptyState icon={ShieldAlert} title="Access Denied" description="Your identity node lacks permission for community moderation." />;
+    return <EmptyState icon={ShieldX} title="Access Denied" description="Your identity node lacks permission for community moderation." />;
   }
 
   return (
@@ -197,7 +248,7 @@ export default function CommentManagementHub() {
       
       {/* 1. Sidebar: Post Registry */}
       <Card className={cn(
-        "w-full md:w-80 lg:w-96 border-none glass-card flex flex-col shrink-0 overflow-hidden",
+        "w-full md:w-80 lg:w-96 border-none glass-card flex flex-col shrink-0 overflow-hidden transition-all duration-500",
         activePostId ? "hidden md:flex" : "flex"
       )}>
         <CardHeader className="p-6 border-b border-border/30 bg-secondary/5 space-y-4">
@@ -313,11 +364,22 @@ export default function CommentManagementHub() {
                        <SelectItem value="hidden">HIDDEN</SelectItem>
                     </SelectContent>
                  </Select>
+                 <Button variant="ghost" size="icon" onClick={() => window.location.reload()} className="h-10 w-10 rounded-xl bg-background/50 border border-border/50"><RefreshCcw className="w-4 h-4" /></Button>
               </div>
             </CardHeader>
 
             <CardContent className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar space-y-6">
-               {filteredComments.length === 0 ? (
+               {queryError ? (
+                 <div className="py-12 text-center space-y-8 animate-fade-in-up">
+                    <div className="w-16 h-16 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto">
+                       <AlertCircle className="w-8 h-8 text-destructive" />
+                    </div>
+                    <div className="space-y-2">
+                       <h4 className="text-base font-black uppercase tracking-tight text-destructive">Registry Mesh Failure</h4>
+                    </div>
+                    {renderDiagnosticPanel(queryError)}
+                 </div>
+               ) : filteredComments.length === 0 ? (
                  <div className="py-20 text-center space-y-4 opacity-30">
                     <Layers className="w-10 h-10 mx-auto text-muted-foreground" />
                     <p className="text-[10px] font-black uppercase tracking-widest">No matching nodes resolved</p>
@@ -357,7 +419,7 @@ export default function CommentManagementHub() {
                                    </div>
                                    
                                    {comment.teamReply && (
-                                     <div className="ml-8 p-5 rounded-2xl bg-primary/5 border border-primary/10 relative shadow-sm animate-fade-in-up">
+                                     <div className="ml-8 p-5 rounded-2xl bg-primary/5 border border-primary/10 relative mt-4 shadow-sm animate-fade-in-up">
                                         <div className="flex items-center gap-2 mb-2">
                                            <ShieldCheck className="w-3.5 h-3.5 text-primary" />
                                            <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Official Response</span>
@@ -445,7 +507,7 @@ export default function CommentManagementHub() {
                  <ShieldCheck className="w-10 h-10 text-primary" />
               </div>
               <DialogTitle className="text-3xl font-black uppercase tracking-tight">Audit Discovery</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Technical telemetry for node {selectedComment?.displayId || selectedComment?.id.slice(0, 8)}.</DialogDescription>
+              <DialogDescription className="text-lg font-medium text-center text-muted-foreground">Technical telemetry for node {selectedComment?.displayId || selectedComment?.id.slice(0, 8)}.</DialogDescription>
            </DialogHeader>
 
            {technicalMetadata && (
@@ -487,7 +549,7 @@ export default function CommentManagementHub() {
                  <Reply className="w-10 h-10 text-primary" />
               </div>
               <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Official Response</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Stabilize a team reply for {selectedComment?.authorName}.</DialogDescription>
+              <DialogDescription className="text-lg font-medium text-center text-muted-foreground">Stabilize a team reply for {selectedComment?.authorName}.</DialogDescription>
            </DialogHeader>
 
            <div className="py-8 space-y-8">
@@ -511,7 +573,7 @@ export default function CommentManagementHub() {
                  <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase tracking-widest text-primary">Identity Attribution</p>
                     <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase">
-                      Replying as: <span className="text-primary">{profile?.displayName} ({profile?.designation})</span>. All dispatches are forensicially logged.
+                      Replying as: <span className="text-primary">{profile?.displayName || 'APN Official'}</span>. All dispatches are forensicially logged.
                     </p>
                  </div>
               </div>
