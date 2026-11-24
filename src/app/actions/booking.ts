@@ -13,13 +13,16 @@ import { createProjectNode } from '@/app/actions/project-management';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { getLicenseMapping } from '@/services/license-mapping-service';
 import * as admin from 'firebase-admin';
+import { format } from 'date-fns';
 
 /**
- * APN Booking Management - STABILIZED v4.0
+ * APN Booking Management - STABILIZED v5.0
  * 
  * Orchestrates the clinical intake of project missions.
  * Features: Multi-channel notifications, branded acknowledgments, and priority escalation.
+ * UPDATED: Hardened payment metadata and resolved temporal reference error.
  */
 
 export async function saveBookingRequest(data: any, actorUid?: string) {
@@ -38,11 +41,12 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
     let depositAmount = 500; 
     let confirmedCurrency = 'USD';
     let packageName = 'Custom Architecture';
+    let pkgData: any = null;
 
     if (data.packageId) {
       const pkgDoc = await adminDb.collection('managed_content').doc(data.packageId).get();
       if (pkgDoc.exists) {
-        const pkgData = pkgDoc.data() as any;
+        pkgData = pkgDoc.data() as any;
         packageName = pkgData.title;
         
         const resolved = await resolvePackagePriceServer(
@@ -76,12 +80,22 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
     let checkoutUrl = null;
     try {
       if (data.advancePayment) {
+        // Resolve License Metadata if applicable
+        const mapping = getLicenseMapping(data.packageId);
+        const licenseMetadata = mapping ? {
+          productId: data.packageId,
+          licenseType: data.licenseType || mapping.defaultLicenseType,
+          plan: data.plan || mapping.defaultPlan,
+          billingPeriod: data.licenseType === 'yearly' ? 'yearly' : 'monthly'
+        } : undefined;
+
         const session = await createBookingCheckoutSession({
           bookingId: docRef.id,
           customerEmail: data.email,
           amount: depositAmount,
           currency: confirmedCurrency,
-          description: `Mission Priority Node [${packageName}]: ${data.company || data.name}`
+          description: `Mission Priority Node [${packageName}]: ${data.company || data.name}`,
+          licenseMetadata
         });
         
         if (session) {
