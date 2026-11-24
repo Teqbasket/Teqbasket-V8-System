@@ -11,11 +11,13 @@ import { getBrandingConfiguration } from './branding-management';
 import { headers } from 'next/headers';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
+import { format } from 'date-fns';
 import type { AgreementStatus } from '@/types/domain';
 
 /**
- * APN Agreement Management Kernel - AUTOMATED v8.0
+ * APN Agreement Management Kernel - AUTOMATED v8.1
  * Orchestrates clinical stabilization of legal and strategic instruments.
+ * FIXED: Missing format import from date-fns.
  */
 
 /**

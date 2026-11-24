@@ -30,7 +30,10 @@ import {
   History,
   Link as LinkIcon,
   Archive,
-  ArrowRight
+  ArrowRight,
+  Palette,
+  Rocket,
+  ExternalLink
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -59,14 +62,17 @@ import {
   DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { where } from 'firebase/firestore';
 import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking';
 
 /**
- * APN Administrative Intake Registry - STABILIZED v3.0
+ * APN Administrative Intake Registry - STABILIZED v3.1
  * 
  * High-fidelity command node for mission-critical service requests.
  * Synchronized with the 8-stage project discovery mesh.
+ * FIXED: Missing icon imports (Palette, Rocket).
  */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');

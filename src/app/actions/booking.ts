@@ -15,14 +15,13 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { getLicenseMapping } from '@/services/license-mapping-service';
 import * as admin from 'firebase-admin';
-import { format } from 'date-fns';
 
 /**
- * APN Booking Management - STABILIZED v5.0
+ * APN Booking Management - STABILIZED v5.1
  * 
  * Orchestrates the clinical intake of project missions.
  * Features: Multi-channel notifications, branded acknowledgments, and priority escalation.
- * UPDATED: Hardened payment metadata and resolved temporal reference error.
+ * UPDATED: Optimized imports and removed unused temporal utilities.
  */
 
 export async function saveBookingRequest(data: any, actorUid?: string) {
