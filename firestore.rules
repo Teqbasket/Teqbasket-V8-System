@@ -108,6 +108,19 @@ service cloud.firestore {
       allow create: if true; // Public unsubscribe
     }
 
+    // --- SHIFT SCHEDULING MESH ---
+
+    match /shifts/{shiftId} {
+      allow read: if isStaff() && (resource.data.staffId == request.auth.uid || isAdmin() || isExecutive());
+      allow write: if isAdmin() || isExecutive();
+    }
+
+    match /shift_change_requests/{requestId} {
+      allow read: if isStaff() && (resource.data.staffId == request.auth.uid || isAdmin() || isExecutive());
+      allow create: if isStaff() && request.resource.data.staffId == request.auth.uid;
+      allow update: if isAdmin() || isExecutive();
+    }
+
     // --- OTHER REGISTRIES ---
 
     match /users/{userId} {

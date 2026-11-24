@@ -203,6 +203,47 @@ export interface LeaveRequest extends BaseEntity {
 }
 
 // =========================================================================
+// SHIFT SCHEDULING MESH
+// =========================================================================
+
+export type ShiftStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+export type ShiftChangeStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+
+export interface Shift extends BaseEntity {
+  staffId: string;
+  staffName: string;
+  date: string; // yyyy-MM-dd
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+  breakMinutes: number;
+  timezone: string;
+  location: string;
+  department: string;
+  role: string;
+  notes?: string;
+  status: ShiftStatus;
+  isRecurring: boolean;
+  recurrenceId?: string;
+  color?: string;
+}
+
+export interface ShiftChangeRequest extends BaseEntity {
+  shiftId: string;
+  staffId: string;
+  staffName: string;
+  type: 'SWAP' | 'TIME_CHANGE' | 'UNAVAILABLE';
+  reason: string;
+  status: ShiftChangeStatus;
+  requestedAt: any;
+  adjudicatedBy?: string;
+  adjudicatedAt?: any;
+  managerNote?: string;
+  proposedStartTime?: string;
+  proposedEndTime?: string;
+  proposedDate?: string;
+}
+
+// =========================================================================
 // TIME & ATTENDANCE MESH
 // =========================================================================
 
@@ -628,11 +669,7 @@ export type HeroAnimationPreset =
   | 'SONAR_SCAN'
   | 'PARTICLE_STORM'
   | 'NEURAL_DATA_SPHERE'
-  | 'KINETIC_TECH_DOME'
-  | 'ORBITAL_CIRCUIT_NODE'
-  | 'SYNAPTIC_ARRAY_MESH'
-  | 'GLOBAL_TELEMETRY_ORB'
-  | 'CUSTOM_CANVAS';
+  | 'KINETIC_TECH_DOME' | 'ORBITAL_CIRCUIT_NODE' | 'SYNAPTIC_ARRAY_MESH' | 'GLOBAL_TELEMETRY_ORB' | 'CUSTOM_CANVAS';
 
 export interface HeroAnimationPresetConfig {
   id: HeroAnimationPreset;
@@ -818,7 +855,10 @@ export type NotificationEvent =
   | 'LEAVE_REJECTED'
   | 'REMINDER_ALERT'
   | 'ONBOARDING_NODE_COMPLETED'
-  | 'NEW_EMAIL_RECEIVED';
+  | 'NEW_EMAIL_RECEIVED'
+  | 'SHIFT_ASSIGNED'
+  | 'SHIFT_CHANGE_REQUESTED'
+  | 'SHIFT_CHANGE_DECISION';
 
 export type NotificationChannel = 'EMAIL' | 'IN_APP' | 'SMS';
 export type NotificationChannelStatus = 'active' | 'inactive';
