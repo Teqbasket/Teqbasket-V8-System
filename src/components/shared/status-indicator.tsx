@@ -25,6 +25,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   PAID: { variant: "success", dotColor: "bg-green-500" },
   STABILIZED: { variant: "success", dotColor: "bg-green-500" },
   SUCCESS: { variant: "success", dotColor: "bg-green-500" },
+  CONVERTED: { variant: "success", dotColor: "bg-green-500" },
 
   // WARNING NODES
   WARNING: { variant: "warning", dotColor: "bg-orange-500" },
@@ -34,6 +35,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   PENDING_APPROVAL: { variant: "warning", dotColor: "bg-orange-500" },
   REFUNDED: { variant: "warning", dotColor: "bg-orange-500" },
   CHANGES_REQUESTED: { variant: "warning", dotColor: "bg-orange-500" },
+  UNDER_REVIEW: { variant: "warning", dotColor: "bg-orange-500" },
 
   // ERROR NODES
   INACTIVE: { variant: "destructive", dotColor: "bg-red-500" },
@@ -53,12 +55,14 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   INFO: { variant: "info", dotColor: "bg-apn-cyan" },
   PUBLISHED: { variant: "info", dotColor: "bg-apn-cyan" },
   READY: { variant: "info", dotColor: "bg-apn-cyan" },
+  QUOTED: { variant: "info", dotColor: "bg-apn-cyan" },
 
   // PENDING / DRAFT NODES
   PENDING: { variant: "secondary", dotColor: "bg-muted-foreground" },
   DRAFT: { variant: "secondary", dotColor: "bg-muted-foreground" },
   TODO: { variant: "secondary", dotColor: "bg-muted-foreground" },
   PLANNED: { variant: "secondary", dotColor: "bg-muted-foreground" },
+  SUBMITTED: { variant: "secondary", dotColor: "bg-muted-foreground" },
 };
 
 export function StatusIndicator({ status, label, className, showDot = true }: StatusIndicatorProps) {
@@ -76,7 +80,7 @@ export function StatusIndicator({ status, label, className, showDot = true }: St
           className={cn(
             "h-1.5 w-1.5 rounded-full shrink-0", 
             config.dotColor, 
-            (config.variant !== 'secondary' || safeStatus === 'PROCESSING' || safeStatus === 'PENDING_REVIEW' || safeStatus === 'PENDING_APPROVAL') ? 'animate-pulse' : ''
+            (config.variant !== 'secondary' || safeStatus === 'PROCESSING' || safeStatus === 'PENDING_REVIEW' || safeStatus === 'PENDING_APPROVAL' || safeStatus === 'UNDER_REVIEW') ? 'animate-pulse' : ''
           )} 
           aria-hidden="true"
         />

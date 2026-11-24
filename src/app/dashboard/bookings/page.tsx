@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -75,11 +74,10 @@ import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking
 const STATUS_OPTIONS = ['ALL', 'DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'QUOTED', 'ACCEPTED', 'REJECTED', 'CONVERTED'];
 
 /**
- * APN Administrative Intake Registry - STABILIZED v4.2
+ * APN Administrative Intake Registry - STABILIZED v4.3
  * 
  * High-fidelity command node for mission-critical service requests.
  * Orchestrates technical discovery and status transitions.
- * FIXED: Resolved ReferenceError for 'User' icon node.
  */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -229,9 +227,9 @@ export default function AdminBookingRegistry() {
                 </SelectContent>
              </Select>
           </div>
-          <button onClick={() => { setSearchQuery(''); setStatusFilter('ALL'); }} className="h-12 px-6 rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest flex items-center hover:bg-secondary/50 transition-all">
+          <Button variant="ghost" onClick={() => { setSearchQuery(''); setStatusFilter('ALL'); }} className="h-12 px-6 rounded-2xl gap-2 font-black uppercase text-[10px] tracking-widest flex items-center hover:bg-secondary/50 transition-all">
             <RotateCcw className="w-4 h-4" /> Reset
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -311,10 +309,12 @@ export default function AdminBookingRegistry() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
                                <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-3 opacity-60">Mission Control</DropdownMenuLabel>
-                               <DropdownMenuItem onClick={() => handleOpenDetails(booking)} className="rounded-xl px-4 py-2 font-bold gap-3 text-xs"><Edit3 className="w-4 h-4" /> Review Node</DropdownMenuItem>
-                               <DropdownMenuItem onClick={() => handleAcceptMission()} className="rounded-xl px-4 py-2 font-bold gap-3 text-xs text-primary"><CheckCircle2 className="w-4 h-4" /> Convert to Hub</DropdownMenuItem>
+                               <DropdownMenuItem onClick={() => handleOpenDetails(booking)} className="rounded-xl px-4 py-2 font-bold gap-3 text-xs cursor-pointer"><Edit3 className="w-4 h-4" /> Review Node</DropdownMenuItem>
+                               <DropdownMenuItem onClick={() => handleAcceptMission()} className="rounded-xl px-4 py-2 font-bold gap-3 text-xs text-primary cursor-pointer"><CheckCircle2 className="w-4 h-4" /> Convert to Hub</DropdownMenuItem>
                                <DropdownMenuSeparator className="bg-border/30" />
-                               <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-xs text-destructive"><Trash2 className="w-4 h-4" /> Purge Registry</DropdownMenuItem>
+                               <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-xs text-destructive cursor-pointer">
+                                 <Trash2 className="w-4 h-4" /> Purge Registry
+                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                        </div>
