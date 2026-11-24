@@ -16,26 +16,28 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Booking Management - STABILIZED v2.5
- * Handles saving, processing, and transitioning service requests into project nodes.
+ * APN Booking Management - STABILIZED v3.0
+ * 
+ * Orchestrates the clinical intake of project missions.
+ * Status Mesh: DRAFT, SUBMITTED, UNDER_REVIEW, QUOTED, ACCEPTED, REJECTED, CONVERTED
  */
 
 export async function saveBookingRequest(data: any, actorUid?: string) {
   try {
     // 1. Rate Limiting Check
-    const rateLimit = await checkRateLimit('service_booking', 3, 3600);
+    const rateLimit = await checkRateLimit('service_booking', 5, 3600);
     if (!rateLimit.allowed) {
-      throw new Error(`Please wait ${rateLimit.waitSeconds}s before sending another request.`);
+      throw new Error(`Security Sentinel: Please wait ${rateLimit.waitSeconds}s before initializing another request.`);
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('BKG', serial);
 
-    // 2. Validate Price
+    // 2. Validate Price & Service Identity
     let depositAmount = 500; 
     let confirmedCurrency = 'USD';
-    let packageName = 'Custom Plan';
+    let packageName = 'Custom Architecture';
 
     if (data.packageId) {
       const pkgDoc = await adminDb.collection('managed_content').doc(data.packageId).get();
@@ -48,7 +50,8 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
           data.selectedCurrency || 'USD'
         );
 
-        depositAmount = resolved.amount > 500 ? 500 : resolved.amount;
+        // Cap deposit at 500 or the total package price if lower
+        depositAmount = Math.min(500, resolved.amount);
         confirmedCurrency = resolved.currency;
       }
     }
@@ -66,10 +69,10 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
       isDeleted: false,
     };
 
-    // 3. Save to Database
+    // 3. Stabilize in Registry
     const docRef = await adminDb.collection('bookings').add(bookingPayload);
 
-    // 4. Secondary Updates
+    // 4. Secondary Propagation (Optional Payment & Notifications)
     let checkoutUrl = null;
     try {
       if (data.advancePayment) {
@@ -78,7 +81,7 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
           customerEmail: data.email,
           amount: depositAmount,
           currency: confirmedCurrency,
-          description: `Project Start [${packageName}]: ${data.company || data.name}`
+          description: `Mission Priority Node [${packageName}]: ${data.company || data.name}`
         });
         
         if (session) {
@@ -90,9 +93,9 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
         }
       }
 
-      // 5. Notify Team
+      // 5. Team Notification Handshake
       const adminsSnap = await adminDb.collection('users')
-        .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN', 'COO'])
+        .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN', 'COO', 'ADMIN'])
         .limit(10)
         .get();
       
@@ -109,25 +112,25 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
         })
       );
 
-      // 6. Send Email Confirmation
+      // 6. Dispatch Email Artifact
       const legalFooter = await getLegalFooterText();
       notificationPromises.push(sendEmail(
         data.email,
-        'APN WebWorks: Request Received',
-        `Hello ${data.name},\n\nYour request (${displayId}) for ${data.company || 'your business'} has been received.\n\nWe will review your details and get back to you soon.\n\nID: ${displayId}\nStatus: RECEIVED${legalFooter}`
+        'APN WebWorks: Project Mission Initialized',
+        `Greetings ${data.name},\n\nYour technical discovery request (${displayId}) has been successfully stabilized in our registry.\n\nMission: ${packageName}\nStatus: SUBMITTED\n\nA technical orchestrator will review your requirements and initialize contact within 12 business hours.${legalFooter}`
       ).catch(e => console.error('[BOOKING] Email failed:', e.message)));
 
       await Promise.all(notificationPromises);
 
     } catch (propagationError: any) {
-      console.warn('[BOOKING] Sync Warning:', propagationError.message);
+      console.warn('[BOOKING] Propagation Warning:', propagationError.message);
     }
 
-    // 7. Log Action
+    // 7. Forensic Audit
     await logAuditEvent({
       actorUid: actorUid || 'guest',
       actorEmail: data.email || 'guest',
-      action: 'BOOKING_CREATE',
+      action: 'BOOKING_STABILIZE',
       resource: 'bookings',
       resourceId: docRef.id,
       status: 'success',
@@ -136,7 +139,7 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
 
     return { success: true, id: docRef.id, displayId, checkoutUrl };
   } catch (error: any) {
-    console.error('[BOOKING] Error:', error);
+    console.error('[BOOKING KERNEL] Critical Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -151,15 +154,15 @@ export async function acceptBookingMission(bookingId: string) {
     if (!adminUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_CREATE);
-    if (!isAuthorized) throw new Error('Unauthorized Access: Permission node USERS_CREATE required.');
+    if (!isAuthorized) throw new Error('Unauthorized Access: Permission node PROJECTS_CREATE required.');
 
     const bookingRef = adminDb.collection('bookings').doc(bookingId);
     const bookingDoc = await bookingRef.get();
     if (!bookingDoc.exists) throw new Error('Booking node not resolved in registry.');
     const booking = bookingDoc.data()!;
 
-    if (booking.status === 'PROCESSED') {
-      throw new Error('This booking node has already been transitioned to a project.');
+    if (booking.status === 'CONVERTED') {
+      throw new Error('This booking node has already reached its conversion terminus.');
     }
 
     // 1. Resolve or Initialize Client Node
@@ -179,7 +182,7 @@ export async function acceptBookingMission(bookingId: string) {
           company: booking.company,
           email: booking.email.toLowerCase(),
           phone: booking.phone || '',
-          status: 'PLANNED',
+          status: 'ACTIVE',
           notes: `Initialized from booking ${booking.displayId}`,
           createdAt: admin.firestore.FieldValue.serverTimestamp(),
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -190,7 +193,7 @@ export async function acceptBookingMission(bookingId: string) {
       }
     }
 
-    // 2. Initialize Project Node
+    // 2. Initialize Project Node with 8-step context
     const projectResult = await createProjectNode({
       title: `${booking.packageName || 'New Project'}: ${booking.company}`,
       description: booking.requirements || `New project mission initiated from intake node ${booking.displayId}`,
@@ -200,9 +203,9 @@ export async function acceptBookingMission(bookingId: string) {
       budget: parseFloat(booking.budget) || 0,
       cost: booking.authoritativeAmount || 0,
       onboardingChecklist: {
-        business_info: 'COMPLETED', // We have this from the booking
-        branding_assets: 'PENDING',
-        infrastructure: 'PENDING',
+        business_info: 'COMPLETED',
+        branding_assets: booking.brandingStatus === 'ready' ? 'COMPLETED' : 'PENDING',
+        infrastructure: booking.existingWebsite ? 'COMPLETED' : 'PENDING',
         required_access: 'PENDING',
         content: 'PENDING',
         requirements: 'COMPLETED'
@@ -213,7 +216,7 @@ export async function acceptBookingMission(bookingId: string) {
 
     // 3. Finalize Booking Node
     await bookingRef.update({
-      status: 'PROCESSED',
+      status: 'CONVERTED',
       projectId: projectResult.id,
       clientId,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -222,7 +225,7 @@ export async function acceptBookingMission(bookingId: string) {
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'system-admin',
-      action: 'BOOKING_MISSION_ACCEPTED',
+      action: 'BOOKING_CONVERSION',
       resource: 'bookings',
       resourceId: bookingId,
       status: 'success',
@@ -232,6 +235,26 @@ export async function acceptBookingMission(bookingId: string) {
     return { success: true, projectId: projectResult.id };
   } catch (error: any) {
     console.error('[BOOKING KERNEL] Accept Failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateBookingStatus(id: string, status: string, note?: string) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.PROJECTS_CREATE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    await adminDb.collection('bookings').doc(id).update({
+      status,
+      adminNote: note || null,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }

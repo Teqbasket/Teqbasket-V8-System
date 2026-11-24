@@ -23,7 +23,14 @@ import {
   Target,
   Globe,
   Info,
-  X
+  X,
+  ShieldCheck,
+  ChevronRight,
+  PlusCircle,
+  History,
+  Link as LinkIcon,
+  Archive,
+  ArrowRight
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -53,24 +60,28 @@ import {
   DialogFooter
 } from '@/components/ui/dialog';
 import { where } from 'firebase/firestore';
-import { acceptBookingMission } from '@/app/actions/booking';
+import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking';
 
 /**
- * APN Administrative Intake Registry
+ * APN Administrative Intake Registry - STABILIZED v3.0
+ * 
  * High-fidelity command node for mission-critical service requests.
+ * Synchronized with the 8-stage project discovery mesh.
  */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isProcessingAction, setIsProcessingAction] = useState(false);
+  const [adminNote, setAdminNote] = useState('');
   
   const { user } = useUser();
   const { toast } = useToast();
 
-  const { data: bookings, loading, error } = useQueryMesh<any>('bookings');
+  const { data: bookings, loading, error } = useQueryMesh<any>('bookings', [
+    where('isDeleted', '==', false)
+  ]);
   
-  // Resolving services from managed_content registry
   const { data: services } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'SERVICE'),
     where('status', '==', 'published')
@@ -79,21 +90,42 @@ export default function AdminBookingRegistry() {
   const stats = useMemo(() => {
     return {
       total: bookings.length,
-      pending: bookings.filter(b => b.status === 'SUBMITTED').length,
+      pending: bookings.filter(b => b.status === 'SUBMITTED' || b.status === 'UNDER_REVIEW').length,
       priority: bookings.filter(b => b.advancePayment).length,
-      revenue: bookings.filter(b => b.paymentStatus === 'succeeded').length * 500
+      converted: bookings.filter(b => b.status === 'CONVERTED').length
     };
   }, [bookings]);
 
-  const filteredBookings = bookings.filter((b: any) => 
-    b.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    b.company?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    b.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((b: any) => 
+      b.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      b.company?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      b.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
+    ).sort((a, b) => {
+      const da = a.createdAt?.toDate?.() || new Date(0);
+      const db = b.createdAt?.toDate?.() || new Date(0);
+      return db.getTime() - da.getTime();
+    });
+  }, [bookings, searchQuery]);
 
   const handleOpenDetails = (booking: any) => {
     setSelectedBooking(booking);
+    setAdminNote(booking.adminNote || '');
     setIsDetailsOpen(true);
+  };
+
+  const handleUpdateStatus = async (status: string) => {
+    if (!selectedBooking) return;
+    setIsProcessingAction(true);
+    try {
+      const res = await updateBookingStatus(selectedBooking.id, status, adminNote);
+      if (res.success) {
+        toast({ title: "Status Updated", description: `Registry node stabilized as ${status}.` });
+        setIsDetailsOpen(false);
+      }
+    } finally {
+      setIsProcessingAction(false);
+    }
   };
 
   const handleAcceptMission = async () => {
@@ -112,62 +144,67 @@ export default function AdminBookingRegistry() {
     }
   };
 
+  if (loading && bookings.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center p-24 space-y-4">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Intake Registry...</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-12 pb-12 animate-fade-in-up">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Intake Registry
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-xl">
-            Forensic management of incoming service requests and priority discovery nodes.
+          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+            Orchestrate incoming discovery missions and priority project nodes.
           </p>
         </div>
       </div>
 
       {/* Telemetry Matrix */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="border-none glass-card p-8 bg-primary/5 border border-primary/10">
            <Inbox className="w-8 h-8 text-primary mb-6" />
            <p className="text-4xl font-black tracking-tighter">{stats.total}</p>
-           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Total Intake Nodes</p>
+           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Total Registry Nodes</p>
         </Card>
-        <Card className="border-none glass-card p-8">
-           <Zap className="w-8 h-8 text-accent mb-6" />
-           <p className="text-4xl font-black tracking-tighter">{stats.pending}</p>
-           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Awaiting Discovery</p>
+        <Card className="border-none glass-card p-8 border-l-4 border-orange-500">
+           <Zap className="w-8 h-8 text-orange-500 mb-6 animate-pulse" />
+           <p className="text-4xl font-black tracking-tighter text-orange-600">{stats.pending}</p>
+           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Awaiting Review</p>
         </Card>
-        <Card className="border-none glass-card p-8">
-           <TrendingUp className="w-8 h-8 text-green-500 mb-6" />
-           <p className="text-4xl font-black tracking-tighter">{stats.priority}</p>
+        <Card className="border-none glass-card p-8 border-l-4 border-accent">
+           <TrendingUp className="w-8 h-8 text-accent mb-6" />
+           <p className="text-4xl font-black tracking-tighter text-accent">{stats.priority}</p>
            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Priority Missions</p>
         </Card>
-        <Card className="border-none glass-card p-8">
-           <DollarSign className="w-8 h-8 text-primary mb-6" />
-           <p className="text-4xl font-black tracking-tighter">${stats.revenue.toLocaleString()}</p>
-           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Deposits Stabilized</p>
+        <Card className="border-none glass-card p-8 border-l-4 border-green-500">
+           <CheckCircle2 className="w-8 h-8 text-green-500 mb-6" />
+           <p className="text-4xl font-black tracking-tighter text-green-600">{stats.converted}</p>
+           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-2">Converted Hubs</p>
         </Card>
       </div>
 
-      <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
-        <div className="relative w-full lg:max-w-md">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input 
-            placeholder="Query Liaison, Company, or ID..." 
-            className="pl-12 h-12 rounded-2xl"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
+      <div className="relative w-full lg:max-w-md">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input 
+          placeholder="Query Liaison, Company, or ID..." 
+          className="pl-12 h-12 rounded-2xl bg-background/50 border-border/50"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
       </div>
 
-      {loading ? (
-        <div className="flex items-center justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>
-      ) : error ? (
+      {error ? (
         <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl">
            <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
            <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
-           <p className="text-xs font-medium text-muted-foreground mt-2">{error.message}</p>
+           <Button variant="outline" className="mt-4 rounded-xl" onClick={() => window.location.reload()}>Retry Handshake</Button>
         </div>
       ) : filteredBookings.length === 0 ? (
         <EmptyState 
@@ -176,73 +213,73 @@ export default function AdminBookingRegistry() {
           description="No incoming service requests resolved for the current parameters." 
         />
       ) : (
-        <Card className="border-none glass-card overflow-hidden">
+        <Card className="border-none glass-card overflow-hidden shadow-2xl">
           <div className="overflow-x-auto custom-scrollbar">
             <table className="w-full text-left border-collapse min-w-[1000px]">
-              <thead className="bg-secondary/5 border-b border-border/10">
+              <thead className="bg-secondary/10 border-b border-border/10">
                 <tr>
                   <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Intake Node / ID</th>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Liaison Identity</th>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Service Module</th>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Stabilized</th>
+                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Identity Node</th>
+                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Technical Module</th>
+                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Stabilized</th>
                   <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
-                  <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground">Actions</th>
+                  <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground pr-8">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/10">
                 {filteredBookings.map((booking: any) => (
                   <tr key={booking.id} className="group hover:bg-secondary/5 transition-all">
-                    <td className="p-6">
+                    <td className="p-6 pl-8">
                       <div className="flex items-center gap-4">
                         <div className={cn(
                           "w-12 h-12 rounded-2xl flex items-center justify-center border transition-all duration-500",
-                          booking.advancePayment ? "bg-primary/10 border-primary/20 text-primary group-hover:scale-110" : "bg-secondary/10 border-border/50"
+                          booking.advancePayment ? "bg-primary/10 border-primary/20 text-primary shadow-xl scale-105" : "bg-secondary/10 border-border/50"
                         )}>
-                          {booking.advancePayment ? <Zap className="w-6 h-6" /> : <Calendar className="w-6 h-6" />}
+                          {booking.advancePayment ? <Zap className="w-6 h-6 fill-current" /> : <Calendar className="w-6 h-6" />}
                         </div>
                         <div>
-                          <p className="font-bold text-sm group-hover:text-primary transition-colors">{booking.company || 'Private Entity'}</p>
-                          <p className="text-[9px] font-mono text-muted-foreground uppercase mt-1">{booking.displayId}</p>
+                          <p className="font-black text-sm group-hover:text-primary transition-colors uppercase truncate max-w-[200px]">{booking.company || 'Private Entity'}</p>
+                          <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest mt-1">{booking.displayId}</p>
                         </div>
                       </div>
                     </td>
                     <td className="p-6">
                        <div className="space-y-1">
-                          <p className="text-xs font-bold">{booking.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{booking.email}</p>
+                          <p className="text-xs font-bold text-foreground/80">{booking.name}</p>
+                          <p className="text-[10px] text-muted-foreground opacity-60 uppercase">{booking.email}</p>
                        </div>
                     </td>
                     <td className="p-6">
-                       <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-primary/5 border-primary/20 text-primary">
-                         {services.find((s: any) => s.id === booking.serviceId)?.title || 'Discovery'}
+                       <Badge variant="outline" className="text-[8px] uppercase tracking-widest bg-primary/5 border-primary/20 text-primary font-black">
+                         {services.find((s: any) => s.id === booking.serviceId)?.title || 'Custom Discovery'}
                        </Badge>
                     </td>
-                    <td className="p-6">
-                       <span className="text-[10px] font-bold text-muted-foreground">
-                         {booking.createdAt ? format(booking.createdAt.toDate(), 'MMM dd, yyyy') : 'Live'}
+                    <td className="p-6 text-center">
+                       <span className="text-[10px] font-bold text-muted-foreground uppercase">
+                         {booking.createdAt ? format(booking.createdAt.toDate ? booking.createdAt.toDate() : new Date(booking.createdAt), 'MMM dd, yyyy') : 'Recently'}
                        </span>
                     </td>
                     <td className="p-6">
                        <StatusIndicator 
-                        status={booking.status === 'ACCEPTED' ? 'success' : booking.status === 'PROCESSED' ? 'info' : 'pending'} 
+                        status={booking.status === 'CONVERTED' ? 'success' : booking.status === 'REJECTED' ? 'error' : 'pending'} 
                         label={booking.status} 
                        />
                     </td>
-                    <td className="p-6 text-right">
+                    <td className="p-6 text-right pr-8">
                        <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => handleOpenDetails(booking)} className="gap-2 text-[9px] font-black uppercase tracking-widest">
-                            View <ArrowUpRight className="w-3.5 h-3.5" />
+                          <Button variant="ghost" size="sm" onClick={() => handleOpenDetails(booking)} className="gap-2 text-[9px] font-black uppercase tracking-widest rounded-xl hover:bg-primary hover:text-white transition-all">
+                            Details <ArrowUpRight className="w-3.5 h-3.5" />
                           </Button>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                               <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button>
+                               <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 border border-border/30"><MoreVertical className="w-4 h-4" /></Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
-                               <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-3">Node Control</DropdownMenuLabel>
-                               <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3"><Edit3 className="w-4 h-4" /> Review Narrative</DropdownMenuItem>
-                               <DropdownMenuItem onClick={() => handleOpenDetails(booking)} className="rounded-xl px-4 py-2 font-bold gap-3 text-primary"><CheckCircle2 className="w-4 h-4" /> Accept Mission</DropdownMenuItem>
-                               <DropdownMenuSeparator className="bg-border/50" />
-                               <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-destructive"><Trash2 className="w-4 h-4" /> Purge Node</DropdownMenuItem>
+                               <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-3 opacity-60">Mission Control</DropdownMenuLabel>
+                               <DropdownMenuItem onClick={() => handleOpenDetails(booking)} className="rounded-xl px-4 py-2 font-bold gap-3 text-xs"><Edit3 className="w-4 h-4" /> Review Node</DropdownMenuItem>
+                               <DropdownMenuItem onClick={() => handleAcceptMission()} className="rounded-xl px-4 py-2 font-bold gap-3 text-xs text-primary"><CheckCircle2 className="w-4 h-4" /> Convert to Hub</DropdownMenuItem>
+                               <DropdownMenuSeparator className="bg-border/30" />
+                               <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 text-xs text-destructive"><Trash2 className="w-4 h-4" /> Purge Registry</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                        </div>
@@ -255,96 +292,172 @@ export default function AdminBookingRegistry() {
         </Card>
       )}
 
-      {/* Details Dialog */}
+      {/* Details Viewport */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="glass-card border-none max-w-3xl rounded-[2.5rem] p-0 overflow-hidden h-[80vh] flex flex-col">
-          <div className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex justify-between items-start">
-             <div className="space-y-2">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
+          <div className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex justify-between items-start shrink-0">
+             <div className="space-y-3 flex-1">
                 <div className="flex items-center gap-3">
-                   <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black">{selectedBooking?.displayId}</Badge>
-                   <StatusIndicator status={selectedBooking?.status === 'ACCEPTED' ? 'success' : selectedBooking?.status === 'PROCESSED' ? 'info' : 'pending'} label={selectedBooking?.status} />
+                   <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black text-[9px] tracking-widest">{selectedBooking?.displayId}</Badge>
+                   <StatusIndicator status={selectedBooking?.status} label={selectedBooking?.status} />
                 </div>
-                <DialogTitle className="text-3xl font-black tracking-tight">{selectedBooking?.company || selectedBooking?.name}</DialogTitle>
-                <div className="flex items-center gap-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
-                   <span className="flex items-center gap-2"><Mail className="w-3.5 h-3.5" /> {selectedBooking?.email}</span>
-                   <span className="flex items-center gap-2"><Phone className="w-3.5 h-3.5" /> {selectedBooking?.phone || 'N/A'}</span>
+                <DialogTitle className="text-4xl font-black tracking-tight uppercase leading-none">{selectedBooking?.company || selectedBooking?.name}</DialogTitle>
+                <div className="flex flex-wrap items-center gap-8 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 pt-2">
+                   <span className="flex items-center gap-2"><User className="w-4 h-4 text-primary" /> {selectedBooking?.name}</span>
+                   <span className="flex items-center gap-2"><Mail className="w-4 h-4 text-primary" /> {selectedBooking?.email}</span>
+                   <span className="flex items-center gap-2"><Phone className="w-4 h-4 text-primary" /> {selectedBooking?.phone || 'N/A'}</span>
                 </div>
              </div>
-             <Button variant="ghost" size="icon" onClick={() => setIsDetailsOpen(false)} className="rounded-xl"><X className="w-6 h-6" /></Button>
+             <Button variant="ghost" size="icon" onClick={() => setIsDetailsOpen(false)} className="rounded-xl h-12 w-12"><X className="w-8 h-8" /></Button>
           </div>
 
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12">
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-6">
-                   <div className="space-y-1">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-primary">Service Module</p>
-                      <p className="text-lg font-bold">{services.find((s: any) => s.id === selectedBooking?.serviceId)?.title || 'Discovery Phase'}</p>
+          <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-16">
+             {/* Stage 1-3 Discovery Summary */}
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                <div className="space-y-10">
+                   <div className="space-y-6">
+                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                         <Zap className="w-4 h-4" /> Technical Protocol
+                      </h4>
+                      <div className="p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                         <p className="text-lg font-black uppercase leading-tight">{services.find((s: any) => s.id === selectedBooking?.serviceId)?.title || 'Custom Discovery'}</p>
+                         <p className="text-xs font-bold text-primary mt-2">{selectedBooking?.packageName || 'Professional Tier'}</p>
+                      </div>
                    </div>
-                   <div className="space-y-1">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-primary">Budget Parameters</p>
-                      <p className="text-lg font-bold">{selectedBooking?.budget || 'Undefined'}</p>
+
+                   <div className="space-y-6">
+                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                         <DollarSign className="w-4 h-4" /> Financial Allocation
+                      </h4>
+                      <div className="grid grid-cols-2 gap-4">
+                         <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                            <p className="text-[8px] font-black uppercase opacity-40 mb-1">Budget Range</p>
+                            <p className="font-black text-sm">${selectedBooking?.budget || 'Undefined'}</p>
+                         </div>
+                         <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                            <p className="text-[8px] font-black uppercase opacity-40 mb-1">Timeline</p>
+                            <p className="font-black text-sm uppercase">{selectedBooking?.timeline || 'Normal'}</p>
+                         </div>
+                      </div>
                    </div>
                 </div>
-                <div className="space-y-6">
-                   <div className="space-y-1">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-primary">Timeline Expectation</p>
-                      <p className="text-lg font-bold uppercase">{selectedBooking?.timeline || 'Normal'}</p>
+
+                <div className="space-y-10">
+                   <div className="space-y-6">
+                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-accent flex items-center gap-2">
+                         <Globe className="w-4 h-4" /> Digital Infrastructure
+                      </h4>
+                      <div className="space-y-4">
+                         <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50 flex justify-between items-center">
+                            <div className="space-y-0.5">
+                               <p className="text-[8px] font-black uppercase opacity-40">Existing Mesh</p>
+                               <p className="text-xs font-bold truncate max-w-[200px]">{selectedBooking?.existingWebsite || 'NONE RESOLVED'}</p>
+                            </div>
+                            {selectedBooking?.existingWebsite && (
+                               <Button variant="ghost" size="icon" onClick={() => window.open(selectedBooking.existingWebsite)} className="h-8 w-8">
+                                  <ExternalLink className="w-4 h-4" />
+                               </Button>
+                            )}
+                         </div>
+                         <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50 flex justify-between items-center">
+                            <div className="space-y-0.5">
+                               <p className="text-[8px] font-black uppercase opacity-40">Branding Status</p>
+                               <p className="text-xs font-black uppercase text-primary">{selectedBooking?.brandingStatus || 'READY'}</p>
+                            </div>
+                            <Palette className="w-4 h-4 opacity-20" />
+                         </div>
+                      </div>
                    </div>
-                   <div className="space-y-1">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-primary">Branding Readiness</p>
-                      <p className="text-lg font-bold uppercase">{selectedBooking?.brandingStatus || 'Not Specified'}</p>
-                   </div>
+                   
+                   {selectedBooking?.advancePayment && (
+                     <div className="p-6 bg-green-500/5 rounded-[2rem] border border-green-500/20 flex items-center justify-between shadow-inner">
+                        <div className="flex items-center gap-4">
+                           <div className="w-12 h-12 bg-green-500/10 rounded-2xl flex items-center justify-center text-green-600 shadow-xl border border-green-500/20">
+                              <ShieldCheck className="w-6 h-6" />
+                           </div>
+                           <div>
+                              <p className="font-black text-sm uppercase">Priority Verified</p>
+                              <p className="text-[9px] font-bold text-green-700/60 uppercase tracking-widest mt-1">Deposit node synchronized</p>
+                           </div>
+                        </div>
+                        <Badge variant="success" className="h-10 px-4 font-black rounded-xl">${selectedBooking.authoritativeAmount || 500}.00</Badge>
+                     </div>
+                   )}
                 </div>
              </div>
 
-             <div className="space-y-4">
-                <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
-                   <FileText className="w-4 h-4" /> Mission Requirements
-                </h3>
-                <div className="text-sm font-medium text-muted-foreground leading-relaxed bg-secondary/5 p-6 rounded-[2rem] border border-border/50">
-                   {selectedBooking?.requirements || "No narrative established for this mission node."}
+             {/* Stage 5: Mission Narrative */}
+             <div className="space-y-6">
+                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                   <Target className="w-4 h-4" /> Technical Discovery Brief
+                </h4>
+                <div className="text-sm font-medium text-muted-foreground leading-relaxed bg-secondary/5 p-10 rounded-[2.5rem] border border-border/40 shadow-inner italic">
+                   {selectedBooking?.requirements || "No tactical narrative established for this mission node."}
                 </div>
              </div>
 
-             {selectedBooking?.existingWebsite && (
-               <div className="space-y-4">
-                  <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
-                     <Globe className="w-4 h-4" /> Current Infrastructure
-                  </h3>
-                  <a href={selectedBooking.existingWebsite} target="_blank" className="inline-flex items-center gap-2 text-primary font-bold hover:underline">
-                     {selectedBooking.existingWebsite} <ArrowUpRight className="w-4 h-4" />
-                  </a>
-               </div>
-             )}
+             {/* Stage 6: Artifacts */}
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                <div className="space-y-6">
+                   <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                      <LinkIcon className="w-4 h-4" /> Reference Mesh
+                   </h4>
+                   <div className="p-6 bg-secondary/5 rounded-[2rem] border border-border/50 text-xs font-medium leading-relaxed opacity-80 break-all whitespace-pre-wrap">
+                      {selectedBooking?.referenceLinks || "No reference links propagated."}
+                   </div>
+                </div>
+                <div className="space-y-6">
+                   <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                      <PlusCircle className="w-4 h-4" /> Administrative Decision
+                   </h4>
+                   <div className="space-y-4">
+                      <Select value={selectedBooking?.status} onValueChange={handleUpdateStatus}>
+                        <SelectTrigger className="h-12 rounded-xl bg-background border-primary/20 focus:border-primary shadow-xl">
+                           <SelectValue placeholder="Update Status Protocol" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                           <SelectItem value="SUBMITTED">SUBMITTED</SelectItem>
+                           <SelectItem value="UNDER_REVIEW">UNDER REVIEW</SelectItem>
+                           <SelectItem value="QUOTED">QUOTED</SelectItem>
+                           <SelectItem value="ACCEPTED">ACCEPTED</SelectItem>
+                           <SelectItem value="REJECTED">REJECTED</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Textarea 
+                        placeholder="Registry internal note..." 
+                        className="min-h-[100px] rounded-2xl bg-secondary/5 text-xs font-medium"
+                        value={adminNote}
+                        onChange={e => setAdminNote(e.target.value)}
+                      />
+                   </div>
+                </div>
+             </div>
+          </div>
 
-             {selectedBooking?.advancePayment && (
-               <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                     <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center">
-                        <Zap className="w-6 h-6 text-primary" />
-                     </div>
-                     <div>
-                        <p className="font-bold text-sm">Priority Discovery</p>
-                        <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Handshake verified via Stripe</p>
-                     </div>
+          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0">
+             <div className="flex w-full justify-between items-center">
+                <Button variant="ghost" onClick={() => setIsDetailsOpen(false)} disabled={isProcessingAction} className="rounded-xl px-8 h-12">Close Hub</Button>
+                {selectedBooking?.status !== 'CONVERTED' && (
+                  <div className="flex gap-4">
+                    <Button 
+                      variant="outline"
+                      onClick={() => handleUpdateStatus(selectedBooking.status)}
+                      disabled={isProcessingAction}
+                      className="rounded-xl h-12 px-8 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary"
+                    >
+                       <Save className="w-4 h-4 mr-2" /> Save Notes
+                    </Button>
+                    <Button 
+                      onClick={handleAcceptMission} 
+                      disabled={isProcessingAction}
+                      className="px-12 shadow-3xl h-12 bg-primary text-white rounded-xl font-black uppercase text-[10px] tracking-[0.1em] gap-3"
+                    >
+                      {isProcessingAction ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4 fill-current" />}
+                      Finalize Mission Conversion
+                    </Button>
                   </div>
-                  <Badge variant="success" className="font-black">$500.00 DEPOSIT</Badge>
-               </div>
-             )}
-          </div>
-
-          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5">
-             <Button variant="ghost" onClick={() => setIsDetailsOpen(false)} disabled={isProcessingAction}>Close Registry</Button>
-             {selectedBooking?.status !== 'PROCESSED' && (
-               <Button 
-                onClick={handleAcceptMission} 
-                disabled={isProcessingAction}
-                className="px-10 shadow-2xl bg-primary gap-2 h-12 rounded-2xl font-black uppercase text-xs tracking-widest"
-               >
-                  {isProcessingAction ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  Accept & Initialize Project
-               </Button>
-             )}
+                )}
+             </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
