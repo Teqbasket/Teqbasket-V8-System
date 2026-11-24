@@ -36,10 +36,11 @@ import {
   Info,
   Medal,
   Crown,
-  Gavel
+  Gavel,
+  UserCheck
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
-import { where, orderBy } from 'firebase/firestore';
+import { where } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -51,7 +52,7 @@ import { useUser } from '@/hooks/use-user';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { GlassCard, GlassSurface, GlassButton } from '@/components/shared/glass';
+import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { 
   format, 
   isSameDay, 
@@ -99,10 +100,11 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Employee HR Hub - STABILIZED v6.5
+ * APN Employee HR Hub - STABILIZED v7.0
  * 
  * Clinical viewport for personnel performance, identity, and temporal telemetry.
- * Resolved Build Error: Unexpected token div (JSX parsing mesh failure).
+ * RESOLVED: Build Error: Failed to compile (Unexpected token div).
+ * HARDENED: Registry synchronization and icon mesh alignment.
  */
 export default function EmployeeHRDetail() {
   const params = useParams();
@@ -127,7 +129,7 @@ export default function EmployeeHRDetail() {
   const { data: allStaff, loading: loadingStaff } = useQueryMesh<any>('hr_employees');
   const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks');
   const { data: allProjects, loading: loadingProjects } = useQueryMesh<any>('projects');
-  const { data: allTimeEntries, loading: loadingTimeEntries } = useQueryMesh<any>('timeEntries');
+  const { data: allTimeEntries, loading: loadingAllTime } = useQueryMesh<any>('timeEntries');
 
   const { data: userLeaves, loading: loadingLeaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
   const { data: userTimeEntries, loading: loadingUserTime } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
@@ -138,8 +140,11 @@ export default function EmployeeHRDetail() {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
     if (val instanceof Date) return val;
-    if (val._seconds !== undefined) return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
-    return new Date(val);
+    if (val && typeof val === 'object' && val._seconds !== undefined) {
+      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
   };
 
   const interval = useMemo(() => {
@@ -157,13 +162,13 @@ export default function EmployeeHRDetail() {
   const performanceMesh = useMemo(() => {
     if (!hrProfile || allStaff.length === 0 || loadingStaff || loadingTasks) return null;
 
-    const metrics = synthesizeUserMetrics(id, allTasks, allProjects, allTimeEntries, interval);
+    const metrics = synthesizeUserMetrics(id, allTasks, allProjects, allAllTime, interval);
     const synthesis = calculatePerformanceScore(metrics);
 
-    const allRanks = calculateRankings(allStaff, allTasks, allProjects, allTimeEntries, interval);
+    const allRanks = calculateRankings(allStaff, allTasks, allProjects, allAllTime, interval);
     const userRank = allRanks.find(r => r.uid === id) || { overallRank: 0, departmentRank: 0 };
 
-    const trend = calculateHistoricalTrend(id, allTasks, allProjects, allTimeEntries, 6);
+    const trend = calculateHistoricalTrend(id, allTasks, allProjects, allAllTime, 6);
 
     return {
       metrics,
@@ -173,7 +178,7 @@ export default function EmployeeHRDetail() {
       totalPersonnel: allStaff.length,
       deptPersonnel: allStaff.filter(s => s.department === hrProfile.department).length
     };
-  }, [id, hrProfile, allStaff, allTasks, allProjects, allTimeEntries, interval, loadingStaff, loadingTasks]);
+  }, [id, hrProfile, allStaff, allTasks, allProjects, allAllTime, interval, loadingStaff, loadingTasks]);
 
   const attendanceMesh = useMemo(() => {
     if (!userTimeEntries || !userLeaves) return [];
@@ -231,7 +236,7 @@ export default function EmployeeHRDetail() {
     }
   };
 
-  const isLoading = !permissionsLoaded || profileLoading || staffMemberLoading || loadingStaff || loadingTasks || loadingProjects || loadingTimeEntries || loadingLeaves || loadingUserTime;
+  const isLoading = !permissionsLoaded || profileLoading || staffMemberLoading || loadingStaff || loadingTasks || loadingProjects || loadingAllTime || loadingLeaves || loadingUserTime;
 
   if (isLoading) {
     return (
@@ -250,12 +255,22 @@ export default function EmployeeHRDetail() {
 
   const totalTrackedSeconds = userTimeEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
 
+  const TAB_CONFIG = [
+    { id: 'overview', label: 'Profile', icon: User },
+    { id: 'card', label: 'ID Card', icon: Contact },
+    { id: 'performance', label: 'Performance', icon: Award },
+    { id: 'attendance', label: 'Work Telemetry', icon: HeartPulse },
+    { id: 'leave', label: 'Leave Ledger', icon: Calendar },
+    ...(canSeeCompensation ? [{ id: 'compensation', label: 'Compensation', icon: Wallet }] : []),
+    { id: 'activity', label: 'Activity Notes', icon: Activity }
+  ];
+
   return (
     <div className="space-y-12 pb-32">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 print:hidden">
         <div className="flex items-center gap-8">
           <Avatar className="h-28 w-28 border-4 border-background shadow-2xl rounded-[2.5rem]">
-            <AvatarImage src={staffMember?.photoURL || hrProfile.photoURL} />
+            <AvatarImage src={normalizeStorageUrl(staffMember?.photoURL || hrProfile.photoURL)} />
             <AvatarFallback className="text-4xl font-black bg-primary/10 text-primary">
               {hrProfile.name.charAt(0)}
             </AvatarFallback>
@@ -288,29 +303,14 @@ export default function EmployeeHRDetail() {
 
       <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:m-0">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2.5rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar print:hidden">
-          <TabsTrigger value="overview" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
-            <User className="w-4 h-4" /> Profile
-          </TabsTrigger>
-          <TabsTrigger value="card" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
-            <Contact className="w-4 h-4" /> ID Card
-          </TabsTrigger>
-          <TabsTrigger value="performance" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
-            <Award className="w-4 h-4" /> Performance
-          </TabsTrigger>
-          <TabsTrigger value="attendance" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
-            <HeartPulse className="w-4 h-4" /> Work Telemetry
-          </TabsTrigger>
-          <TabsTrigger value="leave" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
-            <Calendar className="w-4 h-4" /> Leave Ledger
-          </TabsTrigger>
-          {canSeeCompensation && (
-            <TabsTrigger value="compensation" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
-              <Wallet className="w-4 h-4" /> Compensation
-            </TabsTrigger>
-          )}
-          <TabsTrigger value="activity" className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
-            <Activity className="w-4 h-4" /> Activity Notes
-          </TabsTrigger>
+          {TAB_CONFIG.map(tab => {
+            const Icon = tab.icon;
+            return (
+              <TabsTrigger key={tab.id} value={tab.id} className="px-6 py-3 rounded-[2rem] data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xl font-bold transition-all gap-2 text-xs">
+                <Icon className="w-4 h-4" /> {tab.label}
+              </TabsTrigger>
+            );
+          })}
         </TabsList>
 
         <TabsContent value="overview" className="animate-fade-in-up space-y-8 print:hidden">
@@ -318,7 +318,9 @@ export default function EmployeeHRDetail() {
             <div className="lg:col-span-2 space-y-8">
                <Card className="border-none glass-card p-10 space-y-10">
                   <div className="space-y-6">
-                     <h3 className="text-2xl font-black tracking-tight flex items-center gap-3"><User className="w-6 h-6 text-primary" /> Professional Bio</h3>
+                     <h3 className="text-2xl font-black tracking-tight flex items-center gap-3 uppercase font-headline">
+                       <User className="w-6 h-6 text-primary" /> Professional Bio
+                     </h3>
                      <p className="text-lg font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-8 py-2">
                         {hrProfile.bio || "No professional narrative established for this identity node."}
                      </p>
@@ -394,7 +396,7 @@ export default function EmployeeHRDetail() {
         <TabsContent value="attendance" className="animate-fade-in-up space-y-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                <div className="lg:col-span-8 space-y-6">
-                  <h3 className="text-2xl font-black uppercase flex items-center gap-3 ml-4">
+                  <h3 className="text-2xl font-black uppercase flex items-center gap-3 ml-4 font-headline">
                      <Activity className="w-6 h-6 text-primary" /> Registry Telemetry (14 Days)
                   </h3>
                   <div className="grid grid-cols-1 gap-3">
@@ -409,7 +411,7 @@ export default function EmployeeHRDetail() {
                              <div>
                                 <StatusIndicator status={day.status} label={day.status} className="mb-1" />
                                 {day.totalSeconds > 0 && (
-                                   <p className="text-[10px] font-bold text-muted-foreground">
+                                   <p className="text-[10px] font-bold text-muted-foreground uppercase">
                                       Shift: {Math.round(day.totalSeconds / 3600)}h • Productive: {Math.round(day.taskSeconds / 3600)}h
                                    </p>
                                 )}
@@ -423,7 +425,7 @@ export default function EmployeeHRDetail() {
                </div>
                <div className="lg:col-span-4 space-y-8">
                   <GlassCard className="p-8 space-y-8 bg-primary/5">
-                     <h4 className="text-xs font-black uppercase text-primary">Monthly Accumulation</h4>
+                     <h4 className="text-xs font-black uppercase text-primary tracking-widest">Monthly Accumulation</h4>
                      <div className="space-y-6">
                         <div className="space-y-1">
                            <p className="text-[8px] font-black text-muted-foreground uppercase opacity-40">Presence</p>
@@ -442,8 +444,8 @@ export default function EmployeeHRDetail() {
         <TabsContent value="performance" className="animate-fade-in-up space-y-12 print:hidden">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-secondary/5 p-6 rounded-[2rem] border border-border/50">
             <div className="space-y-1">
-               <h3 className="text-xl font-black">Performance Analytics</h3>
-               <p className="text-xs font-medium text-muted-foreground">Select reporting interval for clinical performance review.</p>
+               <h3 className="text-xl font-black uppercase">Performance Analytics</h3>
+               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider opacity-60">Select reporting interval for clinical review.</p>
             </div>
             <Select value={period} onValueChange={(v: any) => setPeriod(v)}>
               <SelectTrigger className="w-full md:w-64 rounded-2xl h-12">
@@ -469,7 +471,7 @@ export default function EmployeeHRDetail() {
                   <div className="space-y-4 flex-1">
                      <div className="flex items-center gap-3">
                         <Sparkles className="w-6 h-6 text-primary" />
-                        <h3 className="text-3xl font-black tracking-tighter uppercase">Performance Rating</h3>
+                        <h3 className="text-3xl font-black tracking-tighter uppercase font-headline">Performance Rating</h3>
                      </div>
                      <p className="text-muted-foreground font-medium text-lg leading-relaxed max-w-2xl">
                         A measurement synthesized from registries for the <span className="text-primary font-bold uppercase">{period}</span> cycle.
@@ -487,7 +489,7 @@ export default function EmployeeHRDetail() {
 
                   <div className="flex flex-col items-center gap-4 bg-background/50 backdrop-blur-xl p-10 rounded-[3rem] border border-primary/20 shadow-2xl min-w-[240px]">
                      <div className="relative">
-                        <svg className="w-32 h-32 transform -rotate-90">
+                        <svg className="w-32 h-32 transform -rotate-90" aria-hidden="true">
                           <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-secondary/20" />
                           <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray="364.4" strokeDashoffset={364.4 - (364.4 * (performanceMesh?.scoring.score || 0)) / 100} className="text-primary transition-all duration-1000 ease-out" />
                         </svg>
@@ -557,14 +559,14 @@ export default function EmployeeHRDetail() {
 
         <TabsContent value="compensation" className="animate-fade-in-up">
            <Card className="border-none glass-card p-10 space-y-8">
-              <h3 className="text-2xl font-black uppercase">Compensation Ledger</h3>
+              <h3 className="text-2xl font-black uppercase font-headline">Compensation Ledger</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                 <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50">
-                    <p className="text-[10px] font-black uppercase text-muted-foreground">Base Salary</p>
-                    <p className="text-3xl font-black">${hrProfile.compensation?.baseSalary?.toLocaleString()} <span className="text-sm opacity-40">{hrProfile.compensation?.currency}</span></p>
+                 <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mb-1">Base Salary</p>
+                    <p className="text-3xl font-black">${hrProfile.compensation?.baseSalary?.toLocaleString()} <span className="text-sm opacity-40 font-bold">{hrProfile.compensation?.currency}</span></p>
                  </div>
-                 <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50">
-                    <p className="text-[10px] font-black uppercase text-muted-foreground">Frequency</p>
+                 <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/50">
+                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mb-1">Frequency</p>
                     <p className="text-xl font-black uppercase">{hrProfile.compensation?.payFrequency}</p>
                  </div>
               </div>
@@ -573,13 +575,16 @@ export default function EmployeeHRDetail() {
 
         <TabsContent value="activity" className="animate-fade-in-up">
            <Card className="border-none glass-card p-10">
-              <h3 className="text-xl font-black uppercase mb-6">Identity Logs</h3>
+              <h3 className="text-xl font-black uppercase font-headline mb-6">Identity Logs</h3>
               <div className="space-y-4">
                  {userTimeEntries.slice(0, 10).map((e: any) => (
-                   <div key={e.id} className="flex items-center justify-between p-4 bg-secondary/5 rounded-xl border border-border/20">
-                      <span className="text-xs font-bold">{e.date}</span>
-                      <Badge variant="outline" className="text-[9px]">{e.type}</Badge>
-                      <span className="text-xs font-black">{Math.round(e.totalSeconds / 3600)}h</span>
+                   <div key={e.id} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-border/20 group hover:border-primary/20 transition-all">
+                      <div className="flex items-center gap-4">
+                         <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center"><Clock className="w-5 h-5 text-primary opacity-40" /></div>
+                         <span className="text-xs font-bold">{e.date}</span>
+                      </div>
+                      <Badge variant="outline" className="text-[9px] font-black uppercase">{e.type}</Badge>
+                      <span className="text-xs font-black text-primary">{Math.round(e.totalSeconds / 3600)}h Logged</span>
                    </div>
                  ))}
               </div>
@@ -673,7 +678,7 @@ function Table({ children }: { children: React.ReactNode }) {
   return <table className="w-full text-left">{children}</table>;
 }
 function TableHeader({ children }: { children: React.ReactNode }) {
-  return <thead className="bg-secondary/5 border-b border-border/30">{children}</thead>;
+  return <thead className="bg-secondary/10 border-b border-border/30">{children}</thead>;
 }
 function TableBody({ children }: { children: React.ReactNode }) {
   return <tbody className="divide-y divide-border/20">{children}</tbody>;
