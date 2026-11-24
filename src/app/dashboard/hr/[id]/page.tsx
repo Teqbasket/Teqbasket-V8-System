@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
@@ -11,53 +11,31 @@ import {
   Timer, 
   CheckCircle2, 
   FileText, 
-  DollarSign, 
   Zap, 
   History, 
   Loader2,
   ShieldCheck,
   Building2,
   Mail,
-  MoreVertical,
   ShieldAlert,
   ChevronRight,
-  TrendingUp,
-  UserCheck,
-  AlertCircle,
-  Inbox,
-  FileCheck,
   Activity,
   HeartPulse,
   Award,
   Wallet,
-  ShieldHalf,
   ArrowUpRight,
-  ClipboardList,
   XCircle,
-  ThumbsUp,
-  ThumbsDown,
-  MessageSquare,
-  BadgeAlert,
-  ArrowDownRight,
   FileEdit,
-  Code,
   Lock,
   Phone,
   Target,
-  ListTodo,
   Contact,
   Printer,
-  Download,
-  Flame,
-  ZapOff,
-  BarChart3,
   Sparkles,
   Info,
   Medal,
   Crown,
-  Plane,
-  Gavel,
-  Scale
+  Gavel
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -72,7 +50,7 @@ import { useUser } from '@/hooks/use-user';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { GlassCard, GlassSurface, GlassButton } from '@/components/shared/glass';
+import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { 
   format, 
   isSameDay, 
@@ -88,20 +66,7 @@ import {
   startOfYear,
   endOfDay,
   endOfQuarter,
-  endOfWeek,
-  endOfMonth,
-  endOfYear
 } from 'date-fns';
-import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip as ChartTooltip, 
-  ResponsiveContainer 
-} from 'recharts';
-import { cn } from '@/lib/utils';
 import { adjudicateLeaveRequest } from '@/app/actions/leave-management';
 import { calculatePerformanceScore, synthesizeUserMetrics, calculateRankings, calculateHistoricalTrend } from '@/lib/performance-scoring';
 import { useToast } from '@/hooks/use-toast';
@@ -114,12 +79,6 @@ import {
   DialogDescription
 } from '@/components/ui/dialog';
 import { 
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { 
   Select, 
   SelectContent, 
   SelectItem, 
@@ -129,7 +88,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { TeamIdCard } from '@/components/team/team-id-card';
-import type { HREmployeeProfile, Task, LeaveStatus } from '@/types/domain';
+import type { HREmployeeProfile } from '@/types/domain';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
@@ -138,7 +98,7 @@ export default function EmployeeHRDetail() {
   const router = useRouter();
   const { toast } = useToast();
   const { user } = useUser();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const [activeTab, setActiveTab] = useState('overview');
   const [period, setPeriod] = useState<Period>('month');
   const [isAdjudicateOpen, setIsAdjudicateOpen] = useState(false);
@@ -157,19 +117,16 @@ export default function EmployeeHRDetail() {
   const { data: allTimeEntries } = useQueryMesh<any>('timeEntries');
 
   // Identity-specific subsets for detailed views
-  const { data: userLeaves, loading: loadingLeaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
+  const { data: userLeaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
   const { data: userTimeEntries } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
-  const { data: userActivity, loading: loadingActivity } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id)]);
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
-  const canAdjudicate = hasPermission(APN_PERMISSIONS.USERS_UPDATE);
 
   // --- TEMPORAL RESOLUTION MESH ---
   const resolveDate = (val: any) => {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
     if (val instanceof Date) return val;
-    // Handle plain objects with _seconds if passed from server serialization
     if (val._seconds !== undefined) return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
     return new Date(val);
   };
@@ -189,15 +146,12 @@ export default function EmployeeHRDetail() {
   const performanceMesh = useMemo(() => {
     if (!hrProfile || allStaff.length === 0 || loadingStaff || loadingTasks) return null;
 
-    // 1. Calculate Single User Metrics & Score for SELECTED interval
     const metrics = synthesizeUserMetrics(id as string, allTasks, allProjects, allTimeEntries, interval);
     const synthesis = calculatePerformanceScore(metrics);
 
-    // 2. Calculate Ranks Across All Personnel (Relative to selected interval)
     const allRanks = calculateRankings(allStaff, allTasks, allProjects, allTimeEntries, interval);
     const userRank = allRanks.find(r => r.uid === id) || { overallRank: 0, departmentRank: 0 };
 
-    // 3. Historical Trend (Fixed 6 months for trajectory insight)
     const trend = calculateHistoricalTrend(id as string, allTasks, allProjects, allTimeEntries, 6);
 
     return {
@@ -222,7 +176,7 @@ export default function EmployeeHRDetail() {
       const dayEntries = userTimeEntries.filter(e => e.date === dayStr);
       const attendanceEntry = dayEntries.find(e => e.type === 'ATTENDANCE');
       const totalSeconds = attendanceEntry?.totalSeconds || 0;
-      const taskSeconds = dayEntries.filter(e => e.type === 'TASK').reduce((acc, c) => acc + c.totalSeconds, 0);
+      const taskSeconds = dayEntries.filter(e => e.type === 'TASK').reduce((acc, c) => acc + (c.totalSeconds || 0), 0);
 
       const approvedLeave = userLeaves.find(l => {
         if (l.status !== 'APPROVED') return false;
