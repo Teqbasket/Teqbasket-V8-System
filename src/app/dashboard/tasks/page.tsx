@@ -38,7 +38,20 @@ import {
   ImageIcon,
   TriangleAlert,
   Edit3,
-  Trash2
+  Trash2,
+  Globe,
+  Smartphone,
+  BarChart3,
+  Monitor,
+  LayoutGrid,
+  Cloud,
+  ShoppingCart,
+  Palette,
+  Megaphone,
+  Cpu,
+  MessageSquare,
+  Code,
+  Binary
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -73,11 +86,11 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useUser } from '@/hooks/use-user';
 
 /**
- * APN Global Task Registry - MISSION COMMAND v2.1
+ * APN Global Task Registry - MISSION COMMAND v2.2
  * 
  * Clinical 360-degree viewport for all production mission tasks.
  * Orchestrates centralized creation, editing, and workload telemetry.
- * FIXED: Duplicate key collision in status filter.
+ * FIXED: ReferenceError for missing icons in the import mesh.
  */
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'APPROVED', 'DONE'];
@@ -285,10 +298,6 @@ export default function GlobalTaskRegistry() {
     );
   };
 
-  const toggleTechnology = (techId: string) => {
-    // This function can be kept for future expansion if tasks ever link directly to tech stack
-  };
-
   const toggleStaffMember = (uid: string) => {
     setForm(prev => {
       const current = prev.assignees || [];
@@ -312,7 +321,7 @@ export default function GlobalTaskRegistry() {
     <div className="space-y-8 md:space-y-12 pb-32 animate-fade-in-up">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">
             Global Tasks
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-xl">
@@ -540,7 +549,7 @@ export default function GlobalTaskRegistry() {
                       </Select>
                    </div>
                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Description</Label>
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Description</Label>
                       <Textarea placeholder="Define objectives..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" />
                    </div>
 
@@ -681,11 +690,11 @@ export default function GlobalTaskRegistry() {
           </div>
 
           <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 gap-3 shrink-0">
-             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-xl px-8 h-12">Abort</Button>
+             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== false}>Abort</Button>
              <Button 
               onClick={handleSave} 
-              disabled={isProcessing !== null || !form.title || !form.projectId || uploadProgress > 0}
-              className="px-16 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white"
+              disabled={isProcessing !== false || !form.title || !form.projectId || uploadProgress > 0}
+              className="px-12 shadow-3xl h-12 rounded-xl font-black uppercase text-xs tracking-widest bg-primary text-white"
              >
                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 {selectedTask ? 'Synchronize Registry' : 'Stabilize Task Node'}
