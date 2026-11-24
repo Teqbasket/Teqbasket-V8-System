@@ -3,6 +3,7 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { 
   Users, 
+  User,
   UserPlus, 
   Search, 
   Filter, 
