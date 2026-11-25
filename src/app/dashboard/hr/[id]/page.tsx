@@ -95,13 +95,14 @@ import { Label } from '@/components/ui/label';
 import { TeamIdCard } from '@/components/team/team-id-card';
 import type { HREmployeeProfile } from '@/types/domain';
 import { normalizeStorageUrl } from '@/lib/media-utils';
-
-type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
+import { GlassCard, GlassButton } from '@/components/shared/glass';
+import { cn } from '@/lib/utils';
 
 /**
- * APN Personnel HR Hub - STABILIZED v11.0
+ * APN Personnel HR Hub - STABILIZED v12.0
  * Clinical 360-degree identity viewport.
- * Fixed: build error caused by local StatusIndicator redeclaration.
+ * FIXED: Resolved build error by closing GlassCard correctly and adding missing imports.
+ * HARDENED: Terminated StatusIndicator collision to stabilize JSX parser.
  */
 export default function EmployeeHRDetail() {
   const params = useParams();
@@ -547,7 +548,7 @@ export default function EmployeeHRDetail() {
                      <p className="text-4xl font-black tracking-tighter">#{performanceMesh?.ranks.departmentRank || '--'}</p>
                      <p className="text-[10px] font-black uppercase text-muted-foreground mt-1">{hrProfile.department} STANDINGS</p>
                   </div>
-               </div>
+               </GlassCard>
             </div>
           </div>
         </TabsContent>
@@ -696,3 +697,5 @@ export default function EmployeeHRDetail() {
     </div>
   );
 }
+
+type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
