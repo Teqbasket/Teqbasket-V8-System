@@ -34,7 +34,9 @@ import {
   Share2,
   UserPlus,
   ExternalLink,
-  FileText
+  FileText,
+  AlertCircle,
+  Terminal
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -123,9 +125,9 @@ export default function MediaExplorer() {
   const { toast } = useToast();
 
   const isExecutive = profile?.roles?.some((r: string) => ['OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO'].includes(r));
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- REGISTRY HANDSHAKE MESH ---
-  // Using index-aligned constraints to ensure absolute persistence and visibility
   const folderConstraints = useMemo(() => [
     where('parentId', '==', currentFolderId),
     where('isDeleted', '==', false),
@@ -138,8 +140,8 @@ export default function MediaExplorer() {
     orderBy('createdAt', 'desc')
   ], [currentFolderId]);
 
-  const { data: rawFolders, loading: foldersLoading } = useQueryMesh<any>('folders', folderConstraints, 50, permissionsLoaded);
-  const { data: rawAssets, loading: filesLoading } = useQueryMesh<any>('media', assetConstraints, 50, permissionsLoaded);
+  const { data: rawFolders, loading: foldersLoading, error: errorFolders } = useQueryMesh<any>('folders', folderConstraints, 50, permissionsLoaded);
+  const { data: rawAssets, loading: filesLoading, error: errorAssets } = useQueryMesh<any>('media', assetConstraints, 50, permissionsLoaded);
   
   const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100);
   const { data: allFolders } = useQueryMesh<any>('folders', [where('isDeleted', '==', false)], 500);
@@ -167,7 +169,6 @@ export default function MediaExplorer() {
     const formData = new FormData();
     formData.append('file', queuedFile.file);
     
-    // TECHNICAL FIX: Passing currentFolderId as the correct positional argument for folderId (3rd param)
     const result = await propagateMediaToRemote(formData, 'MEDIA', currentFolderId);
     
     if (result.success) {
@@ -253,7 +254,37 @@ export default function MediaExplorer() {
     setIsProcessing(false);
   };
 
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="p-4 bg-background/5 rounded-xl border border-border/10">
+           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+        </div>
+        <div className="flex gap-4">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive text-white text-[10px] uppercase font-black tracking-widest h-11 px-6 rounded-xl">
+               Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-border/50 h-11 px-6 text-[10px] font-black uppercase tracking-widest">
+             Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   const loading = foldersLoading || filesLoading;
+  const anyError = errorFolders || errorAssets;
 
   return (
     <div className="space-y-8 pb-32 h-full flex flex-col">
@@ -292,7 +323,26 @@ export default function MediaExplorer() {
         </header>
 
         <CardContent className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-           {loading ? (<div className="flex flex-col items-center justify-center h-full space-y-4 opacity-40"><Loader2 className="w-12 h-12 animate-spin text-primary" /><p className="text-[10px] font-black uppercase tracking-widest">Registry Syncing...</p></div>) : filteredFolders.length === 0 && filteredFiles.length === 0 && queuedFiles.length === 0 ? (
+           {loading ? (
+             <div className="flex flex-col items-center justify-center h-full space-y-4 opacity-40">
+               <Loader2 className="w-12 h-12 animate-spin text-primary" />
+               <p className="text-[10px] font-black uppercase tracking-widest">Registry Syncing...</p>
+             </div>
+           ) : anyError ? (
+             <div className="py-24 text-center space-y-8 animate-fade-in-up">
+                <div className="w-16 h-16 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto shadow-xl">
+                   <AlertCircle className="w-8 h-8 text-destructive" />
+                </div>
+                <div className="space-y-2">
+                   <h3 className="text-xl font-black uppercase tracking-tight text-destructive">Registry Synchronization Failure</h3>
+                   <p className="text-sm font-medium text-muted-foreground max-w-md mx-auto">The discovery mesh encountered an anomaly resolving folder and asset nodes.</p>
+                </div>
+                {renderDiagnosticPanel(anyError)}
+                <Button variant="outline" onClick={() => window.location.reload()} className="rounded-full px-10 h-12 gap-3 font-black uppercase text-xs tracking-widest border-border shadow-2xl">
+                   <RotateCcw className="w-4 h-4" /> Retry Handshake
+                </Button>
+             </div>
+           ) : filteredFolders.length === 0 && filteredFiles.length === 0 && queuedFiles.length === 0 ? (
              <EmptyState icon={HardDrive} title="Directory Quiescent" description="No authorized nodes resolved in this path." />
            ) : (
              <div className={cn(viewMode === 'grid' ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-6" : "space-y-1")}>
