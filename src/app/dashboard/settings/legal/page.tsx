@@ -77,8 +77,12 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * AUTHORITATIVE SANITIZATION NODE
+ * APN Legal Architect Hub - STABILIZED v11.4
+ * 
+ * Orchestrates clinical management of strategic instruments.
+ * RECALIBRATED: Optimized form initialization and bypass check for legal nodes.
  */
+
 const cleanHtmlPayload = (html: string) => {
   if (typeof window === 'undefined' || !html) return html || '';
   return html
@@ -126,6 +130,7 @@ export default function LegalSettingsPage() {
   const [metaForm, setMetaForm] = useState({ title: '', slug: '', status: 'draft' as any });
 
   const visualEditorRef = useRef<HTMLDivElement>(null);
+  const lastResolvedId = useRef<string | null>(null);
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
@@ -151,20 +156,30 @@ export default function LegalSettingsPage() {
 
   useEffect(() => {
     if (activeNode) {
-      setBody({
-        html: activeNode.body?.html || '',
-        css: activeNode.body?.css || ''
-      });
-      setMetaForm({
-        title: activeNode.title || '',
-        slug: activeNode.slug || '',
-        status: activeNode.status || 'draft'
-      });
-      if (visualEditorRef.current) {
-        visualEditorRef.current.innerHTML = activeNode.body?.html || '';
+      // 1. Initial Logic: Populate form if switching nodes
+      if (activeNode.id !== lastResolvedId.current) {
+        setBody({
+          html: activeNode.body?.html || '',
+          css: activeNode.body?.css || ''
+        });
+        setMetaForm({
+          title: activeNode.title || '',
+          slug: activeNode.slug || '',
+          status: activeNode.status || 'draft'
+        });
+        if (visualEditorRef.current) {
+          visualEditorRef.current.innerHTML = activeNode.body?.html || '';
+        }
+        lastResolvedId.current = activeNode.id;
+      } 
+      // 2. Continuous Sync: Update status node if changed in DB and not currently processing
+      else if (!isProcessing && activeNode.status !== metaForm.status) {
+        setMetaForm(prev => ({ ...prev, status: activeNode.status }));
       }
+    } else {
+      lastResolvedId.current = null;
     }
-  }, [activeNode]);
+  }, [activeNode, isProcessing, metaForm.status]);
 
   const handleModeSwitch = (newMode: 'visual' | 'code') => {
     if (newMode === editMode) return;
@@ -205,16 +220,18 @@ export default function LegalSettingsPage() {
       htmlToSave = visualEditorRef.current.innerHTML;
     }
 
-    if (!validateHTML(htmlToSave)) {
+    const sanitizedHtml = cleanHtmlPayload(htmlToSave);
+
+    if (!validateHTML(sanitizedHtml)) {
       toast({ variant: 'destructive', title: 'Registry Blocked', description: 'Malformed HTML detected.' });
       return;
     }
 
     setIsProcessing('save');
     try {
-      const result = await saveContentVersion(activeNodeId, { ...body, html: htmlToSave }, 'Technical Alignment');
+      const result = await saveContentVersion(activeNodeId, { ...body, html: sanitizedHtml }, 'Technical Alignment');
       if (result.success) {
-        setBody(prev => ({ ...prev, html: htmlToSave }));
+        setBody(prev => ({ ...prev, html: sanitizedHtml }));
         toast({ title: "Draft Synchronized" });
       } else {
         toast({ variant: 'destructive', title: 'Save Failed', description: result.error });
@@ -234,16 +251,22 @@ export default function LegalSettingsPage() {
       htmlToSave = visualEditorRef.current.innerHTML;
     }
 
+    const sanitizedHtml = cleanHtmlPayload(htmlToSave);
+
     if (!confirm('EXECUTE LIVE PUBLICATION?')) return;
     
     setIsProcessing('publish');
     try {
-      await saveContentVersion(activeNodeId, { ...body, html: htmlToSave }, 'Final Update');
+      // First save the latest content
+      await saveContentVersion(activeNodeId, { ...body, html: sanitizedHtml }, 'Final Update');
+      
+      // Then trigger publish
       const result = await publishManagedNode(activeNodeId, true);
+      
       if (result.success) {
-        setBody(prev => ({ ...prev, html: htmlToSave }));
+        setBody(prev => ({ ...prev, html: sanitizedHtml }));
         setMetaForm(prev => ({ ...prev, status: 'published' }));
-        toast({ title: "Document Live" });
+        toast({ title: "Document Live", description: "The registry node has been established as published." });
       } else {
         toast({ variant: 'destructive', title: 'Publication Failure', description: result.error });
       }
@@ -385,35 +408,6 @@ export default function LegalSettingsPage() {
       </html>
     `;
   }, [body, editMode]);
-
-  const renderDiagnosticPanel = (err: any) => {
-    if (!err || !isStaffMember) return null;
-    const msg = err.message || '';
-    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
-    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
-
-    return (
-      <div className="mt-6 p-6 bg-destructive/5 rounded-2xl border border-destructive/20 space-y-4 text-left max-w-md mx-auto animate-fade-in-up">
-        <div className="flex items-center gap-3 border-b border-destructive/10 pb-3">
-           <Terminal className="w-4 h-4 text-destructive" />
-           <h4 className="text-[10px] font-black uppercase tracking-widest text-destructive">Diagnostic Sentinel</h4>
-        </div>
-        <div className="p-3 bg-background/5 rounded-xl border border-destructive/10">
-           <p className="text-[11px] font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-           {indexUrl && (
-             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[9px] tracking-widest rounded-lg h-9 px-4 gap-2">
-                <ExternalLink className="w-3.5 h-3.5" /> Initialize Index
-             </Button>
-           )}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-lg border-destructive/20 text-destructive h-9 px-4 gap-2 text-[9px] font-black uppercase tracking-widest">
-              <Copy className="w-3.5 h-3.5" /> Copy Details
-           </Button>
-        </div>
-      </div>
-    );
-  };
 
   if (!canManage && permissionsLoaded) {
     return <EmptyState icon={ShieldAlert} title="Access Denied" description="Unauthorized clearance." />;
@@ -619,23 +613,27 @@ export default function LegalSettingsPage() {
       </Dialog>
 
       <Dialog open={isHistoryOpen} onOpenChange={setIsHistoryOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12 shadow-2xl">
           <DialogHeader className="space-y-4 text-center">
              <History className="w-10 h-10 text-primary mx-auto" />
              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Ledger</DialogTitle>
           </DialogHeader>
           <div className="py-8 space-y-3 max-h-[50vh] overflow-y-auto custom-scrollbar pr-2">
-             {historyNodes.map((h: any) => (
-               <div key={h.id} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all">
-                  <div className="text-left">
-                     <p className="font-bold text-sm uppercase">{h.changeNote || 'Manual Sync'}</p>
-                     <p className="text-[9px] font-black uppercase text-muted-foreground mt-1">{h.authorEmail} • {h.createdAt ? format(h.createdAt.toDate(), 'MMM dd, HH:mm') : 'Sync'}</p>
-                  </div>
-                  <Button variant="ghost" size="sm" onClick={() => handleRollback(h.id)} disabled={isProcessing !== null} className="rounded-xl h-10 px-5 gap-2 font-black uppercase text-[9px]">
-                     <RotateCcw className="w-3.5 h-3.5" /> Restore
-                  </Button>
-               </div>
-             ))}
+             {historyNodes.length === 0 ? (
+               <div className="p-8 text-center opacity-40 uppercase font-black text-[9px] tracking-widest">No versions resolved</div>
+             ) : (
+               historyNodes.map((h: any) => (
+                <div key={h.id} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all">
+                    <div className="text-left">
+                      <p className="font-bold text-sm uppercase">{h.changeNote || 'Manual Sync'}</p>
+                      <p className="text-[9px] font-black uppercase text-muted-foreground mt-1">{h.authorEmail} • {h.createdAt ? format(h.createdAt.toDate(), 'MMM dd, HH:mm') : 'Sync'}</p>
+                    </div>
+                    <Button variant="ghost" size="sm" onClick={() => handleRollback(h.id)} disabled={isProcessing !== null} className="rounded-xl h-10 px-5 gap-2 font-black uppercase text-[9px]">
+                      <RotateCcw className="w-3.5 h-3.5" /> Restore
+                    </Button>
+                </div>
+               ))
+             )}
           </div>
           <DialogFooter><Button variant="ghost" onClick={() => setIsHistoryOpen(false)} className="w-full">Close</Button></DialogFooter>
         </DialogContent>

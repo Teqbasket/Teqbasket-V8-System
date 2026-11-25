@@ -12,9 +12,10 @@ import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel - STABILIZED v1.6
+ * APN CMS Orchestration Kernel - STABILIZED v1.7
  * Handles privileged publication and lifecycle management for public assets.
  * Hardened with authoritative path revalidation for legal and discovery nodes.
+ * RECALIBRATED: Decoupled Legal category from the readiness check to prevent deadlocks.
  */
 
 export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
@@ -214,12 +215,10 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
     if (!nodeDoc.exists) throw new Error('Node not resolved.');
     const nodeData = nodeDoc.data()!;
 
-    if (isPublic) {
+    // COMPLIANCE SENTINEL: Enforce legal baseline for non-legal categories
+    if (isPublic && nodeData.category !== 'LEGAL') {
       const { ready, missing } = await verifyLegalReadiness();
-      // SECURITY MESH: Allow immediate publication of core policy nodes to prevent circular dependency
-      const isCorePolicy = ['privacy-policy', 'terms-of-service'].includes(nodeData.slug);
-      
-      if (!ready && !isCorePolicy) {
+      if (!ready) {
         throw new Error(`Compliance Violation: Required legal instruments [${missing.join(', ')}] must be published first.`);
       }
     }
