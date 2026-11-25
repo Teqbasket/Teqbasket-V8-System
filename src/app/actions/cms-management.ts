@@ -12,7 +12,7 @@ import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel - STABILIZED v1.2
+ * APN CMS Orchestration Kernel - STABILIZED v1.3
  * Handles privileged publication and lifecycle management for public assets.
  * Hardened with authoritative path revalidation for Next.js 15.
  */
@@ -98,6 +98,7 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     revalidatePath('/pricing');
     revalidatePath('/portfolio');
     revalidatePath('/blog');
+    revalidatePath('/legal', 'layout');
     revalidatePath('/dashboard/settings/about');
     revalidatePath('/dashboard/settings/team-architect');
 
@@ -159,6 +160,7 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
     });
 
     revalidatePath('/about');
+    revalidatePath('/legal', 'layout');
     revalidatePath('/dashboard/cms/editor/' + nodeId);
 
     return { success: true, versionId: versionDoc.id };
@@ -190,6 +192,7 @@ export async function rollbackNode(nodeId: string, versionId: string) {
     });
 
     revalidatePath('/about');
+    revalidatePath('/legal', 'layout');
     revalidatePath('/dashboard/cms/editor/' + nodeId);
 
     await logAuditEvent({
@@ -220,7 +223,11 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
 
     if (isPublic) {
       const { ready, missing } = await verifyLegalReadiness();
-      if (!ready) {
+      // Only block if we are NOT currently publishing one of the required slugs
+      const docSnap = await adminDb.collection('managed_content').doc(id).get();
+      const currentSlug = docSnap.data()?.slug;
+      
+      if (!ready && !['privacy-policy', 'terms-of-service'].includes(currentSlug)) {
         throw new Error(`Compliance Violation: Required legal instruments [${missing.join(', ')}] must be published first.`);
       }
     }
@@ -235,6 +242,7 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
     });
 
     revalidatePath('/about');
+    revalidatePath('/legal', 'layout');
 
     await logAuditEvent({
       actorUid: adminUid,
@@ -268,6 +276,7 @@ export async function purgeManagedNode(id: string) {
     });
 
     revalidatePath('/about');
+    revalidatePath('/legal', 'layout');
 
     await logAuditEvent({
       actorUid: adminUid,

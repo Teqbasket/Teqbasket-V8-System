@@ -33,14 +33,9 @@ import {
   Bell,
   Terminal,
   FileSearch,
-  Cpu
+  Cpu,
+  Rocket
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
 
@@ -53,6 +48,12 @@ import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-css';
 import 'prismjs/themes/prism-tomorrow.css';
 
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -65,7 +66,6 @@ import {
   publishManagedNode,
   purgeManagedNode 
 } from '@/app/actions/cms-management';
-import { initializeLegalUpdateCampaign } from '@/app/actions/newsletter-campaigns';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { where, orderBy, limit } from 'firebase/firestore';
@@ -78,10 +78,13 @@ import {
   DialogFooter
 } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/shared/empty-state';
+import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Legal Center
- * Manage legal documents and compliance.
+ * APN Legal Architect Hub - STABILIZED v2.0
+ * 
+ * Clinical viewport for managing high-fidelity legal instruments.
+ * Orchestrates real-time save/publish handshakes with authoritative revalidation.
  */
 export default function LegalSettingsPage() {
   const { user } = useUser();
@@ -92,17 +95,16 @@ export default function LegalSettingsPage() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const [isNotifyDialogOpen, setIsNotifyDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   
   const [body, setBody] = useState({ html: '', css: '' });
-  const [metaForm, setMetaForm] = useState({ title: '', slug: '' });
+  const [metaForm, setMetaForm] = useState({ title: '', slug: '', status: 'draft' as any });
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
   const { data: legalNodes, loading: loadingNodes } = useQueryMesh<any>(
     'managed_content',
-    [where('category', '==', 'LEGAL')],
+    [where('category', '==', 'LEGAL'), where('isDeleted', '==', false)],
     50,
     permissionsLoaded && canManage
   );
@@ -128,7 +130,8 @@ export default function LegalSettingsPage() {
       });
       setMetaForm({
         title: activeNode.title || '',
-        slug: activeNode.slug || ''
+        slug: activeNode.slug || '',
+        status: activeNode.status || 'draft'
       });
     }
   }, [activeNode]);
@@ -137,9 +140,11 @@ export default function LegalSettingsPage() {
     if (!user || !activeNodeId) return;
     setIsProcessing('save');
     try {
-      const result = await saveContentVersion(activeNodeId, body, 'Update');
+      const result = await saveContentVersion(activeNodeId, body, 'Technical Alignment');
       if (result.success) {
-        toast({ title: "Draft Saved", description: "Changes saved to history." });
+        toast({ title: "Draft Synchronized", description: "Changes archived in the version ledger." });
+      } else {
+        toast({ variant: 'destructive', title: 'Save Failed', description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -148,14 +153,31 @@ export default function LegalSettingsPage() {
 
   const handlePublish = async () => {
     if (!user || !activeNodeId) return;
-    if (!confirm('Publish changes? This will update the site immediately.')) return;
+    if (!confirm('EXECUTE LIVE PUBLICATION? This protocol updates the public registry immediately.')) return;
     
     setIsProcessing('publish');
     try {
-      await saveContentVersion(activeNodeId, body, 'Live Update');
+      // 1. Stabilize latest body
+      await saveContentVersion(activeNodeId, body, 'Final High-Fidelity Update');
+      // 2. Transition status to published
       const result = await publishManagedNode(activeNodeId, true);
       if (result.success) {
-        toast({ title: "Document Live" });
+        toast({ title: "Document Live", description: "Compliance node established in public mesh." });
+      } else {
+        toast({ variant: 'destructive', title: 'Publication Failure', description: result.error });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleUnpublish = async () => {
+    if (!user || !activeNodeId) return;
+    setIsProcessing('publish');
+    try {
+      const result = await publishManagedNode(activeNodeId, false);
+      if (result.success) {
+        toast({ title: "Node Retracted", description: "Document returned to Draft state." });
       }
     } finally {
       setIsProcessing(null);
@@ -167,15 +189,42 @@ export default function LegalSettingsPage() {
     setIsProcessing('create');
     try {
       const result = await stabilizeManagedNode({
-        title: 'New Policy',
+        title: 'New Legal Instrument',
         slug: 'policy-' + Date.now(),
         category: 'LEGAL',
         status: 'draft',
-        body: { html: '<h1>New Policy</h1><p>Edit here.</p>', css: '' }
+        body: { html: '<h1>New Policy</h1><p>Initialize technical narrative here.</p>', css: '' }
       });
       if (result.success) {
         setActiveNodeId(result.id);
-        toast({ title: "Policy Added" });
+        toast({ title: "Instrument Initialized" });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handlePurge = async (id: string) => {
+    if (!confirm('EXECUTE PERMANENT PURGE? This node will be clinically removed.')) return;
+    setIsProcessing(id);
+    try {
+       const res = await purgeManagedNode(id);
+       if (res.success) {
+          toast({ title: "Node Purged" });
+          if (activeNodeId === id) setActiveNodeId(null);
+       }
+    } finally {
+       setIsProcessing(null);
+    }
+  };
+
+  const handleRollback = async (versionId: string) => {
+    setIsProcessing('rollback');
+    try {
+      const result = await rollbackNode(activeNodeId!, versionId);
+      if (result.success) {
+        toast({ title: "Rollback Complete" });
+        setIsHistoryOpen(false);
       }
     } finally {
       setIsProcessing(null);
@@ -183,8 +232,8 @@ export default function LegalSettingsPage() {
   };
 
   const filteredNodes = useMemo(() => {
-    if (!searchQuery) return legalNodes;
-    return legalNodes.filter(n => n.title.toLowerCase().includes(searchQuery.toLowerCase()));
+    const q = searchQuery.toLowerCase();
+    return legalNodes.filter(n => n.title.toLowerCase().includes(q) || n.slug.toLowerCase().includes(q));
   }, [legalNodes, searchQuery]);
 
   const previewContent = useMemo(() => {
@@ -192,80 +241,190 @@ export default function LegalSettingsPage() {
       <!DOCTYPE html>
       <html>
         <head>
+          <meta charset="utf-8">
           <style>
-            body { padding: 40px; font-family: sans-serif; line-height: 1.8; font-size: 16px; }
-            h1 { color: #082A52; }
+            body { padding: 40px; font-family: -apple-system, sans-serif; line-height: 1.8; font-size: 16px; color: #1a1a1a; background: #fff; }
+            h1, h2, h3 { color: #082A52; margin-top: 1.5em; }
+            p { margin-bottom: 1.25em; }
             ${body.css || ''}
           </style>
         </head>
         <body>
-          ${body.html || ''}
+          <div id="apn-legal-mesh">
+            ${body.html || ''}
+          </div>
         </body>
       </html>
     `;
   }, [body]);
 
   return (
-    <div className="h-[calc(100vh-12rem)] flex flex-col md:flex-row gap-8 animate-fade-in-up">
-      <Card className={cn("w-full md:w-80 border-none glass-card flex flex-col shrink-0 overflow-hidden", activeNodeId ? "hidden xl:flex" : "flex")}>
+    <div className="h-[calc(100vh-12rem)] flex flex-col md:flex-row gap-6 md:gap-8 animate-fade-in-up">
+      
+      {/* 1. Sidebar Registry */}
+      <Card className={cn(
+        "w-full md:w-80 border-none glass-card flex flex-col shrink-0 overflow-hidden transition-all",
+        activeNodeId ? "hidden md:flex" : "flex"
+      )}>
         <CardHeader className="p-6 border-b border-border/30 bg-secondary/5 space-y-4">
            <div className="flex items-center justify-between">
-              <CardTitle className="text-xl font-black">Policies</CardTitle>
-              <Button variant="ghost" size="icon" onClick={handleCreateNode} className="rounded-xl h-10 w-10">
+              <CardTitle className="text-xl font-black uppercase tracking-tight">Compliance Mesh</CardTitle>
+              <Button variant="ghost" size="icon" onClick={handleCreateNode} className="rounded-xl h-10 w-10 hover:bg-primary/10 hover:text-primary transition-all">
                  <Plus className="w-5 h-5" />
               </Button>
            </div>
-           <Input placeholder="Search..." className="h-10 text-xs rounded-xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+           <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground opacity-40" />
+              <Input 
+                placeholder="Query Registry..." 
+                className="pl-9 h-10 text-xs rounded-xl bg-background"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+              />
+           </div>
         </CardHeader>
-        <CardContent className="flex-1 p-3 overflow-y-auto">
+        <CardContent className="flex-1 p-3 overflow-y-auto custom-scrollbar space-y-1">
            {loadingNodes ? (
-             <div className="p-12 text-center opacity-40"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></div>
-           ) : filteredNodes.map((n) => (
-             <button key={n.id} onClick={() => setActiveNodeId(n.id)} className={cn("w-full text-left p-4 rounded-2xl mb-1 transition-all flex items-center justify-between", activeNodeId === n.id ? "bg-primary text-white" : "hover:bg-secondary/10")}>
-               <span className="font-bold text-sm truncate">{n.title}</span>
-               <ChevronRight className="w-4 h-4" />
-             </button>
-           ))}
+             <div className="flex flex-col items-center justify-center p-12 space-y-4 opacity-40">
+               <Loader2 className="w-6 h-6 animate-spin text-primary" />
+               <p className="text-[8px] font-black uppercase tracking-widest">Syncing Nodes</p>
+             </div>
+           ) : filteredNodes.length === 0 ? (
+             <div className="p-8 text-center space-y-4 opacity-40">
+                <ShieldCheck className="w-8 h-8 mx-auto" />
+                <p className="text-[9px] font-black uppercase tracking-widest leading-relaxed">Registry Quiescent</p>
+             </div>
+           ) : (
+             filteredNodes.map((n) => (
+               <button 
+                key={n.id} 
+                onClick={() => setActiveNodeId(n.id)} 
+                className={cn(
+                  "w-full text-left p-4 rounded-2xl transition-all duration-300 flex items-center justify-between group border border-transparent",
+                  activeNodeId === n.id ? "bg-primary text-white shadow-lg" : "hover:bg-secondary/10"
+                )}
+               >
+                 <div className="min-w-0 pr-4">
+                   <p className="font-bold text-sm truncate uppercase tracking-tight">{n.title}</p>
+                   <p className={cn("text-[8px] font-black uppercase tracking-widest mt-1", activeNodeId === n.id ? "text-white/60" : "text-primary/60")}>
+                      {n.status} node
+                   </p>
+                 </div>
+                 <ChevronRight className={cn("w-4 h-4 shrink-0 transition-all", activeNodeId === n.id ? "opacity-100" : "opacity-0 group-hover:opacity-40")} />
+               </button>
+             ))
+           )}
         </CardContent>
       </Card>
 
-      <div className={cn("flex-1 flex flex-col gap-6", !activeNodeId ? "hidden xl:flex" : "flex")}>
+      {/* 2. Architectural Workspace */}
+      <div className={cn("flex-1 flex flex-col gap-6 min-w-0 transition-all", !activeNodeId ? "hidden md:flex" : "flex")}>
         {!activeNodeId ? (
-          <EmptyState icon={ShieldCheck} title="Select a Document" description="Choose a policy to edit from the list." />
+          <Card className="flex-1 border-none glass-card flex flex-col items-center justify-center space-y-8 p-12 text-center">
+             <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border-4 border-dashed border-primary/20">
+                <ShieldCheck className="w-10 h-10 text-primary opacity-20" />
+             </div>
+             <div className="space-y-2">
+                <h3 className="text-3xl font-black uppercase tracking-tighter text-muted-foreground/30">Compliance Hub</h3>
+                <p className="text-sm font-medium text-muted-foreground/60 max-w-xs mx-auto">Select a legal instrument from the registry to begin architectural editing.</p>
+             </div>
+          </Card>
         ) : (
           <>
-            <Card className="border-none glass-card p-4 md:p-6 flex flex-row items-center justify-between">
-               <div className="space-y-1">
-                  <h2 className="text-2xl font-black">{activeNode?.title}</h2>
-                  <p className="text-[10px] font-black uppercase text-muted-foreground">Version {activeNode?.version || 1}.0</p>
+            {/* Header Control Ribbon */}
+            <Card className="border-none glass-card p-6 flex flex-col lg:flex-row items-center justify-between gap-6 shadow-xl">
+               <div className="flex items-center gap-6 flex-1 min-w-0">
+                  <button onClick={() => setActiveNodeId(null)} className="md:hidden p-2 rounded-xl hover:bg-secondary/10 transition-all">
+                     <ChevronLeft className="w-6 h-6" />
+                  </button>
+                  <div className="space-y-1 min-w-0">
+                     <div className="flex items-center gap-3">
+                        <h2 className="text-2xl font-black uppercase tracking-tight truncate">{metaForm.title}</h2>
+                        <StatusIndicator status={metaForm.status} label={metaForm.status} />
+                     </div>
+                     <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 flex items-center gap-2">
+                        <Globe className="w-3 h-3" /> URL Path: /legal/{metaForm.slug}
+                     </p>
+                  </div>
                </div>
-               <div className="flex gap-2">
-                  <Button variant="outline" onClick={() => setIsHistoryOpen(true)} className="h-11 px-4 font-black uppercase text-[10px]">History</Button>
-                  <Button variant="secondary" onClick={handleSaveDraft} disabled={isProcessing !== null} className="h-11 px-6 font-black uppercase text-[10px]">Save Draft</Button>
-                  <Button onClick={handlePublish} disabled={isProcessing !== null} className="h-11 px-8 font-black uppercase text-[10px] bg-primary text-white">Publish</Button>
+               <div className="flex items-center gap-3 shrink-0">
+                  <Button variant="outline" onClick={() => setIsHistoryOpen(true)} className="rounded-xl h-11 px-5 gap-2 font-black uppercase text-[10px] tracking-widest border-border/50 shadow-sm">
+                     <History className="w-4 h-4" /> Ledger
+                  </Button>
+                  
+                  <div className="h-8 w-px bg-border/20 mx-2" />
+                  
+                  <Button variant="outline" onClick={handleSaveDraft} disabled={isProcessing !== null} className="rounded-xl h-11 px-6 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary hover:bg-primary/5 shadow-sm">
+                     {isProcessing === 'save' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                     Save Draft
+                  </Button>
+
+                  {metaForm.status === 'published' ? (
+                    <Button onClick={handleUnpublish} disabled={isProcessing !== null} variant="secondary" className="rounded-xl h-11 px-8 font-black uppercase text-[10px] tracking-widest">
+                       Retract node
+                    </Button>
+                  ) : (
+                    <Button onClick={handlePublish} disabled={isProcessing !== null} className="rounded-xl h-11 px-10 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-3xl group">
+                       {isProcessing === 'publish' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Rocket className="w-3.5 h-3.5 group-hover:translate-y-[-2px] group-hover:translate-x-[2px] transition-transform" />}
+                       Establish Live
+                    </Button>
+                  )}
+                  
+                  <Button variant="ghost" size="icon" onClick={() => handlePurge(activeNodeId!)} className="rounded-xl h-11 w-11 text-destructive hover:bg-destructive/5"><Trash2 className="w-5 h-5" /></Button>
                </div>
             </Card>
 
-            <div className="flex-1 grid grid-cols-1 xl:grid-cols-2 gap-8 overflow-hidden">
+            <div className="flex-1 grid grid-cols-1 xl:grid-cols-2 gap-6 md:gap-8 overflow-hidden min-h-0">
+               {/* Editor Node */}
                <Card className="border-none glass-card flex flex-col overflow-hidden">
-                  <header className="p-6 border-b bg-secondary/5"><h3 className="text-[10px] font-black uppercase text-primary">Content (HTML)</h3></header>
-                  <CardContent className="flex-1 p-0 overflow-hidden bg-gray-950">
-                     <div className="h-full overflow-y-auto p-8">
+                  <header className="p-4 px-6 border-b border-border/10 bg-secondary/5 flex justify-between items-center shrink-0">
+                     <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                        <Terminal className="w-4 h-4" /> Technical Payload (HTML)
+                     </h3>
+                     <Badge variant="outline" className="text-[8px] font-mono opacity-40">MIME: text/html</Badge>
+                  </header>
+                  <CardContent className="flex-1 p-0 overflow-hidden bg-gray-950 flex flex-col">
+                     <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
                         <Editor
                           value={body.html}
                           onValueChange={code => setBody(prev => ({ ...prev, html: code }))}
                           highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
                           padding={0}
-                          className="font-mono text-sm leading-relaxed text-gray-300"
+                          className="font-mono text-sm leading-relaxed text-gray-300 min-h-full"
+                          textareaClassName="focus:outline-none"
+                          style={{
+                             fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace',
+                          }}
                         />
                      </div>
                   </CardContent>
                </Card>
 
+               {/* Preview Node */}
                <Card className="border-none glass-card flex flex-col overflow-hidden">
-                  <header className="p-4 px-6 border-b bg-secondary/5 flex justify-between items-center"><h3 className="text-[10px] font-black uppercase text-primary">Preview</h3></header>
-                  <CardContent className="flex-1 p-0 overflow-hidden relative">
-                     <iframe className="w-full h-full border-none bg-white" title="Legal Preview" srcDoc={previewContent} />
+                  <header className="p-4 px-6 border-b border-border/10 bg-secondary/5 flex justify-between items-center shrink-0">
+                     <div className="flex items-center gap-6">
+                        <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                           <Eye className="w-4 h-4" /> Live Projection
+                        </h3>
+                        <div className="flex bg-background/50 p-1 rounded-xl border border-border/50">
+                           <button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white shadow-lg" : "text-muted-foreground")}><Monitor className="w-3.5 h-3.5" /></button>
+                           <button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-primary text-white shadow-lg" : "text-muted-foreground")}><Smartphone className="w-3.5 h-3.5" /></button>
+                        </div>
+                     </div>
+                  </header>
+                  <CardContent className="flex-1 p-0 overflow-hidden relative bg-slate-200/50 dark:bg-slate-900/50 flex justify-center items-center">
+                     <div className={cn(
+                       "transition-all duration-700 mx-auto bg-white shadow-3xl overflow-hidden relative",
+                       previewDevice === 'desktop' ? "w-full h-full" : "w-[375px] h-[90%] rounded-[3rem] border-[12px] border-gray-900"
+                     )}>
+                        <iframe className="w-full h-full border-none" title="Legal Projection" srcDoc={previewContent} />
+                     </div>
+                     <div className="absolute bottom-6 right-8 opacity-40 group hover:opacity-100 transition-opacity">
+                        <p className="text-[8px] font-black uppercase tracking-[0.3em] flex items-center gap-2">
+                           <ShieldCheck className="w-3 h-3 text-primary" /> Registry Preview Stabilized
+                        </p>
+                     </div>
                   </CardContent>
                </Card>
             </div>
@@ -273,28 +432,53 @@ export default function LegalSettingsPage() {
         )}
       </div>
 
+      {/* History Ledger Dialog */}
       <Dialog open={isHistoryOpen} onOpenChange={setIsHistoryOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
-          <DialogHeader className="space-y-4">
-             <DialogTitle className="text-3xl font-black text-center">History</DialogTitle>
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12 shadow-3xl">
+          <DialogHeader className="space-y-4 text-center">
+             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
+                <History className="w-10 h-10 text-primary" />
+             </div>
+             <DialogTitle className="text-3xl font-black uppercase tracking-tight">Version Ledger</DialogTitle>
+             <DialogDescription className="text-lg font-medium text-center">Clinical history of technical payload transitions for this node.</DialogDescription>
           </DialogHeader>
-          <div className="py-8 space-y-3 max-h-[50vh] overflow-y-auto pr-2">
+
+          <div className="py-8 space-y-3 max-h-[50vh] overflow-y-auto custom-scrollbar pr-2">
              {!historyNodes || historyNodes.length === 0 ? (
-               <p className="p-8 text-center text-xs opacity-40">No history found.</p>
+               <div className="p-16 text-center opacity-40">
+                  <Clock className="w-12 h-12 mx-auto mb-4" />
+                  <p className="text-xs font-black uppercase tracking-widest">Registry history empty</p>
+               </div>
              ) : (
                historyNodes.map((h: any) => (
-                 <div key={h.id} className="flex items-center justify-between p-5 bg-secondary/10 rounded-2xl">
-                    <div>
-                       <p className="font-bold text-sm">{h.changeNote || 'Update'}</p>
-                       <p className="text-[9px] opacity-60 uppercase">{h.authorEmail} • {format(h.createdAt.toDate(), 'MMM dd, HH:mm')}</p>
+                 <div key={h.id} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all group">
+                    <div className="flex items-center gap-4">
+                       <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 transition-transform">
+                          <FileCode className="w-5 h-5 text-primary" />
+                       </div>
+                       <div className="text-left">
+                          <p className="font-bold text-sm leading-tight">{h.changeNote || 'Manual Sync'}</p>
+                          <div className="flex items-center gap-3 mt-1 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60">
+                             <span>{h.authorEmail}</span>
+                             <span>•</span>
+                             <span>{h.createdAt ? format(h.createdAt.toDate(), 'MMM dd, HH:mm') : 'Sync'}</span>
+                          </div>
+                       </div>
                     </div>
-                    <Button variant="ghost" size="sm" onClick={() => handleRollback(h.id)} className="text-[9px] font-black uppercase">Restore</Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleRollback(h.id)} disabled={isProcessing !== null} className="rounded-xl h-10 px-5 gap-2 font-black uppercase text-[9px] tracking-widest hover:text-primary transition-all">
+                       <RotateCcw className="w-3.5 h-3.5" /> Restore Node
+                    </Button>
                  </div>
                ))
              )}
           </div>
+
+          <DialogFooter>
+             <Button variant="ghost" onClick={() => setIsHistoryOpen(false)} className="w-full rounded-xl h-12 font-black uppercase text-[10px] tracking-widest border-border/50">Close Ledger Viewport</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
+
     </div>
   );
 }
