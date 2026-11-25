@@ -8,7 +8,8 @@ import {
   ShieldCheck, 
   Clock, 
   Lock,
-  Cpu
+  Cpu,
+  AlertCircle
 } from 'lucide-react';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, limit } from 'firebase/firestore';
@@ -19,7 +20,7 @@ import type { ManagedContentNode } from '@/types/domain';
 import { format } from 'date-fns';
 
 /**
- * APN Legal Discovery Node - PUBLISHED ONLY v10.6
+ * APN Legal Discovery Node - PUBLISHED ONLY v10.7
  * 
  * Clinical public viewport for strategic instruments.
  * ENFORCEMENT: Rejects Draft nodes to ensure public compliance integrity.
@@ -30,12 +31,13 @@ export default function LegalPolicyPage() {
   const router = useRouter();
 
   // --- REGISTRY HANDSHAKE MESH ---
-  const { data: nodes, loading } = useQueryMesh<ManagedContentNode>(
+  const { data: nodes, loading, error } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
       where('slug', '==', slug),
-      where('status', '==', 'published'), // STRICT: Never resolve drafts
+      where('status', '==', 'published'), // STRICT: Never resolve drafts for public visitors
       where('category', '==', 'LEGAL'),
+      where('isDeleted', '==', false),
       limit(1)
     ]
   );
@@ -99,20 +101,22 @@ export default function LegalPolicyPage() {
     );
   }
 
-  if (!policyNode) {
+  if (error || !policyNode) {
     return (
       <PublicLayoutShell>
         <div className="min-h-screen flex flex-col items-center justify-center bg-background p-12 text-center space-y-10 animate-fade-in-up">
-          <div className="w-24 h-24 bg-destructive/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-destructive/20">
-            <ShieldCheck className="w-12 h-12 text-destructive" />
+          <div className="w-24 h-24 bg-destructive/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-destructive/20 shadow-xl">
+            {error ? <AlertCircle className="w-12 h-12 text-destructive" /> : <ShieldCheck className="w-12 h-12 text-destructive" />}
           </div>
           <div className="space-y-4">
             <h1 className="text-4xl md:text-5xl font-black tracking-tight uppercase">Instrument Not Resolved</h1>
             <p className="text-muted-foreground font-medium text-lg max-w-md mx-auto leading-relaxed">
-              The requested legal instrument has not been clinically stabilized in our public registry or is currently under legal review.
+              {error 
+                ? 'The technical discovery mesh encountered a synchronization failure. Please retry the handshake.' 
+                : 'The requested legal instrument has not been clinically stabilized in our public registry or is currently under legal review.'}
             </p>
           </div>
-          <Button onClick={() => router.push('/')} variant="outline" className="rounded-2xl px-10 h-14 font-black uppercase text-[10px] tracking-widest bg-primary">
+          <Button onClick={() => router.push('/')} variant="outline" className="rounded-full px-12 h-14 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-2xl border-none">
             Return to Origin
           </Button>
         </div>
@@ -143,10 +147,10 @@ export default function LegalPolicyPage() {
                  </h1>
               </div>
               
-              {policyNode.lastPublishedAt && (
+              {policyNode.updatedAt && (
                  <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60 bg-secondary/10 px-4 py-2 rounded-xl border border-border/50">
                     <Clock className="w-4 h-4" />
-                    Last Operational Update: {format(policyNode.lastPublishedAt.toDate(), 'MMMM dd, yyyy')}
+                    Last Operational Update: {format(policyNode.updatedAt.toDate(), 'MMMM dd, yyyy')}
                  </div>
               )}
            </div>

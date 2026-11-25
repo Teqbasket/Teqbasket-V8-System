@@ -34,7 +34,10 @@ import {
   Terminal,
   FileSearch,
   Cpu,
-  Rocket
+  Rocket,
+  ShieldAlert,
+  Edit3,
+  X
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -81,7 +84,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Legal Architect Hub - STABILIZED v2.0
+ * APN Legal Architect Hub - STABILIZED v2.1
  * 
  * Clinical viewport for managing high-fidelity legal instruments.
  * Orchestrates real-time save/publish handshakes with authoritative revalidation.
@@ -95,6 +98,7 @@ export default function LegalSettingsPage() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isMetaOpen, setIsMetaOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   
   const [body, setBody] = useState({ html: '', css: '' });
@@ -178,6 +182,26 @@ export default function LegalSettingsPage() {
       const result = await publishManagedNode(activeNodeId, false);
       if (result.success) {
         toast({ title: "Node Retracted", description: "Document returned to Draft state." });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleSaveMeta = async () => {
+    if (!user || !activeNodeId) return;
+    setIsProcessing('meta');
+    try {
+      const result = await stabilizeManagedNode({
+        id: activeNodeId,
+        title: metaForm.title,
+        slug: metaForm.slug
+      });
+      if (result.success) {
+        toast({ title: "Metadata Stabilized" });
+        setIsMetaOpen(false);
+      } else {
+        toast({ variant: 'destructive', title: 'Update Failed', description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -342,9 +366,14 @@ export default function LegalSettingsPage() {
                         <h2 className="text-2xl font-black uppercase tracking-tight truncate">{metaForm.title}</h2>
                         <StatusIndicator status={metaForm.status} label={metaForm.status} />
                      </div>
-                     <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 flex items-center gap-2">
-                        <Globe className="w-3 h-3" /> URL Path: /legal/{metaForm.slug}
-                     </p>
+                     <div className="flex items-center gap-6">
+                        <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 flex items-center gap-2">
+                           <Globe className="w-3 h-3" /> URL Path: /legal/{metaForm.slug}
+                        </p>
+                        <button onClick={() => setIsMetaOpen(true)} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">
+                           <Edit3 className="w-3 h-3" /> Edit Meta
+                        </button>
+                     </div>
                   </div>
                </div>
                <div className="flex items-center gap-3 shrink-0">
@@ -431,6 +460,32 @@ export default function LegalSettingsPage() {
           </>
         )}
       </div>
+
+      {/* Meta Editor Dialog */}
+      <Dialog open={isMetaOpen} onOpenChange={setIsMetaOpen}>
+        <DialogContent className="glass-card border-none max-w-md rounded-[2.5rem] p-10">
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-2xl font-black uppercase">Technical Metadata</DialogTitle>
+             <DialogDescription>Define the identity and path for this instrument.</DialogDescription>
+          </DialogHeader>
+          <div className="py-6 space-y-6">
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase ml-1">Registry Title</Label>
+                <Input value={metaForm.title} onChange={e => setMetaForm({...metaForm, title: e.target.value})} className="h-12 rounded-xl" />
+             </div>
+             <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase ml-1">URL Slug</Label>
+                <Input value={metaForm.slug} onChange={e => setMetaForm({...metaForm, slug: e.target.value})} className="h-12 rounded-xl font-mono text-xs" />
+             </div>
+          </div>
+          <DialogFooter className="gap-3">
+             <Button variant="ghost" onClick={() => setIsMetaOpen(false)}>Cancel</Button>
+             <Button onClick={handleSaveMeta} disabled={isProcessing === 'meta'}>
+                {isProcessing === 'meta' ? <Loader2 className="animate-spin w-4 h-4" /> : 'Update Meta'}
+             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* History Ledger Dialog */}
       <Dialog open={isHistoryOpen} onOpenChange={setIsHistoryOpen}>

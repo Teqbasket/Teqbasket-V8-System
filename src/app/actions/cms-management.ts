@@ -12,9 +12,9 @@ import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel - STABILIZED v1.3
+ * APN CMS Orchestration Kernel - STABILIZED v1.5
  * Handles privileged publication and lifecycle management for public assets.
- * Hardened with authoritative path revalidation for Next.js 15.
+ * Hardened with authoritative path revalidation for legal and discovery nodes.
  */
 
 export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
@@ -44,15 +44,6 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
       }
     }
 
-    // 2. Metadata Node Normalization
-    const metadata = data.metadata || {};
-    
-    if (metadata.basePrice !== undefined && metadata.basePrice !== '') {
-      const price = parseFloat(metadata.basePrice.toString());
-      if (isNaN(price)) throw new Error('Capital Anomaly: Base price must be a valid numeric node.');
-      metadata.basePrice = price;
-    }
-
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const collectionName = 'managed_content';
     const docId = data.id || adminDb.collection(collectionName).doc().id;
@@ -62,23 +53,14 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     
     const payload: any = {
       ...data,
-      metadata,
       id: docId,
       updatedAt: timestamp,
-      isDeleted: false, // ENFORCED Consistency
+      isDeleted: false,
       version: admin.firestore.FieldValue.increment(1)
     };
 
     // Ensure status is valid and lowercase
     payload.status = (data.status || 'draft').toLowerCase();
-
-    if (payload.status === 'published' || payload.status === 'approved') {
-      const adminUser = await adminDb.collection('users').doc(adminUid).get();
-      payload.approvedBy = adminUid;
-      payload.approvedByEmail = adminUser.data()?.email || 'system-admin';
-      payload.approvedAt = timestamp;
-      if (payload.status === 'published') payload.lastPublishedAt = timestamp;
-    }
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
@@ -90,17 +72,13 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     }
 
     // --- CACHE INVALIDATION MESH ---
-    // Force Next.js to drop stale RSC payloads for affected discovery nodes
     revalidatePath('/about');
-    revalidatePath('/team');
-    revalidatePath('/services');
-    revalidatePath('/industries');
-    revalidatePath('/pricing');
-    revalidatePath('/portfolio');
-    revalidatePath('/blog');
     revalidatePath('/legal', 'layout');
-    revalidatePath('/dashboard/settings/about');
-    revalidatePath('/dashboard/settings/team-architect');
+    if (data.slug) {
+      revalidatePath(`/legal/${data.slug}`);
+      revalidatePath(`/services/${data.slug}`);
+      revalidatePath(`/industries/${data.slug}`);
+    }
 
     await logAuditEvent({
       actorUid: adminUid,
@@ -129,11 +107,16 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
 
     if (!adminDb) throw new Error('Database connection unavailable.');
 
+    const nodeRef = adminDb.collection('managed_content').doc(nodeId);
+    const nodeDoc = await nodeRef.get();
+    if (!nodeDoc.exists) throw new Error('Node not resolved.');
+    const nodeData = nodeDoc.data()!;
+
     const userDoc = await adminDb.collection('users').doc(adminUid).get();
     const authorEmail = userDoc.data()?.email || 'system-admin';
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const historyRef = adminDb.collection('managed_content').doc(nodeId).collection('history');
+    const historyRef = nodeRef.collection('history');
     
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial).replace('DOC', 'EML');
@@ -153,7 +136,7 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
 
     await historyRef.doc(versionDoc.id!).set(versionDoc);
 
-    await adminDb.collection('managed_content').doc(nodeId).update({
+    await nodeRef.update({
       body,
       updatedAt: timestamp,
       version: admin.firestore.FieldValue.increment(1)
@@ -161,7 +144,7 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
 
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
-    revalidatePath('/dashboard/cms/editor/' + nodeId);
+    if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
 
     return { success: true, versionId: versionDoc.id };
   } catch (error: any) {
@@ -179,13 +162,18 @@ export async function rollbackNode(nodeId: string, versionId: string) {
 
     if (!adminDb) throw new Error('Database connection unavailable.');
 
-    const versionDoc = await adminDb.collection('managed_content').doc(nodeId).collection('history').doc(versionId).get();
+    const nodeRef = adminDb.collection('managed_content').doc(nodeId);
+    const nodeDoc = await nodeRef.get();
+    if (!nodeDoc.exists) throw new Error('Node not found.');
+    const nodeData = nodeDoc.data()!;
+
+    const versionDoc = await nodeRef.collection('history').doc(versionId).get();
     if (!versionDoc.exists) throw new Error('Version node not found in registry history.');
 
     const historicalData = versionDoc.data() as ContentVersion;
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
-    await adminDb.collection('managed_content').doc(nodeId).update({
+    await nodeRef.update({
       body: historicalData.body,
       updatedAt: timestamp,
       version: admin.firestore.FieldValue.increment(1)
@@ -193,7 +181,7 @@ export async function rollbackNode(nodeId: string, versionId: string) {
 
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
-    revalidatePath('/dashboard/cms/editor/' + nodeId);
+    if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
 
     await logAuditEvent({
       actorUid: adminUid,
@@ -221,13 +209,17 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
 
     if (!adminDb) throw new Error('Database connection unavailable.');
 
+    const nodeRef = adminDb.collection('managed_content').doc(id);
+    const nodeDoc = await nodeRef.get();
+    if (!nodeDoc.exists) throw new Error('Node not resolved.');
+    const nodeData = nodeDoc.data()!;
+
     if (isPublic) {
       const { ready, missing } = await verifyLegalReadiness();
-      // Only block if we are NOT currently publishing one of the required slugs
-      const docSnap = await adminDb.collection('managed_content').doc(id).get();
-      const currentSlug = docSnap.data()?.slug;
+      // SECURITY MESH: Allow immediate publication of core policy nodes to prevent circular dependency
+      const isCorePolicy = ['privacy-policy', 'terms-of-service'].includes(nodeData.slug);
       
-      if (!ready && !['privacy-policy', 'terms-of-service'].includes(currentSlug)) {
+      if (!ready && !isCorePolicy) {
         throw new Error(`Compliance Violation: Required legal instruments [${missing.join(', ')}] must be published first.`);
       }
     }
@@ -235,7 +227,7 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const status = isPublic ? 'published' : 'draft';
 
-    await adminDb.collection('managed_content').doc(id).update({
+    await nodeRef.update({
       status,
       lastPublishedAt: isPublic ? timestamp : null,
       updatedAt: timestamp
@@ -243,6 +235,7 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
 
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
+    if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
 
     await logAuditEvent({
       actorUid: adminUid,
@@ -251,7 +244,7 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
       resource: 'managed_content',
       resourceId: id,
       status: 'success',
-      metadata: { status }
+      metadata: { status, slug: nodeData.slug }
     });
 
     return { success: true };
@@ -270,13 +263,19 @@ export async function purgeManagedNode(id: string) {
 
     if (!adminDb) throw new Error('Database connection unavailable.');
 
-    await adminDb.collection('managed_content').doc(id).update({
+    const nodeRef = adminDb.collection('managed_content').doc(id);
+    const nodeDoc = await nodeRef.get();
+    if (!nodeDoc.exists) throw new Error('Node not found.');
+    const nodeData = nodeDoc.data()!;
+
+    await nodeRef.update({
       isDeleted: true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
+    if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
 
     await logAuditEvent({
       actorUid: adminUid,
