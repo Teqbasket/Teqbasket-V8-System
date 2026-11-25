@@ -5,36 +5,19 @@ import {
   ShieldCheck, 
   Save, 
   Loader2, 
-  FileText, 
   RotateCcw, 
   History, 
   Eye, 
   Monitor, 
   Smartphone,
-  CheckCircle2,
-  Lock,
-  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Plus,
   Trash2,
   AlertCircle,
   FileCode,
   Zap,
-  Globe,
-  Settings2,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Code,
-  Send,
-  Users,
-  Target,
-  Mail,
-  Bell,
   Terminal,
-  FileSearch,
-  Cpu,
-  Rocket,
   ShieldAlert,
   Edit3,
   X,
@@ -43,7 +26,7 @@ import {
   List,
   Heading1,
   Heading2,
-  Type
+  Rocket
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -55,6 +38,7 @@ if (typeof window !== 'undefined') {
 
 import 'prismjs/components/prism-markup';
 import 'prismjs/components/prism-css';
+import 'prismjs/components/prism-javascript';
 import 'prismjs/themes/prism-tomorrow.css';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -90,11 +74,49 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Legal Architect Hub - DUAL-MODE EDITOR v3.2
+ * APN Legal Architect Hub - STABILIZED v5.0
  * 
  * Clinical viewport for managing high-fidelity legal instruments.
- * Features: Visual Editor (Rich Text) and HTML Source Code modes.
+ * Features: Visual Editor, HTML Source mode, and Robust Action Protocols.
+ * FIXED: Unresponsive Establish Live button and missing error handling.
  */
+
+/**
+ * AUTHORITATIVE SANITIZATION NODE
+ */
+const cleanHtmlPayload = (html: string) => {
+  if (!html) return '';
+  return html
+    .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gim, '')
+    .replace(/<iframe\b[^>]*>([\s\S]*?)<\/iframe>/gim, '')
+    .replace(/<object\b[^>]*>([\s\S]*?)<\/object>/gim, '')
+    .replace(/<embed\b[^>]*>([\s\S]*?)<\/embed>/gim, '')
+    .replace(/<form\b[^>]*>([\s\S]*?)<\/form>/gim, '')
+    .replace(/\bon\w+\s*=\s*['"][^'"]*['"]/gim, '')
+    .replace(/\bon\w+\s*=\s*[^\s>]+/gim, '')
+    .replace(/href\s*=\s*['"]\s*javascript:[^'"]*['"]/gim, 'href="#"')
+    .replace(/<!DOCTYPE.*?>/gi, '')
+    .replace(/<html.*?>/gi, '')
+    .replace(/<\/html>/gi, '')
+    .replace(/<head.*?>[\s\S]*?<\/head>/gi, '')
+    .replace(/<body.*?>/gi, '')
+    .replace(/<\/body>/gi, '');
+};
+
+/**
+ * TECHNICAL VALIDATION SENTINEL
+ */
+const validateHTML = (html: string) => {
+  if (typeof window === 'undefined') return true;
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    return doc.body !== null;
+  } catch (e) {
+    return false;
+  }
+};
+
 export default function LegalSettingsPage() {
   const { user } = useUser();
   const { toast } = useToast();
@@ -153,43 +175,6 @@ export default function LegalSettingsPage() {
     }
   }, [activeNode]);
 
-  /**
-   * AUTHORITATIVE SANITIZATION NODE
-   * Forensicially strips unsafe elements while preserving document structure.
-   */
-  const cleanHtmlPayload = (html: string) => {
-    if (!html) return '';
-    return html
-      .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gim, '')
-      .replace(/<iframe\b[^>]*>([\s\S]*?)<\/iframe>/gim, '')
-      .replace(/<object\b[^>]*>([\s\S]*?)<\/object>/gim, '')
-      .replace(/<embed\b[^>]*>([\s\S]*?)<\/embed>/gim, '')
-      .replace(/<form\b[^>]*>([\s\S]*?)<\/form>/gim, '')
-      .replace(/\bon\w+\s*=\s*['"][^'"]*['"]/gim, '')
-      .replace(/\bon\w+\s*=\s*[^\s>]+/gim, '')
-      .replace(/href\s*=\s*['"]\s*javascript:[^'"]*['"]/gim, 'href="#"')
-      .replace(/<!DOCTYPE.*?>/gi, '')
-      .replace(/<html.*?>/gi, '')
-      .replace(/<\/html>/gi, '')
-      .replace(/<head.*?>[\s\S]*?<\/head>/gi, '')
-      .replace(/<body.*?>/gi, '')
-      .replace(/<\/body>/gi, '');
-  };
-
-  /**
-   * TECHNICAL VALIDATION SENTINEL
-   */
-  const validateHTML = (html: string) => {
-    if (typeof window === 'undefined') return true;
-    try {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, 'text/html');
-      return doc.body !== null;
-    } catch (e) {
-      return false;
-    }
-  };
-
   const handleModeSwitch = (newMode: 'visual' | 'code') => {
     if (newMode === editMode) return;
     
@@ -243,6 +228,8 @@ export default function LegalSettingsPage() {
       } else {
         toast({ variant: 'destructive', title: 'Save Failed', description: result.error });
       }
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Critical Error', description: err.message });
     } finally {
       setIsProcessing(null);
     }
@@ -264,10 +251,13 @@ export default function LegalSettingsPage() {
       const result = await publishManagedNode(activeNodeId, true);
       if (result.success) {
         setBody(prev => ({ ...prev, html: htmlToSave }));
+        setMetaForm(prev => ({ ...prev, status: 'published' }));
         toast({ title: "Document Live" });
       } else {
         toast({ variant: 'destructive', title: 'Publication Failure', description: result.error });
       }
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Critical Error', description: err.message });
     } finally {
       setIsProcessing(null);
     }
@@ -278,7 +268,14 @@ export default function LegalSettingsPage() {
     setIsProcessing('publish');
     try {
       const result = await publishManagedNode(activeNodeId, false);
-      if (result.success) toast({ title: "Node Retracted" });
+      if (result.success) {
+        setMetaForm(prev => ({ ...prev, status: 'draft' }));
+        toast({ title: "Node Retracted" });
+      } else {
+        toast({ variant: 'destructive', title: 'Retraction Failed', description: result.error });
+      }
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Critical Error', description: err.message });
     } finally {
       setIsProcessing(null);
     }
@@ -464,14 +461,14 @@ export default function LegalSettingsPage() {
                      <History className="w-4 h-4 mr-2" /> Ledger
                   </Button>
                   <Button variant="outline" onClick={handleSaveDraft} disabled={isProcessing !== null} className="rounded-xl h-11 border-primary/20 text-primary">
-                     {isProcessing === 'save' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5 mr-2" />}
+                     {isProcessing === 'save' ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : <Save className="w-3.5 h-3.5 mr-2" />}
                      Save Draft
                   </Button>
                   {metaForm.status === 'published' ? (
                     <Button onClick={handleUnpublish} variant="secondary" className="rounded-xl h-11">Retract</Button>
                   ) : (
                     <Button onClick={handlePublish} className="rounded-xl h-11 bg-primary text-white shadow-3xl">
-                       {isProcessing === 'publish' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Rocket className="w-3.5 h-3.5 mr-2" />}
+                       {isProcessing === 'publish' ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : <Rocket className="w-3.5 h-3.5 mr-2" />}
                        Establish Live
                     </Button>
                   )}
