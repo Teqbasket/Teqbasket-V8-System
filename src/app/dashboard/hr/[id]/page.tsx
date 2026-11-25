@@ -38,7 +38,7 @@ import {
   Gavel,
   UserCheck,
   ShieldX,
-  BadgeAlert,
+  AlertCircle,
   RotateCcw
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
@@ -101,13 +101,12 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Personnel HR Detail Node - STABILIZED v6.1
+ * APN Personnel HR Detail Node - STABILIZED v7.0
  * 
  * Orchestrates clinical synchronization across HR, Staff, and Telemetry registries.
  * Hardened for absolute resolution during Next.js 15 build cycles.
- * RECALIBRATED: Resolved StatusIndicator name collision and sequential init anomalies.
+ * RECALIBRATED: Fixed sequential logic errors and identifier mesh collisions.
  */
-
 export default function EmployeeHRDetail() {
   const params = useParams();
   const id = params?.id as string;
@@ -149,7 +148,7 @@ export default function EmployeeHRDetail() {
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  // --- TEMPORAL RESOLUTION: Must be declared before consumers ---
+  // --- TEMPORAL RESOLUTION: Must be declared before synthesis consumers ---
   const interval = useMemo(() => {
     const now = new Date();
     switch (period) {
@@ -274,7 +273,7 @@ export default function EmployeeHRDetail() {
   if (profileError) {
     return (
       <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
-        <BadgeAlert className="w-12 h-12 text-destructive mx-auto mb-4" />
+        <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
         <div className="space-y-2">
           <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
           <p className="text-xs font-medium text-muted-foreground mt-2">The technical discovery mesh for this identity could not be established.</p>
@@ -359,11 +358,9 @@ export default function EmployeeHRDetail() {
                      <div className="space-y-6">
                         <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Skills</h4>
                         <div className="flex flex-wrap gap-2">
-                           {hrProfile.skills && hrProfile.skills.length > 0 ? hrProfile.skills.map((skill: string) => {
-                             return (
-                               <Badge key={skill} variant="secondary" className="px-3 py-1 bg-primary/5 text-primary border-primary/10 font-bold uppercase text-[9px]">{skill}</Badge>
-                             );
-                           }) : (
+                           {hrProfile.skills && hrProfile.skills.length > 0 ? hrProfile.skills.map((skill: string) => (
+                             <Badge key={skill} variant="secondary" className="px-3 py-1 bg-primary/5 text-primary border-primary/10 font-bold uppercase text-[9px]">{skill}</Badge>
+                           )) : (
                              <p className="text-xs text-muted-foreground italic">Skills pending synchronization.</p>
                            )}
                         </div>
@@ -432,7 +429,10 @@ export default function EmployeeHRDetail() {
                   </h3>
                   <div className="grid grid-cols-1 gap-3">
                      {attendanceMesh.map((day, i) => (
-                        <Card key={i} className="border-none glass-card p-5 group hover:border-primary/20 transition-all flex items-center justify-between">
+                        <Card key={i} className={cn(
+                          "border-none glass-card p-5 group hover:border-primary/20 transition-all flex items-center justify-between",
+                          day.status === 'ON_HOLD' ? "bg-accent/[0.03]" : ""
+                        )}>
                            <div className="flex items-center gap-6">
                               <div className="text-center w-12">
                                  <p className="text-xs font-black text-primary">{format(day.date, 'dd')}</p>
@@ -495,7 +495,7 @@ export default function EmployeeHRDetail() {
 
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
             <GlassCard className="xl:col-span-2 p-10 border-l-8 border-primary bg-primary/[0.02] relative overflow-hidden">
-               <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
+               <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
                   <Award className="w-48 h-48" />
                </div>
                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 relative z-10">
