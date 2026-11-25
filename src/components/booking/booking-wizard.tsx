@@ -51,7 +51,8 @@ import {
   Binary,
   ImageIcon,
   X,
-  File
+  File,
+  Rocket
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -87,12 +88,12 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - MASTER STABILIZED v6.0
+ * APN Project Initiation Wizard - MASTER STABILIZED v6.1
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
  * Forensicially synchronized with the Services and Packages registry.
  * Hardened for absolute index alignment and high-velocity discovery.
- * IMPLEMENTED: Functional binary propagation mesh for artifacts and logos.
+ * FIXED: Missing Rocket icon import for Step 8.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
@@ -732,7 +733,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                </div>
             </Card>
 
-            <div className="flex items-center justify-center gap-3 opacity-40">
+            <div className="flex items-center justify-center gap-3 opacity-40 select-none">
                <ShieldCheck className="w-5 h-5 text-primary" />
                <p className="text-[9px] font-black uppercase tracking-[0.5em]">AES-256 SECURE HANDSHAKE NODE</p>
             </div>
@@ -768,7 +769,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
             </Button>
           ) : (
             <Button onClick={handleFinalSubmit} disabled={!!isProcessing} className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 rounded-[2rem] font-black uppercase text-sm tracking-widest shadow-[0_20px_50px_rgba(var(--primary),0.3)] bg-primary text-white">
-              {isProcessing ? <Loader2 className="w-6 h-6 animate-spin" /> : <Zap className="w-6 h-6 fill-current" />}
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-6 h-6 fill-current" />}
               Stabilize Mission
             </Button>
           )}
