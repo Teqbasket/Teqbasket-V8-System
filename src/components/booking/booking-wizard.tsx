@@ -43,6 +43,7 @@ import {
   Cloud,
   ShoppingCart,
   RefreshCcw,
+  RotateCcw,
   Megaphone,
   Cpu,
   MessageSquare,
@@ -73,7 +74,7 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - MASTER STABILIZED v5.1
+ * APN Project Initiation Wizard - MASTER STABILIZED v5.2
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
  * Forensicially synchronized with the Services and Packages registry.
@@ -223,7 +224,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
   const ICON_MAP: Record<string, any> = {
     Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
-    Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
+    Palette, Search, RefreshCcw, RotateCcw, ShieldCheck, Megaphone, Cpu, Layers, 
     MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase, Headset, Lock, Box
   };
 
