@@ -347,7 +347,7 @@ export default function EmployeeHRDetail() {
                      </p>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-10 border-t border-border/20 pt-10">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-10 pt-10 border-t border-border/20">
                      <div className="space-y-6">
                         <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Skills</h4>
                         <div className="flex flex-wrap gap-2">
