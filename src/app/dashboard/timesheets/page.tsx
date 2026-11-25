@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -36,7 +37,12 @@ import {
   MoreVertical,
   Banknote,
   Send,
-  Save
+  Save,
+  AlertCircle,
+  Terminal,
+  ExternalLink,
+  Copy,
+  RefreshCcw
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -76,8 +82,8 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Workforce Telemetry Hub - STABILIZED v4.5
- * Recalibrated to prevent hydration mismatch errors and surface registry failures.
+ * APN Workforce Telemetry Hub - STABILIZED v4.6
+ * Recalibrated to resolve index-aligned query anomalies and visual overlap in Missing Punches.
  */
 export default function TimesheetHub() {
   const { user } = useUser();
@@ -111,9 +117,12 @@ export default function TimesheetHub() {
   const dateStr = useMemo(() => hasMounted ? format(new Date(), 'yyyy-MM-dd') : '', [hasMounted]);
   const weekStr = useMemo(() => format(weekStart, 'yyyy-MM-dd'), [weekStart]);
 
-  const { data: entries, loading: loadingEntries } = useQueryMesh<any>('timeEntries', [
+  // CLINICAL QUERY: Index-aligned with isDeleted and date (DESC)
+  const { data: entries, loading: loadingEntries, error: errorEntries } = useQueryMesh<any>('timeEntries', [
     where('date', '>=', weekStr),
-    where('date', '<=', format(weekEnd, 'yyyy-MM-dd'))
+    where('date', '<=', format(weekEnd, 'yyyy-MM-dd')),
+    where('isDeleted', '==', false),
+    orderBy('date', 'desc')
   ], 500, permissionsLoaded && hasMounted);
 
   const { data: timesheets } = useQueryMesh<any>('timesheets', [
@@ -232,6 +241,43 @@ export default function TimesheetHub() {
 
   const isClockedIn = activeAttendance?.status === 'RUNNING';
 
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           <div className="p-4 bg-background/50 rounded-xl border border-border/50">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-border/50 h-11 px-6 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   if (!hasMounted || !permissionsLoaded) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
@@ -306,80 +352,94 @@ export default function TimesheetHub() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
          <div className="lg:col-span-2 space-y-10">
-            <Card className="border-none glass-card overflow-hidden shadow-2xl">
-               <CardHeader className="p-10 border-b border-border/10 bg-secondary/5 flex flex-row items-center justify-between">
-                  <div className="space-y-1">
-                     <CardTitle className="text-2xl font-black uppercase tracking-tight">Cycle Registry</CardTitle>
-                     <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Weekly Temporal Log</p>
-                  </div>
-                  <div className="flex gap-4">
-                     <StatusIndicator status={currentTimesheet?.status || 'DRAFT'} label={currentTimesheet?.status || 'DRAFT'} />
-                     {!currentTimesheet || currentTimesheet.status === 'DRAFT' || currentTimesheet.status === 'CHANGES_REQUESTED' ? (
-                       <Button onClick={handleSubmitCycle} disabled={isProcessing === 'submit_ts' || weekStats.attendance === 0} className="h-10 px-8 rounded-xl font-black uppercase text-[10px] gap-2 bg-primary text-white">
-                         {isProcessing === 'submit_ts' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Submit Cycle
-                       </Button>
-                     ) : (
-                       <Badge variant="outline" className="px-4 py-2 border-primary/20 text-primary font-black uppercase text-[9px] tracking-widest">SUBMITTED: {format(resolveDate(currentTimesheet.submittedAt) || new Date(), 'MMM dd')}</Badge>
-                     )}
-                  </div>
-               </CardHeader>
-               <CardContent className="p-0">
-                  <div className="overflow-x-auto custom-scrollbar">
-                     <Table>
-                        <TableHeader>
-                           <TableRow>
-                              <TableHead className="pl-10">Temporal Node</TableHead>
-                              <TableHead>Activity Mesh</TableHead>
-                              <TableHead className="text-center">Hours</TableHead>
-                              <TableHead className="text-center">Efficiency</TableHead>
-                              <TableHead className="text-right pr-10">Status</TableHead>
-                           </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                           {days.map(day => {
-                             const dStr = format(day, 'yyyy-MM-dd');
-                             const dayAttendance = entries.find(e => e.userId === user?.uid && e.type === 'ATTENDANCE' && e.date === dStr);
-                             const dayTasks = entries.filter(e => e.userId === user?.uid && e.type === 'TASK' && e.date === dStr);
-                             const taskTotal = dayTasks.reduce((acc, curr) => acc + curr.totalSeconds, 0);
-                             
-                             return (
-                               <TableRow key={dStr} className={cn("group hover:bg-primary/[0.02]", isWeekend(day) && "bg-secondary/5 opacity-40")}>
-                                  <TableCell className="pl-10">
-                                     <div className="space-y-1">
-                                        <p className="text-sm font-black uppercase">{format(day, 'EEEE')}</p>
-                                        <p className="text-[10px] font-bold text-muted-foreground">{format(day, 'MMM dd, yyyy')}</p>
-                                     </div>
-                                  </TableCell>
-                                  <TableCell>
-                                     <div className="flex items-center gap-3">
-                                        <div className={cn("w-2 h-2 rounded-full", dayAttendance ? "bg-green-500 animate-pulse" : "bg-border")} />
-                                        <span className="text-[10px] font-black uppercase opacity-60">
-                                          {dayAttendance ? (dayAttendance.status === 'RUNNING' ? 'LIVE NOW' : 'STABILIZED') : (isWeekend(day) ? 'RECOVERY NODE' : 'NO DATA')}
-                                        </span>
-                                     </div>
-                                  </TableCell>
-                                  <TableCell className="text-center">
-                                     <div className="space-y-0.5 cursor-pointer" onClick={() => dayAttendance && handleEditTime(dayAttendance)}>
-                                        <p className="text-sm font-black text-primary">{(taskTotal / 3600).toFixed(2)}h / {( (dayAttendance?.totalSeconds || 0) / 3600).toFixed(2)}h</p>
-                                        <p className="text-[8px] font-black opacity-40 uppercase">Task / Total</p>
-                                     </div>
-                                  </TableCell>
-                                  <TableCell className="text-center">
-                                     <span className="text-[10px] font-black text-muted-foreground">
-                                        {dayAttendance && dayAttendance.totalSeconds > 0 ? ((taskTotal / dayAttendance.totalSeconds) * 100).toFixed(0) : 0}%
-                                     </span>
-                                  </TableCell>
-                                  <TableCell className="text-right pr-10">
-                                     {dayAttendance?.isManual && <Badge variant="outline" className="text-[7px] border-orange-500/20 text-orange-600">CORRECTED</Badge>}
-                                  </TableCell>
-                               </TableRow>
-                             );
-                           })}
-                        </TableBody>
-                     </Table>
-                  </div>
-               </CardContent>
-            </Card>
+            {errorEntries ? (
+              <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
+                <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                <div className="space-y-2">
+                  <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+                  <p className="text-xs font-medium text-muted-foreground">The technical telemetry mesh encountered a registry anomaly.</p>
+                </div>
+                {renderDiagnosticPanel(errorEntries)}
+                <Button variant="outline" className="rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}>
+                  <RefreshCcw className="w-4 h-4" /> Retry Handshake
+                </Button>
+              </div>
+            ) : (
+              <Card className="border-none glass-card overflow-hidden shadow-2xl">
+                 <CardHeader className="p-10 border-b border-border/10 bg-secondary/5 flex flex-row items-center justify-between">
+                    <div className="space-y-1">
+                       <CardTitle className="text-2xl font-black uppercase tracking-tight">Cycle Registry</CardTitle>
+                       <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Weekly Temporal Log</p>
+                    </div>
+                    <div className="flex gap-4">
+                       <StatusIndicator status={currentTimesheet?.status || 'DRAFT'} label={currentTimesheet?.status || 'DRAFT'} />
+                       {!currentTimesheet || currentTimesheet.status === 'DRAFT' || currentTimesheet.status === 'CHANGES_REQUESTED' ? (
+                         <Button onClick={handleSubmitCycle} disabled={isProcessing === 'submit_ts' || weekStats.attendance === 0} className="h-10 px-8 rounded-xl font-black uppercase text-[10px] gap-2 bg-primary text-white">
+                           {isProcessing === 'submit_ts' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Submit Cycle
+                         </Button>
+                       ) : (
+                         <Badge variant="outline" className="px-4 py-2 border-primary/20 text-primary font-black uppercase text-[9px] tracking-widest">SUBMITTED: {format(resolveDate(currentTimesheet.submittedAt) || new Date(), 'MMM dd')}</Badge>
+                       )}
+                    </div>
+                 </CardHeader>
+                 <CardContent className="p-0">
+                    <div className="overflow-x-auto custom-scrollbar">
+                       <Table>
+                          <TableHeader>
+                             <TableRow>
+                                <TableHead className="pl-10">Temporal Node</TableHead>
+                                <TableHead>Activity Mesh</TableHead>
+                                <TableHead className="text-center">Hours</TableHead>
+                                <TableHead className="text-center">Efficiency</TableHead>
+                                <TableHead className="text-right pr-10">Status</TableHead>
+                             </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                             {days.map(day => {
+                               const dStr = format(day, 'yyyy-MM-dd');
+                               const dayAttendance = entries.find(e => e.userId === user?.uid && e.type === 'ATTENDANCE' && e.date === dStr);
+                               const dayTasks = entries.filter(e => e.userId === user?.uid && e.type === 'TASK' && e.date === dStr);
+                               const taskTotal = dayTasks.reduce((acc, curr) => acc + curr.totalSeconds, 0);
+                               
+                               return (
+                                 <TableRow key={dStr} className={cn("group hover:bg-primary/[0.02]", isWeekend(day) && "bg-secondary/5 opacity-40")}>
+                                    <TableCell className="pl-10">
+                                       <div className="space-y-1">
+                                          <p className="text-sm font-black uppercase">{format(day, 'EEEE')}</p>
+                                          <p className="text-[10px] font-bold text-muted-foreground">{format(day, 'MMM dd, yyyy')}</p>
+                                       </div>
+                                    </TableCell>
+                                    <TableCell>
+                                       <div className="flex items-center gap-3">
+                                          <div className={cn("w-2 h-2 rounded-full", dayAttendance ? "bg-green-500 animate-pulse" : "bg-border")} />
+                                          <span className="text-[10px] font-black uppercase opacity-60">
+                                            {dayAttendance ? (dayAttendance.status === 'RUNNING' ? 'LIVE NOW' : 'STABILIZED') : (isWeekend(day) ? 'RECOVERY NODE' : 'NO DATA')}
+                                          </span>
+                                       </div>
+                                    </TableCell>
+                                    <TableCell className="text-center">
+                                       <div className="space-y-0.5 cursor-pointer" onClick={() => dayAttendance && handleEditTime(dayAttendance)}>
+                                          <p className="text-sm font-black text-primary">{(taskTotal / 3600).toFixed(2)}h / {( (dayAttendance?.totalSeconds || 0) / 3600).toFixed(2)}h</p>
+                                          <p className="text-[8px] font-black opacity-40 uppercase">Task / Total</p>
+                                       </div>
+                                    </TableCell>
+                                    <TableCell className="text-center">
+                                       <span className="text-[10px] font-black text-muted-foreground">
+                                          {dayAttendance && dayAttendance.totalSeconds > 0 ? ((taskTotal / dayAttendance.totalSeconds) * 100).toFixed(0) : 0}%
+                                       </span>
+                                    </TableCell>
+                                    <TableCell className="text-right pr-10">
+                                       {dayAttendance?.isManual && <Badge variant="outline" className="text-[7px] border-orange-500/20 text-orange-600">CORRECTED</Badge>}
+                                    </TableCell>
+                                 </TableRow>
+                               );
+                             })}
+                          </TableBody>
+                       </Table>
+                    </div>
+                 </CardContent>
+              </Card>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                <Card className="border-none glass-card p-10 space-y-8">
@@ -410,12 +470,15 @@ export default function TimesheetHub() {
                   <div className="space-y-4">
                     {/* Heuristic for missed punches: weekday, no attendance entry, not on leave */}
                     {days.filter(d => !isWeekend(d) && isBefore(d, startOfDay(new Date())) && !entries.some(e => e.userId === user?.uid && e.type === 'ATTENDANCE' && e.date === format(d, 'yyyy-MM-dd'))).map(d => (
-                      <div key={d.toISOString()} className="p-5 bg-destructive/5 rounded-2xl border border-destructive/20 flex items-center justify-between">
+                      <div key={d.toISOString()} className="p-5 bg-destructive/5 rounded-[2rem] border border-destructive/20 flex flex-col sm:flex-row items-center justify-between gap-4">
                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 bg-destructive/10 rounded-xl flex items-center justify-center text-destructive"><Clock className="w-5 h-5" /></div>
-                            <div><p className="font-bold text-sm uppercase">{format(d, 'EEEE, MMM dd')}</p><p className="text-[9px] font-black uppercase text-destructive tracking-widest">No presence node stabilized</p></div>
+                            <div className="w-10 h-10 bg-destructive/10 rounded-xl flex items-center justify-center text-destructive shrink-0"><Clock className="w-5 h-5" /></div>
+                            <div>
+                               <p className="font-black text-sm uppercase leading-tight">{format(d, 'EEEE,')}<br/>{format(d, 'MMM dd')}</p>
+                               <p className="text-[8px] font-black uppercase text-destructive tracking-widest mt-1">No presence node stabilized</p>
+                            </div>
                          </div>
-                         <Button variant="ghost" className="h-9 px-4 rounded-xl text-[9px] font-black uppercase border border-destructive/20 text-destructive hover:bg-destructive/10">Request Correction</Button>
+                         <Button variant="ghost" className="w-full sm:w-auto h-9 px-6 rounded-full text-[9px] font-black uppercase border border-destructive/20 text-destructive hover:bg-destructive hover:text-white transition-all shadow-xl">Request Correction</Button>
                       </div>
                     ))}
                   </div>
