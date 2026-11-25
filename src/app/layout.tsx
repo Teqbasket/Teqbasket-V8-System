@@ -13,6 +13,8 @@ import { getVerifiedUid } from '@/core/security/server-auth';
 import { verifyRole } from '@/core/security/server-permissions';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { CookieConsent } from '@/components/shared/cookie-consent';
+import { GoogleAnalytics } from '@/components/shared/google-analytics';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -99,6 +101,9 @@ export default async function RootLayout({
     }
   }
 
+  const seoRes = await getSEOConfiguration();
+  const gaId = seoRes.data?.googleVerification; // Using this as surrogate GA ID if present
+
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.className} min-h-screen bg-background antialiased selection:bg-primary/20`}>
@@ -112,6 +117,8 @@ export default async function RootLayout({
             <AudioProvider>
               <PermissionsProvider>
                 {children}
+                <CookieConsent />
+                <GoogleAnalytics gaId={gaId} />
                 <Toaster />
                 <FirebaseErrorListener />
               </PermissionsProvider>

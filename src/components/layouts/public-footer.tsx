@@ -11,7 +11,8 @@ import {
   Linkedin, 
   Twitter, 
   Github,
-  Rocket
+  Rocket,
+  Cookie
 } from 'lucide-react';
 import Image from 'next/image';
 import { useDocMesh } from '@/hooks/use-db-client';
@@ -20,10 +21,10 @@ import { useTheme } from 'next-themes';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Global Public Footer - BRAND HARDENED v12.3
+ * APN Global Public Footer - BRAND HARDENED v12.4
  * 
  * Recalibrated to use direct public URL propagation mesh.
- * Integrated FAQ discovery node.
+ * Integrated Cookie Preference trigger node.
  */
 export function PublicFooter() {
   const { theme } = useTheme();
@@ -49,6 +50,10 @@ export function PublicFooter() {
       { label: 'Contact', href: 'mailto:hello@apnwebworks.ca' },
       { label: 'Portal', href: '/auth/login' },
     ]
+  };
+
+  const handleOpenCookieSettings = () => {
+    window.dispatchEvent(new Event('apn_open_cookie_settings'));
   };
 
   return (
@@ -113,7 +118,16 @@ export function PublicFooter() {
           {/* Column 3: Legal Merge (Dynamic) */}
           <div className="lg:col-span-2 space-y-6">
             <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary dark:text-apn-cyan">Compliance</h4>
-            <LegalLinks variant="vertical" />
+            <div className="flex flex-col space-y-3">
+               <LegalLinks variant="vertical" />
+               <button 
+                onClick={handleOpenCookieSettings}
+                className="text-[9px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary flex items-center gap-2 group/link w-fit text-left"
+               >
+                  Cookie Preferences
+                  <Cookie className="w-3 h-3 opacity-0 -translate-x-2 group-hover/link:opacity-100 group-hover/link:translate-x-0 transition-all text-primary" />
+               </button>
+            </div>
           </div>
 
           {/* Column 4: Contact Handshake */}
