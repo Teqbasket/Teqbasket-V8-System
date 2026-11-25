@@ -25,11 +25,11 @@ import Link from 'next/link';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Legal Discovery Node - PRODUCTION STABILIZED v14.0
+ * APN Legal Discovery Node - PRODUCTION STABILIZED v15.0
  * 
  * Clinical public viewport for strategic instruments.
  * ENFORCEMENT: Enforces natural height (no internal scrolls) and safe HTML rendering.
- * DESIGN: Redesigned as an integrated wide-layout page to match APN site standards.
+ * DESIGN: Integrated wide-layout architecture with absolute responsive mesh.
  */
 
 const cleanHtmlPayload = (html: string) => {
@@ -119,11 +119,11 @@ export default function LegalPolicyPage() {
       <div className="min-h-screen flex flex-col relative">
         
         {/* PHASE 1: DYNAMIC HERO - BRAND SYNCHRONIZED */}
-        <section className="relative h-[350px] flex items-center overflow-hidden bg-[#051426]">
+        <section className="relative h-[300px] md:h-[400px] flex items-center overflow-hidden bg-[#051426]">
           <PageBackground config={policyNode.metadata?.backgroundConfig} />
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 flex flex-col justify-center h-full pt-16">
-             <div className="space-y-8 animate-fade-in-up">
+             <div className="space-y-6 md:space-y-8 animate-fade-in-up">
                 <button 
                   onClick={() => router.back()} 
                   className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white/40 hover:text-white transition-all group w-fit"
@@ -132,19 +132,19 @@ export default function LegalPolicyPage() {
                    Back
                 </button>
                 
-                <div className="space-y-6">
+                <div className="space-y-4 md:space-y-6">
                    <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[10px] font-black text-apn-cyan uppercase tracking-[0.4em] backdrop-blur-md">
                       <ShieldCheck className="w-4 h-4" /> Strategic Instrument
                    </div>
-                   <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white uppercase leading-none font-headline">
+                   <h1 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tighter text-white uppercase leading-[1.1] md:leading-none font-headline">
                      {policyNode.title}
                    </h1>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-8 pt-4 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
+                <div className="flex flex-wrap items-center gap-6 md:gap-8 pt-4 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
                    <span className="flex items-center gap-2.5">
                      <Clock className="w-4 h-4 text-apn-cyan" /> 
-                     Last Updated: {policyNode.updatedAt ? format(policyNode.updatedAt.toDate(), 'MMMM dd, yyyy') : 'Recently'}
+                     Updated: {policyNode.updatedAt ? format(policyNode.updatedAt.toDate(), 'MMM dd, yyyy') : 'Recently'}
                    </span>
                    <span className="flex items-center gap-2.5">
                      <Badge variant="outline" className="bg-white/5 text-white border-white/20 font-mono text-[9px] px-3 h-7 flex items-center uppercase tracking-widest">
@@ -159,27 +159,33 @@ export default function LegalPolicyPage() {
         {/* BREADCRUMBS MESH */}
         <div className="bg-background border-b border-border/40 sticky top-20 z-40">
            <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                 <Link href="/" className="hover:text-primary transition-colors">Home</Link>
-                 <ChevronRight className="w-3 h-3 opacity-40" />
-                 <span className="text-primary">Legal</span>
-                 <ChevronRight className="w-3 h-3 opacity-40" />
-                 <span className="text-primary">{policyNode.title}</span>
+              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground overflow-hidden">
+                 <Link href="/" className="hover:text-primary transition-colors shrink-0">Home</Link>
+                 <ChevronRight className="w-3 h-3 opacity-40 shrink-0" />
+                 <span className="text-primary truncate">Legal</span>
+                 <ChevronRight className="w-3 h-3 opacity-40 shrink-0" />
+                 <span className="text-primary truncate">{policyNode.title}</span>
               </div>
            </div>
         </div>
 
         {/* PHASE 2: DOCUMENT CORE - NATURAL HEIGHT MESH */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-6 py-20 lg:py-32">
+        <main className="flex-1 w-full max-w-5xl mx-auto px-6 py-16 lg:py-24">
           <div className="animate-fade-in-up">
             
             {/* Scoped Architectural Styling */}
             <style dangerouslySetInnerHTML={{ __html: `
               .apn-policy-mesh {
                 color: hsl(var(--foreground));
-                font-size: 1.1rem;
+                font-size: 1rem;
                 line-height: 1.8;
                 font-weight: 500;
+                overflow-wrap: break-word;
+                word-wrap: break-word;
+                word-break: break-word;
+              }
+              @media (min-width: 768px) {
+                .apn-policy-mesh { font-size: 1.1rem; }
               }
               .apn-policy-mesh h1, .apn-policy-mesh h2, .apn-policy-mesh h3 {
                 color: hsl(var(--primary));
@@ -194,19 +200,22 @@ export default function LegalPolicyPage() {
               .dark .apn-policy-mesh h1, .dark .apn-policy-mesh h2, .dark .apn-policy-mesh h3 {
                 color: #ffffff;
               }
-              .apn-policy-mesh h1 { font-size: 2.5rem; }
-              .apn-policy-mesh h2 { font-size: 1.8rem; border-left: 4px solid hsl(var(--primary)); padding-left: 1.5rem; }
-              .apn-policy-mesh h3 { font-size: 1.3rem; }
+              .apn-policy-mesh h1 { font-size: 2rem; }
+              @media (min-width: 768px) { .apn-policy-mesh h1 { font-size: 2.5rem; } }
+              .apn-policy-mesh h2 { font-size: 1.5rem; border-left: 4px solid hsl(var(--primary)); padding-left: 1rem; }
+              @media (min-width: 768px) { .apn-policy-mesh h2 { font-size: 1.8rem; padding-left: 1.5rem; } }
+              .apn-policy-mesh h3 { font-size: 1.2rem; }
               .apn-policy-mesh p { margin-bottom: 1.5em; opacity: 0.85; }
-              .apn-policy-mesh ul, .apn-policy-mesh ol { margin-bottom: 2em; padding-left: 1.5rem; list-style-type: square; }
+              .apn-policy-mesh ul, .apn-policy-mesh ol { margin-bottom: 2em; padding-left: 1.25rem; list-style-type: square; }
               .apn-policy-mesh li { margin-bottom: 1em; opacity: 0.85; }
               .apn-policy-mesh strong { color: hsl(var(--primary)); font-weight: 900; }
               .dark .apn-policy-mesh strong { color: #ffffff; }
               .apn-policy-mesh a { color: #0dafbe; text-decoration: underline; font-weight: 700; transition: opacity 0.3s; }
               .apn-policy-mesh a:hover { opacity: 0.7; }
-              .apn-policy-mesh table { width: 100%; border-collapse: collapse; margin: 3em 0; background: hsl(var(--secondary) / 0.1); border-radius: 1rem; overflow: hidden; }
-              .apn-policy-mesh th, .apn-policy-mesh td { border: 1px solid hsl(var(--border) / 0.5); padding: 20px; text-align: left; }
-              .apn-policy-mesh th { background: hsl(var(--secondary) / 0.3); font-weight: 800; text-transform: uppercase; font-size: 11px; tracking-widest: 0.1em; }
+              .apn-policy-mesh table { width: 100%; border-collapse: collapse; margin: 3em 0; background: hsl(var(--secondary) / 0.1); border-radius: 1rem; display: block; overflow-x: auto; }
+              .apn-policy-mesh th, .apn-policy-mesh td { border: 1px solid hsl(var(--border) / 0.5); padding: 15px; text-align: left; min-width: 150px; }
+              @media (min-width: 768px) { .apn-policy-mesh th, .apn-policy-mesh td { padding: 20px; } }
+              .apn-policy-mesh th { background: hsl(var(--secondary) / 0.3); font-weight: 800; text-transform: uppercase; font-size: 10px; tracking-widest: 0.1em; }
               ${policyNode.body.css || ''}
             `}} />
 
@@ -216,7 +225,7 @@ export default function LegalPolicyPage() {
             />
 
             {/* Compliance Identity Footer */}
-            <div className="mt-32 pt-16 border-t border-border/20 flex flex-col md:flex-row items-center justify-between gap-8 opacity-40 select-none">
+            <div className="mt-24 md:mt-32 pt-12 md:pt-16 border-t border-border/20 flex flex-col md:flex-row items-center justify-between gap-8 opacity-40 select-none">
                <div className="flex items-center gap-4">
                   <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center border border-primary/10">
                      <Lock className="w-6 h-6 text-primary" />
@@ -228,22 +237,22 @@ export default function LegalPolicyPage() {
                </div>
                <div className="text-center md:text-right space-y-1">
                   <p className="text-[9px] font-black uppercase tracking-[0.5em] text-foreground">APN-LEGAL-REGISTRY • {policyNode.displayId}</p>
-                  <p className="text-[7px] font-bold uppercase opacity-60">Last Technical Stabilization: {policyNode.updatedAt ? format(policyNode.updatedAt.toDate(), 'PPPpp') : 'Syncing...'}</p>
+                  <p className="text-[7px] font-bold uppercase opacity-60">Handshake Time: {policyNode.updatedAt ? format(policyNode.updatedAt.toDate(), 'PPPpp') : 'Syncing...'}</p>
                </div>
             </div>
           </div>
         </main>
 
         {/* PHASE 3: REPUTATION TERMINUS */}
-        <section className="py-20 bg-secondary/5 border-t border-border/10">
-           <div className="max-w-7xl mx-auto px-6 text-center space-y-10 opacity-30 select-none">
-              <div className="flex items-center justify-center gap-8">
-                 <div className="h-px w-24 bg-foreground" />
-                 <Cpu className="w-8 h-8" />
-                 <div className="h-px w-24 bg-foreground" />
+        <section className="py-16 bg-secondary/5 border-t border-border/10">
+           <div className="max-w-7xl mx-auto px-6 text-center space-y-8 opacity-30 select-none">
+              <div className="flex items-center justify-center gap-6">
+                 <div className="h-px w-16 md:w-24 bg-foreground" />
+                 <Cpu className="w-6 h-6" />
+                 <div className="h-px w-16 md:w-24 bg-foreground" />
               </div>
-              <p className="text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground max-w-xl mx-auto leading-loose">
-                PLANETARY ENTERPRISE INFRASTRUCTURE • ZERO-TRUST ARCHITECTURE • STABILIZED IN REGISTRY NODE 01 • GLOBAL BUSINESS OS MESH
+              <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground max-w-xl mx-auto leading-loose">
+                ZERO-TRUST ARCHITECTURE • STABILIZED IN REGISTRY NODE 01 • GLOBAL BUSINESS OS MESH
               </p>
            </div>
         </section>

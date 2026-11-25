@@ -82,10 +82,10 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Legal Architect Hub - STABILIZED v12.0
+ * APN Legal Architect Hub - STABILIZED v13.0
  * 
  * Orchestrates clinical management of strategic instruments.
- * ENFORCEMENT: Synchronized visual and code editing with natural height previews.
+ * ENFORCEMENT: Synchronized visual and code editing with natural height previews and absolute mobile simulation.
  */
 
 const cleanHtmlPayload = (html: string) => {
@@ -375,9 +375,12 @@ export default function LegalSettingsPage() {
         <head>
           <meta charset="utf-8">
           <style>
-            body { padding: 40px; font-family: -apple-system, sans-serif; line-height: 1.8; font-size: 16px; color: #1a1a1a; background: #fff; }
+            body { padding: 20px; font-family: -apple-system, sans-serif; line-height: 1.6; font-size: 14px; color: #1a1a1a; background: #fff; overflow-wrap: break-word; }
+            @media (min-width: 768px) { body { padding: 40px; font-size: 16px; line-height: 1.8; } }
             h1, h2, h3 { color: #082A52; margin-top: 1.5em; text-transform: uppercase; font-weight: 800; line-height: 1.2; }
             p { margin-bottom: 1.25em; }
+            table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
+            th, td { border: 1px solid #ddd; padding: 10px; min-width: 100px; }
             ${body.css || ''}
           </style>
         </head>
@@ -578,7 +581,7 @@ export default function LegalSettingsPage() {
                 <Input value={metaForm.title} onChange={e => setMetaForm({...metaForm, title: e.target.value})} className="h-12 rounded-xl" />
              </div>
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase ml-1">Slug</Label>
+                <Label className="text-[10px) font-black uppercase ml-1">Slug</Label>
                 <Input value={metaForm.slug} onChange={e => setMetaForm({...metaForm, slug: e.target.value})} className="h-12 rounded-xl font-mono text-xs" />
              </div>
           </div>
