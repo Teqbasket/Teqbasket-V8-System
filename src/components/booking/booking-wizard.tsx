@@ -57,6 +57,13 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
@@ -74,11 +81,12 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - MASTER STABILIZED v5.2
+ * APN Project Initiation Wizard - MASTER STABILIZED v5.3
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
  * Forensicially synchronized with the Services and Packages registry.
  * Hardened for absolute index alignment and high-velocity discovery.
+ * FIXED: Injected missing Select component imports.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
@@ -224,7 +232,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
   const ICON_MAP: Record<string, any> = {
     Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
-    Palette, Search, RefreshCcw, RotateCcw, ShieldCheck, Megaphone, Cpu, Layers, 
+    Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
     MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase, Headset, Lock, Box
   };
 
@@ -246,10 +254,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         </div>
         
         <div className="w-full md:w-64 space-y-3">
-           <div className="flex justify-between items-end">
-              <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Discovery Path</span>
-              <span className="text-xl font-black text-primary">{Math.round(progress)}%</span>
-           </div>
+           <div className="flex justify-between items-end"><span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Discovery Path</span><span className="text-xl font-black text-primary">{Math.round(progress)}%</span></div>
            <Progress value={progress} className="h-1.5 bg-secondary/30 shadow-inner" />
         </div>
       </header>
