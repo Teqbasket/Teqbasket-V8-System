@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -81,6 +80,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { useTheme } from 'next-themes';
+import { recordHeartbeat } from '@/app/actions/presence-ops';
 
 interface NavItem {
   icon: any;
@@ -109,6 +109,21 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
   const logoUrl = (theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null);
 
   const isClient = profile?.roles?.includes('CLIENT');
+
+  // --- NEURAL PRESENCE HEARTBEAT ---
+  useEffect(() => {
+    if (!user) return;
+    
+    // Initial stabilization handshake
+    recordHeartbeat();
+    
+    // Clinical cycle: 45-second telemetry interval
+    const interval = setInterval(() => {
+      recordHeartbeat();
+    }, 45000);
+    
+    return () => clearInterval(interval);
+  }, [user]);
 
   const navGroups: NavGroup[] = [
     {

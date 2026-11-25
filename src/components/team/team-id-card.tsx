@@ -21,12 +21,14 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import type { HREmployeeProfile } from '@/types/domain';
+import { usePresence } from '@/hooks/use-presence';
 
 /**
  * APN Professional Team ID Card
  * 
  * High-fidelity identity node for corporate propagation.
  * Designed with a vertical 'Security Mesh' aesthetic.
+ * Synchronized with live neural presence telemetry.
  */
 
 interface TeamIdCardProps {
@@ -37,6 +39,8 @@ interface TeamIdCardProps {
 }
 
 export function TeamIdCard({ profile, overallRank, departmentRank, className }: TeamIdCardProps) {
+  const { isOnline } = usePresence(profile.id);
+
   const joinDate = profile.startDate 
     ? format(profile.startDate.toDate(), 'MMM yyyy') 
     : 'INITIALIZING';
@@ -87,7 +91,7 @@ export function TeamIdCard({ profile, overallRank, departmentRank, className }: 
           </AvatarFallback>
         </Avatar>
         <div className="absolute -bottom-2 right-2 p-2 bg-primary rounded-xl shadow-xl z-20 border-2 border-slate-950">
-           <Zap className="w-3 h-3 text-white fill-white" />
+           <Zap className={cn("w-3 h-3 text-white fill-white", isOnline && "animate-pulse")} />
         </div>
       </div>
 
@@ -96,7 +100,7 @@ export function TeamIdCard({ profile, overallRank, departmentRank, className }: 
         <h3 className="text-2xl font-black tracking-tight leading-none uppercase">{profile.name}</h3>
         <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em]">{profile.role}</p>
         <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/5 rounded-full border border-white/10 mt-2">
-           <StatusIndicator status={profile.isActive ? 'success' : 'error'} label={profile.isActive ? 'ACTIVE NODE' : 'OFFLINE'} />
+           <PresenceIndicator isOnline={isOnline} />
         </div>
       </div>
 
@@ -145,11 +149,13 @@ export function TeamIdCard({ profile, overallRank, departmentRank, className }: 
   );
 }
 
-function StatusIndicator({ status, label }: { status: 'success' | 'error', label: string }) {
+function PresenceIndicator({ isOnline }: { isOnline: boolean }) {
   return (
     <div className="flex items-center gap-2">
-      <div className={cn("w-1.5 h-1.5 rounded-full animate-pulse", status === 'success' ? "bg-green-500" : "bg-red-500")} />
-      <span className="text-[8px] font-black uppercase tracking-widest opacity-80">{label}</span>
+      <div className={cn("w-1.5 h-1.5 rounded-full", isOnline ? "bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.8)]" : "bg-muted-foreground opacity-40")} />
+      <span className="text-[8px] font-black uppercase tracking-widest opacity-80">
+        {isOnline ? 'ONLINE' : 'OFFLINE'}
+      </span>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/core/firebase/admin';
+import { setOfflineStatus } from '@/app/actions/presence-ops';
 import * as admin from 'firebase-admin';
 import { randomUUID } from 'crypto';
 
@@ -80,6 +81,20 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get('__session')?.value;
+
+  // --- TERMINUS PROTOCOL ---
+  // Transition identity to OFFLINE before clearing the session cookie.
+  if (sessionCookie && adminAuth) {
+    try {
+      const decoded = await adminAuth.verifySessionCookie(sessionCookie, false);
+      if (decoded.uid) {
+        await setOfflineStatus(decoded.uid);
+      }
+    } catch (e) {
+      console.warn('[AUTH SESSION] Presence cleanup bypassed during logout.');
+    }
+  }
   
   // Clinical purge
   cookieStore.delete({ name: '__session', path: '/' });

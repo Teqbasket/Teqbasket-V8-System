@@ -97,12 +97,15 @@ import type { HREmployeeProfile } from '@/types/domain';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { cn } from '@/lib/utils';
+import { usePresence } from '@/hooks/use-presence';
+
+type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Personnel HR Hub - STABILIZED v12.0
+ * APN Personnel HR Hub - STABILIZED v13.0
+ * 
  * Clinical 360-degree identity viewport.
- * FIXED: Resolved build error by closing GlassCard correctly and adding missing imports.
- * HARDENED: Terminated StatusIndicator collision to stabilize JSX parser.
+ * Recalibrated to separate employment standing from real-time neural presence.
  */
 export default function EmployeeHRDetail() {
   const params = useParams();
@@ -118,6 +121,9 @@ export default function EmployeeHRDetail() {
   const [selectedLeave, setSelectedLeave] = useState<any>(null);
   const [reviewNote, setReviewNote] = useState('');
   const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
+
+  // --- NEURAL PRESENCE MESH ---
+  const { isOnline } = usePresence(id);
 
   // --- TEMPORAL RESOLUTION KERNEL ---
   const resolveDate = (val: any): Date | null => {
@@ -300,10 +306,15 @@ export default function EmployeeHRDetail() {
               <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
                 {hrProfile.name}
               </h1>
-              <StatusIndicator 
-                status={hrProfile.isActive ? 'ACTIVE' : 'INACTIVE'} 
-                label={hrProfile.isActive ? 'ACTIVE NODE' : 'OFFLINE'} 
-              />
+              <div className="flex items-center gap-2">
+                 <StatusIndicator 
+                  status={isOnline ? 'ONLINE' : 'OFFLINE'} 
+                  label={isOnline ? 'ONLINE' : 'OFFLINE'} 
+                 />
+                 <Badge variant="outline" className="opacity-60 font-black text-[9px] uppercase tracking-widest border-primary/20 bg-primary/5">
+                   {hrProfile.isActive ? 'ACTIVE PERSONNEL' : 'INACTIVE'}
+                 </Badge>
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/80">
               <span className="flex items-center gap-2 font-mono text-primary/70">{hrProfile.employeeId}</span>
@@ -697,5 +708,3 @@ export default function EmployeeHRDetail() {
     </div>
   );
 }
-
-type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';

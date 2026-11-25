@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge"
  * APN Standardized Status Indicator
  * Maps semantic technical states to theme-aware badge variants.
  * Hardened with clinical fallbacks for malformed status nodes.
- * UPDATED: Integrated REACHABLE node for 4xx warnings.
  */
 
 export type StatusType = 'success' | 'warning' | 'error' | 'info' | 'pending' | 'processing';
@@ -21,6 +20,7 @@ interface StatusIndicatorProps {
 const statusMapping: Record<string, { variant: "success" | "warning" | "destructive" | "info" | "secondary", dotColor: string }> = {
   // SUCCESS NODES
   ACTIVE: { variant: "success", dotColor: "bg-green-500" },
+  ONLINE: { variant: "success", dotColor: "bg-green-500" },
   COMPLETED: { variant: "success", dotColor: "bg-green-500" },
   APPROVED: { variant: "success", dotColor: "bg-green-500" },
   PAID: { variant: "success", dotColor: "bg-green-500" },
@@ -43,6 +43,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
 
   // ERROR NODES
   INACTIVE: { variant: "destructive", dotColor: "bg-red-500" },
+  OFFLINE: { variant: "secondary", dotColor: "bg-muted-foreground" },
   FAILED: { variant: "destructive", dotColor: "bg-red-500" },
   CANCELLED: { variant: "destructive", dotColor: "bg-red-500" },
   VOID: { variant: "destructive", dotColor: "bg-red-500" },
@@ -85,7 +86,7 @@ export function StatusIndicator({ status, label, className, showDot = true }: St
           className={cn(
             "h-1.5 w-1.5 rounded-full shrink-0", 
             config.dotColor, 
-            (config.variant !== 'secondary' || ['PROCESSING', 'PENDING_REVIEW', 'PENDING_APPROVAL', 'UNDER_REVIEW', 'DOWN', 'DEGRADED', 'REACHABLE'].includes(safeStatus)) ? 'animate-pulse' : ''
+            (config.variant !== 'secondary' || ['ONLINE', 'PROCESSING', 'PENDING_REVIEW', 'PENDING_APPROVAL', 'UNDER_REVIEW', 'DOWN', 'DEGRADED', 'REACHABLE'].includes(safeStatus)) ? 'animate-pulse' : ''
           )} 
           aria-hidden="true"
         />
