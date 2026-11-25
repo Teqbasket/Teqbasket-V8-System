@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge"
  * APN Standardized Status Indicator
  * Maps semantic technical states to theme-aware badge variants.
  * Hardened with clinical fallbacks for malformed status nodes.
- * UPDATED: Integrated DevOps specific nodes (UP, DOWN, DEGRADED).
+ * UPDATED: Integrated REACHABLE node for 4xx warnings.
  */
 
 export type StatusType = 'success' | 'warning' | 'error' | 'info' | 'pending' | 'processing';
@@ -39,6 +39,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   CHANGES_REQUESTED: { variant: "warning", dotColor: "bg-orange-500" },
   UNDER_REVIEW: { variant: "warning", dotColor: "bg-orange-500" },
   DEGRADED: { variant: "warning", dotColor: "bg-orange-500" },
+  REACHABLE: { variant: "warning", dotColor: "bg-orange-500" },
 
   // ERROR NODES
   INACTIVE: { variant: "destructive", dotColor: "bg-red-500" },
@@ -84,7 +85,7 @@ export function StatusIndicator({ status, label, className, showDot = true }: St
           className={cn(
             "h-1.5 w-1.5 rounded-full shrink-0", 
             config.dotColor, 
-            (config.variant !== 'secondary' || ['PROCESSING', 'PENDING_REVIEW', 'PENDING_APPROVAL', 'UNDER_REVIEW', 'DOWN', 'DEGRADED'].includes(safeStatus)) ? 'animate-pulse' : ''
+            (config.variant !== 'secondary' || ['PROCESSING', 'PENDING_REVIEW', 'PENDING_APPROVAL', 'UNDER_REVIEW', 'DOWN', 'DEGRADED', 'REACHABLE'].includes(safeStatus)) ? 'animate-pulse' : ''
           )} 
           aria-hidden="true"
         />

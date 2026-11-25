@@ -40,7 +40,8 @@ import {
   Save, 
   Filter, 
   ArrowUpRight,
-  DollarSign
+  DollarSign,
+  Code
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -80,10 +81,10 @@ import {
 import { where, orderBy } from 'firebase/firestore';
 
 /**
- * APN Website Monitor Hub - STABILIZED v2.3
+ * APN Website Monitor Hub - STABILIZED v2.5
  * 
  * Orchestrates clinical monitoring and asset stabilization.
- * FIXED: ReferenceError for isBefore utility.
+ * RECALIBRATED: Deep telemetry projection including response codes and failure reasons.
  */
 export default function WebsiteMonitorHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -357,72 +358,89 @@ export default function WebsiteMonitorHub() {
         <EmptyState icon={Globe} title="Registry Quiescent" description="No domain nodes resolved." />
       ) : (
         <div className="grid grid-cols-1 gap-6">
-          {filteredDomains.map((item: any, idx: number) => (
-            <Card key={item.id} className="border-none glass-card group hover:bg-primary/[0.02] transition-all overflow-hidden border-l-4 border-primary shadow-xl">
-              <CardContent className="p-8 flex flex-col xl:flex-row items-center justify-between gap-10">
-                <div className="flex items-center gap-8 flex-1 min-w-0">
-                  <div className="relative">
-                    <div className="w-16 h-16 rounded-[1.5rem] bg-primary/5 flex items-center justify-center border border-primary/20 shrink-0 group-hover:scale-110 transition-transform duration-500 shadow-inner">
-                      <Globe className="w-8 h-8 text-primary" />
-                    </div>
-                    <div className="absolute -top-2 -right-2 bg-primary text-white text-[8px] font-black h-5 w-5 rounded-full flex items-center justify-center border-2 border-background">
-                       {(idx + 1).toString().padStart(2, '0')}
-                    </div>
-                  </div>
-                  <div className="min-w-0 space-y-1">
-                    <h3 className="text-2xl font-black truncate uppercase leading-none">{item.domain}</h3>
-                    <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase text-muted-foreground/60 tracking-widest">
-                      <span>ID: {item.displayId}</span>
-                      <span className="flex items-center gap-1.5"><StatusIndicator status={item.monitoringTelemetry?.status} label={item.monitoringTelemetry?.status || 'OFFLINE'} showDot={true} /></span>
-                      <span className="flex items-center gap-1.5"><Activity className="w-3 h-3" /> Latency: {item.monitoringTelemetry?.lastLatency || '--'}ms</span>
-                    </div>
-                  </div>
-                </div>
+          {filteredDomains.map((item: any, idx: number) => {
+             const lastChecked = item.monitoringTelemetry?.lastChecked;
+             const isOverdue = item.expiryDate && isBefore(item.expiryDate.toDate ? item.expiryDate.toDate() : new Date(item.expiryDate), addMonths(new Date(), 1));
 
-                <div className="flex flex-wrap items-center gap-8 shrink-0">
-                   <div className="text-center w-24">
-                      <p className="text-[8px] font-black uppercase opacity-40 mb-1">Registry End</p>
-                      <p className={cn(
-                        "text-xs font-bold",
-                        item.expiryDate && isBefore(item.expiryDate.toDate(), addMonths(new Date(), 1)) ? "text-destructive" : ""
-                      )}>
-                        {item.expiryDate ? format(item.expiryDate.toDate(), 'MMM dd, yyyy') : '---'}
-                      </p>
+             return (
+               <Card key={item.id} className="border-none glass-card group hover:bg-primary/[0.02] transition-all overflow-hidden border-l-4 border-primary shadow-xl">
+                 <CardContent className="p-8 flex flex-col xl:flex-row items-center justify-between gap-10">
+                   <div className="flex items-center gap-8 flex-1 min-w-0">
+                     <div className="relative">
+                       <div className="w-16 h-16 rounded-[1.5rem] bg-primary/5 flex items-center justify-center border border-primary/20 shrink-0 group-hover:scale-110 transition-transform duration-500 shadow-inner">
+                         <Globe className="w-8 h-8 text-primary" />
+                       </div>
+                       <div className="absolute -top-2 -right-2 bg-primary text-white text-[8px] font-black h-5 w-5 rounded-full flex items-center justify-center border-2 border-background">
+                          {(idx + 1).toString().padStart(2, '0')}
+                       </div>
+                     </div>
+                     <div className="min-w-0 space-y-1">
+                       <h3 className="text-2xl font-black truncate uppercase leading-none">{item.domain}</h3>
+                       <div className="flex flex-wrap items-center gap-6 text-[10px] font-black uppercase text-muted-foreground/60 tracking-widest">
+                         <span>ID: {item.displayId}</span>
+                         <span className="flex items-center gap-1.5"><StatusIndicator status={item.monitoringTelemetry?.status} label={item.monitoringTelemetry?.status || 'OFFLINE'} showDot={true} /></span>
+                         {item.monitoringTelemetry?.lastResponseCode > 0 && (
+                            <span className="flex items-center gap-1.5"><Code className="w-3 h-3" /> HTTP {item.monitoringTelemetry.lastResponseCode}</span>
+                         )}
+                         <span className="flex items-center gap-1.5"><Activity className="w-3 h-3" /> Latency: {item.monitoringTelemetry?.lastLatency || '--'}ms</span>
+                         <span className="flex items-center gap-1.5">
+                            <Clock className="w-3 h-3" /> {lastChecked ? format(lastChecked.toDate ? lastChecked.toDate() : new Date(lastChecked), 'HH:mm:ss') : 'N/A'}
+                         </span>
+                       </div>
+                       {item.monitoringTelemetry?.lastError && (
+                         <p className="text-[9px] font-bold text-destructive/60 uppercase mt-2 animate-fade-in-up">
+                            Anomaly: {item.monitoringTelemetry.lastError}
+                         </p>
+                       )}
+                     </div>
                    </div>
-                   <div className="text-center w-24">
-                      <p className="text-[8px] font-black uppercase opacity-40 mb-1">Hosting End</p>
-                      <p className="text-xs font-bold">
-                        {item.hostingExpiry ? format(item.hostingExpiry.toDate(), 'MMM dd, yyyy') : '---'}
-                      </p>
+
+                   <div className="flex flex-wrap items-center gap-8 shrink-0">
+                      <div className="text-center w-24">
+                         <p className="text-[8px] font-black uppercase opacity-40 mb-1">Registry End</p>
+                         <p className={cn(
+                           "text-xs font-bold",
+                           isOverdue ? "text-destructive" : ""
+                         )}>
+                           {item.expiryDate ? format(item.expiryDate.toDate ? item.expiryDate.toDate() : new Date(item.expiryDate), 'MMM dd, yyyy') : '---'}
+                         </p>
+                      </div>
+                      <div className="text-center w-24">
+                         <p className="text-[8px] font-black uppercase opacity-40 mb-1">Hosting End</p>
+                         <p className="text-xs font-bold">
+                           {item.hostingExpiry ? format(item.hostingExpiry.toDate ? item.hostingExpiry.toDate() : new Date(item.hostingExpiry), 'MMM dd, yyyy') : '---'}
+                         </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button 
+                         variant="ghost" 
+                         size="icon" 
+                         onClick={() => handleScan(item.id)} 
+                         disabled={isProcessing === item.id} 
+                         className="rounded-xl h-12 w-12 border border-border/50 hover:bg-primary/5 hover:text-primary transition-all"
+                         title="Run Manual Scan"
+                        >
+                          {isProcessing === item.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCcw className="w-5 h-5" />}
+                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                             <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50"><MoreVertical className="w-5 h-5" /></Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
+                             <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-2 opacity-60">Technical Ops</DropdownMenuLabel>
+                             <DropdownMenuItem onClick={() => handleOpenDialog(item)} className="rounded-xl gap-3 font-bold text-xs"><Edit3 className="w-4 h-4" /> Edit Registry</DropdownMenuItem>
+                             <DropdownMenuItem onClick={() => { setSelectedDomain(item); setIsRenewalDialogOpen(true); }} className="rounded-xl gap-3 font-bold text-xs text-primary"><FilePlus2 className="w-4 h-4" /> Trigger Renewal</DropdownMenuItem>
+                             <DropdownMenuItem onClick={() => window.open(item.productionUrl || `https://${item.domain}`, '_blank')} className="rounded-xl gap-3 font-bold text-xs"><ExternalLink className="w-4 h-4" /> Visit Node</DropdownMenuItem>
+                             <DropdownMenuSeparator className="bg-border/30" />
+                             <DropdownMenuItem onClick={() => handlePurge(item.id)} className="rounded-xl gap-3 font-bold text-xs text-destructive"><Trash2 className="w-4 h-4" /> Purge from Mesh</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                    </div>
-                   <div className="flex gap-2">
-                     <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      onClick={() => handleScan(item.id)} 
-                      disabled={isProcessing === item.id} 
-                      className="rounded-xl h-12 w-12 border border-border/50 hover:bg-primary/5 hover:text-primary transition-all"
-                     >
-                       {isProcessing === item.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCcw className="w-5 h-5" />}
-                     </Button>
-                     <DropdownMenu>
-                       <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="rounded-xl h-12 w-12 border border-border/50"><MoreVertical className="w-5 h-5" /></Button>
-                       </DropdownMenuTrigger>
-                       <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
-                          <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-2 opacity-60">Technical Ops</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => handleOpenDialog(item)} className="rounded-xl gap-3 font-bold text-xs"><Edit3 className="w-4 h-4" /> Edit Registry</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => { setSelectedDomain(item); setIsRenewalDialogOpen(true); }} className="rounded-xl gap-3 font-bold text-xs text-primary"><FilePlus2 className="w-4 h-4" /> Trigger Renewal</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => window.open(item.productionUrl || `https://${item.domain}`, '_blank')} className="rounded-xl gap-3 font-bold text-xs"><ExternalLink className="w-4 h-4" /> Visit Node</DropdownMenuItem>
-                          <DropdownMenuSeparator className="bg-border/30" />
-                          <DropdownMenuItem onClick={() => handlePurge(item.id)} className="rounded-xl gap-3 font-bold text-xs text-destructive"><Trash2 className="w-4 h-4" /> Purge from Mesh</DropdownMenuItem>
-                       </DropdownMenuContent>
-                     </DropdownMenu>
-                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                 </CardContent>
+               </Card>
+             );
+          })}
         </div>
       )}
 
@@ -555,7 +573,7 @@ export default function WebsiteMonitorHub() {
                     placeholder="e.g. Annual domain renewal for 2025 cycle..." 
                     value={renewalForm.description}
                     onChange={e => setRenewalForm({...renewalForm, description: e.target.value})}
-                    className="min-h-[100px] rounded-3xl bg-secondary/5"
+                    className="min-h-[120px] rounded-3xl bg-secondary/5"
                  />
               </div>
            </div>
