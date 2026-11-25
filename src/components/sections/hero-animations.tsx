@@ -12,6 +12,7 @@ import type { HeroAnimationPreset } from '@/types/domain';
  * Recalibrated to implement the "Item-Only" visual mesh.
  * Removed all internal background fills and atmospheric glows from individual drawing nodes.
  * Refined the Global Telemetry Orb to strictly match high-fidelity technical references.
+ * FIXED: Missing drawLiquidBlob function resolution.
  */
 
 interface HeroAnimationProps {
@@ -338,7 +339,7 @@ function drawTelemetryOrb(ctx: CanvasRenderingContext2D, w: number, h: number, t
   for (let i = 1; i < latCount; i++) {
     const yRatio = (i / latCount) * 2 - 1;
     const yOffset = yRatio * r;
-    const horizontalR = Math.sqrt(Math.max(0, Math.pow(r, 2) - Math.pow(yOffset, 2)));
+    const horizontalR = Math.sqrt(Math.sqrt(Math.pow(r, 2) - Math.pow(yOffset, 2)));
     ctx.beginPath();
     ctx.ellipse(cx, cy + yOffset, horizontalR, horizontalR * 0.1, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -444,6 +445,35 @@ function drawQuantumOrbit(ctx: CanvasRenderingContext2D, w: number, h: number, t
     ctx.fill();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
+  ctx.restore();
+}
+
+function drawLiquidBlob(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const cx = w / 2;
+  const cy = h / 2;
+  const r = 180 * intensity;
+  
+  ctx.save();
+  ctx.beginPath();
+  
+  for (let i = 0; i < 360; i += 1) {
+    const angle = i * Math.PI / 180;
+    const noise = Math.sin(angle * 3 + t * 2) * 20 + Math.sin(angle * 5 - t * 3) * 15;
+    const radius = r + noise;
+    const x = cx + Math.cos(angle) * radius;
+    const y = cy + Math.sin(angle) * radius;
+    
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  
+  ctx.closePath();
+  ctx.strokeStyle = COLORS.cyan;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  
+  ctx.fillStyle = `${COLORS.cyan}11`;
+  ctx.fill();
   ctx.restore();
 }
 
