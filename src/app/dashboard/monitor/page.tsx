@@ -66,7 +66,7 @@ import { useToast } from '@/hooks/use-toast';
 import { stabilizeDomainNode, purgeDomainNode } from '@/app/actions/domain-management';
 import { initializeRenewalInvoice } from '@/app/actions/finance';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { format, differenceInDays, addMonths } from 'date-fns';
+import { format, differenceInDays, addMonths, isBefore } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { 
@@ -80,10 +80,10 @@ import {
 import { where, orderBy } from 'firebase/firestore';
 
 /**
- * APN Website Monitor Hub - STABILIZED v2.2
+ * APN Website Monitor Hub - STABILIZED v2.3
  * 
  * Orchestrates clinical monitoring and asset stabilization.
- * FIXED: ReferenceError for Textarea component.
+ * FIXED: ReferenceError for isBefore utility.
  */
 export default function WebsiteMonitorHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
