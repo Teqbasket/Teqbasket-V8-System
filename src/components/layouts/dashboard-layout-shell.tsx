@@ -230,6 +230,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             { label: 'Team Page', href: '/dashboard/settings/team-architect', icon: Users },
             { label: 'Portfolio Page', href: '/dashboard/settings/portfolio-architect', icon: Layout },
             { label: 'Pricing Page', href: '/dashboard/cms/pricing', icon: Banknote },
+            { label: 'Legal Instruments', href: '/dashboard/settings/legal', icon: ShieldCheck },
             { label: 'Custom Nodes', href: '/dashboard/cms/custom', icon: FileEdit },
             { label: 'Layout Blueprints', href: '/dashboard/cms/blueprints', icon: Paintbrush },
           ]
