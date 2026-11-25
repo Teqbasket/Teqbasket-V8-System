@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   CheckCircle2, 
@@ -48,7 +48,10 @@ import {
   Cpu,
   MessageSquare,
   Code,
-  Binary
+  Binary,
+  ImageIcon,
+  X,
+  File
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -68,8 +71,11 @@ import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { useToast } from '@/hooks/use-toast';
 import { saveBookingRequest } from '@/app/actions/booking';
+import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { orderBy, where } from 'firebase/firestore';
 import { useCurrency } from '@/components/currency-context';
+import { useUser } from '@/hooks/use-user';
 import { EmptyState } from '@/components/shared/empty-state';
 
 const STORAGE_KEY = 'apn_booking_draft_v3';
@@ -81,19 +87,24 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - MASTER STABILIZED v5.3
+ * APN Project Initiation Wizard - MASTER STABILIZED v6.0
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
  * Forensicially synchronized with the Services and Packages registry.
  * Hardened for absolute index alignment and high-velocity discovery.
- * FIXED: Injected missing Select component imports.
+ * IMPLEMENTED: Functional binary propagation mesh for artifacts and logos.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
   const router = useRouter();
+  const { user } = useUser();
   const { toast } = useToast();
   const { selectedCurrency } = useCurrency();
+  
+  const artifactInputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   // 1. Registry Discovery Mesh - INDEX ALIGNED
   const { data: services, loading: loadingServices, error: errorServices } = useQueryMesh<any>('managed_content', [
@@ -116,7 +127,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     // Step 2-3: Services & Packages
     serviceId: '', packageId: initialPackageId || '', selectedAddOns: [] as string[],
     // Step 4: Digital Presence
-    existingWebsite: '', brandingStatus: 'ready',
+    existingWebsite: '', brandingStatus: 'ready', logo: '',
     // Step 5: Mission Parameters
     requirements: '', budget: '', timeline: 'normal',
     // Step 6: Artifacts
@@ -171,14 +182,71 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   
   const prevStep = () => setStep(prev => Math.max(prev - 1, 1));
 
-  const toggleAddOn = (id: string) => {
-    setForm((prev: any) => {
-      const current = prev.selectedAddOns || [];
-      const updated = current.includes(id) 
-        ? current.filter((a: string) => a !== id)
-        : [...current, id];
-      return { ...prev, selectedAddOns: updated };
-    });
+  // --- UPLOAD ORCHESTRATION MESH ---
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    
+    if (file.size > 20 * 1024 * 1024) {
+      toast({ variant: "destructive", title: "File too large", description: "Logo must be under 20MB." });
+      return;
+    }
+
+    setIsProcessing('logo_upload');
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const result = await propagateMediaToRemote(formData, 'BRANDING');
+      if (result.success && result.url) {
+        setForm((prev: any) => ({ ...prev, logo: result.url }));
+        toast({ title: "Logo Stabilized", description: "Identity visual node updated." });
+      } else {
+        throw new Error(result.error);
+      }
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Upload Failed", description: err.message });
+    } finally {
+      setIsProcessing(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
+  const handleArtifactUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || !user) return;
+
+    setIsProcessing('artifact_upload');
+    setUploadProgress(1);
+
+    const uploadedItems = [...(form.fileUrls || [])];
+
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (file.size > 20 * 1024 * 1024) {
+          toast({ variant: "destructive", title: "Scale Violation", description: `${file.name} exceeds 20MB.` });
+          continue;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        const result = await propagateMediaToRemote(formData, 'MEDIA');
+        if (result.success && result.url) {
+          uploadedItems.push({ name: file.name, url: result.url, size: file.size });
+        }
+      }
+      setForm((prev: any) => ({ ...prev, fileUrls: uploadedItems }));
+      toast({ title: "Artifacts Stabilized", description: "Binary nodes synchronized with registry." });
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Propagation Failed', description: err.message });
+    } finally {
+      setIsProcessing(false);
+      setUploadProgress(0);
+      if (artifactInputRef.current) artifactInputRef.current.value = '';
+    }
   };
 
   const handleFinalSubmit = async () => {
@@ -211,6 +279,16 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
   const selectedPackage = packages.find((p: any) => p.id === form.packageId);
   const selectedService = services.find((s: any) => s.id === form.serviceId);
+
+  const toggleAddOn = (id: string) => {
+    setForm((prev: any) => {
+      const current = prev.selectedAddOns || [];
+      const updated = current.includes(id) 
+        ? current.filter((a: string) => a !== id)
+        : [...current, id];
+      return { ...prev, selectedAddOns: updated };
+    });
+  };
 
   const STEP_TITLES = [
     { label: 'Identity', icon: User, desc: 'Personnel mapping' },
@@ -298,7 +376,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* STEP 2: MODULE - DYNAMICALLY RESOLVED */}
+        {/* STEP 2: MODULE */}
         {step === 2 && (
           <div className="space-y-8 animate-fade-in-up">
             {loadingServices ? (
@@ -314,8 +392,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                    <p className="text-xs font-medium text-muted-foreground max-w-xs mx-auto">The discovery mesh for technical modules could not be established.</p>
                 </div>
               </div>
-            ) : services.length === 0 ? (
-              <EmptyState icon={Box} title="No Modules Resolved" description="The technical service registry is currently quiescent." className="border-none bg-transparent" />
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {services.map((s: any) => {
@@ -345,7 +421,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* STEP 3: TIER & ADD-ONS - DYNAMICALLY RESOLVED */}
+        {/* STEP 3: TIER & ADD-ONS */}
         {step === 3 && (
           <div className="space-y-12 animate-fade-in-up">
             {loadingPackages ? (
@@ -353,16 +429,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                 <Loader2 className="w-12 h-12 animate-spin text-primary" />
                 <p className="text-[10px] font-black uppercase tracking-widest">Syncing Investment Tiers...</p>
               </div>
-            ) : errorPackages ? (
-              <div className="py-12 text-center space-y-6">
-                <AlertCircle className="w-16 h-16 text-destructive mx-auto" />
-                <div className="space-y-2">
-                   <p className="text-sm font-black uppercase tracking-widest text-destructive">Capital Mesh Error</p>
-                   <p className="text-xs font-medium text-muted-foreground max-w-xs mx-auto">The registry handshake for investment tiers has been interrupted.</p>
-                </div>
-              </div>
-            ) : packages.length === 0 ? (
-              <EmptyState icon={Box} title="No Tiers Resolved" description="The investment tier registry is currently quiescent." className="border-none bg-transparent" />
             ) : (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -445,7 +511,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                       onClick={() => setForm({...form, brandingStatus: opt.id})}
                       className={cn(
                         "p-8 rounded-[2rem] border-2 transition-all duration-300 text-center space-y-4 group",
-                        form.brandingStatus === opt.id ? "bg-primary/5 border-primary shadow-xl" : "bg-secondary/5 border-transparent hover:bg-background hover:border-primary/20"
+                        form.brandingStatus === opt.id ? "bg-primary/5 border-primary shadow-xl" : "bg-secondary/5 border-transparent hover:border-primary/20"
                       )}
                      >
                         <opt.icon className={cn("w-8 h-8 mx-auto transition-transform group-hover:scale-110", form.brandingStatus === opt.id ? "text-primary" : "text-muted-foreground opacity-40")} />
@@ -457,6 +523,42 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                    ))}
                 </div>
              </div>
+
+             {(form.brandingStatus === 'ready' || form.brandingStatus === 'partial') && (
+               <div className="space-y-4 animate-fade-in-up">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Current Brand Identity (Logo)</Label>
+                  <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50">
+                    <div className="relative group/logo shrink-0">
+                       <div className="w-24 h-24 rounded-2xl bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
+                          {form.logo ? (
+                             <img src={normalizeStorageUrl(form.logo)} alt="Logo" className="w-full h-full object-contain p-2" />
+                          ) : (
+                             <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                          )}
+                          {isProcessing === 'logo_upload' && (
+                             <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
+                                <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                             </div>
+                          )}
+                       </div>
+                       <button 
+                        type="button"
+                        onClick={() => logoInputRef.current?.click()}
+                        className="absolute -bottom-2 -right-2 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+                       >
+                         <Upload className="w-4 h-4" />
+                       </button>
+                       <input ref={logoInputRef} type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />
+                    </div>
+                    <div className="flex-1 space-y-1 text-center sm:text-left">
+                       <p className="text-sm font-black uppercase tracking-tight">Upload Current Logo</p>
+                       <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider opacity-60">
+                         High-fidelity visual for your entity. Optimized to WebP. Max 20MB.
+                       </p>
+                    </div>
+                  </div>
+               </div>
+             )}
           </div>
         )}
 
@@ -519,13 +621,45 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
               <div className="space-y-6">
                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Binary Artifacts (File Uploads)</Label>
-                 <div className="p-12 border-2 border-dashed border-border/50 rounded-[3rem] bg-secondary/5 text-center space-y-6 group hover:border-primary/40 transition-all cursor-pointer">
+                 <div 
+                  onClick={() => artifactInputRef.current?.click()}
+                  className="p-12 border-2 border-dashed border-border/50 rounded-[3rem] bg-secondary/5 text-center space-y-6 group hover:border-primary/40 transition-all cursor-pointer relative overflow-hidden"
+                 >
+                    {isProcessing === 'artifact_upload' && (
+                      <div className="absolute inset-0 bg-background/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4 z-20">
+                         <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                         <p className="text-[10px] font-black uppercase tracking-widest">Propagating Binary Node...</p>
+                      </div>
+                    )}
                     <Upload className="w-12 h-12 mx-auto text-muted-foreground opacity-30 group-hover:scale-110 group-hover:text-primary transition-all duration-500" />
                     <div className="space-y-1">
                        <p className="text-sm font-black uppercase tracking-widest">Select Managed Resources</p>
                        <p className="text-[10px] font-medium text-muted-foreground uppercase opacity-60">Max node scale: 20MB per item</p>
                     </div>
+                    <input type="file" ref={artifactInputRef} className="hidden" multiple onChange={handleArtifactUpload} />
                  </div>
+
+                 {form.fileUrls?.length > 0 && (
+                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                      {form.fileUrls.map((file: any, idx: number) => (
+                        <div key={idx} className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-2xl animate-fade-in-up">
+                           <div className="flex items-center gap-3 min-w-0">
+                              <File className="w-5 h-5 text-primary shrink-0" />
+                              <p className="text-[10px] font-bold truncate">{file.name}</p>
+                           </div>
+                           <button 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setForm((prev: any) => ({ ...prev, fileUrls: prev.fileUrls.filter((_: any, i: number) => i !== idx) }));
+                            }}
+                            className="p-2 text-destructive hover:bg-destructive/10 rounded-xl"
+                           >
+                              <X className="w-4 h-4" />
+                           </button>
+                        </div>
+                      ))}
+                   </div>
+                 )}
               </div>
            </div>
         )}
@@ -633,7 +767,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
               Continue Mission <ChevronRight className="w-5 h-5" />
             </Button>
           ) : (
-            <Button onClick={handleFinalSubmit} disabled={isProcessing} className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 rounded-[2rem] font-black uppercase text-sm tracking-widest shadow-[0_20px_50px_rgba(var(--primary),0.3)] bg-primary text-white">
+            <Button onClick={handleFinalSubmit} disabled={!!isProcessing} className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 rounded-[2rem] font-black uppercase text-sm tracking-widest shadow-[0_20px_50px_rgba(var(--primary),0.3)] bg-primary text-white">
               {isProcessing ? <Loader2 className="w-6 h-6 animate-spin" /> : <Zap className="w-6 h-6 fill-current" />}
               Stabilize Mission
             </Button>
