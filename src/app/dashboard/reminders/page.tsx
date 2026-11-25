@@ -85,11 +85,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { where } from 'firebase/firestore';
 
-/**
- * APN Reminder Control Center - HYDRATION STABILIZED v3.0
- * Forensic synchronization for temporal nodes.
- */
-
 const FREQUENCIES: { id: RecurrenceFrequency; label: string }[] = [
   { id: 'DAILY', label: 'Every Day' },
   { id: 'WEEKLY', label: 'Every Week' },
@@ -121,11 +116,10 @@ export default function ReminderControlCenter() {
   const [isSyncing, setIsSyncing] = useState(false);
 
   // --- IDENTITY MESH STABILIZATION ---
-  // Recalibrated: Resolve flags BEFORE consuming in constraints to prevent ReferenceErrors.
-  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
-  const isClient = profile?.roles?.includes('CLIENT');
+  const isStaffMember = useMemo(() => permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT'), [permissionsLoaded, profile]);
+  const isClient = useMemo(() => profile?.roles?.includes('CLIENT'), [profile]);
 
-  // Form State initialized to null/static to avoid mismatch
+  // Form State
   const [form, setForm] = useState<Partial<Reminder & { protocol?: string }>>({
     title: '',
     description: '',
