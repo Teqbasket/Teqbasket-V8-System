@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { 
   CheckCircle2, 
   ChevronRight, 
@@ -97,10 +98,10 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - AUDIT STABILIZED v8.2
+ * APN Project Initiation Wizard - AUDIT STABILIZED v8.3
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
- * Fixed: Missing Info and FileSearch2 icon imports.
+ * Fixed: Missing Link import from next/link for compliance mesh.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
