@@ -7,12 +7,14 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { verifyMailboxAccess } from './mail-settings';
+import { getLegalFooterText } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
 import type { EmailFolder } from '@/types/domain';
 
 /**
- * APN Mail Operations Kernel - SECURITY HARDENED v6.0
+ * APN Mail Operations Kernel - SECURITY HARDENED v7.0
  * Orchestrates clinical dispatches and registry synchronization with strict authorization handshakes.
+ * ENFORCEMENT: All outbound dispatches automatically append the Legal Compliance Footer.
  */
 
 /**
@@ -80,19 +82,23 @@ export async function sendEmailAction(data: {
     if (!mailboxDoc.exists) throw new Error('Mailbox node not resolved in registry.');
     const mailbox = mailboxDoc.data()!;
 
-    // 3. Execute SMTP Handshake
+    // 3. COMPLIANCE MESH: Append Legal Footer
+    const legalFooter = await getLegalFooterText();
+    const finalBody = `${data.body}${legalFooter}`;
+
+    // 4. Execute SMTP Handshake
     const result = await sendEmailFromAccount({
       accountId: data.mailboxId,
       to: data.to.split(',').map(e => e.trim()).filter(Boolean),
       cc: data.cc ? data.cc.split(',').map(e => e.trim()).filter(Boolean) : undefined,
       bcc: data.bcc ? data.bcc.split(',').map(e => e.trim()).filter(Boolean) : undefined,
       subject: data.subject,
-      body: data.body
+      body: finalBody
     });
 
     if (!result.success) throw new Error(result.error);
 
-    // 4. Stabilize SENT record in registry
+    // 5. Stabilize SENT record in registry
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial).replace('DOC', 'EML');
@@ -107,7 +113,7 @@ export async function sendEmailAction(data: {
       cc: data.cc ? data.cc.split(',').map(e => e.trim()).filter(Boolean) : [],
       bcc: data.bcc ? data.bcc.split(',').map(e => e.trim()).filter(Boolean) : [],
       subject: data.subject,
-      body: data.body,
+      body: data.body, // Store original body in registry, send finalBody
       folder: 'SENT' as EmailFolder,
       isRead: true,
       isStarred: false,
@@ -123,7 +129,7 @@ export async function sendEmailAction(data: {
 
     await adminDb.collection('emails').add(emailDoc);
 
-    // 5. Clean up Draft Node if applicable
+    // 6. Clean up Draft Node if applicable
     if (data.draftId) {
       await adminDb.collection('emails').doc(data.draftId).update({
         isDeleted: true,
@@ -131,7 +137,7 @@ export async function sendEmailAction(data: {
       });
     }
 
-    // 6. Forensic Audit
+    // 7. Forensic Audit
     await logAuditEvent({
       actorUid: uid,
       actorEmail: mailbox.email,

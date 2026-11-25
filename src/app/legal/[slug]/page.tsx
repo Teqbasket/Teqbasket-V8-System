@@ -1,128 +1,88 @@
-'use client';
-
-import React, { useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React from 'react';
+import { notFound } from 'next/navigation';
 import { 
-  ArrowLeft, 
-  Loader2, 
   ShieldCheck, 
   Clock, 
   Lock,
   Cpu,
-  AlertCircle,
-  FileText,
-  ChevronRight,
-  Settings2,
-  Mail
+  ChevronRight
 } from 'lucide-react';
-import { useQueryMesh } from '@/hooks/use-db-client';
-import { where, limit } from 'firebase/firestore';
-import { Button } from '@/components/ui/button';
+import { adminDb } from '@/core/firebase/admin';
 import { Badge } from '@/components/ui/badge';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
+import type { Metadata } from 'next';
 import type { ManagedContentNode } from '@/types/domain';
 import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
+import { cleanHtmlPayload } from '@/lib/html-utils';
 import Link from 'next/link';
 import { PageBackground } from '@/components/shared/page-background';
+import { LegalActions, LegalBackButton } from '@/components/legal/legal-actions';
 
 /**
- * APN Legal Discovery Node - PRODUCTION STABILIZED v17.0
+ * APN Legal Discovery Node - SERVER AUTHORITATIVE v20.0
  * 
  * Clinical public viewport for strategic instruments.
- * ENFORCEMENT: Enforces natural height (no internal scrolls) and safe HTML rendering.
- * DESIGN: Synchronized wide-layout architecture across all policy nodes.
- * RECALIBRATED: Integrated specialized action nodes for Privacy and Cookie policies.
+ * Synchronized with the global registry node 01.
+ * ENFORCEMENT: Natural height rendering with secure server-side sanitization.
  */
 
-const cleanHtmlPayload = (html: string) => {
-  if (!html) return '';
-  return html
-    .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gim, '')
-    .replace(/<iframe\b[^>]*>([\s\S]*?)<\/iframe>/gim, '')
-    .replace(/<object\b[^>]*>([\s\S]*?)<\/object>/gim, '')
-    .replace(/<embed\b[^>]*>([\s\S]*?)<\/embed>/gim, '')
-    .replace(/<form\b[^>]*>([\s\S]*?)<\/form>/gim, '')
-    .replace(/\bon\w+\s*=\s*['"][^'"]*['"]/gim, '')
-    .replace(/\bon\w+\s*=\s*[^\s>]+/gim, '')
-    .replace(/href\s*=\s*['"]\s*javascript:[^'"]*['"]/gim, 'href="#"')
-    .replace(/<!DOCTYPE.*?>/gi, '')
-    .replace(/<html.*?>/gi, '')
-    .replace(/<\/html>/gi, '')
-    .replace(/<head.*?>[\s\S]*?<\/head>/gi, '')
-    .replace(/<body.*?>/gi, '')
-    .replace(/<\/body>/gi, '');
-};
+interface PageProps {
+  params: Promise<{ slug: string }>;
+}
 
-export default function LegalPolicyPage() {
-  const { slug } = useParams();
-  const router = useRouter();
+async function getPolicyData(slug: string): Promise<ManagedContentNode | null> {
+  if (!adminDb) return null;
+  
+  try {
+    const snap = await adminDb.collection('managed_content')
+      .where('slug', '==', slug)
+      .where('status', '==', 'published') 
+      .where('category', '==', 'LEGAL')
+      .where('isDeleted', '==', false)
+      .limit(1)
+      .get();
 
-  // --- REGISTRY HANDSHAKE MESH ---
-  const { data: nodes, loading, error } = useQueryMesh<ManagedContentNode>(
-    'managed_content',
-    [
-      where('slug', '==', slug),
-      where('status', '==', 'published'), 
-      where('category', '==', 'LEGAL'),
-      where('isDeleted', '==', false),
-      limit(1)
-    ]
-  );
+    if (snap.empty) return null;
+    
+    const doc = snap.docs[0];
+    return { id: doc.id, ...doc.data() } as ManagedContentNode;
+  } catch (e) {
+    console.error('[LEGAL REGISTRY] Node resolution failure:', e);
+    return null;
+  }
+}
 
-  const policyNode = nodes[0];
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const policy = await getPolicyData(slug);
 
-  const sanitizedHtml = useMemo(() => {
-    if (!policyNode?.body?.html) return '';
-    return cleanHtmlPayload(policyNode.body.html);
-  }, [policyNode]);
+  if (!policy) return { title: 'Instrument Not Found' };
 
-  const handleOpenCookieSettings = () => {
-    window.dispatchEvent(new Event('apn_open_cookie_settings'));
+  return {
+    title: policy.seo?.title || policy.title,
+    description: policy.seo?.description || policy.description,
+    openGraph: {
+      title: policy.seo?.title || policy.title,
+      description: policy.seo?.description || policy.description,
+      type: 'article',
+    },
+    alternates: {
+      canonical: `/legal/${slug}`,
+    }
   };
+}
 
-  if (loading) {
-    return (
-      <PublicLayoutShell>
-        <div className="min-h-screen flex flex-col items-center justify-center bg-background space-y-6">
-          <div className="relative">
-            <Loader2 className="w-16 h-16 text-primary animate-spin" />
-            <ShieldCheck className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary/40" />
-          </div>
-          <div className="text-center space-y-1">
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Registry Synchronizing</p>
-            <p className="text-xs font-bold text-muted-foreground opacity-60 uppercase tracking-widest">Resolving Legal Node...</p>
-          </div>
-        </div>
-      </PublicLayoutShell>
-    );
+export default async function LegalPolicyPage({ params }: PageProps) {
+  const { slug } = await params;
+  const policy = await getPolicyData(slug);
+
+  if (!policy) {
+    notFound();
   }
 
-  if (error || !policyNode) {
-    return (
-      <PublicLayoutShell>
-        <div className="min-h-screen flex flex-col items-center justify-center bg-background p-12 text-center space-y-10 animate-fade-in-up">
-          <div className="w-24 h-24 bg-destructive/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-destructive/20 shadow-xl">
-            <AlertCircle className="w-12 h-12 text-destructive" />
-          </div>
-          <div className="space-y-4">
-            <h1 className="text-4xl md:text-5xl font-black tracking-tight uppercase">Instrument Not Resolved</h1>
-            <p className="text-muted-foreground font-medium text-lg max-w-md mx-auto leading-relaxed">
-              {error 
-                ? 'Discovery mesh failure. Please retry handshake.' 
-                : 'Node not stabilized in registry or currently in draft state.'}
-            </p>
-          </div>
-          <Button onClick={() => router.push('/')} variant="outline" className="rounded-full px-12 h-14 font-black uppercase text-[10px] bg-primary text-white border-none shadow-2xl">
-            Return to Origin
-          </Button>
-        </div>
-      </PublicLayoutShell>
-    );
-  }
-
-  const isCookiePolicy = slug === 'cookie-policy';
-  const isPrivacyPolicy = slug === 'privacy-policy';
+  const sanitizedHtml = cleanHtmlPayload(policy.body?.html || '');
+  const scopedCss = policy.body?.css ? `.apn-policy-mesh { ${policy.body.css} }` : '';
+  const dateLabel = policy.updatedAt ? format(policy.updatedAt.toDate(), 'MMM dd, yyyy') : 'Recently';
 
   return (
     <PublicLayoutShell>
@@ -130,35 +90,29 @@ export default function LegalPolicyPage() {
         
         {/* PHASE 1: DYNAMIC HERO - BRAND SYNCHRONIZED */}
         <section className="relative h-[300px] md:h-[400px] flex items-center overflow-hidden bg-[#051426]">
-          <PageBackground config={policyNode.metadata?.backgroundConfig} />
+          <PageBackground config={policy.metadata?.backgroundConfig} />
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 flex flex-col justify-center h-full pt-16">
-             <div className="space-y-6 md:space-y-8 animate-fade-in-up">
-                <button 
-                  onClick={() => router.back()} 
-                  className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-white/40 hover:text-white transition-all group w-fit"
-                >
-                   <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> 
-                   Back
-                </button>
+             <div className="space-y-6 md:space-y-8">
+                <LegalBackButton />
                 
                 <div className="space-y-4 md:space-y-6">
                    <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[10px] font-black text-apn-cyan uppercase tracking-[0.4em] backdrop-blur-md">
                       <ShieldCheck className="w-4 h-4" /> Strategic Instrument
                    </div>
                    <h1 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tighter text-white uppercase leading-[1.1] md:leading-none font-headline">
-                     {policyNode.title}
+                     {policy.title}
                    </h1>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-6 md:gap-8 pt-4 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
                    <span className="flex items-center gap-2.5">
                      <Clock className="w-4 h-4 text-apn-cyan" /> 
-                     Updated: {policyNode.updatedAt ? format(policyNode.updatedAt.toDate(), 'MMM dd, yyyy') : 'Recently'}
+                     Updated: {dateLabel}
                    </span>
                    <span className="flex items-center gap-2.5">
                      <Badge variant="outline" className="bg-white/5 text-white border-white/20 font-mono text-[9px] px-3 h-7 flex items-center uppercase tracking-widest">
-                       ID: {policyNode.displayId}
+                       ID: {policy.displayId}
                      </Badge>
                    </span>
                 </div>
@@ -174,31 +128,11 @@ export default function LegalPolicyPage() {
                  <ChevronRight className="w-3 h-3 opacity-40 shrink-0" />
                  <span className="text-primary truncate">Legal</span>
                  <ChevronRight className="w-3 h-3 opacity-40 shrink-0" />
-                 <span className="text-primary truncate">{policyNode.title}</span>
+                 <span className="text-primary truncate">{policy.title}</span>
               </div>
 
               {/* Specialized Action Nodes */}
-              <div className="flex items-center gap-4">
-                 {isCookiePolicy && (
-                   <Button 
-                    onClick={handleOpenCookieSettings}
-                    variant="ghost" 
-                    className="h-8 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 bg-primary/5 text-primary border border-primary/20"
-                   >
-                     <Settings2 className="w-3 h-3" /> Manage Preferences
-                   </Button>
-                 )}
-                 {isPrivacyPolicy && (
-                   <a href="mailto:privacy@apnwebworks.ca">
-                    <Button 
-                      variant="ghost" 
-                      className="h-8 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 bg-accent/5 text-accent border border-accent/20"
-                    >
-                      <Mail className="w-3 h-3" /> Contact Privacy Office
-                    </Button>
-                   </a>
-                 )}
-              </div>
+              <LegalActions slug={slug} />
            </div>
         </div>
 
@@ -249,7 +183,7 @@ export default function LegalPolicyPage() {
               .apn-policy-mesh th, .apn-policy-mesh td { border: 1px solid hsl(var(--border) / 0.5); padding: 15px; text-align: left; min-width: 150px; }
               @media (min-width: 768px) { .apn-policy-mesh th, .apn-policy-mesh td { padding: 20px; } }
               .apn-policy-mesh th { background: hsl(var(--secondary) / 0.3); font-weight: 800; text-transform: uppercase; font-size: 10px; tracking-widest: 0.1em; }
-              ${policyNode.body.css || ''}
+              ${scopedCss}
             `}} />
 
             <div 
@@ -269,8 +203,8 @@ export default function LegalPolicyPage() {
                   </div>
                </div>
                <div className="text-center md:text-right space-y-1">
-                  <p className="text-[9px] font-black uppercase tracking-[0.5em] text-foreground">APN-LEGAL-REGISTRY • {policyNode.displayId}</p>
-                  <p className="text-[7px] font-bold uppercase opacity-60">Handshake Time: {policyNode.updatedAt ? format(policyNode.updatedAt.toDate(), 'PPPpp') : 'Syncing...'}</p>
+                  <p className="text-[9px] font-black uppercase tracking-[0.5em] text-foreground">APN-LEGAL-REGISTRY • {policy.displayId}</p>
+                  <p className="text-[7px] font-bold uppercase opacity-60">Handshake Time: {policy.updatedAt ? format(policy.updatedAt.toDate(), 'PPPpp') : 'Syncing...'}</p>
                </div>
             </div>
           </div>
@@ -284,7 +218,7 @@ export default function LegalPolicyPage() {
                  <Cpu className="w-6 h-6" />
                  <div className="h-px w-16 md:w-24 bg-foreground" />
               </div>
-              <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground max-w-xl mx-auto leading-loose text-center">
+              <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground max-xl mx-auto leading-loose text-center">
                 ZERO-TRUST ARCHITECTURE • STABILIZED IN REGISTRY NODE 01 • GLOBAL BUSINESS OS MESH
               </p>
            </div>

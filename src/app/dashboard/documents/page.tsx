@@ -32,9 +32,18 @@ import {
   Terminal,
   Copy,
   RotateCcw,
-  RefreshCcw
+  RefreshCcw,
+  Lock,
+  Shield
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import Link from 'next/link';
+import { 
+  Card, 
+  CardContent, 
+  CardHeader, 
+  CardTitle, 
+  CardDescription 
+} from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -47,15 +56,6 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogDescription,
-  DialogFooter
-} from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -64,22 +64,22 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
-import { db } from '@/core/firebase/client';
-import { collection, addDoc, serverTimestamp, where, orderBy } from 'firebase/firestore';
-import { generateAPNId } from '@/lib/id-generator';
+import { where, orderBy } from 'firebase/firestore';
 
 /**
- * APN Document Center - STABILIZED v1.1
- * Corrected icon mesh and registry resolution.
+ * APN Document Center - COMPLIANCE INTEGRATED v2.0
+ * 
+ * Clinical 360-degree viewport for all production, financial, and legal artifacts.
+ * Synchronized with the global legal registry to project strategic instruments.
  */
 
 const DOCUMENT_CATEGORIES = [
   { id: 'AGREEMENT', label: 'Agreements', icon: FileSignature },
+  { id: 'LEGAL', label: 'Compliance', icon: ShieldCheck },
   { id: 'INVOICE', label: 'Invoices', icon: FileText },
   { id: 'RECEIPT', label: 'Receipts', icon: Receipt },
   { id: 'PROJECT_REPORT', label: 'Project Reports', icon: Layout },
   { id: 'COMPLETION_REPORT', label: 'Completion Reports', icon: FileCheck },
-  { id: 'BLUEPRINT', label: 'Blueprints', icon: Target },
   { id: 'ASSET', label: 'Assets', icon: Paperclip },
   { id: 'OTHER', label: 'Other', icon: FileSearch },
 ];
@@ -87,7 +87,6 @@ const DOCUMENT_CATEGORIES = [
 export default function DocumentCenter() {
   const [activeTab, setActiveTab] = useState('AGREEMENT');
   const [searchQuery, setSearchQuery] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
   
   const { user } = useUser();
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -111,10 +110,18 @@ export default function DocumentCenter() {
   const { data: media, loading: loadingMedia, error: errorMedia } = useQueryMesh<any>('media', isStaffMember ? [where('isDeleted', '==', false)] : [where('isDeleted', '==', true)], 100, permissionsLoaded && isStaffMember);
   const { data: customDocs, loading: loadingDocs, error: errorDocs } = useQueryMesh<any>('documents', commonConstraints, 100, permissionsLoaded);
   
+  // Compliance Mesh Node (Legal Policies)
+  const { data: legalNodes, loading: loadingLegal } = useQueryMesh<any>(
+    'managed_content', 
+    [where('category', '==', 'LEGAL'), where('status', '==', 'published'), where('isDeleted', '==', false)],
+    10, 
+    permissionsLoaded
+  );
+  
   const { data: projects } = useQueryMesh<any>('projects', commonConstraints, 100, permissionsLoaded);
   const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember);
 
-  const isLoading = !permissionsLoaded || loadingAgreements || loadingInvoices || (loadingMedia && isStaffMember) || loadingDocs;
+  const isLoading = !permissionsLoaded || loadingAgreements || loadingInvoices || (loadingMedia && isStaffMember) || loadingDocs || loadingLegal;
   const anyError = errorAgreements || errorInvoices || (isStaffMember && errorMedia) || errorDocs;
 
   // Strategic Aggregator Mesh
@@ -148,7 +155,22 @@ export default function DocumentCenter() {
       status: a.status
     }));
 
-    // 2. Process Invoices & Receipts
+    // 2. Process Legal Policies (Registry Instruments)
+    legalNodes.forEach(n => list.push({
+      id: n.id,
+      displayId: n.displayId || 'LEGAL-NODE',
+      title: n.title,
+      category: 'LEGAL',
+      url: `/legal/${n.slug}`,
+      type: 'Registry Instrument',
+      size: '-',
+      date: resolveDate(n.updatedAt || n.createdAt),
+      clientId: 'GLOBAL',
+      projectId: 'SYSTEM',
+      status: 'PUBLISHED'
+    }));
+
+    // 3. Process Invoices & Receipts
     invoices.forEach(i => {
       const isReceipt = i.status === 'PAID';
       list.push({
@@ -166,7 +188,7 @@ export default function DocumentCenter() {
       });
     });
 
-    // 3. Process Assets (Media Mesh - Staff Only)
+    // 4. Process Assets (Media Mesh - Staff Only)
     if (isStaffMember) {
       media.forEach(m => list.push({
         id: m.id,
@@ -183,14 +205,14 @@ export default function DocumentCenter() {
       }));
     }
 
-    // 4. Process Custom Documents
+    // 5. Process Custom Documents
     customDocs.forEach(d => list.push({
       ...d,
       type: 'Technical Artifact',
       date: resolveDate(d.createdAt)
     }));
 
-    // 5. Search Filter
+    // 6. Search Filter
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       list = list.filter(doc => 
@@ -200,7 +222,7 @@ export default function DocumentCenter() {
     }
 
     return list;
-  }, [agreements, invoices, media, customDocs, isStaffMember, user?.uid, searchQuery, isLoading]);
+  }, [agreements, legalNodes, invoices, media, customDocs, isStaffMember, user?.uid, searchQuery, isLoading]);
 
   const filteredByTab = aggregatedDocuments.filter(doc => doc.category === activeTab);
 
@@ -222,7 +244,7 @@ export default function DocumentCenter() {
                 <ExternalLink className="w-4 h-4" /> Create Index
              </Button>
            )}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(error.message); toast({ title: "Copied" }); }} className="rounded-xl border-border/50 h-11 px-6 text-[10px] font-black uppercase">
               <Copy className="w-4 h-4" /> Copy Error
            </Button>
         </div>
@@ -235,10 +257,10 @@ export default function DocumentCenter() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
-            Documents Center
+            Documents Hub
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-xl">
-            Access project reports, agreements, and other clinical artifacts.
+            Access project reports, agreements, and strategic legal instruments.
           </p>
         </div>
       </div>
@@ -310,7 +332,7 @@ export default function DocumentCenter() {
                       <tr key={doc.id} className="group hover:bg-secondary/10 transition-all">
                         <td className="p-6">
                           <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10 transition-transform group-hover:scale-110">
+                            <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/20 group-hover:scale-110 transition-transform">
                               {(() => {
                                 const Icon = DOCUMENT_CATEGORIES.find(c => c.id === doc.category)?.icon || FileText;
                                 return <Icon className="w-5 h-5 text-primary" />;
@@ -342,7 +364,7 @@ export default function DocumentCenter() {
                                </DropdownMenuTrigger>
                                <DropdownMenuContent align="end" className="w-56 glass-card rounded-2xl p-2">
                                  <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-2">Document Ops</DropdownMenuLabel>
-                                 <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 cursor-pointer">
+                                 <DropdownMenuItem className="rounded-xl px-4 py-2 font-bold gap-3 cursor-pointer" onClick={() => window.open(doc.url, '_blank')}>
                                    <Download className="w-4 h-4" /> Download Node
                                  </DropdownMenuItem>
                                </DropdownMenuContent>

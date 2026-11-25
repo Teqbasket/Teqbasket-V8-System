@@ -67,6 +67,7 @@ import {
   purgeManagedNode,
   bootstrapLegalRegistry
 } from '@/app/actions/cms-management';
+import { cleanHtmlPayload } from '@/lib/html-utils';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { where, orderBy, limit } from 'firebase/firestore';
@@ -80,43 +81,6 @@ import {
 } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-
-/**
- * APN Legal Architect Hub - STABILIZED v13.0
- * 
- * Orchestrates clinical management of strategic instruments.
- * ENFORCEMENT: Synchronized visual and code editing with natural height previews and absolute mobile simulation.
- */
-
-const cleanHtmlPayload = (html: string) => {
-  if (typeof window === 'undefined' || !html) return html || '';
-  return html
-    .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gim, '')
-    .replace(/<iframe\b[^>]*>([\s\S]*?)<\/iframe>/gim, '')
-    .replace(/<object\b[^>]*>([\s\S]*?)<\/object>/gim, '')
-    .replace(/<embed\b[^>]*>([\s\S]*?)<\/embed>/gim, '')
-    .replace(/<form\b[^>]*>([\s\S]*?)<\/form>/gim, '')
-    .replace(/\bon\w+\s*=\s*['"][^'"]*['"]/gim, '')
-    .replace(/\bon\w+\s*=\s*[^\s>]+/gim, '')
-    .replace(/href\s*=\s*['"]\s*javascript:[^'"]*['"]/gim, 'href="#"')
-    .replace(/<!DOCTYPE.*?>/gi, '')
-    .replace(/<html.*?>/gi, '')
-    .replace(/<\/html>/gi, '')
-    .replace(/<head.*?>[\s\S]*?<\/head>/gi, '')
-    .replace(/<body.*?>/gi, '')
-    .replace(/<\/body>/gi, '');
-};
-
-const validateHTML = (html: string) => {
-  if (typeof window === 'undefined') return true;
-  try {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    return doc.body !== null;
-  } catch (e) {
-    return false;
-  }
-};
 
 export default function LegalSettingsPage() {
   const { user } = useUser();
@@ -403,12 +367,21 @@ export default function LegalSettingsPage() {
            <div className="flex items-center justify-between">
               <CardTitle className="text-xl font-black uppercase tracking-tight">Registry</CardTitle>
               <div className="flex gap-1">
-                 <Button variant="ghost" size="icon" onClick={handleBootstrap} title="Bootstrap Baseline" className="rounded-xl h-10 w-10 text-primary">
-                    <Sparkles className="w-5 h-5" />
-                 </Button>
-                 <Button variant="ghost" size="icon" onClick={handleCreateNode} className="rounded-xl h-10 w-10">
-                    <Plus className="w-5 h-5" />
-                 </Button>
+                 <button 
+                  onClick={handleBootstrap} 
+                  title="Bootstrap Baseline" 
+                  disabled={isProcessing === 'bootstrap'}
+                  className="rounded-xl h-10 w-10 hover:bg-primary/10 hover:text-primary transition-all flex items-center justify-center bg-transparent border-none cursor-pointer"
+                 >
+                    {isProcessing === 'bootstrap' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-5 h-5" />}
+                 </button>
+                 <button 
+                  onClick={handleCreateNode} 
+                  disabled={isProcessing === 'create'}
+                  className="rounded-xl h-10 w-10 hover:bg-primary/10 hover:text-primary transition-all flex items-center justify-center bg-transparent border-none cursor-pointer"
+                 >
+                    {isProcessing === 'create' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-5 h-5" />}
+                 </button>
               </div>
            </div>
            <div className="relative">
@@ -581,7 +554,7 @@ export default function LegalSettingsPage() {
                 <Input value={metaForm.title} onChange={e => setMetaForm({...metaForm, title: e.target.value})} className="h-12 rounded-xl" />
              </div>
              <div className="space-y-2">
-                <Label className="text-[10px) font-black uppercase ml-1">Slug</Label>
+                <Label className="text-[10px] font-black uppercase ml-1">Slug</Label>
                 <Input value={metaForm.slug} onChange={e => setMetaForm({...metaForm, slug: e.target.value})} className="h-12 rounded-xl font-mono text-xs" />
              </div>
           </div>
