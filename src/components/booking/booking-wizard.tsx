@@ -54,7 +54,10 @@ import {
   File,
   Rocket,
   ShieldAlert,
-  Puzzle
+  Puzzle,
+  DollarSign,
+  FileCheck2,
+  Table as TableIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,7 +85,7 @@ import { useCurrency } from '@/components/currency-context';
 import { useUser } from '@/hooks/use-user';
 import { EmptyState } from '@/components/shared/empty-state';
 
-const STORAGE_KEY = 'apn_booking_draft_v4';
+const STORAGE_KEY = 'apn_booking_draft_v5';
 
 interface BookingWizardProps {
   initialPackageId?: string;
@@ -91,11 +94,10 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - MASTER STABILIZED v7.0
+ * APN Project Initiation Wizard - AUDIT STABILIZED v8.0
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
- * Forensicially synchronized with the Services, Packages, and Add-Ons registry.
- * HARDENED: Dynamic Add-On discovery in Step 04 based on selected Tier linkage.
+ * Forensicially updated Step 08 with a complete mission summary and legal consent mesh.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
@@ -144,8 +146,14 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     requirements: '', budget: '', timeline: 'normal',
     // Step 7: Artifacts
     referenceLinks: '', fileUrls: [], 
-    // Final Step
-    advancePayment: false
+    // Final Step: Review & Consent
+    advancePayment: false,
+    consent: {
+      agreement: false,
+      privacy: false,
+      terms: false,
+      cookies: false
+    }
   });
 
   // 2. Draft Persistence Mesh
@@ -176,6 +184,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
       case 2: return !!form.serviceId;
       case 3: return !!form.packageId;
       case 6: return !!form.requirements.trim() && !!form.budget;
+      case 8: return form.consent.agreement && form.consent.privacy && form.consent.terms && form.consent.cookies;
       default: return true;
     }
   };
@@ -262,6 +271,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   };
 
   const handleFinalSubmit = async () => {
+    if (!canProgress()) return;
     setIsProcessing(true);
     try {
       const result = await saveBookingRequest({
@@ -298,6 +308,10 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     return addOns.filter(a => selectedPackage.metadata.availableAddOnIds.includes(a.id));
   }, [addOns, selectedPackage]);
 
+  const selectedAddOns = useMemo(() => {
+    return addOns.filter(a => form.selectedAddOnIds?.includes(a.id));
+  }, [addOns, form.selectedAddOnIds]);
+
   const toggleAddOn = (id: string) => {
     setForm((prev: any) => {
       const current = prev.selectedAddOnIds || [];
@@ -307,6 +321,18 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
       return { ...prev, selectedAddOnIds: updated };
     });
   };
+
+  const financialSummary = useMemo(() => {
+    const base = parseFloat(selectedPackage?.metadata?.basePrice?.toString() || '0') || 0;
+    const addOnsTotal = selectedAddOns.reduce((acc, curr) => acc + (parseFloat(curr.metadata?.basePrice?.toString() || '0') || 0), 0);
+    const subtotal = base + addOnsTotal;
+    const taxRate = 13; // Standard APN Tax
+    const tax = subtotal * (taxRate / 100);
+    const total = subtotal + tax;
+    const deposit = Math.min(500, total); // Cap deposit
+
+    return { base, addOnsTotal, subtotal, tax, total, deposit };
+  }, [selectedPackage, selectedAddOns]);
 
   const STEP_TITLES = [
     { label: 'Identity', icon: User, desc: 'Personnel mapping' },
@@ -721,57 +747,179 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         {/* STEP 8: AUDIT & FINALIZATION */}
         {step === 8 && (
            <div className="space-y-12 animate-fade-in-up">
-              <div className="p-10 bg-primary/5 rounded-[3rem] border border-primary/20 space-y-10 shadow-inner relative overflow-hidden">
-                 <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none"><Target className="w-48 h-48" /></div>
-                 
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10 relative z-10">
-                    <div className="space-y-6">
-                       <h4 className="text-sm font-black uppercase tracking-[0.3em] text-primary border-b border-primary/10 pb-2">Identity Hub</h4>
-                       <div className="space-y-3">
-                          <p className="text-xl font-black">{form.company || '(Draft Entity)'}</p>
-                          <p className="text-xs font-bold text-muted-foreground">{form.name || '(Draft Identity)'} • {form.email || '(Draft Node)'}</p>
-                       </div>
-                    </div>
-                    <div className="space-y-6">
-                       <h4 className="text-sm font-black uppercase tracking-[0.3em] text-primary border-b border-primary/10 pb-2">Technical Path</h4>
-                       <div className="space-y-3">
-                          <p className="text-xl font-black uppercase">{selectedService?.title || 'Custom Protocol'}</p>
-                          <p className="text-xs font-bold text-muted-foreground">{selectedPackage?.title} • Tier Price Resolved</p>
-                          {form.selectedAddOnIds?.length > 0 && (
-                             <div className="flex flex-wrap gap-2 pt-2">
-                                {form.selectedAddOnIds.map((aid: string) => {
-                                   const adn = addOns.find(a => a.id === aid);
-                                   return <Badge key={aid} variant="secondary" className="text-[7px] font-black uppercase">{adn?.title}</Badge>;
-                                })}
-                             </div>
-                          )}
-                       </div>
-                    </div>
-                 </div>
-              </div>
+              <div className="space-y-10">
+                <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3">
+                   <FileSearch2 className="w-7 h-7 text-primary" /> Technical Review Audit
+                </h3>
+                
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                   {/* Summary Column 1: Identity & Technical Path */}
+                   <div className="lg:col-span-2 space-y-8">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
+                              <User className="w-3 h-3" /> Identity Hub
+                           </h4>
+                           <div className="space-y-2">
+                              <p className="text-lg font-black leading-none uppercase">{form.company}</p>
+                              <p className="text-xs font-bold text-muted-foreground">{form.name} • {form.email}</p>
+                              <p className="text-xs font-bold text-muted-foreground">{form.phone}</p>
+                           </div>
+                        </Card>
+                        <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
+                              <Zap className="w-3 h-3" /> Technical Path
+                           </h4>
+                           <div className="space-y-2">
+                              <p className="text-lg font-black leading-none uppercase">{selectedService?.title || 'Custom'}</p>
+                              <p className="text-xs font-bold text-muted-foreground">{selectedPackage?.title} Tier</p>
+                              <p className="text-[10px] font-black text-primary uppercase mt-2">Mode: {selectedPackage?.metadata?.pricingMode || 'AUTO'}</p>
+                           </div>
+                        </Card>
+                      </div>
 
-              <Card className="border-none bg-primary/5 p-10 rounded-[3.5rem] border border-primary/10 flex flex-col items-center gap-8 shadow-inner">
-                 <div className="space-y-2 text-center">
-                    <p className="text-xs font-black uppercase text-primary tracking-widest">Mission Launch Protocol</p>
-                    <p className="text-base font-medium text-muted-foreground">Settle a priority deposit to lock your production node.</p>
-                 </div>
-                 
-                 <div 
-                  className="flex items-center gap-4 p-6 bg-background rounded-3xl border-2 border-primary/40 hover:border-primary shadow-2xl transition-all cursor-pointer w-full max-w-md group"
-                  onClick={() => setForm((f: any) => ({...f, advancePayment: !f.advancePayment}))}
-                 >
-                    <Checkbox checked={form.advancePayment} onCheckedChange={(c) => setForm((f: any) => ({...f, advancePayment: c === true}))} className="h-6 w-6" />
-                    <div className="text-left flex-1">
-                       <p className="text-sm font-black uppercase tracking-widest text-primary">Settle Priority Deposit</p>
-                       <p className="text-[11px] font-bold text-muted-foreground uppercase">{selectedCurrency} 500.00 Stabilization Node</p>
-                    </div>
-                    <Zap className={cn("w-6 h-6 transition-all duration-500", form.advancePayment ? "text-primary scale-110 fill-primary" : "text-muted-foreground opacity-30")} />
-                 </div>
-              </Card>
+                      <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
+                           <Target className="w-3 h-3" /> Mission Parameters
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                           <div className="space-y-2">
+                              <p className="text-[8px] font-black uppercase opacity-40">Requirements Summary</p>
+                              <p className="text-xs font-medium italic leading-relaxed line-clamp-4">{form.requirements}</p>
+                           </div>
+                           <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                 <p className="text-[8px] font-black uppercase opacity-40">Budget Range</p>
+                                 <p className="font-black text-sm">${form.budget}</p>
+                              </div>
+                              <div>
+                                 <p className="text-[8px] font-black uppercase opacity-40">Timeline</p>
+                                 <p className="font-black text-sm uppercase">{form.timeline}</p>
+                              </div>
+                           </div>
+                        </div>
+                      </Card>
 
-              <div className="flex items-center justify-center gap-3 opacity-40 select-none">
-                 <ShieldCheck className="w-5 h-5 text-primary" />
-                 <p className="text-[9px] font-black uppercase tracking-[0.5em]">AES-256 SECURE HANDSHAKE NODE</p>
+                      {/* Enhancements & Artifacts */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
+                              <PlusCircle className="w-3 h-3" /> Enhancement Mesh
+                           </h4>
+                           <div className="flex flex-wrap gap-2">
+                              {selectedAddOns.length > 0 ? selectedAddOns.map(addon => (
+                                <Badge key={addon.id} variant="outline" className="bg-background border-primary/20 text-primary text-[8px] font-black uppercase">{addon.title}</Badge>
+                              )) : <p className="text-[10px] italic opacity-40 font-bold">No enhancements selected.</p>}
+                           </div>
+                        </Card>
+                        <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
+                              <FileCheck2 className="w-3 h-3" /> Artifact Registry
+                           </h4>
+                           <div className="space-y-2">
+                              {form.fileUrls?.length > 0 ? form.fileUrls.map((file: any, i: number) => (
+                                <div key={i} className="flex items-center gap-2 text-[9px] font-bold truncate">
+                                   <File className="w-3 h-3 text-primary opacity-40" />
+                                   <span className="truncate">{file.name}</span>
+                                </div>
+                              )) : <p className="text-[10px] italic opacity-40 font-bold">No binary artifacts.</p>}
+                           </div>
+                        </Card>
+                      </div>
+                   </div>
+
+                   {/* Summary Column 2: Capital Mesh */}
+                   <div className="space-y-8">
+                      <Card className="border-none bg-primary text-primary-foreground p-8 rounded-[3rem] shadow-3xl shadow-primary/20 space-y-6">
+                         <h4 className="text-[11px] font-black uppercase tracking-[0.25em] border-b border-white/20 pb-4">Capital Ledger</h4>
+                         <div className="space-y-3">
+                            <div className="flex justify-between items-center text-[10px] font-bold opacity-60 uppercase tracking-widest">
+                               <span>Tier Base</span>
+                               <span>{selectedCurrency} {financialSummary.base.toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-[10px] font-bold opacity-60 uppercase tracking-widest">
+                               <span>Enhancements</span>
+                               <span>{selectedCurrency} {financialSummary.addOnsTotal.toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-[10px] font-bold opacity-60 uppercase tracking-widest">
+                               <span>Tax (13%)</span>
+                               <span>{selectedCurrency} {financialSummary.tax.toLocaleString()}</span>
+                            </div>
+                            <div className="h-px w-full bg-white/20 my-4" />
+                            <div className="flex justify-between items-end">
+                               <span className="text-xs font-black uppercase tracking-widest">Total Investment</span>
+                               <span className="text-4xl font-black tracking-tighter leading-none">{selectedCurrency} {financialSummary.total.toLocaleString()}</span>
+                            </div>
+                         </div>
+                         <div className="pt-6 border-t border-white/20">
+                            <div className="p-4 bg-white/10 rounded-2xl border border-white/20 flex items-center justify-between">
+                               <div>
+                                  <p className="text-[9px] font-black uppercase opacity-60">Priority Deposit</p>
+                                  <p className="text-xl font-black">{selectedCurrency} {financialSummary.deposit.toLocaleString()}</p>
+                               </div>
+                               <Zap className="w-6 h-6 text-white animate-pulse" />
+                            </div>
+                         </div>
+                      </Card>
+
+                      <div 
+                        className="flex items-center gap-4 p-6 bg-background rounded-3xl border-2 border-primary/40 hover:border-primary shadow-2xl transition-all cursor-pointer group"
+                        onClick={() => setForm((f: any) => ({...f, advancePayment: !f.advancePayment}))}
+                      >
+                          <Checkbox checked={form.advancePayment} onCheckedChange={(c) => setForm((f: any) => ({...f, advancePayment: c === true}))} className="h-6 w-6" />
+                          <div className="text-left flex-1">
+                            <p className="text-sm font-black uppercase tracking-widest text-primary">Settle Priority Deposit</p>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase">Lock mission node for execution</p>
+                          </div>
+                      </div>
+                   </div>
+                </div>
+
+                {/* --- COMPLIANCE MESH: Mandatory Legal Handshakes --- */}
+                <div className="pt-12 border-t border-border/20 space-y-10">
+                   <div className="space-y-4">
+                      <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                         <ShieldCheck className="w-6 h-6 text-primary" /> Compliance Mesh Handshake
+                      </h3>
+                      <p className="text-sm font-medium text-muted-foreground">Please establish a secure consent handshake for each technical protocol.</p>
+                   </div>
+
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {[
+                        { key: 'agreement', label: 'Service Agreement', slug: 'master-service-agreement' },
+                        { key: 'privacy', label: 'Privacy Policy', slug: 'privacy-policy' },
+                        { key: 'terms', label: 'Terms & Conditions', slug: 'terms-of-service' },
+                        { key: 'cookies', label: 'Cookie Policy', slug: 'cookie-policy' }
+                      ].map((policy) => (
+                        <div key={policy.key} className="p-6 bg-secondary/10 rounded-[2rem] border border-border/50 flex items-start gap-5 hover:bg-background transition-all group">
+                           <Checkbox 
+                              id={`consent-${policy.key}`} 
+                              checked={form.consent[policy.key]} 
+                              onCheckedChange={(c) => setForm({...form, consent: {...form.consent, [policy.key]: c === true}})}
+                              className="mt-1"
+                           />
+                           <div className="space-y-2">
+                              <Label htmlFor={`consent-${policy.key}`} className="text-xs font-black uppercase tracking-widest cursor-pointer leading-tight block">
+                                 Consent to {policy.label}
+                              </Label>
+                              <Link 
+                                href={`/legal/${policy.slug}`} 
+                                target="_blank"
+                                className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1.5"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                 Open Discovery Node <ExternalLink className="w-2.5 h-2.5" />
+                              </Link>
+                           </div>
+                        </div>
+                      ))}
+                   </div>
+                </div>
+
+                <div className="flex items-center justify-center gap-4 opacity-40 select-none">
+                   <ShieldCheck className="w-6 h-6 text-primary" />
+                   <p className="text-[10px] font-black uppercase tracking-[0.5em]">AES-256 SECURE MISSION STABILIZATION NODE</p>
+                </div>
               </div>
            </div>
         )}
@@ -804,8 +952,8 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
               Continue Mission <ChevronRight className="w-5 h-5" />
             </Button>
           ) : (
-            <Button onClick={handleFinalSubmit} disabled={!!isProcessing} className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 rounded-[2rem] font-black uppercase text-sm tracking-widest shadow-[0_20px_50px_rgba(var(--primary),0.3)] bg-primary text-white">
-              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-6 h-6 fill-current" />}
+            <Button onClick={handleFinalSubmit} disabled={!!isProcessing || !canProgress()} className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 rounded-[2rem] font-black uppercase text-sm tracking-widest shadow-[0_20px_50px_rgba(var(--primary),0.3)] bg-primary text-white">
+              {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Rocket className="w-4 h-4 fill-current" />}
               Stabilize Mission
             </Button>
           )}
@@ -813,4 +961,8 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
       </footer>
     </div>
   );
+}
+
+function TableIconComp({ className }: { className?: string }) {
+  return <TableIcon className={className} />;
 }

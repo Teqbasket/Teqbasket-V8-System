@@ -18,10 +18,10 @@ import * as admin from 'firebase-admin';
 import { format } from 'date-fns';
 
 /**
- * APN Booking Management - STABILIZED v8.0
+ * APN Booking Management - STABILIZED v9.0
  * 
  * Orchestrates the clinical intake of project missions with branded notifications.
- * UPDATED: Support for selectedAddOnIds in the intake registry.
+ * UPDATED: Enforced mandatory legal consent validation and audit logging.
  */
 
 export async function saveBookingRequest(data: any, actorUid?: string) {
@@ -34,11 +34,16 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
 
     if (!adminDb) throw new Error('Registry gateway offline.');
 
+    // 2. COMPLIANCE SENTINEL: Enforce mandatory legal consent mesh
+    if (!data.consent?.agreement || !data.consent?.privacy || !data.consent?.terms || !data.consent?.cookies) {
+      throw new Error('Compliance Violation: All mandatory legal consents must be established before mission stabilization.');
+    }
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('BKG', serial);
 
-    // 2. Validate Price & Service Identity
+    // 3. Validate Price & Service Identity
     let depositAmount = 500; 
     let confirmedCurrency = 'USD';
     let packageName = 'Custom Architecture';
@@ -69,15 +74,20 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
       paymentStatus: data.advancePayment ? 'pending' : 'none',
       authoritativeAmount: depositAmount,
       authoritativeCurrency: confirmedCurrency,
+      legalConsent: {
+        ...data.consent,
+        stabilizedAt: timestamp,
+        schemaVersion: '1.0'
+      },
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
     };
 
-    // 3. Stabilize in Registry
+    // 4. Stabilize in Registry
     const docRef = await adminDb.collection('bookings').add(bookingPayload);
 
-    // 4. Secondary Propagation (Optional Payment & Notifications)
+    // 5. Secondary Propagation (Optional Payment & Notifications)
     let checkoutUrl = null;
     try {
       if (data.advancePayment) {
@@ -108,7 +118,7 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
         }
       }
 
-      // 5. Team Notification Handshake (Admins/Owners)
+      // 6. Team Notification Handshake (Admins/Owners)
       const adminsSnap = await adminDb.collection('users')
         .where('roles', 'array-contains-any', ['OWNER', 'SUPER_ADMIN', 'COO', 'ADMIN'])
         .limit(10)
@@ -127,12 +137,11 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
         })
       );
 
-      // 6. Branded Customer Acknowledgment Dispatch
+      // 7. Branded Customer Acknowledgment Dispatch
       const legalFooterHtml = await getLegalFooterHtml();
       const brandingDoc = await adminDb.collection('managed_content').doc('branding-configuration').get();
       const branding = brandingDoc.data();
       const logoUrl = branding?.logoPrimary || null;
-      const todayLabel = format(new Date(), 'MMMM dd, yyyy');
 
       const emailHtml = `
         <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
@@ -171,7 +180,7 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
       console.warn('[BOOKING] Propagation Warning:', propagationError.message);
     }
 
-    // 7. Forensic Audit
+    // 8. Forensic Audit
     await logAuditEvent({
       actorUid: actorUid || 'guest',
       actorEmail: data.email || 'guest',
@@ -179,7 +188,7 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
       resource: 'bookings',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, packageName, amount: depositAmount }
+      metadata: { displayId, packageName, amount: depositAmount, consent: data.consent }
     });
 
     return { success: true, id: docRef.id, displayId, checkoutUrl };
