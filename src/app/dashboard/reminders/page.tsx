@@ -588,7 +588,7 @@ export default function ReminderControlCenter() {
                           key={mid} 
                           onClick={() => {
                             const current = form.participants || [];
-                            const updated = current.includes(mid) ? current.filter(id => id !== mid) : [...current, mid];
+                            const updated = current.includes(mid) ? current.filter(m_id => m_id !== mid) : [...current, mid];
                             setForm({...form, participants: updated});
                           }}
                           className={cn(
