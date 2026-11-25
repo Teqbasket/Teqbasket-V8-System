@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -98,11 +99,13 @@ import {
 } from '@/app/actions/chat-ops';
 import { usePermissions } from '@/hooks/use-permissions';
 import { normalizeStorageUrl } from '@/lib/media-utils';
+import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v6.0
+ * APN Chat Hub Mesh - MISSION COMMAND v6.1
  * 
  * Features: Concurrent Acceptance, REASSIGNMENT, and MISSION TRANSFER.
+ * STABILIZED: Resolved naming collision with StatusIndicator.
  */
 
 interface ChatHubMeshProps {
@@ -766,8 +769,8 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
              </div>
 
              <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
-                <Info className="w-5 h-5 text-primary shrink-0" />
-                <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
+                <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                   Responsibility remains with the current owner until the transfer is accepted. The visitor will see the name change only after acceptance.
                 </p>
              </div>
@@ -872,17 +875,5 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function StatusIndicator({ status, label, className, showDot = true }: { status: string, label: string, className?: string, showDot?: boolean }) {
-  return (
-    <Badge 
-      variant="success" 
-      className={cn("gap-1.5 px-2 py-0.5 font-black text-[7px] uppercase tracking-tighter", className)}
-    >
-      {showDot && <span className="h-1 w-1 rounded-full bg-green-500 animate-pulse" />}
-      {label}
-    </Badge>
   );
 }
