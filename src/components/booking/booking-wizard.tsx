@@ -35,7 +35,19 @@ import {
   Layout,
   Headset,
   Lock,
-  PlusCircle
+  PlusCircle,
+  Smartphone,
+  BarChart3,
+  Monitor,
+  LayoutGrid,
+  Cloud,
+  ShoppingCart,
+  RefreshCcw,
+  Megaphone,
+  Cpu,
+  MessageSquare,
+  Code,
+  Binary
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -61,7 +73,7 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - MASTER STABILIZED v5.0
+ * APN Project Initiation Wizard - MASTER STABILIZED v5.1
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
  * Forensicially synchronized with the Services and Packages registry.
