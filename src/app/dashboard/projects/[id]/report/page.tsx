@@ -19,7 +19,7 @@ import {
   CreditCard,
   Layers,
   ChevronRight,
-  FileSearch,
+  FileSearch2,
   Receipt
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
@@ -30,11 +30,13 @@ import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
+import { EmptyState } from '@/components/shared/empty-state';
 import { LegalLinks } from '@/components/shared/legal-links';
 
 /**
- * APN Branded Project Completion Report - STABILIZED v1.3
+ * APN Branded Project Completion Report - STABILIZED v1.4
  * Optimized for Print-to-PDF. Clinical delivery artifact for Client nodes.
+ * FIXED: Resolved icon hallucination (FileSearch -> FileSearch2).
  */
 export default function ProjectCompletionReport() {
   const { id } = useParams();
@@ -53,8 +55,11 @@ export default function ProjectCompletionReport() {
     if (typeof val.toDate === 'function') return val.toDate();
     if (val instanceof Date) return val;
     // Handle plain objects with _seconds if passed from server serialization
-    if (val._seconds !== undefined) return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
-    return new Date(val);
+    if (val && typeof val === 'object' && val._seconds !== undefined) {
+      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
   };
 
   const handlePrint = () => window.print();
@@ -70,9 +75,14 @@ export default function ProjectCompletionReport() {
 
   if (!project || !client) {
     return (
-      <div className="p-24 text-center glass-card border-dashed border-2 border-border/30 rounded-[2.5rem]">
-        <p className="text-sm font-black uppercase tracking-widest text-muted-foreground">Report Registry Node Not Found</p>
-        <Button onClick={() => router.back()} className="mt-8">Return to Project</Button>
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <EmptyState 
+          icon={FileSearch2} 
+          title="Report Registry Node Not Found" 
+          description="The requested project hub has not been clinically stabilized or is currently undergoing revision." 
+          actionLabel="Return to Project Hub"
+          onAction={() => router.back()}
+        />
       </div>
     );
   }
@@ -92,7 +102,7 @@ export default function ProjectCompletionReport() {
         <div className="space-y-2">
           <button 
             onClick={() => router.back()}
-            className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary transition-colors group"
+            className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Back to Project Hub
           </button>

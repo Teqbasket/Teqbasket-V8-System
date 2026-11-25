@@ -35,9 +35,9 @@ import {
   Eye,
   EyeOff,
   File,
-  FileCheck,
+  FileCheck2,
   FileEdit,
-  FileSearch,
+  FileSearch2,
   FileText,
   Filter,
   Globe,
@@ -68,7 +68,9 @@ import {
   Rocket,
   RotateCcw,
   Save,
+  Scale,
   Search,
+  SearchCode,
   Send,
   SendHorizontal,
   Settings,
@@ -244,8 +246,11 @@ export default function ProjectDetailNode() {
     if (typeof val.toDate === 'function') return val.toDate();
     if (val instanceof Date) return val;
     // Handle plain objects with _seconds if passed from server serialization
-    if (val._seconds !== undefined) return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
-    return new Date(val);
+    if (val && typeof val === 'object' && val._seconds !== undefined) {
+      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
   };
 
   const tasksConstraints = useMemo(() => {
@@ -298,12 +303,17 @@ export default function ProjectDetailNode() {
 
   const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE'), where('status', '==', 'published')], 100, permissionsLoaded);
   
-  const { data: techStack } = useQueryMesh<any>('managed_content', [
-    where('category', '==', 'TECHNOLOGY'),
-    where('status', '==', 'published'),
-    where('isDeleted', '==', false),
-    orderBy('displayOrder', 'asc')
-  ], 100, permissionsLoaded);
+  const { data: techStack } = useQueryMesh<any>(
+    'managed_content',
+    [
+      where('category', '==', 'TECHNOLOGY'),
+      where('status', '==', 'published'),
+      where('isDeleted', '==', false),
+      orderBy('displayOrder', 'asc')
+    ],
+    100,
+    permissionsLoaded
+  );
 
   const [taskForm, setTaskForm] = useState({ 
     title: '', 
@@ -602,7 +612,7 @@ export default function ProjectDetailNode() {
     <div className="space-y-12 pb-32">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
         <div className="space-y-4">
-          <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group"><ArrowLeft className="w-4 h-4 group-hover:-translate-x-1" /> Back</button>
+          <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground group"><ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Back</button>
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">{project?.title}</h1>
           <p className="text-muted-foreground font-medium uppercase tracking-[0.2em] text-[10px]">{client?.company || 'Loading Entity...'}</p>
         </div>
@@ -1235,7 +1245,7 @@ export default function ProjectDetailNode() {
                  <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>
                ) : aggregatedDocs.length === 0 ? (
                  <EmptyState 
-                    icon={FileSearch} 
+                    icon={FileSearch2} 
                     title="Registry Quiescent" 
                     description="No technical artifacts resolved for this mission node." 
                     actionLabel={hasPermission(APN_PERMISSIONS.DOCUMENTS_CREATE) ? "Initialize First Artifact" : undefined}
@@ -1307,7 +1317,7 @@ export default function ProjectDetailNode() {
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
            <DialogHeader className="space-y-4 text-center">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
-                 <FileCheck className="w-10 h-10 text-primary" />
+                 <FileCheck2 className="w-10 h-10 text-primary" />
               </div>
               <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Initialize Artifact</DialogTitle>
               <DialogDescription className="text-lg font-medium text-center">Stabilize a new project-linked artifact in the Document Center.</DialogDescription>
@@ -1413,7 +1423,7 @@ export default function ProjectDetailNode() {
 
              <div className="space-y-4">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Assignees</Label>
-                <div className="grid grid-cols-1 gap-3 p-4 bg-secondary/5 rounded-[1.5rem] border border-border/50 max-h-40 overflow-y-auto custom-scrollbar">
+                <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-[1.5rem] border border-border/50 max-h-40 overflow-y-auto custom-scrollbar">
                    {projectMembers.map(member => {
                      const uid = member.uid || member.id;
                      return (
@@ -1621,7 +1631,7 @@ export default function ProjectDetailNode() {
                             </div>
                           ) : (
                             <div className="p-10 text-center border-2 border-dashed border-border/30 rounded-[2rem] opacity-30">
-                               <FileSearch className="w-8 h-8 mx-auto mb-2" />
+                               <FileSearch2 className="w-8 h-8 mx-auto mb-2" />
                                <p className="text-[10px] font-black uppercase tracking-widest">No artifacts stabilized</p>
                             </div>
                           )}

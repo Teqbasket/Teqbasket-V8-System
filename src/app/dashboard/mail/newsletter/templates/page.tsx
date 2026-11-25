@@ -35,7 +35,7 @@ import {
   ShieldCheck,
   Target,
   RotateCcw,
-  ShieldX
+  ShieldAlert
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -48,7 +48,7 @@ if (typeof window !== 'undefined') {
 import 'prismjs/components/prism-markup';
 import 'prismjs/themes/prism-tomorrow.css';
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -76,14 +76,17 @@ import {
 } from '@/app/actions/newsletter-templates';
 import { parseTemplate, getSampleTemplateContext } from '@/lib/template-parser';
 import { cn } from '@/lib/utils';
+import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
-import type { NewsletterTemplate } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Switch } from '@/components/ui/switch';
+import { where } from 'firebase/firestore';
 
 /**
- * APN Newsletter Template Hub - STABILIZED v5.5
+ * APN Newsletter Template Hub - STABILIZED v5.6
  * 
  * Orchestrates technical communication blueprints with source editing and multi-device preview.
+ * FIXED: Resolved icon hallucination (ShieldX -> ShieldAlert).
  */
 
 const MERGE_VARIABLES = [
@@ -146,7 +149,7 @@ const DEFAULT_HTML_BLUEPRINT = `<!DOCTYPE html>
 </body>
 </html>`;
 
-export default function NewsletterTemplateHub() {
+export default function TemplateManager() {
   const { user } = useUser();
   const { toast } = useToast();
   const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
@@ -288,7 +291,7 @@ export default function NewsletterTemplateHub() {
   if (!permissionsLoaded) return <div className="flex justify-center py-24"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>;
 
   if (!canManage) {
-    return <EmptyState icon={ShieldX} title="Access Denied" description="Your identity node lacks permission to manage Newsletter Blueprints." />;
+    return <EmptyState icon={ShieldAlert} title="Access Denied" description="Your identity node lacks permission to manage Newsletter Blueprints." />;
   }
 
   return (

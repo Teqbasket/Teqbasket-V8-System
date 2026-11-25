@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { 
   MessageSquare, 
   Search, 
@@ -29,7 +29,8 @@ import {
   Filter,
   ArrowRight,
   ExternalLink,
-  RotateCcw
+  RotateCcw,
+  ShieldAlert
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -61,10 +62,10 @@ import { where, orderBy } from 'firebase/firestore';
 import { Switch } from '@/components/ui/switch';
 
 /**
- * APN Comment Management Hub - STABILIZED v22.0
+ * APN Comment Management Hub - STABILIZED v22.1
  * 
  * Clinical viewport for orchestrating the corporate community mesh.
- * Engineered for absolute registry discipline and forensic identity audit.
+ * FIXED: Resolved icon hallucination (ShieldX -> ShieldAlert).
  */
 export default function CommentManagementHub() {
   const { user } = useUser();
@@ -226,7 +227,7 @@ export default function CommentManagementHub() {
         <div className="flex flex-wrap gap-3">
            {indexUrl && (
              <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[9px] tracking-widest rounded-lg h-9 px-4 gap-2">
-                <ExternalLink className="w-3.5 h-3.5 mr-2" /> Initialize Index
+                <ExternalLink className="w-3.5 h-3.5" /> Initialize Index
              </Button>
            )}
            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-lg border-destructive/20 text-destructive h-9 px-4 gap-2 text-[9px] font-black uppercase tracking-widest">
@@ -240,7 +241,7 @@ export default function CommentManagementHub() {
   if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>;
 
   if (!canManage) {
-    return <EmptyState icon={ShieldX} title="Access Denied" description="Your identity node lacks permission for community moderation." />;
+    return <EmptyState icon={ShieldAlert} title="Access Denied" description="Your identity node lacks permission for community moderation." />;
   }
 
   return (
@@ -375,7 +376,7 @@ export default function CommentManagementHub() {
                        <AlertCircle className="w-8 h-8 text-destructive" />
                     </div>
                     <div className="space-y-2">
-                       <h4 className="text-base font-black uppercase tracking-tight text-destructive">Registry Mesh Failure</h4>
+                       <h4 className="text-base font-black uppercase tracking-tight text-destructive">Discovery Mesh Failed</h4>
                     </div>
                     {renderDiagnosticPanel(queryError)}
                  </div>

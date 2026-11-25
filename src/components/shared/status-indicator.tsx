@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
  * APN Standardized Status Indicator
  * Maps semantic technical states to theme-aware badge variants.
  * Hardened with clinical fallbacks for malformed status nodes.
+ * UPDATED: Integrated DevOps specific nodes (UP, DOWN, DEGRADED).
  */
 
 export type StatusType = 'success' | 'warning' | 'error' | 'info' | 'pending' | 'processing';
@@ -26,6 +27,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   STABILIZED: { variant: "success", dotColor: "bg-green-500" },
   SUCCESS: { variant: "success", dotColor: "bg-green-500" },
   CONVERTED: { variant: "success", dotColor: "bg-green-500" },
+  UP: { variant: "success", dotColor: "bg-green-500" },
 
   // WARNING NODES
   WARNING: { variant: "warning", dotColor: "bg-orange-500" },
@@ -36,6 +38,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   REFUNDED: { variant: "warning", dotColor: "bg-orange-500" },
   CHANGES_REQUESTED: { variant: "warning", dotColor: "bg-orange-500" },
   UNDER_REVIEW: { variant: "warning", dotColor: "bg-orange-500" },
+  DEGRADED: { variant: "warning", dotColor: "bg-orange-500" },
 
   // ERROR NODES
   INACTIVE: { variant: "destructive", dotColor: "bg-red-500" },
@@ -46,6 +49,7 @@ const statusMapping: Record<string, { variant: "success" | "warning" | "destruct
   ERROR: { variant: "destructive", dotColor: "bg-red-500" },
   REJECTED: { variant: "destructive", dotColor: "bg-red-500" },
   DECLINED: { variant: "destructive", dotColor: "bg-red-500" },
+  DOWN: { variant: "destructive", dotColor: "bg-red-500" },
 
   // INFO / PROCESSING NODES
   PROCESSING: { variant: "info", dotColor: "bg-cyan-500" },
@@ -80,7 +84,7 @@ export function StatusIndicator({ status, label, className, showDot = true }: St
           className={cn(
             "h-1.5 w-1.5 rounded-full shrink-0", 
             config.dotColor, 
-            (config.variant !== 'secondary' || safeStatus === 'PROCESSING' || safeStatus === 'PENDING_REVIEW' || safeStatus === 'PENDING_APPROVAL' || safeStatus === 'UNDER_REVIEW') ? 'animate-pulse' : ''
+            (config.variant !== 'secondary' || ['PROCESSING', 'PENDING_REVIEW', 'PENDING_APPROVAL', 'UNDER_REVIEW', 'DOWN', 'DEGRADED'].includes(safeStatus)) ? 'animate-pulse' : ''
           )} 
           aria-hidden="true"
         />
