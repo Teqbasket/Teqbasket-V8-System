@@ -9,37 +9,38 @@ import {
   Clock, 
   Loader2, 
   ExternalLink,
-  Trash2,
-  Edit3,
-  CheckCircle2,
+  Trash2, 
+  Edit3, 
+  CheckCircle2, 
   AlertTriangle,
-  Server,
-  Activity,
-  Briefcase,
-  Zap,
-  RefreshCcw,
-  ShieldAlert,
-  AlertCircle,
-  TrendingUp,
-  X,
-  ChevronRight,
-  CreditCard,
-  FilePlus2,
-  MoreVertical,
-  Users,
-  SendHorizontal,
-  ArrowLeft,
-  Terminal,
-  Copy,
-  RotateCcw,
-  Monitor,
-  Smartphone,
-  Gauge,
-  Database,
-  SearchCode,
-  Save,
-  Filter,
-  ArrowUpRight
+  Server, 
+  Activity, 
+  Briefcase, 
+  Zap, 
+  RefreshCcw, 
+  ShieldAlert, 
+  AlertCircle, 
+  TrendingUp, 
+  X, 
+  ChevronRight, 
+  CreditCard, 
+  FilePlus2, 
+  MoreVertical, 
+  Users, 
+  SendHorizontal, 
+  ArrowLeft, 
+  Terminal, 
+  Copy, 
+  RotateCcw, 
+  Monitor, 
+  Smartphone, 
+  Gauge, 
+  Database, 
+  SearchCode, 
+  Save, 
+  Filter, 
+  ArrowUpRight,
+  DollarSign
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -78,10 +79,10 @@ import {
 import { where, orderBy } from 'firebase/firestore';
 
 /**
- * APN Website Monitor Hub - STABILIZED v2.0
+ * APN Website Monitor Hub - STABILIZED v2.1
  * 
  * Orchestrates clinical monitoring and asset stabilization.
- * Features: High-fidelity telemetry, Renewal Protocols, and Diagnostic Reporting.
+ * FIXED: ReferenceError for DollarSign icon in the Renewal Protocol dialog.
  */
 export default function WebsiteMonitorHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -272,7 +273,7 @@ export default function WebsiteMonitorHub() {
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
-           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+           <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
               <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
            </div>
         </div>
@@ -439,7 +440,7 @@ export default function WebsiteMonitorHub() {
               </div>
            </DialogHeader>
 
-           <div className="py-6 space-y-10 max-h-[65vh] overflow-y-auto custom-scrollbar pr-6">
+           <div className="py-6 space-y-10 max-h-[65vh] overflow-y-auto custom-scrollbar pr-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                  <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Identity Domain (FQDN)</Label>
@@ -469,7 +470,7 @@ export default function WebsiteMonitorHub() {
               </div>
 
               <div className="space-y-6 pt-6 border-t border-border/10">
-                 <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary flex items-center gap-2"><Zap className="w-4 h-4" /> Attribution Mesh</h4>
+                 <h4 className="text-11px font-black uppercase tracking-[0.25em] text-primary flex items-center gap-2"><Zap className="w-4 h-4" /> Attribution Mesh</h4>
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-2">
                        <Label className="text-[10px] font-black uppercase opacity-60">Engagement Entity (Client)</Label>
@@ -515,7 +516,7 @@ export default function WebsiteMonitorHub() {
 
       {/* --- RENEWAL PROTOCOL DIALOG --- */}
       <Dialog open={isRenewalDialogOpen} onOpenChange={setIsRenewalDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
+        <DialogContent className="glass-card border-none max-lg rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
            <DialogHeader className="space-y-6">
               <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
                  <RefreshCcw className="w-10 h-10 text-primary animate-spin-slow" />
