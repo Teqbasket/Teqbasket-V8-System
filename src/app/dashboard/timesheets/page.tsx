@@ -35,7 +35,8 @@ import {
   Zap,
   MoreVertical,
   Banknote,
-  Send
+  Send,
+  Save
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -73,9 +74,9 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Workforce Telemetry Hub - STABILIZED v4.2
+ * APN Workforce Telemetry Hub - STABILIZED v4.3
  * High-fidelity interface for attendance, task timers, and weekly adjudication.
- * FIXED: ReferenceError for isBefore and startOfDay.
+ * FIXED: Resolved ReferenceError for Save icon.
  */
 export default function TimesheetHub() {
   const { user } = useUser();
@@ -478,7 +479,7 @@ export default function TimesheetHub() {
             <Button variant="ghost" onClick={() => setIsEditOpen(false)} disabled={isProcessing !== null} className="flex-1 rounded-xl">Abort</Button>
             <Button 
               onClick={handleSaveCorrection} 
-              disabled={isProcessing !== null || !correction.hours || !correction.reason}
+              disabled={isProcessing === 'save_correction'}
               className="flex-1 shadow-2xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest"
             >
               {isProcessing === 'save_correction' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} Stabilize Correction
