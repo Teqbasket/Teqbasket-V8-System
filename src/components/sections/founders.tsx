@@ -51,7 +51,7 @@ const SOCIAL_ICONS: Record<string, any> = {
 };
 
 /**
- * APN Real-time Founders Section - REGISTRY SYNCHRONIZED v11.2
+ * APN Real-time Founders Section - REGISTRY SYNCHRONIZED v11.3
  * Supports explicit data injection or manual registry query.
  */
 export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) {

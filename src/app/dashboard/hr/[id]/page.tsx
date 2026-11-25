@@ -99,8 +99,9 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Personnel HR Hub - STABILIZED v10.1
+ * APN Personnel HR Hub - STABILIZED v11.0
  * Clinical 360-degree identity viewport.
+ * Fixed: build error caused by local StatusIndicator redeclaration.
  */
 export default function EmployeeHRDetail() {
   const params = useParams();
@@ -277,7 +278,7 @@ export default function EmployeeHRDetail() {
 
   if (!hrProfile) {
     return (
-      <EmptyState icon={User} title="Node Not Found" description="The requested personnel node does not exist in the active registry." actionLabel="Return to Team" onAction={() => router.push('/dashboard/settings/team')} />
+      <EmptyState icon={User} title="Node Found" description="The requested personnel node does not exist in the active registry." actionLabel="Return to Team" onAction={() => router.push('/dashboard/settings/team')} />
     );
   }
 

@@ -48,7 +48,7 @@ import { FoundersSection } from '@/components/sections/founders';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Team Registry - DYNAMIC v10.9
+ * APN Team Registry - DYNAMIC v11.0
  * Synchronized with filtered leadership data.
  */
 export default function TeamPage() {
@@ -133,7 +133,7 @@ export default function TeamPage() {
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
-           <div className="p-4 bg-background/50 rounded-xl border border-border/50">
+           <div className="p-4 bg-background/5 rounded-xl border border-border/50">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
               <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{msg}</p>
            </div>
