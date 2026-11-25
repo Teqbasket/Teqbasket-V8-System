@@ -47,6 +47,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { 
   Dialog, 
   DialogContent, 
@@ -65,7 +66,7 @@ import { useToast } from '@/hooks/use-toast';
 import { stabilizeDomainNode, purgeDomainNode } from '@/app/actions/domain-management';
 import { initializeRenewalInvoice } from '@/app/actions/finance';
 import { StatusIndicator } from '@/components/shared/status-indicator';
-import { format, differenceInDays } from 'date-fns';
+import { format, differenceInDays, addMonths } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { 
@@ -79,10 +80,10 @@ import {
 import { where, orderBy } from 'firebase/firestore';
 
 /**
- * APN Website Monitor Hub - STABILIZED v2.1
+ * APN Website Monitor Hub - STABILIZED v2.2
  * 
  * Orchestrates clinical monitoring and asset stabilization.
- * FIXED: ReferenceError for DollarSign icon in the Renewal Protocol dialog.
+ * FIXED: ReferenceError for Textarea component.
  */
 export default function WebsiteMonitorHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
