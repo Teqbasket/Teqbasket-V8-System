@@ -61,6 +61,7 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent } from '@/components/ui/card';
 import { 
   Select, 
   SelectContent, 
@@ -88,12 +89,12 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - MASTER STABILIZED v6.1
+ * APN Project Initiation Wizard - MASTER STABILIZED v6.2
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
  * Forensicially synchronized with the Services and Packages registry.
  * Hardened for absolute index alignment and high-velocity discovery.
- * FIXED: Missing Rocket icon import for Step 8.
+ * FIXED: Missing Card component import.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
