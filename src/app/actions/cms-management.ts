@@ -12,10 +12,9 @@ import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel - STABILIZED v1.7
+ * APN CMS Orchestration Kernel - STABILIZED v1.8
  * Handles privileged publication and lifecycle management for public assets.
  * Hardened with authoritative path revalidation for legal and discovery nodes.
- * RECALIBRATED: Decoupled Legal category from the readiness check to prevent deadlocks.
  */
 
 export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
@@ -75,6 +74,7 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     // --- CACHE INVALIDATION MESH ---
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
+    revalidatePath('/legal/[slug]', 'page');
     if (data.slug) {
       revalidatePath(`/legal/${data.slug}`);
       revalidatePath(`/services/${data.slug}`);
@@ -145,6 +145,7 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
 
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
+    revalidatePath('/legal/[slug]', 'page');
     if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
 
     return { success: true, versionId: versionDoc.id };
@@ -182,6 +183,7 @@ export async function rollbackNode(nodeId: string, versionId: string) {
 
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
+    revalidatePath('/legal/[slug]', 'page');
     if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
 
     await logAuditEvent({
@@ -216,6 +218,7 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
     const nodeData = nodeDoc.data()!;
 
     // COMPLIANCE SENTINEL: Enforce legal baseline for non-legal categories
+    // RECALIBRATED: LEGAL category can bypass its own readiness check to prevent deadlock.
     if (isPublic && nodeData.category !== 'LEGAL') {
       const { ready, missing } = await verifyLegalReadiness();
       if (!ready) {
@@ -234,6 +237,7 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
 
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
+    revalidatePath('/legal/[slug]', 'page');
     if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
 
     await logAuditEvent({
@@ -274,6 +278,7 @@ export async function purgeManagedNode(id: string) {
 
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
+    revalidatePath('/legal/[slug]', 'page');
     if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
 
     await logAuditEvent({
