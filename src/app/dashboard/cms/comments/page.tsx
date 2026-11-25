@@ -62,10 +62,10 @@ import { where, orderBy } from 'firebase/firestore';
 import { Switch } from '@/components/ui/switch';
 
 /**
- * APN Comment Management Hub - STABILIZED v22.1
+ * APN Comment Management Hub - STABILIZED v22.2
  * 
  * Clinical viewport for orchestrating the corporate community mesh.
- * FIXED: Resolved icon hallucination (ShieldX -> ShieldAlert).
+ * FIXED: Resolved icon reference error (ShieldX -> ShieldAlert).
  */
 export default function CommentManagementHub() {
   const { user } = useUser();
@@ -86,7 +86,6 @@ export default function CommentManagementHub() {
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
   // --- REGISTRY HANDSHAKE MESH ---
-  // Synchronize with the Global Comment Mesh
   const { data: allComments, loading: loadingComments, error: queryError } = useQueryMesh<any>(
     'blog_comments',
     [where('isDeleted', '==', showDeleted), orderBy('createdAt', 'desc')],
@@ -94,7 +93,6 @@ export default function CommentManagementHub() {
     permissionsLoaded && canManage
   );
 
-  // Resolve Post Titles for Grouping - Published BLOG category
   const { data: posts, loading: loadingPosts } = useQueryMesh<any>(
     'managed_content', 
     [where('category', '==', 'BLOG'), where('isDeleted', '==', false)], 
@@ -107,7 +105,7 @@ export default function CommentManagementHub() {
     
     allComments.forEach(comment => {
       const postId = comment.postId;
-      if (!postId) return; // Ignore orphaned nodes
+      if (!postId) return;
       
       if (!groups[postId]) {
         const post = posts.find(p => p.id === postId) || { 
@@ -138,8 +136,6 @@ export default function CommentManagementHub() {
       return matchesSearch && matchesStatus;
     });
   }, [activeGroup, searchQuery, statusFilter]);
-
-  // --- MODERATION ACTIONS ---
 
   const handleModerate = async (commentId: string, status: any) => {
     setIsProcessing(commentId);
@@ -210,7 +206,7 @@ export default function CommentManagementHub() {
   };
 
   const renderDiagnosticPanel = (err: any) => {
-    if (!err || !isStaffMember) return null;
+    if (!err) return null;
     const msg = err.message || '';
     const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
     const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
@@ -247,7 +243,6 @@ export default function CommentManagementHub() {
   return (
     <div className="h-[calc(100vh-10rem)] md:h-[calc(100vh-12rem)] flex gap-4 md:gap-8 animate-fade-in-up">
       
-      {/* 1. Sidebar: Post Registry */}
       <Card className={cn(
         "w-full md:w-80 lg:w-96 border-none glass-card flex flex-col shrink-0 overflow-hidden transition-all duration-500",
         activePostId ? "hidden md:flex" : "flex"
@@ -310,7 +305,6 @@ export default function CommentManagementHub() {
         </CardContent>
       </Card>
 
-      {/* 2. Detail Pane: Comment Thread */}
       <Card className={cn(
         "flex-1 border-none glass-card flex flex-col overflow-hidden relative transition-all",
         !activePostId ? "hidden md:flex" : "flex"
@@ -500,7 +494,6 @@ export default function CommentManagementHub() {
         )}
       </Card>
 
-      {/* --- REUSABLE AUDIT METADATA DIALOG --- */}
       <Dialog open={isMetadataDialogOpen} onOpenChange={setIsMetadataDialogOpen}>
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-3xl">
            <DialogHeader className="space-y-4 text-center">
@@ -542,7 +535,6 @@ export default function CommentManagementHub() {
         </DialogContent>
       </Dialog>
 
-      {/* --- REUSABLE TEAM REPLY DIALOG --- */}
       <Dialog open={isReplyDialogOpen} onOpenChange={setIsReplyDialogOpen}>
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-3xl">
            <DialogHeader className="space-y-4 text-center">
@@ -593,11 +585,6 @@ export default function CommentManagementHub() {
            </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <style jsx global>{`
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
     </div>
   );
 }

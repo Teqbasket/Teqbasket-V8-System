@@ -12,22 +12,23 @@ import {
   Smartphone,
   ChevronLeft,
   ChevronRight,
-  Plus,
-  Trash2,
-  AlertCircle,
-  FileCode,
-  Zap,
-  Terminal,
-  ShieldAlert,
-  Edit3,
-  X,
-  Bold,
-  Italic,
-  List,
-  Heading1,
-  Heading2,
-  Rocket,
-  Search
+  Plus, 
+  Trash2, 
+  AlertCircle, 
+  FileCode, 
+  Zap, 
+  Terminal, 
+  ShieldAlert, 
+  Edit3, 
+  X, 
+  Bold, 
+  Italic, 
+  List, 
+  Heading1, 
+  Heading2, 
+  Rocket, 
+  Search, 
+  Sparkles 
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -58,7 +59,8 @@ import {
   saveContentVersion, 
   rollbackNode,
   publishManagedNode,
-  purgeManagedNode 
+  purgeManagedNode,
+  bootstrapLegalRegistry
 } from '@/app/actions/cms-management';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -75,18 +77,10 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Legal Architect Hub - STABILIZED v5.1
- * 
- * Clinical viewport for managing high-fidelity legal instruments.
- * Features: Visual Editor, HTML Source mode, and Robust Action Protocols.
- * FIXED: ReferenceError for Search icon.
- */
-
-/**
  * AUTHORITATIVE SANITIZATION NODE
  */
 const cleanHtmlPayload = (html: string) => {
-  if (!html) return '';
+  if (typeof window === 'undefined' || !html) return html || '';
   return html
     .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gim, '')
     .replace(/<iframe\b[^>]*>([\s\S]*?)<\/iframe>/gim, '')
@@ -104,9 +98,6 @@ const cleanHtmlPayload = (html: string) => {
     .replace(/<\/body>/gi, '');
 };
 
-/**
- * TECHNICAL VALIDATION SENTINEL
- */
 const validateHTML = (html: string) => {
   if (typeof window === 'undefined') return true;
   try {
@@ -169,7 +160,6 @@ export default function LegalSettingsPage() {
         slug: activeNode.slug || '',
         status: activeNode.status || 'draft'
       });
-      // Synchronize visual editor initial state
       if (visualEditorRef.current) {
         visualEditorRef.current.innerHTML = activeNode.body?.html || '';
       }
@@ -320,6 +310,22 @@ export default function LegalSettingsPage() {
     }
   };
 
+  const handleBootstrap = async () => {
+    setIsProcessing('bootstrap');
+    try {
+      const result = await bootstrapLegalRegistry();
+      if (result.success) {
+        toast({ title: "Baseline Mesh Initialized", description: "Standard draft nodes created in registry." });
+      } else {
+        toast({ variant: "destructive", title: "Bootstrap Failed", description: result.error });
+      }
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Technical Anomaly", description: err.message });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
   const handlePurge = async (id: string) => {
     if (!confirm('EXECUTE PERMANENT PURGE?')) return;
     setIsProcessing(id);
@@ -366,7 +372,7 @@ export default function LegalSettingsPage() {
           <meta charset="utf-8">
           <style>
             body { padding: 40px; font-family: -apple-system, sans-serif; line-height: 1.8; font-size: 16px; color: #1a1a1a; background: #fff; }
-            h1, h2, h3 { color: #082A52; margin-top: 1.5em; text-transform: uppercase; font-weight: 800; }
+            h1, h2, h3 { color: #082A52; margin-top: 1.5em; text-transform: uppercase; font-weight: 800; line-height: 1.2; }
             p { margin-bottom: 1.25em; }
             ${body.css || ''}
           </style>
@@ -379,6 +385,35 @@ export default function LegalSettingsPage() {
       </html>
     `;
   }, [body, editMode]);
+
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-6 p-6 bg-destructive/5 rounded-2xl border border-destructive/20 space-y-4 text-left max-w-md mx-auto animate-fade-in-up">
+        <div className="flex items-center gap-3 border-b border-destructive/10 pb-3">
+           <Terminal className="w-4 h-4 text-destructive" />
+           <h4 className="text-[10px] font-black uppercase tracking-widest text-destructive">Diagnostic Sentinel</h4>
+        </div>
+        <div className="p-3 bg-background/5 rounded-xl border border-destructive/10">
+           <p className="text-[11px] font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[9px] tracking-widest rounded-lg h-9 px-4 gap-2">
+                <ExternalLink className="w-3.5 h-3.5" /> Initialize Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-lg border-destructive/20 text-destructive h-9 px-4 gap-2 text-[9px] font-black uppercase tracking-widest">
+              <Copy className="w-3.5 h-3.5" /> Copy Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
 
   if (!canManage && permissionsLoaded) {
     return <EmptyState icon={ShieldAlert} title="Access Denied" description="Unauthorized clearance." />;
@@ -393,9 +428,14 @@ export default function LegalSettingsPage() {
         <CardHeader className="p-6 border-b border-border/30 bg-secondary/5 space-y-4">
            <div className="flex items-center justify-between">
               <CardTitle className="text-xl font-black uppercase tracking-tight">Registry</CardTitle>
-              <Button variant="ghost" size="icon" onClick={handleCreateNode} className="rounded-xl h-10 w-10">
-                 <Plus className="w-5 h-5" />
-              </Button>
+              <div className="flex gap-1">
+                 <Button variant="ghost" size="icon" onClick={handleBootstrap} title="Bootstrap Baseline" className="rounded-xl h-10 w-10 text-primary">
+                    <Sparkles className="w-5 h-5" />
+                 </Button>
+                 <Button variant="ghost" size="icon" onClick={handleCreateNode} className="rounded-xl h-10 w-10">
+                    <Plus className="w-5 h-5" />
+                 </Button>
+              </div>
            </div>
            <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground opacity-40" />
@@ -412,6 +452,10 @@ export default function LegalSettingsPage() {
              <div className="flex flex-col items-center justify-center p-12 space-y-4 opacity-40">
                <Loader2 className="w-6 h-6 animate-spin text-primary" />
              </div>
+           ) : filteredNodes.length === 0 ? (
+              <div className="p-8 text-center opacity-40 uppercase font-black text-[9px] tracking-widest">
+                 No nodes resolved
+              </div>
            ) : (
              filteredNodes.map((n) => (
                <button 
@@ -439,6 +483,11 @@ export default function LegalSettingsPage() {
           <div className="flex-1 flex flex-col items-center justify-center space-y-8 p-12 text-center opacity-40">
              <ShieldCheck className="w-16 h-16 text-primary" />
              <p className="text-xl font-black uppercase tracking-widest">Select Instrument</p>
+             <div className="p-8 bg-secondary/10 rounded-[2.5rem] border border-border/30 max-w-sm">
+                <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+                   Click the <Sparkles className="inline w-3 h-3 text-primary" /> icon to initialize the standard baseline policy mesh (Privacy, Terms, Cookies).
+                </p>
+             </div>
           </div>
         ) : (
           <>

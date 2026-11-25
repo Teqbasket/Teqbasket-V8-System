@@ -12,7 +12,7 @@ import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel - STABILIZED v1.5
+ * APN CMS Orchestration Kernel - STABILIZED v1.6
  * Handles privileged publication and lifecycle management for public assets.
  * Hardened with authoritative path revalidation for legal and discovery nodes.
  */
@@ -288,6 +288,66 @@ export async function purgeManagedNode(id: string) {
 
     return { success: true };
   } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * BOOTSTRAP LEGAL REGISTRY
+ * Initializes standard policy nodes as drafts if they do not exist.
+ */
+export async function bootstrapLegalRegistry() {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+    
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized privilege level for bootstrap mission.');
+
+    const baseline = [
+      { title: 'Privacy Policy', slug: 'privacy-policy' },
+      { title: 'Terms of Service', slug: 'terms-of-service' },
+      { title: 'Cookie Policy', slug: 'cookie-policy' }
+    ];
+
+    let initializedCount = 0;
+
+    for (const item of baseline) {
+       // Handshake with Registry: Check for existing non-deleted node
+       const existing = await adminDb.collection('managed_content')
+         .where('category', '==', 'LEGAL')
+         .where('slug', '==', item.slug)
+         .where('isDeleted', '==', false)
+         .limit(1)
+         .get();
+       
+       if (existing.empty) {
+          await stabilizeManagedNode({
+            ...item,
+            category: 'LEGAL',
+            status: 'draft',
+            body: { 
+              html: `<h1>${item.title}</h1><p>Technical narrative pending stabilization. Use the architect hub to define clinical terms.</p>`, 
+              css: '' 
+            }
+          });
+          initializedCount++;
+       }
+    }
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'system-admin',
+      action: 'LEGAL_REGISTRY_BOOTSTRAP',
+      resource: 'managed_content',
+      resourceId: 'legal-baseline',
+      status: 'success',
+      metadata: { initializedCount }
+    });
+
+    return { success: true, initializedCount };
+  } catch (error: any) {
+    console.error('[CMS KERNEL] Bootstrap Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
