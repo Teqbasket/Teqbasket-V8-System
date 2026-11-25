@@ -86,7 +86,7 @@ import {
 import { where } from 'firebase/firestore';
 
 /**
- * APN Reminder Control Center - HYDRATION STABILIZED v2.9
+ * APN Reminder Control Center - HYDRATION STABILIZED v3.0
  * Forensic synchronization for temporal nodes.
  */
 
@@ -119,6 +119,11 @@ export default function ReminderControlCenter() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+
+  // --- IDENTITY MESH STABILIZATION ---
+  // Recalibrated: Resolve flags BEFORE consuming in constraints to prevent ReferenceErrors.
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const isClient = profile?.roles?.includes('CLIENT');
 
   // Form State initialized to null/static to avoid mismatch
   const [form, setForm] = useState<Partial<Reminder & { protocol?: string }>>({
@@ -155,9 +160,6 @@ export default function ReminderControlCenter() {
     100, 
     !!user && permissionsLoaded && !!profile && hasMounted
   );
-  
-  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
-  const isClient = profile?.roles?.includes('CLIENT');
   
   const { data: staff } = useFetchMesh<any>('staff_members', [where('isDeleted', '==', false)], 50, isStaffMember && hasMounted);
   
@@ -350,15 +352,6 @@ export default function ReminderControlCenter() {
        </CardContent>
     </Card>
   );
-
-  if (!hasMounted || !permissionsLoaded) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Initializing Reminders Mesh...</p>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-12 pb-32">
@@ -687,7 +680,7 @@ export default function ReminderControlCenter() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
+      
       <div className="pt-20 text-center space-y-4 opacity-40">
         <div className="space-y-2">
           <p className="text-[8px] font-black uppercase tracking-[0.5em]">
