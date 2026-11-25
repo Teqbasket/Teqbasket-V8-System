@@ -31,6 +31,8 @@ import {
   Monitor,
   FileText
 } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -476,7 +478,7 @@ export default function ReminderControlCenter() {
              <div className="space-y-6">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Identifier (Title)</Label>
-                   <Input placeholder="e.g. Technical Discovery Call" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold" />
+                   <Input placeholder="e.g. Technical Discovery Call" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 text-lg font-bold rounded-xl" />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Instructional Narrative (Details)</Label>
@@ -593,7 +595,7 @@ export default function ReminderControlCenter() {
                           }}
                           className={cn(
                             "p-4 rounded-2xl border transition-all cursor-pointer flex items-center gap-3",
-                            form.participants?.includes(mid) ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-secondary/10"
+                            form.participants?.includes(mid) ? "bg-primary/5 border-primary shadow-lg" : "bg-secondary/5 border-transparent hover:border-secondary/10"
                           )}
                         >
                             <Avatar className="h-8 w-8 border border-primary/10">
