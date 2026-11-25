@@ -39,6 +39,7 @@ import {
   AlertCircle,
   RotateCcw
 } from 'lucide-react';
+import { useParams, useRouter } from 'next/navigation';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -52,7 +53,6 @@ import { useUser } from '@/hooks/use-user';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { 
   format, 
   isSameDay, 
@@ -98,6 +98,12 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
+/**
+ * APN Personnel HR Hub - STABILIZED v10.0
+ * 
+ * Clinical 360-degree identity viewport.
+ * Orchestrates performance synthesis, attendance telemetry, and leave adjudication.
+ */
 export default function EmployeeHRDetail() {
   const params = useParams();
   const id = params?.id as string;
@@ -111,7 +117,7 @@ export default function EmployeeHRDetail() {
   const [isAdjudicateOpen, setIsAdjudicateOpen] = useState(false);
   const [selectedLeave, setSelectedLeave] = useState<any>(null);
   const [reviewNote, setReviewNote] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
 
   // --- TEMPORAL RESOLUTION KERNEL ---
   const resolveDate = (val: any): Date | null => {
@@ -665,19 +671,19 @@ export default function EmployeeHRDetail() {
            )}
 
            <DialogFooter className="pt-8 border-t border-border/20 gap-3">
-              <Button variant="ghost" onClick={() => { setIsAdjudicateOpen(false); }} disabled={isProcessing}>Abort</Button>
+              <Button variant="ghost" onClick={() => { setIsAdjudicateOpen(false); }} disabled={isProcessing !== false}>Abort</Button>
               <div className="flex-1 flex gap-3">
                  <Button 
                   variant="destructive" 
                   onClick={() => { handleDecision('REJECT'); }} 
-                  disabled={isProcessing || !reviewNote}
+                  disabled={isProcessing !== false || !reviewNote}
                   className="flex-1 rounded-xl h-12 font-black uppercase text-[10px] tracking-widest"
                  >
                     <XCircle className="w-3.5 h-3.5 mr-2" /> Reject
                  </Button>
                  <Button 
                   onClick={() => { handleDecision('APPROVE'); }} 
-                  disabled={isProcessing || !reviewNote}
+                  disabled={isProcessing !== false || !reviewNote}
                   className="flex-1 rounded-xl h-12 font-black uppercase text-[10px] tracking-widest bg-green-500 text-white shadow-xl"
                  >
                     <CheckCircle2 className="w-3.5 h-3.5 mr-2" /> Approve
