@@ -57,7 +57,10 @@ import {
   Puzzle,
   DollarSign,
   FileCheck2,
-  Table as TableIcon
+  Table as TableIcon,
+  Info,
+  FileSearch2,
+  UserCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -94,10 +97,10 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - AUDIT STABILIZED v8.1
+ * APN Project Initiation Wizard - AUDIT STABILIZED v8.2
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
- * Forensicially updated Step 04 and Step 08 with Dedicated Price overrides.
+ * Fixed: Missing Info and FileSearch2 icon imports.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
@@ -355,7 +358,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   const ICON_MAP: Record<string, any> = {
     Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
     Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
-    MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase, Headset, Lock, Box, PlusCircle
+    MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase, Headset, Lock, Box, PlusCircle, Info
   };
 
   return (
@@ -551,7 +554,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                             <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border", isSelected ? "bg-white/20 border-white/20" : "bg-primary/5 border-primary/10 text-primary")}>
                                <IconComp className="w-6 h-6" />
                             </div>
-                            <Checkbox checked={isSelected} />
+                            <Checkbox checked={isSelected} onCheckedChange={() => toggleAddOn(addon.id)} />
                          </div>
                          <div className="space-y-2">
                             <h4 className="font-black text-xl uppercase tracking-tight leading-none">{addon.title}</h4>
@@ -979,8 +982,4 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
       </footer>
     </div>
   );
-}
-
-function TableIconComp({ className }: { className?: string }) {
-  return <TableIcon className={className} />;
 }
