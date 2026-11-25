@@ -101,24 +101,12 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Personnel HR Detail Node - STABILIZED v6.0
+ * APN Personnel HR Detail Node - STABILIZED v6.1
  * 
  * Orchestrates clinical synchronization across HR, Staff, and Telemetry registries.
  * Hardened for absolute resolution during Next.js 15 build cycles.
- * RECALIBRATED: Sequential initialization and identity mesh collisions resolved.
+ * RECALIBRATED: Resolved StatusIndicator name collision and sequential init anomalies.
  */
-
-// --- TEMPORAL RESOLUTION KERNEL ---
-const resolveDate = (val: any): Date | null => {
-  if (!val) return null;
-  if (typeof val.toDate === 'function') return val.toDate();
-  if (val instanceof Date) return val;
-  if (val && typeof val === 'object' && val._seconds !== undefined) {
-    return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
-  }
-  const d = new Date(val);
-  return isNaN(d.getTime()) ? null : d;
-};
 
 export default function EmployeeHRDetail() {
   const params = useParams();
@@ -134,6 +122,18 @@ export default function EmployeeHRDetail() {
   const [selectedLeave, setSelectedLeave] = useState<any>(null);
   const [reviewNote, setReviewNote] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+
+  // --- TEMPORAL RESOLUTION KERNEL ---
+  const resolveDate = (val: any): Date | null => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    if (val && typeof val === 'object' && val._seconds !== undefined) {
+      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
+  };
 
   // --- REGISTRY HANDSHAKE MESH ---
   const { data: hrProfile, loading: profileLoading, error: profileError } = useDocMesh<HREmployeeProfile>('hr_employees', id);
@@ -292,7 +292,7 @@ export default function EmployeeHRDetail() {
     );
   }
 
-  const totalTrackedSeconds = userTimeEntries.reduce((acc, curr) => acc + (curr.totalSeconds || 0), 0);
+  const totalTrackedSeconds = userTimeEntries.reduce((acc: number, curr: any) => acc + (curr.totalSeconds || 0), 0);
 
   return (
     <div className="space-y-12 pb-32">
