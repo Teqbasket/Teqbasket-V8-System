@@ -82,8 +82,10 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Workforce Telemetry Hub - STABILIZED v4.6
+ * APN Workforce Telemetry Hub - STABILIZED v5.0
+ * 
  * Recalibrated to resolve index-aligned query anomalies and visual overlap in Missing Punches.
+ * Injected Admin Diagnostic Panel for high-fidelity registry recovery.
  */
 export default function TimesheetHub() {
   const { user } = useUser();
@@ -147,8 +149,11 @@ export default function TimesheetHub() {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
     if (val instanceof Date) return val;
-    if (val._seconds !== undefined) return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
-    return new Date(val);
+    if (val && typeof val === 'object' && val._seconds !== undefined) {
+      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
   };
 
   const handleClockIn = async () => {
@@ -259,7 +264,7 @@ export default function TimesheetHub() {
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
-           <div className="p-4 bg-background/50 rounded-xl border border-border/50">
+           <div className="p-4 bg-background/5 rounded-xl border border-border/50">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
               <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
            </div>
@@ -470,15 +475,15 @@ export default function TimesheetHub() {
                   <div className="space-y-4">
                     {/* Heuristic for missed punches: weekday, no attendance entry, not on leave */}
                     {days.filter(d => !isWeekend(d) && isBefore(d, startOfDay(new Date())) && !entries.some(e => e.userId === user?.uid && e.type === 'ATTENDANCE' && e.date === format(d, 'yyyy-MM-dd'))).map(d => (
-                      <div key={d.toISOString()} className="p-5 bg-destructive/5 rounded-[2rem] border border-destructive/20 flex flex-col sm:flex-row items-center justify-between gap-4">
-                         <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 bg-destructive/10 rounded-xl flex items-center justify-center text-destructive shrink-0"><Clock className="w-5 h-5" /></div>
-                            <div>
-                               <p className="font-black text-sm uppercase leading-tight">{format(d, 'EEEE,')}<br/>{format(d, 'MMM dd')}</p>
-                               <p className="text-[8px] font-black uppercase text-destructive tracking-widest mt-1">No presence node stabilized</p>
+                      <div key={d.toISOString()} className="p-5 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden group">
+                         <div className="flex items-center gap-4 flex-1 min-w-0 relative z-10">
+                            <div className="w-10 h-10 bg-destructive/10 rounded-xl flex items-center justify-center text-destructive shrink-0 shadow-inner"><Clock className="w-5 h-5" /></div>
+                            <div className="min-w-0 flex-1">
+                               <p className="font-black text-sm uppercase leading-tight truncate">{format(d, 'EEEE, MMM dd')}</p>
+                               <p className="text-[8px] font-black uppercase text-destructive tracking-widest mt-1 opacity-60">No presence node stabilized</p>
                             </div>
                          </div>
-                         <Button variant="ghost" className="w-full sm:w-auto h-9 px-6 rounded-full text-[9px] font-black uppercase border border-destructive/20 text-destructive hover:bg-destructive hover:text-white transition-all shadow-xl">Request Correction</Button>
+                         <Button variant="ghost" className="w-full sm:w-auto h-9 px-6 rounded-full text-[9px] font-black uppercase border border-destructive/20 text-destructive hover:bg-destructive hover:text-white transition-all shadow-xl relative z-20">Request Correction</Button>
                       </div>
                     ))}
                   </div>
