@@ -38,7 +38,8 @@ import {
   Gavel,
   UserCheck,
   ShieldX,
-  BadgeAlert
+  BadgeAlert,
+  RotateCcw
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where } from 'firebase/firestore';
@@ -100,10 +101,11 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Personnel HR Detail Node - STABILIZED v5.0
+ * APN Personnel HR Detail Node - STABILIZED v6.0
  * 
  * Orchestrates clinical synchronization across HR, Staff, and Telemetry registries.
- * Fixed: Sequential initialization anomaly and variable mesh collision.
+ * Hardened for absolute resolution during Next.js 15 build cycles.
+ * RECALIBRATED: Sequential initialization and identity mesh collisions resolved.
  */
 
 // --- TEMPORAL RESOLUTION KERNEL ---
@@ -147,6 +149,7 @@ export default function EmployeeHRDetail() {
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
+  // --- TEMPORAL RESOLUTION: Must be declared before consumers ---
   const interval = useMemo(() => {
     const now = new Date();
     switch (period) {
@@ -207,10 +210,10 @@ export default function EmployeeHRDetail() {
         return s && (isSameDay(day, s) || (e && day >= s && day <= e));
       });
 
-      let status: any = 'ABSENT';
-      if (isWeekend(day)) status = 'WEEKEND';
-      else if (approvedLeave) status = 'LEAVE';
-      else if (totalSeconds > 0) status = 'PRESENT';
+      let status: string = 'INACTIVE';
+      if (isWeekend(day)) status = 'DRAFT';
+      else if (approvedLeave) status = 'ON_HOLD';
+      else if (totalSeconds > 0) status = 'ACTIVE';
 
       return {
         date: day,
@@ -248,12 +251,12 @@ export default function EmployeeHRDetail() {
       { id: 'card', label: 'ID Card', icon: Contact },
       { id: 'performance', label: 'Performance', icon: Award },
       { id: 'attendance', label: 'Work Telemetry', icon: HeartPulse },
-      { id: 'leave', label: 'Leave Ledger', icon: Calendar },
-      { id: 'activity', label: 'Activity Notes', icon: Activity }
+      { id: 'leave', label: 'Leave Ledger', icon: Calendar }
     ];
     if (canSeeCompensation) {
-      items.splice(5, 0, { id: 'compensation', label: 'Compensation', icon: Wallet });
+      items.push({ id: 'compensation', label: 'Compensation', icon: Wallet });
     }
+    items.push({ id: 'activity', label: 'Activity Notes', icon: Activity });
     return items;
   }, [canSeeCompensation]);
 
@@ -274,7 +277,7 @@ export default function EmployeeHRDetail() {
         <BadgeAlert className="w-12 h-12 text-destructive mx-auto mb-4" />
         <div className="space-y-2">
           <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
-          <p className="text-xs font-medium text-muted-foreground">The technical discovery mesh for this identity could not be established.</p>
+          <p className="text-xs font-medium text-muted-foreground mt-2">The technical discovery mesh for this identity could not be established.</p>
         </div>
         <Button variant="outline" className="rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs" onClick={() => window.location.reload()}>
            <RotateCcw className="w-4 h-4" /> Retry Handshake
@@ -443,7 +446,7 @@ export default function EmployeeHRDetail() {
                                        Shift: {Math.round(day.totalSeconds / 3600)}h • Productive: {Math.round(day.taskSeconds / 3600)}h
                                     </p>
                                  )}
-                                 {day.status === 'LEAVE' && <p className="text-[10px] font-black uppercase text-accent tracking-widest">{day.leaveType} PROTOCOL ACTIVE</p>}
+                                 {day.status === 'ON_HOLD' && <p className="text-[10px] font-black uppercase text-accent tracking-widest">{day.leaveType} PROTOCOL ACTIVE</p>}
                               </div>
                            </div>
                            {day.isOvertime && <Badge variant="warning" className="text-[7px] font-black">OVERTIME</Badge>}
