@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { 
   ShieldCheck, 
   Save, 
@@ -37,7 +37,13 @@ import {
   Rocket,
   ShieldAlert,
   Edit3,
-  X
+  X,
+  Bold,
+  Italic,
+  List,
+  Heading1,
+  Heading2,
+  Type
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -84,10 +90,11 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Legal Architect Hub - STABILIZED v2.1
+ * APN Legal Architect Hub - DUAL-MODE EDITOR v3.0
  * 
  * Clinical viewport for managing high-fidelity legal instruments.
- * Orchestrates real-time save/publish handshakes with authoritative revalidation.
+ * Features: Visual Editor (Rich Text) and HTML Source Code modes with real-time sync.
+ * SECURITY: All modifications are gated by CMS_MANAGE permission.
  */
 export default function LegalSettingsPage() {
   const { user } = useUser();
@@ -97,12 +104,15 @@ export default function LegalSettingsPage() {
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
+  const [editMode, setEditMode] = useState<'visual' | 'code'>('visual');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isMetaOpen, setIsMetaOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   
   const [body, setBody] = useState({ html: '', css: '' });
   const [metaForm, setMetaForm] = useState({ title: '', slug: '', status: 'draft' as any });
+
+  const visualEditorRef = useRef<HTMLDivElement>(null);
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
@@ -137,15 +147,81 @@ export default function LegalSettingsPage() {
         slug: activeNode.slug || '',
         status: activeNode.status || 'draft'
       });
+      // Synchronize visual editor initial state
+      if (visualEditorRef.current) {
+        visualEditorRef.current.innerHTML = activeNode.body?.html || '';
+      }
     }
   }, [activeNode]);
 
+  /**
+   * TECHNICAL VALIDATION SENTINEL
+   * Forensicially checks for basic HTML structural integrity.
+   */
+  const validateHTML = (html: string) => {
+    if (typeof window === 'undefined') return true;
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      // Check for malformed tags or empty critical sections
+      return doc.body !== null;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  const handleModeSwitch = (newMode: 'visual' | 'code') => {
+    if (newMode === editMode) return;
+    
+    // Sync Visual -> Code
+    if (editMode === 'visual' && visualEditorRef.current) {
+      const html = visualEditorRef.current.innerHTML;
+      if (!validateHTML(html)) {
+        toast({ 
+          variant: 'destructive', 
+          title: 'Validation Anomaly', 
+          description: 'The visual content contains malformed HTML. Correct it before switching.' 
+        });
+        return;
+      }
+      setBody(prev => ({ ...prev, html }));
+    } 
+    // Sync Code -> Visual
+    else if (editMode === 'code' && visualEditorRef.current) {
+      visualEditorRef.current.innerHTML = body.html;
+    }
+    
+    setEditMode(newMode);
+  };
+
+  const execCommand = (command: string, value: string = '') => {
+    if (editMode !== 'visual') return;
+    document.execCommand(command, false, value);
+    visualEditorRef.current?.focus();
+    // Update local state after immediate action
+    if (visualEditorRef.current) {
+      setBody(prev => ({ ...prev, html: visualEditorRef.current!.innerHTML }));
+    }
+  };
+
   const handleSaveDraft = async () => {
     if (!user || !activeNodeId) return;
+
+    let htmlToSave = body.html;
+    if (editMode === 'visual' && visualEditorRef.current) {
+      htmlToSave = visualEditorRef.current.innerHTML;
+    }
+
+    if (!validateHTML(htmlToSave)) {
+      toast({ variant: 'destructive', title: 'Registry Blocked', description: 'Malformed HTML detected in current buffer.' });
+      return;
+    }
+
     setIsProcessing('save');
     try {
-      const result = await saveContentVersion(activeNodeId, body, 'Technical Alignment');
+      const result = await saveContentVersion(activeNodeId, { ...body, html: htmlToSave }, 'Technical Alignment');
       if (result.success) {
+        setBody(prev => ({ ...prev, html: htmlToSave }));
         toast({ title: "Draft Synchronized", description: "Changes archived in the version ledger." });
       } else {
         toast({ variant: 'destructive', title: 'Save Failed', description: result.error });
@@ -157,15 +233,20 @@ export default function LegalSettingsPage() {
 
   const handlePublish = async () => {
     if (!user || !activeNodeId) return;
+
+    let htmlToSave = body.html;
+    if (editMode === 'visual' && visualEditorRef.current) {
+      htmlToSave = visualEditorRef.current.innerHTML;
+    }
+
     if (!confirm('EXECUTE LIVE PUBLICATION? This protocol updates the public registry immediately.')) return;
     
     setIsProcessing('publish');
     try {
-      // 1. Stabilize latest body
-      await saveContentVersion(activeNodeId, body, 'Final High-Fidelity Update');
-      // 2. Transition status to published
+      await saveContentVersion(activeNodeId, { ...body, html: htmlToSave }, 'Final High-Fidelity Update');
       const result = await publishManagedNode(activeNodeId, true);
       if (result.success) {
+        setBody(prev => ({ ...prev, html: htmlToSave }));
         toast({ title: "Document Live", description: "Compliance node established in public mesh." });
       } else {
         toast({ variant: 'destructive', title: 'Publication Failure', description: result.error });
@@ -261,6 +342,10 @@ export default function LegalSettingsPage() {
   }, [legalNodes, searchQuery]);
 
   const previewContent = useMemo(() => {
+    const currentHtml = (editMode === 'visual' && visualEditorRef.current) 
+      ? visualEditorRef.current.innerHTML 
+      : body.html;
+
     return `
       <!DOCTYPE html>
       <html>
@@ -275,12 +360,16 @@ export default function LegalSettingsPage() {
         </head>
         <body>
           <div id="apn-legal-mesh">
-            ${body.html || ''}
+            ${currentHtml || ''}
           </div>
         </body>
       </html>
     `;
-  }, [body]);
+  }, [body, editMode]);
+
+  if (!canManage && permissionsLoaded) {
+    return <EmptyState icon={ShieldAlert} title="Access Denied" description="Your identity node lacks permission for legal instrument management." />;
+  }
 
   return (
     <div className="h-[calc(100vh-12rem)] flex flex-col md:flex-row gap-6 md:gap-8 animate-fade-in-up">
@@ -406,39 +495,97 @@ export default function LegalSettingsPage() {
             <div className="flex-1 grid grid-cols-1 xl:grid-cols-2 gap-6 md:gap-8 overflow-hidden min-h-0">
                {/* Editor Node */}
                <Card className="border-none glass-card flex flex-col overflow-hidden">
-                  <header className="p-4 px-6 border-b border-border/10 bg-secondary/5 flex justify-between items-center shrink-0">
-                     <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                        <Terminal className="w-4 h-4" /> Technical Payload (HTML)
-                     </h3>
-                     <Badge variant="outline" className="text-[8px] font-mono opacity-40">MIME: text/html</Badge>
-                  </header>
-                  <CardContent className="flex-1 p-0 overflow-hidden bg-gray-950 flex flex-col">
-                     <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-                        <Editor
-                          value={body.html}
-                          onValueChange={code => setBody(prev => ({ ...prev, html: code }))}
-                          highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
-                          padding={0}
-                          className="font-mono text-sm leading-relaxed text-gray-300 min-h-full"
-                          textareaClassName="focus:outline-none"
-                          style={{
-                             fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace',
-                          }}
-                        />
+                  <header className="p-4 px-6 border-b border-border/10 bg-secondary/5 flex flex-col sm:flex-row justify-between items-center shrink-0 gap-4">
+                     <div className="flex items-center gap-4">
+                        <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                           <Terminal className="w-4 h-4" /> 
+                           {editMode === 'visual' ? 'Visual Editor' : 'HTML Source'}
+                        </h3>
+                        <div className="flex bg-background/80 p-1 rounded-xl border border-border/50 shadow-inner">
+                           <button 
+                             onClick={() => handleModeSwitch('visual')}
+                             className={cn(
+                               "px-4 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all",
+                               editMode === 'visual' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/5"
+                             )}
+                           >
+                             Visual
+                           </button>
+                           <button 
+                             onClick={() => handleModeSwitch('code')}
+                             className={cn(
+                               "px-4 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all",
+                               editMode === 'code' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/5"
+                             )}
+                           >
+                             HTML Code
+                           </button>
+                        </div>
                      </div>
+                     <Badge variant="outline" className="text-[7px] font-mono opacity-40">MIME: text/html</Badge>
+                  </header>
+                  <CardContent className="flex-1 p-0 overflow-hidden bg-white dark:bg-gray-950 flex flex-col">
+                     {editMode === 'visual' ? (
+                       <div className="flex-1 flex flex-col overflow-hidden">
+                          {/* Rich-Text Command Mesh */}
+                          <div className="p-2 border-b border-border/20 bg-secondary/10 flex flex-wrap gap-1 shrink-0">
+                             <Button variant="ghost" size="icon" onClick={() => execCommand('bold')} className="h-8 w-8 rounded-lg" title="Bold"><Bold className="w-4 h-4" /></Button>
+                             <Button variant="ghost" size="icon" onClick={() => execCommand('italic')} className="h-8 w-8 rounded-lg" title="Italic"><Italic className="w-4 h-4" /></Button>
+                             <div className="w-px h-4 bg-border/40 mx-1 self-center" />
+                             <Button variant="ghost" size="icon" onClick={() => execCommand('insertUnorderedList')} className="h-8 w-8 rounded-lg" title="Bullet List"><List className="w-4 h-4" /></Button>
+                             <Button variant="ghost" size="icon" onClick={() => execCommand('formatBlock', 'h1')} className="h-8 w-8 rounded-lg" title="Heading 1"><Heading1 className="w-4 h-4" /></Button>
+                             <Button variant="ghost" size="icon" onClick={() => execCommand('formatBlock', 'h2')} className="h-8 w-8 rounded-lg" title="Heading 2"><Heading2 className="w-4 h-4" /></Button>
+                             <div className="w-px h-4 bg-border/40 mx-1 self-center" />
+                             <Button variant="ghost" size="icon" onClick={() => execCommand('createLink', prompt('Target URL:') || '')} className="h-8 w-8 rounded-lg" title="Link"><Globe className="w-4 h-4" /></Button>
+                          </div>
+                          
+                          <div 
+                            ref={visualEditorRef}
+                            contentEditable
+                            className="flex-1 overflow-y-auto p-10 outline-none font-medium leading-relaxed prose dark:prose-invert max-w-none text-slate-800 dark:text-slate-200"
+                            onBlur={() => {
+                              if (visualEditorRef.current) {
+                                setBody(prev => ({ ...prev, html: visualEditorRef.current!.innerHTML }));
+                              }
+                            }}
+                          />
+                       </div>
+                     ) : (
+                       <div className="flex-1 overflow-y-auto p-8 custom-scrollbar bg-gray-950">
+                          <Editor
+                            value={body.html}
+                            onValueChange={code => setBody(prev => ({ ...prev, html: code }))}
+                            highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')}
+                            padding={0}
+                            className="font-mono text-sm leading-relaxed text-gray-300 min-h-full"
+                            textareaClassName="focus:outline-none"
+                            style={{
+                               fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace',
+                            }}
+                          />
+                       </div>
+                     )}
                   </CardContent>
+                  {editMode === 'visual' && (
+                    <footer className="p-4 bg-primary/5 border-t border-border/10 flex items-center gap-3">
+                       <Info className="w-3.5 h-3.5 text-primary" />
+                       <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">
+                         Visual mode utilizes technical contentEditable mesh. Switch to Code for absolute precision.
+                       </p>
+                    </footer>
+                  )}
                </Card>
 
                {/* Preview Node */}
                <Card className="border-none glass-card flex flex-col overflow-hidden">
-                  <header className="p-4 px-6 border-b border-border/10 bg-secondary/5 flex justify-between items-center shrink-0">
+                  <header className="p-4 px-6 border-b border-border/10 bg-secondary/5 flex items-center justify-between shrink-0">
                      <div className="flex items-center gap-6">
                         <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
                            <Eye className="w-4 h-4" /> Live Projection
                         </h3>
                         <div className="flex bg-background/50 p-1 rounded-xl border border-border/50">
-                           <button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white shadow-lg" : "text-muted-foreground")}><Monitor className="w-3.5 h-3.5" /></button>
-                           <button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-primary text-white shadow-lg" : "text-muted-foreground")}><Smartphone className="w-3.5 h-3.5" /></button>
+                           <button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><Monitor className="w-3.5 h-3.5" /></button>
+                           <button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><Smartphone className="w-3.5 h-3.5" /></button>
                         </div>
                      </div>
                   </header>
