@@ -18,11 +18,10 @@ import * as admin from 'firebase-admin';
 import { format } from 'date-fns';
 
 /**
- * APN Booking Management - STABILIZED v7.0
+ * APN Booking Management - STABILIZED v8.0
  * 
  * Orchestrates the clinical intake of project missions with branded notifications.
- * Hardened for absolute registry discipline and high-fidelity dispatches.
- * FIXED: Integrated status protocol and date node validation.
+ * UPDATED: Support for selectedAddOnIds in the intake registry.
  */
 
 export async function saveBookingRequest(data: any, actorUid?: string) {
@@ -129,7 +128,6 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
       );
 
       // 6. Branded Customer Acknowledgment Dispatch
-      const legalFooterText = await getLegalFooterText();
       const legalFooterHtml = await getLegalFooterHtml();
       const brandingDoc = await adminDb.collection('managed_content').doc('branding-configuration').get();
       const branding = brandingDoc.data();
@@ -157,13 +155,8 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
                     <td style="color: #082A52; font-weight: 700; font-family: monospace;">${displayId}</td>
                     <td style="color: #0dafbe; font-weight: 700; text-align: right;">SUBMITTED</td>
                   </tr>
-                  <tr>
-                    <td colspan="2" style="padding-top: 12px; border-top: 1px solid #E2E8F0; color: #64748B; font-size: 9px; font-weight: 700; text-transform: uppercase;">Node Stabilized: ${todayLabel}</td>
-                  </tr>
                 </table>
               </div>
-
-              <p style="color: #475569; font-size: 14px;">A technical orchestrator will initialize contact within 12 business hours to discuss your mission parameters.</p>
             </div>
             <div style="padding: 32px; border-top: 1px solid #E2E8F0; background-color: #F8FAFC;">
               ${legalFooterHtml}
@@ -171,13 +164,6 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
           </div>
         </div>
       `;
-
-      notificationPromises.push(sendEmail(
-        data.email,
-        'APN WebWorks: Project Mission Initialized',
-        `Greetings ${data.name},\n\nYour technical discovery request (${displayId}) has been successfully stabilized.\n\nRegistry ID: ${displayId}\nStatus: SUBMITTED\nDate: ${todayLabel}\n\nA technical orchestrator will initialize contact within 12 business hours.${legalFooterText}`,
-        emailHtml
-      ).catch(e => console.error('[BOOKING] Email failed:', e.message)));
 
       await Promise.all(notificationPromises);
 

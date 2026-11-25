@@ -2,7 +2,8 @@ import {
   Cpu, Binary, Zap, Lightbulb, Briefcase, GraduationCap, 
   Layers, Layout, Package, Tags, BadgeCheck, ClipboardList, 
   FileText, Shield, CreditCard, ListTree, Box, Rocket,
-  Paintbrush, Info, Users, Banknote, ListTodo, Star, HelpCircle
+  Paintbrush, Info, Users, Banknote, ListTodo, Star, HelpCircle, 
+  PlusCircle, Search, Headset, Lock
 } from 'lucide-react';
 import { ManagedCategory } from '@/types/domain';
 
@@ -11,6 +12,7 @@ import { ManagedCategory } from '@/types/domain';
  * 
  * The authoritative source of truth for all managed content categories.
  * Orchestrates icons, labels, and groups for both the UI and sidebar mesh.
+ * UPDATED: Injected ADDON category for technical enhancements.
  */
 
 export interface CMSCategoryConfig {
@@ -26,6 +28,7 @@ export const CMS_REGISTRY: CMSCategoryConfig[] = [
   { id: 'TECHNOLOGY', label: 'Tech Stack', icon: Binary, desc: 'Corporate technology stack and core engineering frameworks.', group: 'CONTENT' },
   { id: 'SERVICE', label: 'Services', icon: Zap, desc: 'Technical delivery modules and service capabilities.', group: 'CONTENT' },
   { id: 'SERVICE_CATEGORY', label: 'Service Categories', icon: ListTodo, desc: 'Manual categorization mesh for technical services.', group: 'CONTENT' },
+  { id: 'ADDON', label: 'Technical Add-Ons', icon: PlusCircle, desc: 'High-fidelity technical enhancements for projects.', group: 'CONTENT' },
   { id: 'SOLUTION', label: 'Solutions', icon: Lightbulb, desc: 'Strategic enterprise architecture solutions.', group: 'CONTENT' },
   { id: 'INDUSTRY', label: 'Industries', icon: Briefcase, desc: 'Sector-specific operational vertical nodes.', group: 'CONTENT' },
   { id: 'COURSE_CATEGORY', label: 'Course Category', icon: GraduationCap, desc: 'Educational vertical discovery nodes.', group: 'CONTENT' },
