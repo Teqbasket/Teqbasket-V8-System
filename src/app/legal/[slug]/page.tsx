@@ -20,11 +20,9 @@ import type { ManagedContentNode } from '@/types/domain';
 import { format } from 'date-fns';
 
 /**
- * APN Legal Discovery Node - PUBLISHED ONLY v10.7
+ * APN Legal Discovery Node - SECURITY HARDENED v11.1
  * 
  * Clinical public viewport for strategic instruments.
- * ENFORCEMENT: Rejects Draft nodes to ensure public compliance integrity.
- * SECURITY: Arbitrary scripts are strictly prohibited via sandbox protocols.
  */
 export default function LegalPolicyPage() {
   const { slug } = useParams();
@@ -35,7 +33,7 @@ export default function LegalPolicyPage() {
     'managed_content',
     [
       where('slug', '==', slug),
-      where('status', '==', 'published'), // STRICT: Never resolve drafts for public visitors
+      where('status', '==', 'published'), 
       where('category', '==', 'LEGAL'),
       where('isDeleted', '==', false),
       limit(1)
@@ -44,8 +42,33 @@ export default function LegalPolicyPage() {
 
   const policyNode = nodes[0];
 
+  /**
+   * AUTHORITATIVE SANITIZATION NODE
+   */
+  const cleanHtmlPayload = (html: string) => {
+    if (!html) return '';
+    return html
+      .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gim, '')
+      .replace(/<iframe\b[^>]*>([\s\S]*?)<\/iframe>/gim, '')
+      .replace(/<object\b[^>]*>([\s\S]*?)<\/object>/gim, '')
+      .replace(/<embed\b[^>]*>([\s\S]*?)<\/embed>/gim, '')
+      .replace(/<form\b[^>]*>([\s\S]*?)<\/form>/gim, '')
+      .replace(/\bon\w+\s*=\s*['"][^'"]*['"]/gim, '')
+      .replace(/\bon\w+\s*=\s*[^\s>]+/gim, '')
+      .replace(/href\s*=\s*['"]\s*javascript:[^'"]*['"]/gim, 'href="#"')
+      .replace(/<!DOCTYPE.*?>/gi, '')
+      .replace(/<html.*?>/gi, '')
+      .replace(/<\/html>/gi, '')
+      .replace(/<head.*?>[\s\S]*?<\/head>/gi, '')
+      .replace(/<body.*?>/gi, '')
+      .replace(/<\/body>/gi, '');
+  };
+
   const previewContent = useMemo(() => {
     if (!policyNode?.body) return '';
+    
+    const sanitizedHtml = cleanHtmlPayload(policyNode.body.html);
+    
     return `
       <!DOCTYPE html>
       <html>
@@ -62,22 +85,26 @@ export default function LegalPolicyPage() {
               line-height: 1.8;
               font-size: 16px;
             }
-            h1, h2, h3 { color: #082A52; margin-top: 2em; letter-spacing: -0.02em; }
+            h1, h2, h3 { color: #082A52; margin-top: 2em; letter-spacing: -0.02em; text-transform: uppercase; font-weight: 800; }
             p { margin-bottom: 1.5em; color: #444; }
             ul, ol { margin-bottom: 1.5em; padding-left: 1.5rem; }
             li { margin-bottom: 0.5em; }
-            .accent { color: #0C92A1; font-weight: 800; }
+            table { width: 100%; border-collapse: collapse; margin: 2em 0; font-size: 14px; }
+            th, td { border: 1px solid #e2e8f0; padding: 12px; text-align: left; }
+            th { background: #f8fafc; font-weight: 800; text-transform: uppercase; font-size: 11px; color: #082A52; }
             @media (prefers-color-scheme: dark) {
               body { color: #e2e8f0; }
               h1, h2, h3 { color: #38bdf8; }
               p { color: #94a3b8; }
+              th { background: #1e293b; color: #f8fafc; }
+              th, td { border-color: #334155; }
             }
             ${policyNode.body.css || ''}
           </style>
         </head>
         <body>
           <div id="apn-legal-mesh">
-            ${policyNode.body.html || ''}
+            ${sanitizedHtml}
           </div>
         </body>
       </html>
@@ -90,7 +117,7 @@ export default function LegalPolicyPage() {
         <div className="min-h-screen flex flex-col items-center justify-center bg-background space-y-6">
           <div className="relative">
             <Loader2 className="w-16 h-16 text-primary animate-spin" />
-            <ShieldCheck className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary" />
+            <ShieldCheck className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 text-primary/40" />
           </div>
           <div className="text-center space-y-1">
             <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Registry Synchronizing</p>
@@ -112,11 +139,11 @@ export default function LegalPolicyPage() {
             <h1 className="text-4xl md:text-5xl font-black tracking-tight uppercase">Instrument Not Resolved</h1>
             <p className="text-muted-foreground font-medium text-lg max-w-md mx-auto leading-relaxed">
               {error 
-                ? 'The technical discovery mesh encountered a synchronization failure. Please retry the handshake.' 
-                : 'The requested legal instrument has not been clinically stabilized in our public registry or is currently under legal review.'}
+                ? 'Discovery mesh failure. Please retry handshake.' 
+                : 'Node not stabilized in registry.'}
             </p>
           </div>
-          <Button onClick={() => router.push('/')} variant="outline" className="rounded-full px-12 h-14 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-2xl border-none">
+          <Button onClick={() => router.push('/')} variant="outline" className="rounded-full px-12 h-14 font-black uppercase text-[10px] bg-primary text-white border-none">
             Return to Origin
           </Button>
         </div>
@@ -127,15 +154,10 @@ export default function LegalPolicyPage() {
   return (
     <PublicLayoutShell>
       <div className="min-h-screen flex flex-col pt-12">
-        
-        {/* PHASE 1: COMPLIANCE HEADER */}
         <section className="pt-24 pb-12 px-6 max-w-4xl mx-auto w-full space-y-8">
            <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-border/30 pb-10">
               <div className="space-y-6">
-                 <button 
-                  onClick={() => router.back()} 
-                  className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-all group w-fit mb-2"
-                 >
+                 <button onClick={() => router.back()} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-all group w-fit mb-2">
                     <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> 
                     Back
                  </button>
@@ -150,45 +172,18 @@ export default function LegalPolicyPage() {
               {policyNode.updatedAt && (
                  <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground opacity-60 bg-secondary/10 px-4 py-2 rounded-xl border border-border/50">
                     <Clock className="w-4 h-4" />
-                    Last Operational Update: {format(policyNode.updatedAt.toDate(), 'MMMM dd, yyyy')}
+                    Last Updated: {format(policyNode.updatedAt.toDate(), 'MMMM dd, yyyy')}
                  </div>
               )}
            </div>
         </section>
 
-        {/* PHASE 2: INSTRUMENT PROJECTION */}
         <main className="flex-1 w-full max-w-4xl mx-auto px-6 pb-32">
           <div className="bg-white/60 dark:bg-black/20 backdrop-blur-3xl rounded-[3.5rem] border border-border/40 shadow-2xl overflow-hidden min-h-[800px] relative">
-            <iframe 
-              className="w-full h-full min-h-[1000px] border-none"
-              title={`${policyNode.title} Propagation`}
-              srcDoc={previewContent}
-              sandbox="allow-same-origin"
-            />
-            
-            {/* Security Handshake Overlay */}
+            <iframe className="w-full h-full min-h-[1000px] border-none" title={`${policyNode.title} Propagation`} srcDoc={previewContent} sandbox="allow-same-origin" />
             <div className="absolute bottom-10 right-10 flex items-center gap-3 px-6 py-3 bg-background/90 dark:bg-black/80 backdrop-blur-2xl rounded-2xl border border-border/50 shadow-2xl opacity-60 hover:opacity-100 transition-opacity">
                <Lock className="w-4 h-4 text-primary" />
-               <span className="text-[9px] font-black uppercase tracking-[0.3em] text-foreground">Encrypted Registry Node • APN v8.0</span>
-            </div>
-          </div>
-
-          {/* PHASE 3: TERMINUS FOOTER */}
-          <div className="mt-20 text-center space-y-10">
-            <div className="flex items-center justify-center gap-8 opacity-20">
-               <div className="h-px w-24 bg-foreground" />
-               <Cpu className="w-6 h-6" />
-               <div className="h-px w-24 bg-foreground" />
-            </div>
-            <div className="space-y-4">
-              <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground/60 max-w-lg mx-auto leading-loose">
-                APN-POLICY-INST-ID: {policyNode.displayId} • FORENSIC COMPLIANCE MESH • GLOBAL BUSINESS OS REGISTRY
-              </p>
-              <div className="flex justify-center gap-6 opacity-30 text-[8px] font-black uppercase tracking-widest">
-                <span>SLUG: {policyNode.slug}</span>
-                <span>STATUS: STABILIZED</span>
-                <span>MESH: PRODUCTION-01</span>
-              </div>
+               <span className="text-[9px] font-black uppercase tracking-[0.3em] text-foreground">Encrypted Registry Node</span>
             </div>
           </div>
         </main>

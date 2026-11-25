@@ -63,7 +63,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
+import { useQueryMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -90,11 +90,10 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Legal Architect Hub - DUAL-MODE EDITOR v3.0
+ * APN Legal Architect Hub - DUAL-MODE EDITOR v3.2
  * 
  * Clinical viewport for managing high-fidelity legal instruments.
- * Features: Visual Editor (Rich Text) and HTML Source Code modes with real-time sync.
- * SECURITY: All modifications are gated by CMS_MANAGE permission.
+ * Features: Visual Editor (Rich Text) and HTML Source Code modes.
  */
 export default function LegalSettingsPage() {
   const { user } = useUser();
@@ -133,7 +132,7 @@ export default function LegalSettingsPage() {
     `managed_content/${activeNodeId}/history`, 
     historyConstraints,
     10,
-    !!activeNodeId
+    !!activeNodeId && activeNodeId !== 'new'
   );
 
   useEffect(() => {
@@ -155,15 +154,36 @@ export default function LegalSettingsPage() {
   }, [activeNode]);
 
   /**
+   * AUTHORITATIVE SANITIZATION NODE
+   * Forensicially strips unsafe elements while preserving document structure.
+   */
+  const cleanHtmlPayload = (html: string) => {
+    if (!html) return '';
+    return html
+      .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gim, '')
+      .replace(/<iframe\b[^>]*>([\s\S]*?)<\/iframe>/gim, '')
+      .replace(/<object\b[^>]*>([\s\S]*?)<\/object>/gim, '')
+      .replace(/<embed\b[^>]*>([\s\S]*?)<\/embed>/gim, '')
+      .replace(/<form\b[^>]*>([\s\S]*?)<\/form>/gim, '')
+      .replace(/\bon\w+\s*=\s*['"][^'"]*['"]/gim, '')
+      .replace(/\bon\w+\s*=\s*[^\s>]+/gim, '')
+      .replace(/href\s*=\s*['"]\s*javascript:[^'"]*['"]/gim, 'href="#"')
+      .replace(/<!DOCTYPE.*?>/gi, '')
+      .replace(/<html.*?>/gi, '')
+      .replace(/<\/html>/gi, '')
+      .replace(/<head.*?>[\s\S]*?<\/head>/gi, '')
+      .replace(/<body.*?>/gi, '')
+      .replace(/<\/body>/gi, '');
+  };
+
+  /**
    * TECHNICAL VALIDATION SENTINEL
-   * Forensicially checks for basic HTML structural integrity.
    */
   const validateHTML = (html: string) => {
     if (typeof window === 'undefined') return true;
     try {
       const parser = new DOMParser();
       const doc = parser.parseFromString(html, 'text/html');
-      // Check for malformed tags or empty critical sections
       return doc.body !== null;
     } catch (e) {
       return false;
@@ -173,20 +193,18 @@ export default function LegalSettingsPage() {
   const handleModeSwitch = (newMode: 'visual' | 'code') => {
     if (newMode === editMode) return;
     
-    // Sync Visual -> Code
     if (editMode === 'visual' && visualEditorRef.current) {
       const html = visualEditorRef.current.innerHTML;
       if (!validateHTML(html)) {
         toast({ 
           variant: 'destructive', 
           title: 'Validation Anomaly', 
-          description: 'The visual content contains malformed HTML. Correct it before switching.' 
+          description: 'Malformed HTML detected. Resolve before switching.' 
         });
         return;
       }
       setBody(prev => ({ ...prev, html }));
     } 
-    // Sync Code -> Visual
     else if (editMode === 'code' && visualEditorRef.current) {
       visualEditorRef.current.innerHTML = body.html;
     }
@@ -198,7 +216,6 @@ export default function LegalSettingsPage() {
     if (editMode !== 'visual') return;
     document.execCommand(command, false, value);
     visualEditorRef.current?.focus();
-    // Update local state after immediate action
     if (visualEditorRef.current) {
       setBody(prev => ({ ...prev, html: visualEditorRef.current!.innerHTML }));
     }
@@ -213,7 +230,7 @@ export default function LegalSettingsPage() {
     }
 
     if (!validateHTML(htmlToSave)) {
-      toast({ variant: 'destructive', title: 'Registry Blocked', description: 'Malformed HTML detected in current buffer.' });
+      toast({ variant: 'destructive', title: 'Registry Blocked', description: 'Malformed HTML detected.' });
       return;
     }
 
@@ -222,7 +239,7 @@ export default function LegalSettingsPage() {
       const result = await saveContentVersion(activeNodeId, { ...body, html: htmlToSave }, 'Technical Alignment');
       if (result.success) {
         setBody(prev => ({ ...prev, html: htmlToSave }));
-        toast({ title: "Draft Synchronized", description: "Changes archived in the version ledger." });
+        toast({ title: "Draft Synchronized" });
       } else {
         toast({ variant: 'destructive', title: 'Save Failed', description: result.error });
       }
@@ -239,15 +256,15 @@ export default function LegalSettingsPage() {
       htmlToSave = visualEditorRef.current.innerHTML;
     }
 
-    if (!confirm('EXECUTE LIVE PUBLICATION? This protocol updates the public registry immediately.')) return;
+    if (!confirm('EXECUTE LIVE PUBLICATION?')) return;
     
     setIsProcessing('publish');
     try {
-      await saveContentVersion(activeNodeId, { ...body, html: htmlToSave }, 'Final High-Fidelity Update');
+      await saveContentVersion(activeNodeId, { ...body, html: htmlToSave }, 'Final Update');
       const result = await publishManagedNode(activeNodeId, true);
       if (result.success) {
         setBody(prev => ({ ...prev, html: htmlToSave }));
-        toast({ title: "Document Live", description: "Compliance node established in public mesh." });
+        toast({ title: "Document Live" });
       } else {
         toast({ variant: 'destructive', title: 'Publication Failure', description: result.error });
       }
@@ -261,9 +278,7 @@ export default function LegalSettingsPage() {
     setIsProcessing('publish');
     try {
       const result = await publishManagedNode(activeNodeId, false);
-      if (result.success) {
-        toast({ title: "Node Retracted", description: "Document returned to Draft state." });
-      }
+      if (result.success) toast({ title: "Node Retracted" });
     } finally {
       setIsProcessing(null);
     }
@@ -281,8 +296,6 @@ export default function LegalSettingsPage() {
       if (result.success) {
         toast({ title: "Metadata Stabilized" });
         setIsMetaOpen(false);
-      } else {
-        toast({ variant: 'destructive', title: 'Update Failed', description: result.error });
       }
     } finally {
       setIsProcessing(null);
@@ -298,7 +311,7 @@ export default function LegalSettingsPage() {
         slug: 'policy-' + Date.now(),
         category: 'LEGAL',
         status: 'draft',
-        body: { html: '<h1>New Policy</h1><p>Initialize technical narrative here.</p>', css: '' }
+        body: { html: '<h1>New Policy</h1><p>Initialize narrative here.</p>', css: '' }
       });
       if (result.success) {
         setActiveNodeId(result.id);
@@ -310,7 +323,7 @@ export default function LegalSettingsPage() {
   };
 
   const handlePurge = async (id: string) => {
-    if (!confirm('EXECUTE PERMANENT PURGE? This node will be clinically removed.')) return;
+    if (!confirm('EXECUTE PERMANENT PURGE?')) return;
     setIsProcessing(id);
     try {
        const res = await purgeManagedNode(id);
@@ -342,9 +355,11 @@ export default function LegalSettingsPage() {
   }, [legalNodes, searchQuery]);
 
   const previewContent = useMemo(() => {
-    const currentHtml = (editMode === 'visual' && visualEditorRef.current) 
+    const currentRawHtml = (editMode === 'visual' && visualEditorRef.current) 
       ? visualEditorRef.current.innerHTML 
       : body.html;
+
+    const sanitizedHtml = cleanHtmlPayload(currentRawHtml);
 
     return `
       <!DOCTYPE html>
@@ -353,14 +368,14 @@ export default function LegalSettingsPage() {
           <meta charset="utf-8">
           <style>
             body { padding: 40px; font-family: -apple-system, sans-serif; line-height: 1.8; font-size: 16px; color: #1a1a1a; background: #fff; }
-            h1, h2, h3 { color: #082A52; margin-top: 1.5em; }
+            h1, h2, h3 { color: #082A52; margin-top: 1.5em; text-transform: uppercase; font-weight: 800; }
             p { margin-bottom: 1.25em; }
             ${body.css || ''}
           </style>
         </head>
         <body>
           <div id="apn-legal-mesh">
-            ${currentHtml || ''}
+            ${sanitizedHtml || ''}
           </div>
         </body>
       </html>
@@ -368,21 +383,19 @@ export default function LegalSettingsPage() {
   }, [body, editMode]);
 
   if (!canManage && permissionsLoaded) {
-    return <EmptyState icon={ShieldAlert} title="Access Denied" description="Your identity node lacks permission for legal instrument management." />;
+    return <EmptyState icon={ShieldAlert} title="Access Denied" description="Unauthorized clearance." />;
   }
 
   return (
     <div className="h-[calc(100vh-12rem)] flex flex-col md:flex-row gap-6 md:gap-8 animate-fade-in-up">
-      
-      {/* 1. Sidebar Registry */}
       <Card className={cn(
-        "w-full md:w-80 border-none glass-card flex flex-col shrink-0 overflow-hidden transition-all",
+        "w-full md:w-80 border-none glass-card flex flex-col shrink-0 overflow-hidden",
         activeNodeId ? "hidden md:flex" : "flex"
       )}>
         <CardHeader className="p-6 border-b border-border/30 bg-secondary/5 space-y-4">
            <div className="flex items-center justify-between">
-              <CardTitle className="text-xl font-black uppercase tracking-tight">Compliance Mesh</CardTitle>
-              <Button variant="ghost" size="icon" onClick={handleCreateNode} className="rounded-xl h-10 w-10 hover:bg-primary/10 hover:text-primary transition-all">
+              <CardTitle className="text-xl font-black uppercase tracking-tight">Registry</CardTitle>
+              <Button variant="ghost" size="icon" onClick={handleCreateNode} className="rounded-xl h-10 w-10">
                  <Plus className="w-5 h-5" />
               </Button>
            </div>
@@ -400,12 +413,6 @@ export default function LegalSettingsPage() {
            {loadingNodes ? (
              <div className="flex flex-col items-center justify-center p-12 space-y-4 opacity-40">
                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-               <p className="text-[8px] font-black uppercase tracking-widest">Syncing Nodes</p>
-             </div>
-           ) : filteredNodes.length === 0 ? (
-             <div className="p-8 text-center space-y-4 opacity-40">
-                <ShieldCheck className="w-8 h-8 mx-auto" />
-                <p className="text-[9px] font-black uppercase tracking-widest leading-relaxed">Registry Quiescent</p>
              </div>
            ) : (
              filteredNodes.map((n) => (
@@ -413,135 +420,87 @@ export default function LegalSettingsPage() {
                 key={n.id} 
                 onClick={() => setActiveNodeId(n.id)} 
                 className={cn(
-                  "w-full text-left p-4 rounded-2xl transition-all duration-300 flex items-center justify-between group border border-transparent",
+                  "w-full text-left p-4 rounded-2xl transition-all border border-transparent",
                   activeNodeId === n.id ? "bg-primary text-white shadow-lg" : "hover:bg-secondary/10"
                 )}
                >
-                 <div className="min-w-0 pr-4">
-                   <p className="font-bold text-sm truncate uppercase tracking-tight">{n.title}</p>
+                 <div className="min-w-0">
+                   <p className="font-bold text-sm truncate uppercase">{n.title}</p>
                    <p className={cn("text-[8px] font-black uppercase tracking-widest mt-1", activeNodeId === n.id ? "text-white/60" : "text-primary/60")}>
-                      {n.status} node
+                      {n.status}
                    </p>
                  </div>
-                 <ChevronRight className={cn("w-4 h-4 shrink-0 transition-all", activeNodeId === n.id ? "opacity-100" : "opacity-0 group-hover:opacity-40")} />
                </button>
              ))
            )}
         </CardContent>
       </Card>
 
-      {/* 2. Architectural Workspace */}
-      <div className={cn("flex-1 flex flex-col gap-6 min-w-0 transition-all", !activeNodeId ? "hidden md:flex" : "flex")}>
+      <div className={cn("flex-1 flex flex-col gap-6 min-w-0", !activeNodeId ? "hidden md:flex" : "flex")}>
         {!activeNodeId ? (
-          <Card className="flex-1 border-none glass-card flex flex-col items-center justify-center space-y-8 p-12 text-center">
-             <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border-4 border-dashed border-primary/20">
-                <ShieldCheck className="w-10 h-10 text-primary opacity-20" />
-             </div>
-             <div className="space-y-2">
-                <h3 className="text-3xl font-black uppercase tracking-tighter text-muted-foreground/30">Compliance Hub</h3>
-                <p className="text-sm font-medium text-muted-foreground/60 max-w-xs mx-auto">Select a legal instrument from the registry to begin architectural editing.</p>
-             </div>
-          </Card>
+          <div className="flex-1 flex flex-col items-center justify-center space-y-8 p-12 text-center opacity-40">
+             <ShieldCheck className="w-16 h-16 text-primary" />
+             <p className="text-xl font-black uppercase tracking-widest">Select Instrument</p>
+          </div>
         ) : (
           <>
-            {/* Header Control Ribbon */}
-            <Card className="border-none glass-card p-6 flex flex-col lg:flex-row items-center justify-between gap-6 shadow-xl">
+            <Card className="border-none glass-card p-6 flex flex-col lg:flex-row items-center justify-between gap-6">
                <div className="flex items-center gap-6 flex-1 min-w-0">
-                  <button onClick={() => setActiveNodeId(null)} className="md:hidden p-2 rounded-xl hover:bg-secondary/10 transition-all">
+                  <button onClick={() => setActiveNodeId(null)} className="md:hidden p-2 rounded-xl hover:bg-secondary/10">
                      <ChevronLeft className="w-6 h-6" />
                   </button>
                   <div className="space-y-1 min-w-0">
                      <div className="flex items-center gap-3">
-                        <h2 className="text-2xl font-black uppercase tracking-tight truncate">{metaForm.title}</h2>
+                        <h2 className="text-2xl font-black uppercase truncate">{metaForm.title}</h2>
                         <StatusIndicator status={metaForm.status} label={metaForm.status} />
                      </div>
-                     <div className="flex items-center gap-6">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 flex items-center gap-2">
-                           <Globe className="w-3 h-3" /> URL Path: /legal/{metaForm.slug}
-                        </p>
-                        <button onClick={() => setIsMetaOpen(true)} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">
-                           <Edit3 className="w-3 h-3" /> Edit Meta
-                        </button>
-                     </div>
+                     <button onClick={() => setIsMetaOpen(true)} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">
+                        <Edit3 className="w-3 h-3" /> Edit Meta
+                     </button>
                   </div>
                </div>
-               <div className="flex items-center gap-3 shrink-0">
-                  <Button variant="outline" onClick={() => setIsHistoryOpen(true)} className="rounded-xl h-11 px-5 gap-2 font-black uppercase text-[10px] tracking-widest border-border/50 shadow-sm">
-                     <History className="w-4 h-4" /> Ledger
+               <div className="flex items-center gap-3">
+                  <Button variant="outline" onClick={() => setIsHistoryOpen(true)} className="rounded-xl h-11 px-5">
+                     <History className="w-4 h-4 mr-2" /> Ledger
                   </Button>
-                  
-                  <div className="h-8 w-px bg-border/20 mx-2" />
-                  
-                  <Button variant="outline" onClick={handleSaveDraft} disabled={isProcessing !== null} className="rounded-xl h-11 px-6 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary hover:bg-primary/5 shadow-sm">
-                     {isProcessing === 'save' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                  <Button variant="outline" onClick={handleSaveDraft} disabled={isProcessing !== null} className="rounded-xl h-11 border-primary/20 text-primary">
+                     {isProcessing === 'save' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5 mr-2" />}
                      Save Draft
                   </Button>
-
                   {metaForm.status === 'published' ? (
-                    <Button onClick={handleUnpublish} disabled={isProcessing !== null} variant="secondary" className="rounded-xl h-11 px-8 font-black uppercase text-[10px] tracking-widest">
-                       Retract node
-                    </Button>
+                    <Button onClick={handleUnpublish} variant="secondary" className="rounded-xl h-11">Retract</Button>
                   ) : (
-                    <Button onClick={handlePublish} disabled={isProcessing !== null} className="rounded-xl h-11 px-10 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-3xl group">
-                       {isProcessing === 'publish' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Rocket className="w-3.5 h-3.5 group-hover:translate-y-[-2px] group-hover:translate-x-[2px] transition-transform" />}
+                    <Button onClick={handlePublish} className="rounded-xl h-11 bg-primary text-white shadow-3xl">
+                       {isProcessing === 'publish' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Rocket className="w-3.5 h-3.5 mr-2" />}
                        Establish Live
                     </Button>
                   )}
-                  
-                  <Button variant="ghost" size="icon" onClick={() => handlePurge(activeNodeId!)} className="rounded-xl h-11 w-11 text-destructive hover:bg-destructive/5"><Trash2 className="w-5 h-5" /></Button>
                </div>
             </Card>
 
-            <div className="flex-1 grid grid-cols-1 xl:grid-cols-2 gap-6 md:gap-8 overflow-hidden min-h-0">
-               {/* Editor Node */}
+            <div className="flex-1 grid grid-cols-1 xl:grid-cols-2 gap-6 overflow-hidden min-h-0">
                <Card className="border-none glass-card flex flex-col overflow-hidden">
-                  <header className="p-4 px-6 border-b border-border/10 bg-secondary/5 flex flex-col sm:flex-row justify-between items-center shrink-0 gap-4">
-                     <div className="flex items-center gap-4">
-                        <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                           <Terminal className="w-4 h-4" /> 
-                           {editMode === 'visual' ? 'Visual Editor' : 'HTML Source'}
-                        </h3>
-                        <div className="flex bg-background/80 p-1 rounded-xl border border-border/50 shadow-inner">
-                           <button 
-                             onClick={() => handleModeSwitch('visual')}
-                             className={cn(
-                               "px-4 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all",
-                               editMode === 'visual' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/5"
-                             )}
-                           >
-                             Visual
-                           </button>
-                           <button 
-                             onClick={() => handleModeSwitch('code')}
-                             className={cn(
-                               "px-4 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all",
-                               editMode === 'code' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/5"
-                             )}
-                           >
-                             HTML Code
-                           </button>
-                        </div>
+                  <header className="p-4 px-6 border-b border-border/10 bg-secondary/5 flex justify-between items-center">
+                     <div className="flex bg-background/80 p-1 rounded-xl border">
+                        <button onClick={() => handleModeSwitch('visual')} className={cn("px-4 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all", editMode === 'visual' ? "bg-primary text-white shadow-lg" : "text-muted-foreground")}>Visual</button>
+                        <button onClick={() => handleModeSwitch('code')} className={cn("px-4 py-1.5 rounded-lg text-[9px] font-black uppercase transition-all", editMode === 'code' ? "bg-primary text-white shadow-lg" : "text-muted-foreground")}>Code</button>
                      </div>
-                     <Badge variant="outline" className="text-[7px] font-mono opacity-40">MIME: text/html</Badge>
+                     <Badge variant="outline" className="text-[7px] font-mono opacity-40">HTML</Badge>
                   </header>
                   <CardContent className="flex-1 p-0 overflow-hidden bg-white dark:bg-gray-950 flex flex-col">
                      {editMode === 'visual' ? (
                        <div className="flex-1 flex flex-col overflow-hidden">
-                          {/* Rich-Text Command Mesh */}
-                          <div className="p-2 border-b border-border/20 bg-secondary/10 flex flex-wrap gap-1 shrink-0">
-                             <Button variant="ghost" size="icon" onClick={() => execCommand('bold')} className="h-8 w-8 rounded-lg" title="Bold"><Bold className="w-4 h-4" /></Button>
-                             <Button variant="ghost" size="icon" onClick={() => execCommand('italic')} className="h-8 w-8 rounded-lg" title="Italic"><Italic className="w-4 h-4" /></Button>
-                             <div className="w-px h-4 bg-border/40 mx-1 self-center" />
-                             <Button variant="ghost" size="icon" onClick={() => execCommand('insertUnorderedList')} className="h-8 w-8 rounded-lg" title="Bullet List"><List className="w-4 h-4" /></Button>
-                             <Button variant="ghost" size="icon" onClick={() => execCommand('formatBlock', 'h1')} className="h-8 w-8 rounded-lg" title="Heading 1"><Heading1 className="w-4 h-4" /></Button>
-                             <Button variant="ghost" size="icon" onClick={() => execCommand('formatBlock', 'h2')} className="h-8 w-8 rounded-lg" title="Heading 2"><Heading2 className="w-4 h-4" /></Button>
-                             <div className="w-px h-4 bg-border/40 mx-1 self-center" />
-                             <Button variant="ghost" size="icon" onClick={() => execCommand('createLink', prompt('Target URL:') || '')} className="h-8 w-8 rounded-lg" title="Link"><Globe className="w-4 h-4" /></Button>
+                          <div className="p-2 border-b bg-secondary/10 flex flex-wrap gap-1">
+                             <Button variant="ghost" size="icon" onClick={() => execCommand('bold')} className="h-8 w-8"><Bold className="w-4 h-4" /></Button>
+                             <Button variant="ghost" size="icon" onClick={() => execCommand('italic')} className="h-8 w-8"><Italic className="w-4 h-4" /></Button>
+                             <Button variant="ghost" size="icon" onClick={() => execCommand('insertUnorderedList')} className="h-8 w-8"><List className="w-4 h-4" /></Button>
+                             <Button variant="ghost" size="icon" onClick={() => execCommand('formatBlock', 'h1')} className="h-8 w-8"><Heading1 className="w-4 h-4" /></Button>
+                             <Button variant="ghost" size="icon" onClick={() => execCommand('formatBlock', 'h2')} className="h-8 w-8"><Heading2 className="w-4 h-4" /></Button>
                           </div>
-                          
                           <div 
                             ref={visualEditorRef}
                             contentEditable
+                            suppressContentEditableWarning
                             className="flex-1 overflow-y-auto p-10 outline-none font-medium leading-relaxed prose dark:prose-invert max-w-none text-slate-800 dark:text-slate-200"
                             onBlur={() => {
                               if (visualEditorRef.current) {
@@ -559,34 +518,21 @@ export default function LegalSettingsPage() {
                             padding={0}
                             className="font-mono text-sm leading-relaxed text-gray-300 min-h-full"
                             textareaClassName="focus:outline-none"
-                            style={{
-                               fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace',
-                            }}
+                            style={{ fontFamily: '"Source Code Pro", monospace' }}
                           />
                        </div>
                      )}
                   </CardContent>
-                  {editMode === 'visual' && (
-                    <footer className="p-4 bg-primary/5 border-t border-border/10 flex items-center gap-3">
-                       <Info className="w-3.5 h-3.5 text-primary" />
-                       <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">
-                         Visual mode utilizes technical contentEditable mesh. Switch to Code for absolute precision.
-                       </p>
-                    </footer>
-                  )}
                </Card>
 
-               {/* Preview Node */}
                <Card className="border-none glass-card flex flex-col overflow-hidden">
-                  <header className="p-4 px-6 border-b border-border/10 bg-secondary/5 flex items-center justify-between shrink-0">
-                     <div className="flex items-center gap-6">
-                        <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                           <Eye className="w-4 h-4" /> Live Projection
-                        </h3>
-                        <div className="flex bg-background/50 p-1 rounded-xl border border-border/50">
-                           <button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><Monitor className="w-3.5 h-3.5" /></button>
-                           <button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><Smartphone className="w-3.5 h-3.5" /></button>
-                        </div>
+                  <header className="p-4 px-6 border-b border-border/10 bg-secondary/5 flex items-center justify-between">
+                     <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                        <Eye className="w-4 h-4" /> Projection
+                     </h3>
+                     <div className="flex bg-background/50 p-1 rounded-xl border">
+                        <button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg", previewDevice === 'desktop' ? "bg-primary text-white" : "opacity-40")}><Monitor className="w-3.5 h-3.5" /></button>
+                        <button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg", previewDevice === 'mobile' ? "bg-primary text-white" : "opacity-40")}><Smartphone className="w-3.5 h-3.5" /></button>
                      </div>
                   </header>
                   <CardContent className="flex-1 p-0 overflow-hidden relative bg-slate-200/50 dark:bg-slate-900/50 flex justify-center items-center">
@@ -594,12 +540,7 @@ export default function LegalSettingsPage() {
                        "transition-all duration-700 mx-auto bg-white shadow-3xl overflow-hidden relative",
                        previewDevice === 'desktop' ? "w-full h-full" : "w-[375px] h-[90%] rounded-[3rem] border-[12px] border-gray-900"
                      )}>
-                        <iframe className="w-full h-full border-none" title="Legal Projection" srcDoc={previewContent} />
-                     </div>
-                     <div className="absolute bottom-6 right-8 opacity-40 group hover:opacity-100 transition-opacity">
-                        <p className="text-[8px] font-black uppercase tracking-[0.3em] flex items-center gap-2">
-                           <ShieldCheck className="w-3 h-3 text-primary" /> Registry Preview Stabilized
-                        </p>
+                        <iframe className="w-full h-full border-none" title="Legal Projection" srcDoc={previewContent} sandbox="allow-same-origin" />
                      </div>
                   </CardContent>
                </Card>
@@ -608,79 +549,50 @@ export default function LegalSettingsPage() {
         )}
       </div>
 
-      {/* Meta Editor Dialog */}
       <Dialog open={isMetaOpen} onOpenChange={setIsMetaOpen}>
         <DialogContent className="glass-card border-none max-w-md rounded-[2.5rem] p-10">
           <DialogHeader className="space-y-4">
-             <DialogTitle className="text-2xl font-black uppercase">Technical Metadata</DialogTitle>
-             <DialogDescription>Define the identity and path for this instrument.</DialogDescription>
+             <DialogTitle className="text-2xl font-black uppercase">Metadata</DialogTitle>
           </DialogHeader>
           <div className="py-6 space-y-6">
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase ml-1">Registry Title</Label>
+                <Label className="text-[10px] font-black uppercase ml-1">Title</Label>
                 <Input value={metaForm.title} onChange={e => setMetaForm({...metaForm, title: e.target.value})} className="h-12 rounded-xl" />
              </div>
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase ml-1">URL Slug</Label>
+                <Label className="text-[10px] font-black uppercase ml-1">Slug</Label>
                 <Input value={metaForm.slug} onChange={e => setMetaForm({...metaForm, slug: e.target.value})} className="h-12 rounded-xl font-mono text-xs" />
              </div>
           </div>
           <DialogFooter className="gap-3">
              <Button variant="ghost" onClick={() => setIsMetaOpen(false)}>Cancel</Button>
-             <Button onClick={handleSaveMeta} disabled={isProcessing === 'meta'}>
-                {isProcessing === 'meta' ? <Loader2 className="animate-spin w-4 h-4" /> : 'Update Meta'}
-             </Button>
+             <Button onClick={handleSaveMeta} disabled={isProcessing === 'meta'}>Update Meta</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* History Ledger Dialog */}
       <Dialog open={isHistoryOpen} onOpenChange={setIsHistoryOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12 shadow-3xl">
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
-             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
-                <History className="w-10 h-10 text-primary" />
-             </div>
-             <DialogTitle className="text-3xl font-black uppercase tracking-tight">Version Ledger</DialogTitle>
-             <DialogDescription className="text-lg font-medium text-center">Clinical history of technical payload transitions for this node.</DialogDescription>
+             <History className="w-10 h-10 text-primary mx-auto" />
+             <DialogTitle className="text-3xl font-black uppercase tracking-tight">Ledger</DialogTitle>
           </DialogHeader>
-
           <div className="py-8 space-y-3 max-h-[50vh] overflow-y-auto custom-scrollbar pr-2">
-             {!historyNodes || historyNodes.length === 0 ? (
-               <div className="p-16 text-center opacity-40">
-                  <Clock className="w-12 h-12 mx-auto mb-4" />
-                  <p className="text-xs font-black uppercase tracking-widest">Registry history empty</p>
+             {historyNodes.map((h: any) => (
+               <div key={h.id} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all">
+                  <div className="text-left">
+                     <p className="font-bold text-sm uppercase">{h.changeNote || 'Manual Sync'}</p>
+                     <p className="text-[9px] font-black uppercase text-muted-foreground mt-1">{h.authorEmail} • {h.createdAt ? format(h.createdAt.toDate(), 'MMM dd, HH:mm') : 'Sync'}</p>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={() => handleRollback(h.id)} disabled={isProcessing !== null} className="rounded-xl h-10 px-5 gap-2 font-black uppercase text-[9px]">
+                     <RotateCcw className="w-3.5 h-3.5" /> Restore
+                  </Button>
                </div>
-             ) : (
-               historyNodes.map((h: any) => (
-                 <div key={h.id} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all group">
-                    <div className="flex items-center gap-4">
-                       <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 transition-transform">
-                          <FileCode className="w-5 h-5 text-primary" />
-                       </div>
-                       <div className="text-left">
-                          <p className="font-bold text-sm leading-tight">{h.changeNote || 'Manual Sync'}</p>
-                          <div className="flex items-center gap-3 mt-1 text-[9px] font-black uppercase tracking-widest text-muted-foreground/60">
-                             <span>{h.authorEmail}</span>
-                             <span>•</span>
-                             <span>{h.createdAt ? format(h.createdAt.toDate(), 'MMM dd, HH:mm') : 'Sync'}</span>
-                          </div>
-                       </div>
-                    </div>
-                    <Button variant="ghost" size="sm" onClick={() => handleRollback(h.id)} disabled={isProcessing !== null} className="rounded-xl h-10 px-5 gap-2 font-black uppercase text-[9px] tracking-widest hover:text-primary transition-all">
-                       <RotateCcw className="w-3.5 h-3.5" /> Restore Node
-                    </Button>
-                 </div>
-               ))
-             )}
+             ))}
           </div>
-
-          <DialogFooter>
-             <Button variant="ghost" onClick={() => setIsHistoryOpen(false)} className="w-full rounded-xl h-12 font-black uppercase text-[10px] tracking-widest border-border/50">Close Ledger Viewport</Button>
-          </DialogFooter>
+          <DialogFooter><Button variant="ghost" onClick={() => setIsHistoryOpen(false)} className="w-full">Close</Button></DialogFooter>
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }
