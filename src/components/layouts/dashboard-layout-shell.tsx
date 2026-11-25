@@ -59,7 +59,8 @@ import {
   MessageSquare,
   Radio,
   Timer,
-  Inbox
+  Inbox,
+  PlusCircle
 } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -204,6 +205,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             { label: 'Industries', href: '/dashboard/cms/industries', icon: Briefcase },
             { label: 'Packages', href: '/dashboard/cms/packages', icon: Box },
             { label: 'Package Categories', href: '/dashboard/cms/package-categories', icon: ListTodo },
+            { label: 'Technical Add-Ons', href: '/dashboard/cms/add-ons', icon: PlusCircle },
             { label: 'Blog', href: '/dashboard/cms/blog', icon: FileText },
             { label: 'Comments Mesh', href: '/dashboard/cms/comments', icon: MessageSquare },
             { label: 'FAQs', href: '/dashboard/cms/faq', icon: HelpCircle },
@@ -226,7 +228,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             { label: 'Hero Section', href: '/dashboard/cms/hero', icon: Rocket },
             { label: 'About Page', href: '/dashboard/settings/about', icon: Info },
             { label: 'Team Page', href: '/dashboard/settings/team-architect', icon: Users },
-            { label: 'Portfolio Page', href: '/dashboard/cms/portfolio', icon: Layout },
+            { label: 'Portfolio Page', href: '/dashboard/settings/portfolio-architect', icon: Layout },
             { label: 'Pricing Page', href: '/dashboard/cms/pricing', icon: Banknote },
             { label: 'Custom Nodes', href: '/dashboard/cms/custom', icon: FileEdit },
             { label: 'Layout Blueprints', href: '/dashboard/cms/blueprints', icon: Paintbrush },

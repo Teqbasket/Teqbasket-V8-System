@@ -194,7 +194,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const { data: packageCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'PACKAGE_CATEGORY'), where('isDeleted', '==', false)], 100);
   const { data: technologies } = useQueryMesh<any>('managed_content', [where('category', '==', 'TECHNOLOGY'), where('isDeleted', '==', false)], 100);
   const { data: faqCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'FAQ_CATEGORY'), where('isDeleted', '==', false)], 100);
-  const { data: addOns } = useQueryMesh<any>('managed_content', [where('category', '==', 'ADDON'), where('isDeleted', '==', false)], 100);
+  const { data: addOns, loading: loadingAddOns } = useQueryMesh<any>('managed_content', [where('category', '==', 'ADDON'), where('isDeleted', '==', false)], 100, canManage);
 
   const handleTitleChange = (title: string) => {
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -559,13 +559,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh]">
-          <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
+          <header className="p-8 border-b border-border/30 bg-secondary/5 flex justify-between items-center shrink-0">
             <div className="space-y-1"><Badge variant="outline" className="uppercase font-black text-primary border-primary/20">{(form.category as string)}</Badge><DialogTitle className="text-3xl font-black uppercase">{form.title || 'New Node'}</DialogTitle></div>
             <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)}><X className="w-6 h-6" /></Button>
           </header>
           
           <Tabs value={activeFormTab} onValueChange={setActiveFormTab} className="flex-1 flex flex-col overflow-hidden">
-            <TabsList className="bg-background/50 border-b rounded-none h-14 px-8 gap-8 shrink-0">
+            <TabsList className="bg-background/50 border-b border-border/10 rounded-none h-14 px-8 gap-8 shrink-0">
               <TabsTrigger value="general" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">General</TabsTrigger>
               {form.category === 'PORTFOLIO' && (
                 <>
@@ -708,47 +708,82 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
                     <div className="space-y-6 pt-6 border-t border-border/10">
                        <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary flex items-center gap-2"><PlusCircle className="w-4 h-4" /> Compatible Add-Ons & Dedicated Prices</h4>
-                       <div className="grid grid-cols-1 gap-4 p-4 bg-background/50 rounded-2xl border border-border/50">
-                          {addOns.map((addon: any) => {
-                            const isSelected = form.metadata.availableAddOnIds?.includes(addon.id);
-                            const overridePrice = form.metadata.addOnPriceOverrides?.[addon.id] || '';
-                            
-                            return (
-                              <div 
-                                key={addon.id} 
-                                className={cn(
-                                  "p-4 rounded-xl border transition-all flex items-center justify-between gap-6",
-                                  isSelected ? "bg-primary/5 border-primary shadow-sm" : "bg-transparent border-transparent opacity-60 grayscale hover:opacity-100"
-                                )}
-                              >
-                                 <div 
-                                  className="flex items-center gap-4 cursor-pointer flex-1 min-w-0"
-                                  onClick={() => toggleAddOnLink(addon.id)}
-                                 >
-                                    <Checkbox checked={isSelected} onCheckedChange={() => toggleAddOnLink(addon.id)} />
-                                    <div className="min-w-0">
-                                       <p className="text-xs font-black uppercase truncate">{addon.title}</p>
-                                       <p className="text-[9px] font-bold text-muted-foreground uppercase">Base: ${addon.metadata?.basePrice}</p>
-                                    </div>
-                                 </div>
+                       <div className="grid grid-cols-1 gap-4 p-4 bg-background/50 rounded-2xl border border-border/50 min-h-[100px] flex flex-col justify-center">
+                          {loadingAddOns ? (
+                             <div className="flex items-center justify-center p-8 gap-3">
+                                <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                <span className="text-[10px] font-black uppercase tracking-widest opacity-40">Syncing Add-On Registry...</span>
+                             </div>
+                          ) : addOns.length === 0 ? (
+                             <div className="flex flex-col items-center justify-center p-8 text-center space-y-4">
+                                <AlertCircle className="w-8 h-8 text-muted-foreground opacity-20" />
+                                <div className="space-y-1">
+                                   <p className="text-[10px] font-black uppercase tracking-widest opacity-40">No Add-Ons Resolved</p>
+                                   <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed max-w-[200px] mx-auto">
+                                      Initialize nodes in the Technical Add-Ons registry to link them here.
+                                   </p>
+                                </div>
+                                <Link href="/dashboard/cms/add-ons">
+                                   <Button variant="outline" size="sm" className="h-9 px-6 rounded-xl text-[9px] font-black uppercase border-primary/20 text-primary">
+                                      Manage Add-On Registry
+                                   </Button>
+                                </Link>
+                             </div>
+                          ) : (
+                             <div className="space-y-3">
+                                {addOns.map((addon: any) => {
+                                   const isSelected = form.metadata.availableAddOnIds?.includes(addon.id);
+                                   const overridePrice = form.metadata.addOnPriceOverrides?.[addon.id] || '';
+                                   const Icon = ICON_MAP[addon.icon] || PlusCircle;
+                                   
+                                   return (
+                                     <div 
+                                       key={addon.id} 
+                                       className={cn(
+                                         "p-4 rounded-xl border transition-all flex items-center justify-between gap-6 group",
+                                         isSelected ? "bg-primary/5 border-primary shadow-sm" : "bg-transparent border-transparent opacity-60 grayscale hover:opacity-100 hover:border-border/50"
+                                       )}
+                                     >
+                                        <div 
+                                         className="flex items-center gap-4 cursor-pointer flex-1 min-w-0"
+                                         onClick={() => toggleAddOnLink(addon.id)}
+                                        >
+                                           <Checkbox checked={isSelected} onCheckedChange={() => toggleAddOnLink(addon.id)} />
+                                           <div className="w-9 h-9 rounded-lg bg-background border border-border/50 flex items-center justify-center shrink-0">
+                                              <Icon className="w-4 h-4 text-primary/60" />
+                                           </div>
+                                           <div className="min-w-0">
+                                              <p className="text-xs font-black uppercase truncate group-hover:text-primary transition-colors">{addon.title}</p>
+                                              <p className="text-[9px] font-bold text-muted-foreground uppercase">Base: ${addon.metadata?.basePrice || '0'}</p>
+                                           </div>
+                                        </div>
 
-                                 {isSelected && (
-                                   <div className="flex items-center gap-3 animate-fade-in-up">
-                                      <Label className="text-[8px] font-black uppercase opacity-40">Dedicated Price</Label>
-                                      <div className="relative w-28">
-                                         <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                                         <Input 
-                                           placeholder={addon.metadata?.basePrice?.toString()} 
-                                           value={overridePrice}
-                                           onChange={e => updateAddOnOverridePrice(addon.id, e.target.value)}
-                                           className="h-9 pl-7 text-[10px] font-bold rounded-lg bg-background"
-                                         />
-                                      </div>
-                                   </div>
-                                 )}
-                              </div>
-                            );
-                          })}
+                                        {isSelected ? (
+                                          <div className="flex items-center gap-3 animate-fade-in-up">
+                                             <div className="h-8 w-px bg-border/40 mx-2" />
+                                             <div className="flex flex-col items-end">
+                                                <Label className="text-[8px] font-black uppercase opacity-40 mb-1">Dedicated Price</Label>
+                                                <div className="relative w-28">
+                                                   <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                                                   <Input 
+                                                     placeholder={addon.metadata?.basePrice?.toString()} 
+                                                     value={overridePrice}
+                                                     onChange={e => updateAddOnOverridePrice(addon.id, e.target.value)}
+                                                     className="h-9 pl-7 text-[10px] font-bold rounded-lg bg-background border-primary/20 focus:border-primary"
+                                                   />
+                                                </div>
+                                             </div>
+                                          </div>
+                                        ) : (
+                                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); toggleAddOnLink(addon.id); }} className="h-8 px-4 rounded-lg text-[9px] font-black uppercase tracking-tighter opacity-0 group-hover:opacity-100">
+                                             Link Node
+                                          </Button>
+                                        )}
+                                     </div>
+                                   );
+                                })}
+                             </div>
+                          )}
                        </div>
                     </div>
 
