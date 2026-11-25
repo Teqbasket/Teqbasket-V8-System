@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
   User, 
@@ -37,7 +36,6 @@ import {
   Crown,
   Gavel,
   UserCheck,
-  ShieldX,
   AlertCircle,
   RotateCcw
 } from 'lucide-react';
