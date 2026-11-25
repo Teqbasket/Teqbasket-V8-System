@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   CheckCircle2, 
@@ -50,6 +50,7 @@ import { useToast } from '@/hooks/use-toast';
 import { saveBookingRequest } from '@/app/actions/booking';
 import { orderBy, where } from 'firebase/firestore';
 import { useCurrency } from '@/components/currency-context';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const STORAGE_KEY = 'apn_booking_draft_v3';
 
@@ -60,11 +61,11 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - MASTER STABILIZED v4.1
+ * APN Project Initiation Wizard - MASTER STABILIZED v5.0
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
- * Hardened for absolute registry discipline and success redirection.
- * FIXED: Missing Lucide icon imports.
+ * Forensicially synchronized with the Services and Packages registry.
+ * Hardened for absolute index alignment and high-velocity discovery.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
@@ -73,15 +74,17 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   const { toast } = useToast();
   const { selectedCurrency } = useCurrency();
 
-  // 1. Registry Discovery Mesh
-  const { data: services, loading: loadingServices } = useQueryMesh<any>('managed_content', [
+  // 1. Registry Discovery Mesh - INDEX ALIGNED
+  const { data: services, loading: loadingServices, error: errorServices } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'SERVICE'),
+    where('isDeleted', '==', false),
     where('status', '==', 'published'),
     orderBy('displayOrder', 'asc')
   ]);
   
-  const { data: packages, loading: loadingPackages } = useQueryMesh<any>('managed_content', [
+  const { data: packages, loading: loadingPackages, error: errorPackages } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'PACKAGES'),
+    where('isDeleted', '==', false),
     where('status', '==', 'published'),
     orderBy('displayOrder', 'asc')
   ]);
@@ -206,6 +209,12 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     { id: 'ADDON_AUTH', label: 'Identity Guard (SSO)', price: '+$399', icon: Lock }
   ];
 
+  const ICON_MAP: Record<string, any> = {
+    Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
+    Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
+    MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase, Headset, Lock, Box
+  };
+
   return (
     <div className={cn("flex flex-col h-full", isModal ? "" : "max-w-5xl mx-auto space-y-12")}>
       
@@ -271,91 +280,126 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* STEP 2: MODULE */}
+        {/* STEP 2: MODULE - DYNAMICALLY RESOLVED */}
         {step === 2 && (
           <div className="space-y-8 animate-fade-in-up">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {loadingServices ? (
-                <div className="col-span-full flex justify-center p-12"><Loader2 className="animate-spin" /></div>
-              ) : services.map((s: any) => (
-                <button 
-                  key={s.id}
-                  onClick={() => setForm({...form, serviceId: s.id})}
-                  className={cn(
-                    "p-8 rounded-[2.5rem] border-2 transition-all duration-700 text-left flex flex-col gap-4 group relative overflow-hidden",
-                    form.serviceId === s.id 
-                      ? "bg-primary text-primary-foreground border-primary shadow-3xl" 
-                      : "bg-secondary/10 border-transparent hover:border-primary/20 hover:bg-background shadow-xl"
-                  )}
-                >
-                  <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border transition-all", form.serviceId === s.id ? "bg-white/20 border-white/20" : "bg-primary/5 border-primary/10 text-primary")}>
-                     <Zap className="w-6 h-6" />
-                  </div>
-                  <h4 className="font-black text-2xl uppercase tracking-tighter leading-none">{s.title}</h4>
-                  <p className={cn("text-xs font-medium leading-relaxed opacity-70", form.serviceId === s.id ? "text-white" : "")}>{s.description}</p>
-                  {form.serviceId === s.id && <CheckCircle2 className="absolute top-6 right-6 w-6 h-6 text-white" />}
-                </button>
-              ))}
-            </div>
+            {loadingServices ? (
+              <div className="flex flex-col items-center justify-center py-24 gap-4 opacity-40">
+                <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                <p className="text-[10px] font-black uppercase tracking-widest">Syncing Technical Modules...</p>
+              </div>
+            ) : errorServices ? (
+              <div className="py-12 text-center space-y-6">
+                <AlertCircle className="w-16 h-16 text-destructive mx-auto" />
+                <div className="space-y-2">
+                   <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+                   <p className="text-xs font-medium text-muted-foreground max-w-xs mx-auto">The discovery mesh for technical modules could not be established.</p>
+                </div>
+              </div>
+            ) : services.length === 0 ? (
+              <EmptyState icon={Box} title="No Modules Resolved" description="The technical service registry is currently quiescent." className="border-none bg-transparent" />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {services.map((s: any) => {
+                  const IconComp = ICON_MAP[s.icon] || Zap;
+                  return (
+                    <button 
+                      key={s.id}
+                      onClick={() => setForm({...form, serviceId: s.id})}
+                      className={cn(
+                        "p-8 rounded-[2.5rem] border-2 transition-all duration-700 text-left flex flex-col gap-4 group relative overflow-hidden",
+                        form.serviceId === s.id 
+                          ? "bg-primary text-primary-foreground border-primary shadow-3xl" 
+                          : "bg-secondary/10 border-transparent hover:border-primary/20 hover:bg-background shadow-xl"
+                      )}
+                    >
+                      <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border transition-all", form.serviceId === s.id ? "bg-white/20 border-white/20" : "bg-primary/5 border-primary/10 text-primary")}>
+                         <IconComp className="w-6 h-6" />
+                      </div>
+                      <h4 className="font-black text-2xl uppercase tracking-tighter leading-none">{s.title}</h4>
+                      <p className={cn("text-xs font-medium leading-relaxed opacity-70", form.serviceId === s.id ? "text-white" : "")}>{s.description}</p>
+                      {form.serviceId === s.id && <CheckCircle2 className="absolute top-6 right-6 w-6 h-6 text-white" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
-        {/* STEP 3: TIER & ADD-ONS */}
+        {/* STEP 3: TIER & ADD-ONS - DYNAMICALLY RESOLVED */}
         {step === 3 && (
           <div className="space-y-12 animate-fade-in-up">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {loadingPackages ? (
-                <div className="col-span-full flex justify-center p-12"><Loader2 className="animate-spin" /></div>
-              ) : packages.map((p: any) => (
-                <button 
-                  key={p.id}
-                  onClick={() => setForm({...form, packageId: p.id})}
-                  className={cn(
-                    "p-8 rounded-[2.5rem] border-2 transition-all duration-700 flex flex-col text-left group relative",
-                    form.packageId === p.id 
-                      ? "bg-primary text-primary-foreground border-primary shadow-3xl scale-[1.03] z-10" 
-                      : "bg-secondary/10 border-transparent hover:border-primary/20 shadow-xl"
-                  )}
-                >
-                  <div className="space-y-1 mb-8">
-                     <h4 className="font-black text-2xl tracking-tighter uppercase">{p.title}</h4>
-                     <Badge variant={form.packageId === p.id ? 'secondary' : 'default'} className="font-black px-3 py-1">
-                        ${p.metadata?.basePrice || 'Custom'}
-                     </Badge>
-                  </div>
-                  <p className={cn("text-[10px] font-medium leading-relaxed opacity-70", form.packageId === p.id ? "text-white" : "")}>{p.description}</p>
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-6 pt-10 border-t border-border/10">
-               <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
-                 <PlusCircle className="w-4 h-4" /> Technical Add-Ons
-               </h3>
-               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {addOnsList.map((addon) => (
-                    <div 
-                      key={addon.id}
-                      onClick={() => toggleAddOn(addon.id)}
+            {loadingPackages ? (
+              <div className="flex flex-col items-center justify-center py-24 gap-4 opacity-40">
+                <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                <p className="text-[10px] font-black uppercase tracking-widest">Syncing Investment Tiers...</p>
+              </div>
+            ) : errorPackages ? (
+              <div className="py-12 text-center space-y-6">
+                <AlertCircle className="w-16 h-16 text-destructive mx-auto" />
+                <div className="space-y-2">
+                   <p className="text-sm font-black uppercase tracking-widest text-destructive">Capital Mesh Error</p>
+                   <p className="text-xs font-medium text-muted-foreground max-w-xs mx-auto">The registry handshake for investment tiers has been interrupted.</p>
+                </div>
+              </div>
+            ) : packages.length === 0 ? (
+              <EmptyState icon={Box} title="No Tiers Resolved" description="The investment tier registry is currently quiescent." className="border-none bg-transparent" />
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {packages.map((p: any) => (
+                    <button 
+                      key={p.id}
+                      onClick={() => setForm({...form, packageId: p.id})}
                       className={cn(
-                        "p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between gap-4 group",
-                        form.selectedAddOns?.includes(addon.id) ? "bg-primary/5 border-primary shadow-lg" : "bg-secondary/5 border-transparent hover:border-primary/10"
+                        "p-8 rounded-[2.5rem] border-2 transition-all duration-700 flex flex-col text-left group relative",
+                        form.packageId === p.id 
+                          ? "bg-primary text-primary-foreground border-primary shadow-3xl scale-[1.03] z-10" 
+                          : "bg-secondary/10 border-transparent hover:border-primary/20 shadow-xl"
                       )}
                     >
-                      <div className="flex justify-between items-start">
-                        <div className="w-9 h-9 rounded-xl bg-background flex items-center justify-center border border-border/50 group-hover:border-primary/20">
-                          <addon.icon className="w-4 h-4 text-primary" />
-                        </div>
-                        <Checkbox checked={form.selectedAddOns?.includes(addon.id)} />
+                      <div className="space-y-1 mb-8">
+                         <h4 className="font-black text-2xl tracking-tighter uppercase">{p.title}</h4>
+                         <Badge variant={form.packageId === p.id ? 'secondary' : 'default'} className="font-black px-3 py-1">
+                            ${p.metadata?.basePrice || 'Custom'}
+                         </Badge>
                       </div>
-                      <div>
-                        <p className="text-[10px] font-black uppercase tracking-tight leading-none">{addon.label}</p>
-                        <p className="text-[11px] font-black text-primary mt-1">{addon.price}</p>
-                      </div>
-                    </div>
+                      <p className={cn("text-[10px] font-medium leading-relaxed opacity-70", form.packageId === p.id ? "text-white" : "")}>{p.description}</p>
+                    </button>
                   ))}
-               </div>
-            </div>
+                </div>
+
+                <div className="space-y-6 pt-10 border-t border-border/10">
+                   <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                     <PlusCircle className="w-4 h-4" /> Technical Add-Ons
+                   </h3>
+                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      {addOnsList.map((addon) => (
+                        <div 
+                          key={addon.id}
+                          onClick={() => toggleAddOn(addon.id)}
+                          className={cn(
+                            "p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between gap-4 group",
+                            form.selectedAddOns?.includes(addon.id) ? "bg-primary/5 border-primary shadow-lg" : "bg-secondary/5 border-transparent hover:border-primary/10"
+                          )}
+                        >
+                          <div className="flex justify-between items-start">
+                            <div className="w-9 h-9 rounded-xl bg-background flex items-center justify-center border border-border/50 group-hover:border-primary/20">
+                              <addon.icon className="w-4 h-4 text-primary" />
+                            </div>
+                            <Checkbox checked={form.selectedAddOns?.includes(addon.id)} />
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-black uppercase tracking-tight leading-none">{addon.label}</p>
+                            <p className="text-[11px] font-black text-primary mt-1">{addon.price}</p>
+                          </div>
+                        </div>
+                      ))}
+                   </div>
+                </div>
+              </>
+            )}
           </div>
         )}
 
