@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import { 
   Dialog, 
   DialogContent, 
@@ -29,10 +30,11 @@ import {
 } from '@/components/ui/dialog';
 
 /**
- * APN Cookie Consent Mesh - COMPLIANCE HARDENED v1.0
+ * APN Cookie Consent Mesh - COMPLIANCE HARDENED v1.1
  * 
  * Orchestrates technical consent for tracking nodes.
  * Features: Granular categories, persistence, and GA blocking logic.
+ * FIXED: Added missing Card component import.
  */
 
 export interface CookiePreferences {
