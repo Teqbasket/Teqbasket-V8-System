@@ -11,7 +11,9 @@ import {
   Cpu,
   AlertCircle,
   FileText,
-  ChevronRight
+  ChevronRight,
+  Settings2,
+  Mail
 } from 'lucide-react';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, limit } from 'firebase/firestore';
@@ -25,11 +27,12 @@ import Link from 'next/link';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Legal Discovery Node - PRODUCTION STABILIZED v15.0
+ * APN Legal Discovery Node - PRODUCTION STABILIZED v17.0
  * 
  * Clinical public viewport for strategic instruments.
  * ENFORCEMENT: Enforces natural height (no internal scrolls) and safe HTML rendering.
- * DESIGN: Integrated wide-layout architecture with absolute responsive mesh.
+ * DESIGN: Synchronized wide-layout architecture across all policy nodes.
+ * RECALIBRATED: Integrated specialized action nodes for Privacy and Cookie policies.
  */
 
 const cleanHtmlPayload = (html: string) => {
@@ -74,6 +77,10 @@ export default function LegalPolicyPage() {
     return cleanHtmlPayload(policyNode.body.html);
   }, [policyNode]);
 
+  const handleOpenCookieSettings = () => {
+    window.dispatchEvent(new Event('apn_open_cookie_settings'));
+  };
+
   if (loading) {
     return (
       <PublicLayoutShell>
@@ -113,6 +120,9 @@ export default function LegalPolicyPage() {
       </PublicLayoutShell>
     );
   }
+
+  const isCookiePolicy = slug === 'cookie-policy';
+  const isPrivacyPolicy = slug === 'privacy-policy';
 
   return (
     <PublicLayoutShell>
@@ -166,11 +176,34 @@ export default function LegalPolicyPage() {
                  <ChevronRight className="w-3 h-3 opacity-40 shrink-0" />
                  <span className="text-primary truncate">{policyNode.title}</span>
               </div>
+
+              {/* Specialized Action Nodes */}
+              <div className="flex items-center gap-4">
+                 {isCookiePolicy && (
+                   <Button 
+                    onClick={handleOpenCookieSettings}
+                    variant="ghost" 
+                    className="h-8 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 bg-primary/5 text-primary border border-primary/20"
+                   >
+                     <Settings2 className="w-3 h-3" /> Manage Preferences
+                   </Button>
+                 )}
+                 {isPrivacyPolicy && (
+                   <a href="mailto:privacy@apnwebworks.ca">
+                    <Button 
+                      variant="ghost" 
+                      className="h-8 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 bg-accent/5 text-accent border border-accent/20"
+                    >
+                      <Mail className="w-3 h-3" /> Contact Privacy Office
+                    </Button>
+                   </a>
+                 )}
+              </div>
            </div>
         </div>
 
         {/* PHASE 2: DOCUMENT CORE - NATURAL HEIGHT MESH */}
-        <main className="flex-1 w-full max-w-5xl mx-auto px-6 py-16 lg:py-24">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-6 py-16 lg:py-24">
           <div className="animate-fade-in-up">
             
             {/* Scoped Architectural Styling */}
@@ -251,7 +284,7 @@ export default function LegalPolicyPage() {
                  <Cpu className="w-6 h-6" />
                  <div className="h-px w-16 md:w-24 bg-foreground" />
               </div>
-              <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground max-w-xl mx-auto leading-loose">
+              <p className="text-[9px] font-black uppercase tracking-[0.5em] text-muted-foreground max-w-xl mx-auto leading-loose text-center">
                 ZERO-TRUST ARCHITECTURE • STABILIZED IN REGISTRY NODE 01 • GLOBAL BUSINESS OS MESH
               </p>
            </div>

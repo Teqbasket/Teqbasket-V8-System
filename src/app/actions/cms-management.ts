@@ -12,9 +12,10 @@ import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel - STABILIZED v1.8
+ * APN CMS Orchestration Kernel - STABILIZED v2.0
  * Handles privileged publication and lifecycle management for public assets.
  * Hardened with authoritative path revalidation for legal and discovery nodes.
+ * RECALIBRATED: LEGAL category bypasses its own readiness check to prevent logical deadlock.
  */
 
 export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
