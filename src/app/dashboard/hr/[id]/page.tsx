@@ -100,13 +100,6 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
-/**
- * APN Personnel HR Detail Node - STABILIZED v8.0
- * 
- * Orchestrates clinical synchronization across HR, Staff, and Telemetry registries.
- * Hardened for absolute resolution during Next.js 15 build cycles.
- * RECALIBRATED: Resolved JSX parser conflict by removing local StatusIndicator redefinition.
- */
 export default function EmployeeHRDetail() {
   const params = useParams();
   const id = params?.id as string;
@@ -148,7 +141,7 @@ export default function EmployeeHRDetail() {
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  // --- TEMPORAL RESOLUTION: Must be declared before synthesis consumers ---
+  // --- DEPENDENCY RESOLUTION: INTERVAL MESH ---
   const interval = useMemo(() => {
     const now = new Date();
     switch (period) {
