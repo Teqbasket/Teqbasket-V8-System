@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Clock, 
   Calendar, 
@@ -38,6 +38,8 @@ import {
   Send,
   Save
 } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -47,7 +49,7 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
+  DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -58,7 +60,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { clockInNode, clockOutNode, submitTimesheet, updateTimeManual, adjudicateTimesheet } from '@/app/actions/time-tracking';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
-import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, isWeekend, addDays, addMonths, isBefore, startOfDay } from 'date-fns';
+import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, isWeekend, addDays, isBefore, startOfDay } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -74,15 +76,17 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Workforce Telemetry Hub - STABILIZED v4.3
- * High-fidelity interface for attendance, task timers, and weekly adjudication.
- * FIXED: Resolved ReferenceError for Save icon.
+ * APN Workforce Telemetry Hub - HYDRATION STABILIZED v4.4
+ * Recalibrated to prevent hydration mismatch errors caused by dynamic date nodes.
  */
 export default function TimesheetHub() {
   const { user } = useUser();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
-  const [selectedWeek, setSelectedWeek] = useState(startOfWeek(new Date(), { weekStartsOn: 1 }));
+  
+  const [hasMounted, setHasMounted] = useState(false);
+  const [selectedWeek, setSelectedWeek] = useState<Date>(new Date());
+  
   const [isEditDialogOpen, setIsEditOpen] = useState(false);
   const [isSettleDialogOpen, setIsSettleOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<any>(null);
@@ -91,38 +95,43 @@ export default function TimesheetHub() {
   const [correction, setCorrection] = useState({ hours: '', reason: '' });
   const [reviewNote, setReviewNote] = useState('');
 
-  const weekStart = startOfWeek(selectedWeek, { weekStartsOn: 1 });
-  const weekEnd = endOfWeek(selectedWeek, { weekStartsOn: 1 });
-  const days = eachDayOfInterval({ start: weekStart, end: weekEnd });
+  // SECURE HANDSHAKE: Ensure selected week is calibrated to Monday
+  useEffect(() => {
+    setSelectedWeek(startOfWeek(new Date(), { weekStartsOn: 1 }));
+    setHasMounted(true);
+  }, []);
+
+  const weekStart = useMemo(() => startOfWeek(selectedWeek, { weekStartsOn: 1 }), [selectedWeek]);
+  const weekEnd = useMemo(() => endOfWeek(selectedWeek, { weekStartsOn: 1 }), [selectedWeek]);
+  const days = useMemo(() => eachDayOfInterval({ start: weekStart, end: weekEnd }), [weekStart, weekEnd]);
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- REGISTRY HANDSHAKE MESH ---
-  const dateStr = format(new Date(), 'yyyy-MM-dd');
-  const weekStr = format(weekStart, 'yyyy-MM-dd');
+  const dateStr = useMemo(() => hasMounted ? format(new Date(), 'yyyy-MM-dd') : '', [hasMounted]);
+  const weekStr = useMemo(() => format(weekStart, 'yyyy-MM-dd'), [weekStart]);
 
   const { data: entries, loading: loadingEntries } = useQueryMesh<any>('timeEntries', [
     where('date', '>=', weekStr),
     where('date', '<=', format(weekEnd, 'yyyy-MM-dd'))
-  ], 500, permissionsLoaded);
+  ], 500, permissionsLoaded && hasMounted);
 
   const { data: timesheets } = useQueryMesh<any>('timesheets', [
     where('weekStartDate', '==', weekStr)
-  ], 50, permissionsLoaded);
+  ], 50, permissionsLoaded && hasMounted);
 
   const { data: tasks } = useQueryMesh<any>('tasks', [where('isDeleted', '==', false)], 100);
   const { data: projects } = useQueryMesh<any>('projects', [where('isDeleted', '==', false)], 100);
   const { data: staff } = useQueryMesh<any>('staff_members', [], 100, isStaffMember);
-  const { data: leaves } = useQueryMesh<any>('leave_requests', [where('status', '==', 'APPROVED')], 100, isStaffMember);
 
   const activeAttendance = useMemo(() => 
-    entries.find(e => e.userId === user?.uid && e.type === 'ATTENDANCE' && e.date === dateStr),
-    [entries, user?.uid, dateStr]
+    hasMounted ? entries.find(e => e.userId === user?.uid && e.type === 'ATTENDANCE' && e.date === dateStr) : null,
+    [entries, user?.uid, dateStr, hasMounted]
   );
 
   const currentTimesheet = useMemo(() => 
-    timesheets.find(ts => ts.userId === user?.uid),
-    [timesheets, user?.uid]
+    hasMounted ? timesheets.find(ts => ts.userId === user?.uid) : null,
+    [timesheets, user?.uid, hasMounted]
   );
 
   const resolveDate = (val: any) => {
@@ -183,7 +192,7 @@ export default function TimesheetHub() {
   };
 
   const handleAdjudicate = async (status: any) => {
-    if (!user || !selectedEntry) return; // Here selectedEntry is actually the timesheet from manager view
+    if (!user || !selectedEntry) return;
     setIsProcessing(status);
     try {
       const res = await adjudicateTimesheet(user.uid, selectedEntry.id, status, reviewNote);
@@ -202,13 +211,23 @@ export default function TimesheetHub() {
   };
 
   const weekStats = useMemo(() => {
+    if (!hasMounted) return { attendance: 0, taskWork: 0 };
     const userEntries = entries.filter(e => e.userId === user?.uid);
     const attendance = userEntries.filter(e => e.type === 'ATTENDANCE').reduce((acc, c) => acc + c.totalSeconds, 0);
     const taskWork = userEntries.filter(e => e.type === 'TASK').reduce((acc, c) => acc + c.totalSeconds, 0);
     return { attendance, taskWork };
-  }, [entries, user?.uid]);
+  }, [entries, user?.uid, hasMounted]);
 
   const isClockedIn = activeAttendance?.status === 'RUNNING';
+
+  if (!hasMounted || !permissionsLoaded) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
+        <Loader2 className="animate-spin text-primary w-12 h-12" />
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Initializing Telemetry Mesh...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-12 pb-32 animate-fade-in-up">

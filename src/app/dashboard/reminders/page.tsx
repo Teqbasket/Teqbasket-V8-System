@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Bell, 
   Plus, 
@@ -86,7 +86,7 @@ import {
 import { where } from 'firebase/firestore';
 
 /**
- * APN Reminder Control Center - STABILIZED v2.8
+ * APN Reminder Control Center - HYDRATION STABILIZED v2.9
  * Forensic synchronization for temporal nodes.
  */
 
@@ -112,44 +112,19 @@ export default function ReminderControlCenter() {
   const { user } = useUser();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
+  
+  const [hasMounted, setHasMounted] = useState(false);
   const [activeTab, setActiveTab] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
-  
-  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
-  const isClient = profile?.roles?.includes('CLIENT');
 
-  const reminderConstraints = useMemo(() => {
-    if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
-    if (isStaffMember) return [where('isDeleted', '==', false)];
-    return [where('participants', 'array-contains', user.uid), where('isDeleted', '==', false)];
-  }, [user?.uid, isStaffMember, profile, permissionsLoaded]);
-
-  const { data: reminders, loading } = useQueryMesh<Reminder>(
-    'reminders', 
-    reminderConstraints, 
-    100, 
-    !!user && permissionsLoaded && !!profile
-  );
-  
-  const { data: staff } = useFetchMesh<any>('staff_members', [where('isDeleted', '==', false)], 50, isStaffMember);
-  
-  const clientConstraints = useMemo(() => {
-    if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
-    if (isClient) return [where('clientId', '==', user.uid), where('isDeleted', '==', false)];
-    if (!isStaffMember) return [where('isDeleted', '==', true)];
-    return [where('isDeleted', '==', false)];
-  }, [isClient, isStaffMember, user?.uid, profile, permissionsLoaded]);
-
-  const { data: clients } = useFetchMesh<any>('clients', clientConstraints, 50, permissionsLoaded && isStaffMember);
-  const { data: projects } = useFetchMesh<any>('projects', clientConstraints, 50, permissionsLoaded && !!profile);
-
+  // Form State initialized to null/static to avoid mismatch
   const [form, setForm] = useState<Partial<Reminder & { protocol?: string }>>({
     title: '',
     description: '',
-    scheduledTime: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
+    scheduledTime: '',
     type: 'ONE_TIME',
     protocol: 'CUSTOM',
     recurrence: { frequency: 'DAILY', interval: 1, daysOfWeek: [] },
@@ -160,7 +135,45 @@ export default function ReminderControlCenter() {
     visibility: 'INTERNAL'
   });
 
+  useEffect(() => {
+    setHasMounted(true);
+    setForm(prev => ({
+      ...prev,
+      scheduledTime: format(new Date(), "yyyy-MM-dd'T'HH:mm")
+    }));
+  }, []);
+
+  const reminderConstraints = useMemo(() => {
+    if (!user || !permissionsLoaded || !profile || !hasMounted) return [where('isDeleted', '==', true)];
+    if (isStaffMember) return [where('isDeleted', '==', false)];
+    return [where('participants', 'array-contains', user.uid), where('isDeleted', '==', false)];
+  }, [user?.uid, isStaffMember, profile, permissionsLoaded, hasMounted]);
+
+  const { data: reminders, loading } = useQueryMesh<Reminder>(
+    'reminders', 
+    reminderConstraints, 
+    100, 
+    !!user && permissionsLoaded && !!profile && hasMounted
+  );
+  
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const isClient = profile?.roles?.includes('CLIENT');
+  
+  const { data: staff } = useFetchMesh<any>('staff_members', [where('isDeleted', '==', false)], 50, isStaffMember && hasMounted);
+  
+  const clientConstraints = useMemo(() => {
+    if (!user || !permissionsLoaded || !profile || !hasMounted) return [where('isDeleted', '==', true)];
+    if (isClient) return [where('clientId', '==', user.uid), where('isDeleted', '==', false)];
+    if (!isStaffMember) return [where('isDeleted', '==', true)];
+    return [where('isDeleted', '==', false)];
+  }, [isClient, isStaffMember, user?.uid, profile, permissionsLoaded, hasMounted]);
+
+  const { data: clients } = useFetchMesh<any>('clients', clientConstraints, 50, permissionsLoaded && isStaffMember && hasMounted);
+  const { data: projects } = useFetchMesh<any>('projects', clientConstraints, 50, permissionsLoaded && !!profile && hasMounted);
+
   const categorizedReminders = useMemo(() => {
+    if (!hasMounted) return { overdue: [], today: [], next7Days: [], upcoming: [], completed: [] };
+
     const now = new Date();
     const weekFromNow = endOfDay(addDays(now, 7));
 
@@ -193,7 +206,7 @@ export default function ReminderControlCenter() {
         return target && isAfter(target, weekFromNow);
       })
     };
-  }, [reminders, activeTab, searchQuery]);
+  }, [reminders, activeTab, searchQuery, hasMounted]);
 
   const handleSyncMesh = async () => {
     if (!user) return;
@@ -312,7 +325,7 @@ export default function ReminderControlCenter() {
           <div className="pt-4 border-t border-border/20 flex items-center justify-between gap-4">
              <div className="flex gap-1.5 flex-1">
                 <Button onClick={() => handleComplete(rem.id)} disabled={isProcessing === rem.id} className="flex-1 h-9 rounded-xl gap-2 font-black uppercase text-[8px] tracking-widest shadow-lg bg-primary text-white">
-                   {isProcessing === rem.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
+                   {isProcessing === rem.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3" />}
                    Settle
                 </Button>
                 <DropdownMenu>
@@ -337,6 +350,15 @@ export default function ReminderControlCenter() {
        </CardContent>
     </Card>
   );
+
+  if (!hasMounted || !permissionsLoaded) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Initializing Reminders Mesh...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-12 pb-32">
@@ -478,7 +500,7 @@ export default function ReminderControlCenter() {
              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Temporal Start Node</Label>
-                   <Input type="datetime-local" value={form.scheduledTime} onChange={e => setForm({...form, scheduledTime: e.target.value})} className="h-12 rounded-2xl" disabled={form.protocol === 'RENEWAL_MILESTONES'} />
+                   <Input type="datetime-local" value={form.scheduledTime} onChange={e => setForm({...form, scheduledTime: e.target.value})} className="h-12 rounded-xl" disabled={form.protocol === 'RENEWAL_MILESTONES'} />
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Reminder Protocol</Label>
