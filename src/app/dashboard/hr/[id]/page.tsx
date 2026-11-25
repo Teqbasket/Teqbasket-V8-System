@@ -36,7 +36,9 @@ import {
   Medal,
   Crown,
   Gavel,
-  UserCheck
+  UserCheck,
+  ShieldX,
+  BadgeAlert
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where } from 'firebase/firestore';
@@ -98,11 +100,24 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Personnel HR Detail Node - STABILIZED v4.5
+ * APN Personnel HR Detail Node - STABILIZED v5.0
  * 
  * Orchestrates clinical synchronization across HR, Staff, and Telemetry registries.
- * Fixed: Variable initialization order and redundant component collision.
+ * Fixed: Sequential initialization anomaly and variable mesh collision.
  */
+
+// --- TEMPORAL RESOLUTION KERNEL ---
+const resolveDate = (val: any): Date | null => {
+  if (!val) return null;
+  if (typeof val.toDate === 'function') return val.toDate();
+  if (val instanceof Date) return val;
+  if (val && typeof val === 'object' && val._seconds !== undefined) {
+    return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+  }
+  const d = new Date(val);
+  return isNaN(d.getTime()) ? null : d;
+};
+
 export default function EmployeeHRDetail() {
   const params = useParams();
   const id = params?.id as string;
@@ -119,7 +134,7 @@ export default function EmployeeHRDetail() {
   const [isProcessing, setIsProcessing] = useState(false);
 
   // --- REGISTRY HANDSHAKE MESH ---
-  const { data: hrProfile, loading: profileLoading } = useDocMesh<HREmployeeProfile>('hr_employees', id);
+  const { data: hrProfile, loading: profileLoading, error: profileError } = useDocMesh<HREmployeeProfile>('hr_employees', id);
   const { data: staffMember, loading: staffMemberLoading } = useDocMesh<any>('staff_members', id);
   
   const { data: allStaff, loading: loadingStaff } = useQueryMesh<any>('hr_employees');
@@ -131,18 +146,6 @@ export default function EmployeeHRDetail() {
   const { data: userTimeEntries, loading: loadingUserTime } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
-
-  // --- TEMPORAL RESOLUTION KERNEL ---
-  const resolveDate = (val: any): Date | null => {
-    if (!val) return null;
-    if (typeof val.toDate === 'function') return val.toDate();
-    if (val instanceof Date) return val;
-    if (val && typeof val === 'object' && val._seconds !== undefined) {
-      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
-    }
-    const d = new Date(val);
-    return isNaN(d.getTime()) ? null : d;
-  };
 
   const interval = useMemo(() => {
     const now = new Date();
@@ -160,22 +163,27 @@ export default function EmployeeHRDetail() {
   const performanceMesh = useMemo(() => {
     if (!hrProfile || allStaff.length === 0 || loadingStaff || loadingTasks) return null;
 
-    const metrics = synthesizeUserMetrics(id, allTasks, allProjects, allTimeEntries, interval);
-    const synthesis = calculatePerformanceScore(metrics);
+    try {
+      const metrics = synthesizeUserMetrics(id, allTasks, allProjects, allTimeEntries, interval);
+      const synthesis = calculatePerformanceScore(metrics);
 
-    const allRanks = calculateRankings(allStaff, allTasks, allProjects, allTimeEntries, interval);
-    const userRank = allRanks.find(r => r.uid === id) || { overallRank: 0, departmentRank: 0 };
+      const allRanks = calculateRankings(allStaff, allTasks, allProjects, allTimeEntries, interval);
+      const userRank = allRanks.find(r => r.uid === id) || { overallRank: 0, departmentRank: 0 };
 
-    const trend = calculateHistoricalTrend(id, allTasks, allProjects, allTimeEntries, 6);
+      const trend = calculateHistoricalTrend(id, allTasks, allProjects, allTimeEntries, 6);
 
-    return {
-      metrics,
-      scoring: synthesis,
-      ranks: userRank,
-      trend,
-      totalPersonnel: allStaff.length,
-      deptPersonnel: allStaff.filter(s => s.department === hrProfile.department).length
-    };
+      return {
+        metrics,
+        scoring: synthesis,
+        ranks: userRank,
+        trend,
+        totalPersonnel: allStaff.length,
+        deptPersonnel: allStaff.filter(s => s.department === hrProfile.department).length
+      };
+    } catch (e) {
+      console.warn('[PERFORMANCE MESH] Synthesis failure', e);
+      return null;
+    }
   }, [id, hrProfile, allStaff, allTasks, allProjects, allTimeEntries, interval, loadingStaff, loadingTasks]);
 
   const attendanceMesh = useMemo(() => {
@@ -260,9 +268,24 @@ export default function EmployeeHRDetail() {
     );
   }
 
+  if (profileError) {
+    return (
+      <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-6">
+        <BadgeAlert className="w-12 h-12 text-destructive mx-auto mb-4" />
+        <div className="space-y-2">
+          <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+          <p className="text-xs font-medium text-muted-foreground">The technical discovery mesh for this identity could not be established.</p>
+        </div>
+        <Button variant="outline" className="rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs" onClick={() => window.location.reload()}>
+           <RotateCcw className="w-4 h-4" /> Retry Handshake
+        </Button>
+      </div>
+    );
+  }
+
   if (!hrProfile) {
     return (
-      <EmptyState icon={User} title="Node Not Found" description="The requested personnel node does not exist in the active registry." />
+      <EmptyState icon={User} title="Node Not Found" description="The requested personnel node does not exist in the active registry." actionLabel="Return to Team" onAction={() => router.push('/dashboard/settings/team')} />
     );
   }
 
@@ -393,7 +416,7 @@ export default function EmployeeHRDetail() {
            />
            <div className="flex gap-4 print:hidden">
               <Button variant="outline" onClick={() => { window.print(); }} className="rounded-xl gap-2 h-12 px-8 font-black uppercase text-[10px] tracking-widest">
-                 <Printer className="w-4 h-4" /> Print Artifact
+                 <Printer className="w-4 h-4" /> Print ID Node
               </Button>
            </div>
         </TabsContent>
@@ -405,8 +428,7 @@ export default function EmployeeHRDetail() {
                      <Activity className="w-6 h-6 text-primary" /> Registry Telemetry (14 Days)
                   </h3>
                   <div className="grid grid-cols-1 gap-3">
-                     {attendanceMesh.map((day, i) => {
-                       return (
+                     {attendanceMesh.map((day, i) => (
                         <Card key={i} className="border-none glass-card p-5 group hover:border-primary/20 transition-all flex items-center justify-between">
                            <div className="flex items-center gap-6">
                               <div className="text-center w-12">
@@ -426,8 +448,7 @@ export default function EmployeeHRDetail() {
                            </div>
                            {day.isOvertime && <Badge variant="warning" className="text-[7px] font-black">OVERTIME</Badge>}
                         </Card>
-                       );
-                     })}
+                     ))}
                   </div>
                </div>
                <div className="lg:col-span-4 space-y-8">
@@ -485,14 +506,12 @@ export default function EmployeeHRDetail() {
                      </p>
                      
                      <div className="flex flex-wrap gap-4 pt-4">
-                        {performanceMesh && performanceMesh.scoring.breakdown.map((f, i) => {
-                          return (
-                            <div key={i} className="px-4 py-2 bg-secondary/10 rounded-xl border border-border/50 group hover:border-primary/40 transition-all">
+                        {performanceMesh && performanceMesh.scoring.breakdown.map((f, i) => (
+                           <div key={i} className="px-4 py-2 bg-secondary/10 rounded-xl border border-border/50 group hover:border-primary/40 transition-all">
                                <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-primary transition-colors">{f.factor}</p>
                                <p className="text-sm font-black">{Math.round(f.value)}%</p>
                             </div>
-                          );
-                        })}
+                        ))}
                      </div>
                   </div>
 
@@ -552,16 +571,14 @@ export default function EmployeeHRDetail() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/20">
-                    {userLeaves.map((l: any) => {
-                      return (
+                    {userLeaves.map((l: any) => (
                         <tr key={l.id} className="group">
                           <td className="p-6 text-sm font-medium"><Badge variant="outline">{l.type}</Badge></td>
                           <td className="p-6 text-sm font-medium">{format(resolveDate(l.startDate)!, 'MMM dd')} - {format(resolveDate(l.endDate)!, 'MMM dd, yyyy')}</td>
                           <td className="p-6 text-sm font-medium">{l.totalDays}</td>
                           <td className="p-6 text-sm font-medium"><StatusIndicator status={l.status} label={l.status} /></td>
                         </tr>
-                      );
-                    })}
+                    ))}
                   </tbody>
                 </table>
              </div>
@@ -590,8 +607,7 @@ export default function EmployeeHRDetail() {
            <Card className="border-none glass-card p-10">
               <h3 className="text-xl font-black uppercase font-headline mb-6">Identity Logs</h3>
               <div className="space-y-4">
-                 {userTimeEntries.slice(0, 10).map((e: any) => {
-                   return (
+                 {userTimeEntries.slice(0, 10).map((e: any) => (
                     <div key={e.id} className="flex items-center justify-between p-5 bg-secondary/5 rounded-2xl border border-border/20 group hover:border-primary/20 transition-all">
                        <div className="flex items-center gap-4">
                           <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center"><Clock className="w-5 h-5 text-primary opacity-40" /></div>
@@ -600,8 +616,7 @@ export default function EmployeeHRDetail() {
                        <Badge variant="outline" className="text-[9px] font-black uppercase">{e.type}</Badge>
                        <span className="text-xs font-black text-primary">{Math.round(e.totalSeconds / 3600)}h Logged</span>
                     </div>
-                   );
-                 })}
+                 ))}
               </div>
            </Card>
         </TabsContent>
