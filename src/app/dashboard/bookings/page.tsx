@@ -7,43 +7,47 @@ import {
   MoreVertical, 
   Mail, 
   Phone, 
-  ArrowUpRight,
-  Clock,
-  Briefcase,
-  Loader2,
-  Trash2,
-  Edit3,
-  CheckCircle2,
-  AlertCircle,
-  TrendingUp,
-  Inbox,
-  Zap,
-  DollarSign,
-  FileText,
-  Target,
-  Globe,
-  Info,
-  X,
-  ShieldCheck,
-  ChevronRight,
-  PlusCircle,
-  History,
-  Link as LinkIcon,
-  Archive,
-  ArrowRight,
-  Palette,
-  Rocket,
-  ExternalLink,
-  Save,
-  Filter,
-  RotateCcw,
-  User
+  ArrowUpRight, 
+  Clock, 
+  Briefcase, 
+  Loader2, 
+  Trash2, 
+  Edit3, 
+  CheckCircle2, 
+  AlertCircle, 
+  TrendingUp, 
+  Inbox, 
+  Zap, 
+  DollarSign, 
+  FileText, 
+  Target, 
+  Globe, 
+  Info, 
+  X, 
+  ShieldCheck, 
+  ChevronRight, 
+  PlusCircle, 
+  History, 
+  Link as LinkIcon, 
+  Archive, 
+  ArrowRight, 
+  Palette, 
+  Rocket, 
+  ExternalLink, 
+  Save, 
+  Filter, 
+  RotateCcw, 
+  User,
+  FileCheck2,
+  Lock,
+  Download,
+  ShieldAlert
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -74,11 +78,11 @@ import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking
 const STATUS_OPTIONS = ['ALL', 'DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'QUOTED', 'ACCEPTED', 'REJECTED', 'CONVERTED'];
 
 /**
- * APN Administrative Intake Registry - STABILIZED v6.0
+ * APN Administrative Intake Registry - STABILIZED v7.0
  * 
  * High-fidelity command node for mission-critical service requests.
  * Orchestrates technical discovery and status transitions.
- * FIXED: Resolved RotateCcw and User ReferenceErrors.
+ * ENHANCED: Full metadata projection including Add-ons, Compliance, and Binary Artifacts.
  */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -98,6 +102,11 @@ export default function AdminBookingRegistry() {
   const { data: services } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'SERVICE'),
     where('status', '==', 'published')
+  ]);
+
+  const { data: addOns } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'ADDON'),
+    where('isDeleted', '==', false)
   ]);
 
   const stats = useMemo(() => {
@@ -158,6 +167,28 @@ export default function AdminBookingRegistry() {
       setIsProcessingAction(false);
     }
   };
+
+  // --- RESOLUTION MESH: Selected Enhancements ---
+  const selectedAddOnNodes = useMemo(() => {
+    if (!selectedBooking?.selectedAddOnIds || !addOns) return [];
+    return addOns.filter(a => selectedBooking.selectedAddOnIds.includes(a.id));
+  }, [selectedBooking, addOns]);
+
+  const financialMetrics = useMemo(() => {
+    if (!selectedBooking) return { subtotal: 0, tax: 0, total: 0 };
+    
+    // Attempt to resolve subtotal from add-ons if not explicitly saved
+    const basePrice = selectedBooking.metadata?.basePrice || 0;
+    const addOnsTotal = selectedAddOnNodes.reduce((acc, curr) => {
+      return acc + (parseFloat(curr.metadata?.basePrice?.toString() || '0') || 0);
+    }, 0);
+    
+    const subtotal = parseFloat(basePrice) + addOnsTotal;
+    const tax = subtotal * 0.13;
+    const total = subtotal + tax;
+    
+    return { subtotal, tax, total };
+  }, [selectedBooking, selectedAddOnNodes]);
 
   if (loading && bookings.length === 0) {
     return (
@@ -330,7 +361,7 @@ export default function AdminBookingRegistry() {
 
       {/* Details Viewport */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
+        <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
           <div className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex justify-between items-start shrink-0">
              <div className="space-y-3 flex-1">
                 <div className="flex items-center gap-3">
@@ -363,19 +394,22 @@ export default function AdminBookingRegistry() {
 
                    <div className="space-y-6">
                       <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
-                         <DollarSign className="w-4 h-4" /> Financial Allocation
+                         <PlusCircle className="w-4 h-4" /> Enhancement Mesh (Add-Ons)
                       </h4>
-                      <div className="grid grid-cols-2 gap-4">
-                         <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
-                            <p className="text-[8px] font-black uppercase opacity-40 mb-1">Budget Range</p>
-                            <p className="font-black text-sm">${selectedBooking?.budget || 'Undefined'}</p>
-                         </div>
-                         <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
-                            <p className="text-[8px] font-black uppercase opacity-40 mb-1">Timeline</p>
-                            <p className="font-black text-sm uppercase">{selectedBooking?.timeline || 'Normal'}</p>
-                         </div>
+                      <div className="grid grid-cols-1 gap-3">
+                         {selectedAddOnNodes.length > 0 ? selectedAddOnNodes.map(addon => (
+                           <div key={addon.id} className="p-4 bg-background border border-border/50 rounded-xl flex justify-between items-center group hover:border-primary/20 transition-all">
+                              <div className="flex items-center gap-3">
+                                 <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary"><BadgeCheck className="w-4 h-4" /></div>
+                                 <span className="text-xs font-bold uppercase">{addon.title}</span>
+                              </div>
+                              <span className="text-[10px] font-black text-primary">${addon.metadata?.basePrice || '0'}</span>
+                           </div>
+                         )) : (
+                           <p className="p-6 text-center text-[10px] font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-2xl">No enhancements selected.</p>
+                         )}
                       </div>
-                </div>
+                   </div>
                 </div>
 
                 <div className="space-y-10">
@@ -405,20 +439,39 @@ export default function AdminBookingRegistry() {
                       </div>
                    </div>
                    
-                   {selectedBooking?.advancePayment && (
-                     <div className="p-6 bg-green-500/5 rounded-[2rem] border border-green-500/20 flex items-center justify-between shadow-inner">
-                        <div className="flex items-center gap-4">
-                           <div className="w-12 h-12 bg-green-500/10 rounded-2xl flex items-center justify-center text-green-600 shadow-xl border border-green-500/20">
-                              <ShieldCheck className="w-6 h-6" />
-                           </div>
-                           <div>
-                              <p className="font-black text-sm uppercase">Priority Verified</p>
-                              <p className="text-[9px] font-bold text-green-700/60 uppercase tracking-widest mt-1">Deposit node synchronized</p>
-                           </div>
-                        </div>
-                        <Badge variant="success" className="h-10 px-4 font-black rounded-xl">${selectedBooking.authoritativeAmount || 500}.00</Badge>
-                     </div>
-                   )}
+                   <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 space-y-6 shadow-inner relative overflow-hidden">
+                      <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none rotate-12"><DollarSign className="w-24 h-24" /></div>
+                      <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary border-b border-primary/10 pb-4">Capital Ledger</h4>
+                      <div className="space-y-3 relative z-10">
+                         <div className="flex justify-between items-center text-[10px] font-bold opacity-60 uppercase tracking-widest">
+                            <span>Base Subtotal</span>
+                            <span>CAD ${financialMetrics.subtotal.toLocaleString()}</span>
+                         </div>
+                         <div className="flex justify-between items-center text-[10px] font-bold opacity-60 uppercase tracking-widest">
+                            <span>Tax Mesh (13%)</span>
+                            <span>CAD ${financialMetrics.tax.toLocaleString()}</span>
+                         </div>
+                         <div className="h-px w-full bg-primary/10 my-4" />
+                         <div className="flex justify-between items-end">
+                            <span className="text-xs font-black uppercase tracking-widest text-primary">Total Investment</span>
+                            <span className="text-4xl font-black tracking-tighter leading-none">CAD ${financialMetrics.total.toLocaleString()}</span>
+                         </div>
+                         <div className="pt-6 border-t border-primary/10">
+                            <div className={cn(
+                              "p-4 rounded-2xl border flex items-center justify-between shadow-xl",
+                              selectedBooking?.paymentStatus === 'succeeded' ? "bg-green-500/10 border-green-500/20" : "bg-orange-500/5 border-orange-500/20"
+                            )}>
+                               <div>
+                                  <p className="text-[9px] font-black uppercase opacity-60">Priority Deposit</p>
+                                  <p className={cn("text-xl font-black", selectedBooking?.paymentStatus === 'succeeded' ? "text-green-600" : "text-orange-600")}>
+                                     CAD ${selectedBooking?.authoritativeAmount || 500}.00
+                                  </p>
+                               </div>
+                               {selectedBooking?.paymentStatus === 'succeeded' ? <CheckCircle2 className="w-6 h-6 text-green-600" /> : <Zap className="w-6 h-6 text-orange-600 animate-pulse" />}
+                            </div>
+                         </div>
+                      </div>
+                   </div>
                 </div>
              </div>
 
@@ -432,37 +485,99 @@ export default function AdminBookingRegistry() {
                 </div>
              </div>
 
-             {/* Stage 6: Artifacts */}
+             {/* Stage 6: Artifacts & References */}
              <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                <div className="space-y-6">
-                   <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
-                      <LinkIcon className="w-4 h-4" /> Reference Mesh
-                   </h4>
-                   <div className="p-6 bg-secondary/5 rounded-[2rem] border border-border/50 text-xs font-medium leading-relaxed opacity-80 break-all whitespace-pre-wrap">
-                      {selectedBooking?.referenceLinks || "No reference links propagated."}
+                <div className="space-y-8">
+                   <div className="space-y-6">
+                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                         <LinkIcon className="w-4 h-4" /> Reference Mesh
+                      </h4>
+                      <div className="p-6 bg-secondary/5 rounded-[2rem] border border-border/50 text-xs font-medium leading-relaxed opacity-80 break-all whitespace-pre-wrap">
+                         {selectedBooking?.referenceLinks || "No reference links propagated."}
+                      </div>
+                   </div>
+
+                   <div className="space-y-6">
+                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                         <FileCheck2 className="w-4 h-4" /> Binary Registry (Artifacts)
+                      </h4>
+                      <div className="grid grid-cols-1 gap-3">
+                         {selectedBooking?.fileUrls?.length > 0 ? selectedBooking.fileUrls.map((file: any, idx: number) => (
+                           <div key={idx} className="p-4 bg-background border border-border/50 rounded-2xl flex items-center justify-between group hover:border-primary/20 transition-all shadow-sm">
+                              <div className="flex items-center gap-4 min-w-0">
+                                 <div className="w-9 h-9 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
+                                    <File className="w-4.5 h-4.5 text-primary opacity-60" />
+                                 </div>
+                                 <div className="min-w-0">
+                                    <p className="text-xs font-bold truncate">{file.name}</p>
+                                    <p className="text-[8px] font-black uppercase text-muted-foreground opacity-40">Binary node</p>
+                                 </div>
+                              </div>
+                              <Button variant="ghost" size="icon" onClick={() => window.open(file.url, '_blank')} className="h-9 w-9 rounded-xl hover:bg-primary hover:text-white transition-all"><Download className="w-4 h-4" /></Button>
+                           </div>
+                         )) : (
+                           <p className="p-10 text-center border-2 border-dashed border-border/30 rounded-[2rem] opacity-30 text-[10px] font-black uppercase">No binary nodes stabilized</p>
+                         )}
+                      </div>
                    </div>
                 </div>
-                <div className="space-y-6">
-                   <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
-                      <PlusCircle className="w-4 h-4" /> Administrative Decision
-                   </h4>
-                   <div className="space-y-4">
-                      <Select value={selectedBooking?.status} onValueChange={handleUpdateStatus}>
-                        <SelectTrigger className="h-12 rounded-xl bg-background border-primary/20 focus:border-primary shadow-xl">
-                           <SelectValue placeholder="Update Status Protocol" />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl">
-                           {STATUS_OPTIONS.filter(s => s !== 'ALL').map(status => (
-                             <SelectItem key={status} value={status}>{status}</SelectItem>
-                           ))}
-                        </SelectContent>
-                      </Select>
-                      <Textarea 
-                        placeholder="Registry internal note..." 
-                        className="min-h-[100px] rounded-2xl bg-secondary/5 text-xs font-medium"
-                        value={adminNote}
-                        onChange={e => setAdminNote(e.target.value)}
-                      />
+
+                <div className="space-y-8">
+                   <div className="space-y-6">
+                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                         <ShieldCheck className="w-4 h-4" /> Compliance Mesh (Legal Handshake)
+                      </h4>
+                      <div className="grid grid-cols-1 gap-3">
+                         {[
+                           { key: 'agreement', label: 'Service Agreement' },
+                           { key: 'privacy', label: 'Privacy Policy' },
+                           { key: 'terms', label: 'Terms & Conditions' },
+                           { key: 'cookies', label: 'Cookie Policy' }
+                         ].map((policy) => {
+                           const isAccepted = selectedBooking?.legalConsent?.[policy.key] === true;
+                           return (
+                             <div key={policy.key} className={cn(
+                               "p-4 rounded-xl border flex items-center justify-between transition-all",
+                               isAccepted ? "bg-green-500/5 border-green-500/20" : "bg-destructive/5 border-destructive/20"
+                             )}>
+                                <div className="flex items-center gap-3">
+                                   {isAccepted ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <ShieldAlert className="w-4 h-4 text-destructive" />}
+                                   <span className="text-[10px] font-black uppercase tracking-widest">{policy.label}</span>
+                                </div>
+                                <Badge variant={isAccepted ? 'success' : 'destructive'} className="text-[7px] h-4">
+                                   {isAccepted ? 'STABILIZED' : 'NODE MISSING'}
+                                </Badge>
+                             </div>
+                           );
+                         })}
+                      </div>
+                      <div className="text-center">
+                         <p className="text-[8px] font-black text-muted-foreground uppercase opacity-40">Stabilization Timestamp: {selectedBooking?.legalConsent?.stabilizedAt ? format(selectedBooking.legalConsent.stabilizedAt.toDate(), 'PPpp') : '---'}</p>
+                      </div>
+                   </div>
+
+                   <div className="space-y-6 pt-6 border-t border-border/10">
+                      <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
+                         <PlusCircle className="w-4 h-4" /> Administrative Decision
+                      </h4>
+                      <div className="space-y-4">
+                         <Select value={selectedBooking?.status} onValueChange={handleUpdateStatus}>
+                           <SelectTrigger className="h-12 rounded-xl bg-background border-primary/20 focus:border-primary shadow-xl">
+                              <SelectValue placeholder="Update Status Protocol" />
+                           </SelectTrigger>
+                           <SelectContent className="rounded-xl">
+                              {STATUS_OPTIONS.filter(s => s !== 'ALL').map(status => (
+                                <SelectItem key={status} value={status}>{status}</SelectItem>
+                              ))}
+                           </SelectContent>
+                         </Select>
+                         <Textarea 
+                           placeholder="Registry internal note..." 
+                           className="min-h-[100px] rounded-2xl bg-secondary/5 text-xs font-medium"
+                           value={adminNote}
+                           onChange={e => setAdminNote(e.target.value)}
+                         />
+                      </div>
                    </div>
                 </div>
              </div>
