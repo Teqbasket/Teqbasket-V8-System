@@ -30,7 +30,12 @@ import {
   Box,
   FileText,
   MousePointer2,
-  Check
+  Check,
+  Search,
+  Layout,
+  Headset,
+  Lock,
+  PlusCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -55,10 +60,11 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - MASTER STABILIZED v4.0
+ * APN Project Initiation Wizard - MASTER STABILIZED v4.1
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
  * Hardened for absolute registry discipline and success redirection.
+ * FIXED: Missing Lucide icon imports.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
