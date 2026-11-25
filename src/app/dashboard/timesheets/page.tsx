@@ -60,7 +60,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { clockInNode, clockOutNode, submitTimesheet, updateTimeManual, adjudicateTimesheet } from '@/app/actions/time-tracking';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
-import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, isWeekend, addDays, isBefore, startOfDay } from 'date-fns';
+import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, isWeekend, addDays, isBefore, startOfDay, addMonths } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -76,8 +76,8 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Workforce Telemetry Hub - HYDRATION STABILIZED v4.4
- * Recalibrated to prevent hydration mismatch errors caused by dynamic date nodes.
+ * APN Workforce Telemetry Hub - STABILIZED v4.5
+ * Recalibrated to prevent hydration mismatch errors and surface registry failures.
  */
 export default function TimesheetHub() {
   const { user } = useUser();
@@ -147,7 +147,13 @@ export default function TimesheetHub() {
     setIsProcessing('clock_in');
     try {
       const res = await clockInNode(user.uid);
-      if (res.success) toast({ title: "Clocked In", description: "Identity node active in attendance mesh." });
+      if (res.success) {
+        toast({ title: "Clocked In", description: "Identity node active in attendance mesh." });
+      } else {
+        toast({ variant: "destructive", title: "Action Failed", description: res.error || "Could not stabilize presence node." });
+      }
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Technical Anomaly", description: err.message });
     } finally { setIsProcessing(null); }
   };
 
@@ -156,7 +162,13 @@ export default function TimesheetHub() {
     setIsProcessing('clock_out');
     try {
       const res = await clockOutNode(user.uid);
-      if (res.success) toast({ title: "Clocked Out", description: "Session finalized in ledger." });
+      if (res.success) {
+        toast({ title: "Clocked Out", description: "Session finalized in ledger." });
+      } else {
+        toast({ variant: "destructive", title: "Action Failed", description: res.error || "Registry update refused." });
+      }
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Technical Anomaly", description: err.message });
     } finally { setIsProcessing(null); }
   };
 
@@ -458,7 +470,7 @@ export default function TimesheetHub() {
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
-             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto border border-primary/20"><Edit3 className="w-8 h-8 text-primary" /></div>
+             <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto"><Edit3 className="w-8 h-8 text-primary" /></div>
              <DialogTitle className="text-3xl font-black tracking-tight uppercase">Registry Correction</DialogTitle>
              <DialogDescription className="text-center font-medium">Record a clinical manual override for this temporal node.</DialogDescription>
           </DialogHeader>

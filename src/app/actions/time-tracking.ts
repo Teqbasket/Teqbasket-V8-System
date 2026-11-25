@@ -6,13 +6,14 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
-import { format, startOfWeek } from 'date-fns';
+import { format, startOfWeek, addWeeks, addMonths } from 'date-fns';
 import { headers } from 'next/headers';
 import type { TimeEntry, TimeEntryType, TimerStatus, TimesheetStatus } from '@/types/domain';
 
 /**
- * APN Time Intelligence Kernel - STABILIZED v3.0
+ * APN Time Intelligence Kernel - STABILIZED v3.1
  * Orchestrates high-precision time tracking, attendance, and weekly adjudication.
+ * FIXED: Replaced serverTimestamp with static Timestamp for array nodes to satisfy registry constraints.
  */
 
 async function getClientMetadata() {
@@ -33,6 +34,7 @@ export async function clockInNode(uid: string) {
     const entryRef = adminDb.collection('timeEntries').doc(entryId);
     
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const nowTimestamp = admin.firestore.Timestamp.now();
     const meta = await getClientMetadata();
 
     const entryDoc = await entryRef.get();
@@ -40,7 +42,8 @@ export async function clockInNode(uid: string) {
        return { success: true, message: 'Already clocked in.' };
     }
 
-    const segment = { startTime: timestamp, ...meta };
+    // NOTE: serverTimestamp is prohibited in arrays. We use nowTimestamp for segments.
+    const segment = { startTime: nowTimestamp, ...meta };
 
     if (!entryDoc.exists) {
       const serial = Math.floor(Math.random() * 1000000);
@@ -85,6 +88,7 @@ export async function clockInNode(uid: string) {
 
     return { success: true };
   } catch (error: any) {
+    console.error('[TIME KERNEL] Clock In Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -106,6 +110,7 @@ export async function clockOutNode(uid: string) {
     const data = entryDoc.data()!;
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const now = new Date();
+    const nowTimestamp = admin.firestore.Timestamp.now();
     
     const startTime = (data.activeStartTime as admin.firestore.Timestamp).toDate();
     const diffSeconds = Math.floor((now.getTime() - startTime.getTime()) / 1000);
@@ -113,7 +118,7 @@ export async function clockOutNode(uid: string) {
 
     const segments = data.segments || [];
     if (segments.length > 0) {
-      segments[segments.length - 1].endTime = timestamp;
+      segments[segments.length - 1].endTime = nowTimestamp;
       segments[segments.length - 1].durationSeconds = diffSeconds;
     }
 
@@ -137,6 +142,7 @@ export async function clockOutNode(uid: string) {
 
     return { success: true };
   } catch (error: any) {
+    console.error('[TIME KERNEL] Clock Out Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -151,7 +157,7 @@ export async function startTimer(uid: string, taskId: string, projectId: string)
     const entryRef = adminDb.collection('timeEntries').doc(entryId);
     
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const now = new Date();
+    const nowTimestamp = admin.firestore.Timestamp.now();
 
     // 1. Pause any other running TASK timers for this user
     const runningTimers = await adminDb.collection('timeEntries')
@@ -167,12 +173,12 @@ export async function startTimer(uid: string, taskId: string, projectId: string)
       
       const data = doc.data();
       const startTime = (data.activeStartTime as admin.firestore.Timestamp).toDate();
-      const diffSeconds = Math.floor((now.getTime() - startTime.getTime()) / 1000);
+      const diffSeconds = Math.floor((Date.now() - startTime.getTime()) / 1000);
       const newTotal = (data.totalSeconds || 0) + diffSeconds;
       
       const segments = data.segments || [];
       if (segments.length > 0) {
-        segments[segments.length - 1].endTime = timestamp;
+        segments[segments.length - 1].endTime = nowTimestamp;
         segments[segments.length - 1].durationSeconds = diffSeconds;
       }
 
@@ -187,7 +193,7 @@ export async function startTimer(uid: string, taskId: string, projectId: string)
 
     // 2. Start/Resume Target Timer
     const entryDoc = await entryRef.get();
-    const newSegment = { startTime: timestamp };
+    const newSegment = { startTime: nowTimestamp };
 
     if (!entryDoc.exists) {
       const serial = Math.floor(Math.random() * 1000000);
@@ -225,6 +231,7 @@ export async function startTimer(uid: string, taskId: string, projectId: string)
     await batch.commit();
     return { success: true };
   } catch (error: any) {
+    console.error('[TIME KERNEL] Start Timer Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -246,6 +253,7 @@ export async function pauseTimer(uid: string, taskId: string) {
     const data = entryDoc.data()!;
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const now = new Date();
+    const nowTimestamp = admin.firestore.Timestamp.now();
     
     const startTime = (data.activeStartTime as admin.firestore.Timestamp).toDate();
     const diffSeconds = Math.floor((now.getTime() - startTime.getTime()) / 1000);
@@ -253,7 +261,7 @@ export async function pauseTimer(uid: string, taskId: string) {
 
     const segments = data.segments || [];
     if (segments.length > 0) {
-      segments[segments.length - 1].endTime = timestamp;
+      segments[segments.length - 1].endTime = nowTimestamp;
       segments[segments.length - 1].durationSeconds = diffSeconds;
     }
 
@@ -273,6 +281,7 @@ export async function pauseTimer(uid: string, taskId: string) {
 
     return { success: true, totalSeconds: newTotal };
   } catch (error: any) {
+    console.error('[TIME KERNEL] Pause Timer Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -292,7 +301,7 @@ export async function submitTimesheet(uid: string, weekStartDate: string) {
     const entriesSnap = await adminDb.collection('timeEntries')
       .where('userId', '==', uid)
       .where('date', '>=', weekStartDate)
-      .where('date', '<=', format(addMonths(new Date(weekStartDate), 0.25), 'yyyy-MM-dd')) // approx week
+      .where('date', '<=', format(addWeeks(new Date(weekStartDate), 1), 'yyyy-MM-dd')) // accurate week window
       .get();
 
     let totalSec = 0;
@@ -335,6 +344,7 @@ export async function submitTimesheet(uid: string, weekStartDate: string) {
 
     return { success: true };
   } catch (error: any) {
+    console.error('[TIME KERNEL] Timesheet Submission Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
