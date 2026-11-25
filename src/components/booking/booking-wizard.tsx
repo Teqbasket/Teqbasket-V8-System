@@ -61,7 +61,8 @@ import {
   Table as TableIcon,
   Info,
   FileSearch2,
-  UserCheck
+  UserCheck,
+  ExternalLink
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -98,10 +99,10 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - AUDIT STABILIZED v8.3
+ * APN Project Initiation Wizard - AUDIT STABILIZED v8.4
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
- * Fixed: Missing Link import from next/link for compliance mesh.
+ * Fixed: ReferenceError for ExternalLink icon node.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
