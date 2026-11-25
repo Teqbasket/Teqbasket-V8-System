@@ -57,7 +57,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { clockInNode, clockOutNode, submitTimesheet, updateTimeManual, adjudicateTimesheet } from '@/app/actions/time-tracking';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
-import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, isWeekend, addDays, addMonths } from 'date-fns';
+import { format, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, isWeekend, addDays, addMonths, isBefore, startOfDay } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -73,8 +73,9 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Workforce Telemetry Hub - STABILIZED v4.1
+ * APN Workforce Telemetry Hub - STABILIZED v4.2
  * High-fidelity interface for attendance, task timers, and weekly adjudication.
+ * FIXED: ReferenceError for isBefore and startOfDay.
  */
 export default function TimesheetHub() {
   const { user } = useUser();
