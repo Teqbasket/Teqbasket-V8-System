@@ -48,10 +48,8 @@ import { FoundersSection } from '@/components/sections/founders';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Team Registry - DYNAMIC v10.8
- * 
- * Clinical reconstruction synchronized with the TEAM CMS registry.
- * Hardened with resilient index-independent query patterns and authoritative visual normalization.
+ * APN Team Registry - DYNAMIC v10.9
+ * Synchronized with filtered leadership data.
  */
 export default function TeamPage() {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -69,7 +67,6 @@ export default function TeamPage() {
     1
   );
 
-  // RESILIENT QUERY: Remove orderBy to prevent registry handshake failures and missing field exclusion.
   const { data: rawStaff, loading: loadingStaff, error: queryError } = useQueryMesh<any>(
     'staff_members',
     [
@@ -78,7 +75,6 @@ export default function TeamPage() {
     ]
   );
 
-  // Client-side sort for absolute stability across all document states.
   const staff = useMemo(() => {
     return [...rawStaff].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
   }, [rawStaff]);
@@ -122,7 +118,6 @@ export default function TeamPage() {
 
   const renderDiagnosticPanel = (err: any) => {
     if (!err || !isStaffMember) return null;
-    
     const msg = err.message || '';
     const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
     const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
@@ -133,37 +128,22 @@ export default function TeamPage() {
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        
         <div className="space-y-4">
            <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
-           
            <div className="p-4 bg-background/50 rounded-xl border border-border/50">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
-              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
+              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{msg}</p>
            </div>
         </div>
-
         <div className="flex flex-wrap gap-4 pt-2">
            {indexUrl && (
-             <Button 
-              onClick={() => window.open(indexUrl, '_blank')}
-              className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
-             >
-                <ExternalLink className="w-4 h-4" /> Create Required Index
-             </Button>
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] rounded-xl h-11 px-6">Create Index</Button>
            )}
-           <Button 
-            variant="outline" 
-            onClick={() => {
-              navigator.clipboard.writeText(JSON.stringify({ code: errorCode, message: msg }, null, 2));
-              toast({ title: "Diagnostics Copied" });
-            }}
-            className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
-           >
-              <Copy className="w-4 h-4" /> Copy Error Details
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error
            </Button>
         </div>
       </div>
@@ -184,27 +164,21 @@ export default function TeamPage() {
   return (
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
-        
-        {/* PHASE 1: HERO SECTION - DYNAMIC BACKGROUND */}
         <section className="relative min-h-[450px] md:h-[550px] flex items-center overflow-hidden">
           <PageBackground config={config.backgroundConfig} />
-          
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-24 pb-10">
             <div className="lg:col-span-7 space-y-6 animate-fade-in-up text-center lg:text-left">
               <p className="text-apn-lime text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
               <h1 className="text-4xl md:text-5xl lg:text-7xl font-black uppercase tracking-tighter leading-[1.0] md:leading-[0.95] font-headline text-foreground">
                  {hero.title?.split('\n').map((line: string, i: number, arr: any[]) => (
                    <React.Fragment key={i}>
-                     <span className={cn(
-                       i === arr.length - 1 ? "text-gradient drop-shadow-[0_0_20px_rgba(var(--apn-cyan),0.2)]" : "text-foreground"
-                     )}>
+                     <span className={cn(i === arr.length - 1 ? "text-gradient drop-shadow-[0_0_20px_rgba(var(--apn-cyan),0.2)]" : "text-foreground")}>
                        {line}
                      </span>
                      {i < arr.length - 1 && <br className="hidden md:block" />}
                    </React.Fragment>
                  ))}
               </h1>
-              
               <p className="text-sm md:text-base text-muted-foreground font-medium max-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0">
                 {hero.subtitle}
               </p>
@@ -224,21 +198,19 @@ export default function TeamPage() {
                 </button>
               </div>
             </div>
-
             <div className="lg:col-span-5 relative hidden lg:flex flex-col items-center justify-center">
                <div className="relative transform rotate-[-12deg] mb-12">
                   <p className="font-headline italic text-4xl text-foreground/80 dark:text-white/80 opacity-60 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
                     {hero.handwritten}
                   </p>
                </div>
-               <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-end gap-2 text-[10px] font-black uppercase tracking-[0.6em] text-foreground/20 dark:text-white/20 select-none">
+               <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-end gap-2 text-[9px] font-black uppercase tracking-[0.6em] text-foreground/20 dark:text-white/20 select-none">
                   <p>IDEAS</p><p>PEOPLE</p><p>TECHNOLOGY</p><p>GROWTH</p>
                </div>
             </div>
           </div>
         </section>
 
-        {/* PHASE 2: OUR FOUNDERS */}
         <section className="py-12 px-6">
           <div className="max-w-7xl mx-auto space-y-12">
              <div className="text-center space-y-2">
@@ -262,18 +234,12 @@ export default function TeamPage() {
                     <RotateCcw className="w-4 h-4" /> Retry Handshake
                   </Button>
                 </div>
-             ) : founders.length === 0 ? (
-                <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
-                   <Users className="w-12 h-12 mx-auto mb-4" />
-                   <p className="text-sm font-black uppercase tracking-widest">Founders Node Quiescent</p>
-                </div>
              ) : (
-                <FoundersSection />
+                <FoundersSection data={founders} />
              )}
           </div>
         </section>
 
-        {/* PHASE 3: CORE TEAM */}
         <section className="py-12 px-6 bg-secondary/5 border-y border-border/30">
           <div className="max-w-7xl mx-auto space-y-10">
              <div className="text-center space-y-2">
@@ -284,40 +250,33 @@ export default function TeamPage() {
                 </div>
                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">A talented team making it all happen</p>
              </div>
-
-             {coreTeam.length === 0 && !queryError ? (
-                <div className="py-12 text-center opacity-40 uppercase font-black text-xs tracking-widest">Team mesh pending synchronization</div>
-             ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5">
-                  {coreTeam.map((member: any, i: number) => (
-                    <div key={i} className="space-y-4 group text-center bg-card/40 p-4 rounded-3xl border border-border/40 shadow-lg hover:border-primary/20 transition-all duration-500">
-                      <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner bg-secondary/10">
-                          <Avatar className="h-full w-full rounded-none">
-                            <AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
-                            <AvatarFallback className="text-2xl font-black bg-primary/5 text-primary/40">{member.name?.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                      </div>
-                      <div className="space-y-1">
-                          <p className="text-xs font-black tracking-tight truncate uppercase">{member.name}</p>
-                          <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-none">{member.designation}</p>
-                      </div>
-                      <div className="flex justify-center gap-2 pt-1 border-t border-border/10">
-                          {member.socialMesh?.linkedin?.url && (
-                            <Link href={member.socialMesh.linkedin.url} target="_blank" className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary transition-all"><Linkedin className="w-3.5 h-3.5" /></Link>
-                          )}
-                          <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:border-primary transition-all"><Mail className="w-3.5 h-3.5" /></button>
-                      </div>
-                    </div>
-                  ))}
+             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5">
+              {coreTeam.map((member: any, i: number) => (
+                <div key={i} className="space-y-4 group text-center bg-card/40 p-4 rounded-3xl border border-border/40 shadow-lg hover:border-primary/20 transition-all duration-500">
+                  <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner bg-secondary/10">
+                      <Avatar className="h-full w-full rounded-none">
+                        <AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
+                        <AvatarFallback className="text-2xl font-black bg-primary/5 text-primary/40">{member.name?.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                  </div>
+                  <div className="space-y-1">
+                      <p className="text-xs font-black tracking-tight truncate uppercase">{member.name}</p>
+                      <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-none">{member.designation}</p>
+                  </div>
+                  <div className="flex justify-center gap-2 pt-1 border-t border-border/10">
+                      {member.socialMesh?.linkedin?.url && (
+                        <Link href={member.socialMesh.linkedin.url} target="_blank" className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary transition-all"><Linkedin className="w-3.5 h-3.5" /></Link>
+                      )}
+                      <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:border-primary transition-all"><Mail className="w-3.5 h-3.5" /></button>
+                  </div>
                 </div>
-             )}
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* DYNAMIC REGISTRY PROJECTION: TEAM MESH */}
         <BlockRegistryMesh page="TEAM" className="py-4" />
 
-        {/* PHASE 4: STATS BAR */}
         <section className="py-10 px-6">
            <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-8">
               {stats.map((stat: any, i: number) => {
@@ -337,7 +296,6 @@ export default function TeamPage() {
            </div>
         </section>
 
-        {/* PHASE 5: CULTURE SECTION */}
         <section className="py-16 px-6">
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
              <div className="relative group">
@@ -351,7 +309,6 @@ export default function TeamPage() {
                    </div>
                 </div>
              </div>
-
              <div className="space-y-10">
                 <div className="space-y-4">
                    <div className="flex items-center gap-4">
@@ -360,7 +317,6 @@ export default function TeamPage() {
                    </div>
                    <p className="text-sm font-medium text-muted-foreground">{culture.subtitle}</p>
                 </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                    {culture.values?.map((val: any, i: number) => {
                      const Icon = ICON_MAP[val.icon] || Users;
@@ -381,7 +337,6 @@ export default function TeamPage() {
           </div>
         </section>
 
-        {/* TERMINUS NODE */}
         <div className="py-16 text-center opacity-30 select-none border-t border-border/20">
            <ShieldCheck className="w-8 h-8 text-primary mx-auto mb-6" />
            <p className="text-[10px] font-black uppercase tracking-[0.6em]">

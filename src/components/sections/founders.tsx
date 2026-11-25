@@ -51,11 +51,10 @@ const SOCIAL_ICONS: Record<string, any> = {
 };
 
 /**
- * APN Real-time Founders Section - REGISTRY SYNCHRONIZED v11.1
- * Forensicially fetches and projects leadership identity nodes from Firestore.
- * Implements client-side sorting for absolute sequence stability.
+ * APN Real-time Founders Section - REGISTRY SYNCHRONIZED v11.2
+ * Supports explicit data injection or manual registry query.
  */
-export function FoundersSection() {
+export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) {
   // --- REGISTRY HANDSHAKE MESH ---
   const { data: rawFounders, loading } = useQueryMesh<StaffProfile>(
     'staff_members',
@@ -67,8 +66,9 @@ export function FoundersSection() {
   );
 
   const displayFounders = useMemo(() => {
-    return [...rawFounders].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0)).slice(0, 3);
-  }, [rawFounders]);
+    const source = propsData || rawFounders;
+    return [...source].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0)).slice(0, 3);
+  }, [rawFounders, propsData]);
 
   const getRoleStyles = (role: string) => {
     const r = (role || '').toUpperCase();
@@ -98,62 +98,66 @@ export function FoundersSection() {
       });
   };
 
+  if (loading && displayFounders.length === 0) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-6xl mx-auto">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="w-full h-[84px] rounded-2xl bg-secondary/20 border border-border/50 animate-pulse" />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-6xl mx-auto animate-fade-in-up min-h-[84px]" aria-label="APN Leadership Registry">
-      {loading ? (
-        [0, 1, 2].map((_, i) => (
-          <div key={i} className="w-full h-[84px] rounded-2xl bg-secondary/20 border border-border/50 animate-pulse" />
-        ))
-      ) : (
-        displayFounders.map((founder, idx) => (
-          <motion.div
-            key={founder.id || idx}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: idx * 0.1, duration: 0.6 }}
-            className="w-full"
-          >
-            <GlassCard className={cn(
-              "group p-1 flex flex-row items-center gap-3 rounded-2xl transition-all duration-500 shadow-xl overflow-hidden w-full h-[84px]",
-              "bg-white/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40"
-            )}>
-              <div className="relative shrink-0 flex items-center justify-center p-0.5" aria-hidden="true">
-                <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-primary via-apn-cyan to-apn-lime opacity-0 group-hover:opacity-100 animate-spin-slow transition-opacity duration-700" />
-                <div className="absolute inset-0 rounded-full border border-primary/10 animate-pulse opacity-40 group-hover:opacity-0" />
+      {displayFounders.map((founder, idx) => (
+        <motion.div
+          key={founder.id || idx}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: idx * 0.1, duration: 0.6 }}
+          className="w-full"
+        >
+          <GlassCard className={cn(
+            "group p-1 flex flex-row items-center gap-3 rounded-2xl transition-all duration-500 shadow-xl overflow-hidden w-full h-[84px]",
+            "bg-white/40 dark:bg-white/[0.03] border-border/40 dark:border-white/10 hover:border-primary/40"
+          )}>
+            <div className="relative shrink-0 flex items-center justify-center p-0.5" aria-hidden="true">
+              <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-primary via-apn-cyan to-apn-lime opacity-0 group-hover:opacity-100 animate-spin-slow transition-opacity duration-700" />
+              <div className="absolute inset-0 rounded-full border border-primary/10 animate-pulse opacity-40 group-hover:opacity-0" />
 
-                <Avatar className="h-16 w-16 rounded-full border-2 border-background relative z-10 shadow-lg transition-transform duration-500 group-hover:scale-105">
-                  <AvatarImage src={normalizeStorageUrl(founder.photoURL)} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
-                  <AvatarFallback className="font-black text-[12px] uppercase bg-primary/10 text-primary">
-                    {founder.name?.charAt(0) || '?'}
-                  </AvatarFallback>
-                </Avatar>
-              </div>
+              <Avatar className="h-16 w-16 rounded-full border-2 border-background relative z-10 shadow-lg transition-transform duration-500 group-hover:scale-105">
+                <AvatarImage src={normalizeStorageUrl(founder.photoURL)} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
+                <AvatarFallback className="font-black text-[12px] uppercase bg-primary/10 text-primary">
+                  {founder.name?.charAt(0) || '?'}
+                </AvatarFallback>
+              </Avatar>
+            </div>
+            
+            <div className="flex-1 space-y-1 min-w-0 pr-2">
+              <h3 className="font-black text-[11px] uppercase tracking-tight text-foreground truncate leading-tight font-headline">
+                {founder.name}
+              </h3>
               
-              <div className="flex-1 space-y-1 min-w-0 pr-2">
-                <h3 className="font-black text-[11px] uppercase tracking-tight text-foreground truncate leading-tight font-headline">
-                  {founder.name}
-                </h3>
+              <div className="flex items-center justify-between">
+                <Badge variant="outline" className={cn("text-[6px] font-black uppercase tracking-[0.1em] px-1.5 py-0 h-auto rounded-md leading-none border-transparent", getRoleStyles(founder.designation))}>
+                  {founder.designation}
+                </Badge>
                 
-                <div className="flex items-center justify-between">
-                  <Badge variant="outline" className={cn("text-[6px] font-black uppercase tracking-[0.1em] px-1.5 py-0 h-auto rounded-md leading-none border-transparent", getRoleStyles(founder.designation))}>
-                    {founder.designation}
-                  </Badge>
-                  
-                  {founder.status === 'active' && (
-                    <div className="flex items-center mr-1">
-                      <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" aria-hidden="true" />
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 opacity-40 group-hover:opacity-100 transition-opacity">
-                  {renderSocialMesh(founder.socialMesh)}
-                </div>
+                {founder.status === 'active' && (
+                  <div className="flex items-center mr-1">
+                    <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]" aria-hidden="true" />
+                  </div>
+                )}
               </div>
-            </GlassCard>
-          </motion.div>
-        ))
-      )}
+
+              <div className="flex items-center gap-2 opacity-40 group-hover:opacity-100 transition-opacity">
+                {renderSocialMesh(founder.socialMesh)}
+              </div>
+            </div>
+          </GlassCard>
+        </motion.div>
+      ))}
       
       <style jsx global>{`
         @keyframes spin-slow {

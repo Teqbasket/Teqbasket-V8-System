@@ -99,10 +99,8 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 type Period = 'all' | 'today' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
- * APN Personnel HR Hub - STABILIZED v10.0
- * 
+ * APN Personnel HR Hub - STABILIZED v10.1
  * Clinical 360-degree identity viewport.
- * Orchestrates performance synthesis, attendance telemetry, and leave adjudication.
  */
 export default function EmployeeHRDetail() {
   const params = useParams();
@@ -131,21 +129,17 @@ export default function EmployeeHRDetail() {
     return isNaN(d.getTime()) ? null : d;
   };
 
-  // --- REGISTRY HANDSHAKE MESH ---
   const { data: hrProfile, loading: profileLoading, error: profileError } = useDocMesh<HREmployeeProfile>('hr_employees', id);
   const { data: staffMember, loading: staffMemberLoading } = useDocMesh<any>('staff_members', id);
-  
   const { data: allStaff, loading: loadingStaff } = useQueryMesh<any>('hr_employees');
   const { data: allTasks, loading: loadingTasks } = useQueryMesh<any>('tasks');
   const { data: allProjects, loading: loadingProjects } = useQueryMesh<any>('projects');
   const { data: allTimeEntries, loading: loadingAllTime } = useQueryMesh<any>('timeEntries');
-
   const { data: userLeaves, loading: loadingLeaves } = useQueryMesh<any>('leave_requests', [where('employeeId', '==', id)]);
   const { data: userTimeEntries, loading: loadingUserTime } = useQueryMesh<any>('timeEntries', [where('userId', '==', id)]);
 
   const canSeeCompensation = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  // --- DEPENDENCY RESOLUTION: INTERVAL MESH ---
   const interval = useMemo(() => {
     const now = new Date();
     switch (period) {
@@ -158,7 +152,6 @@ export default function EmployeeHRDetail() {
     }
   }, [period]);
 
-  // --- ANALYTICS SYNTHESIS ---
   const performanceMesh = useMemo(() => {
     if (!hrProfile || allStaff.length === 0 || loadingStaff || loadingTasks) return null;
 
@@ -326,7 +319,7 @@ export default function EmployeeHRDetail() {
         </div>
       </div>
 
-      <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:m-0">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:m-0">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2.5rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto custom-scrollbar print:hidden">
           {TAB_CONFIG.map((tab) => {
             const Icon = tab.icon;
