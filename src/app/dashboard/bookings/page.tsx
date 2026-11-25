@@ -41,7 +41,9 @@ import {
   FileCheck2,
   Lock,
   Download,
-  ShieldAlert
+  ShieldAlert,
+  BadgeCheck,
+  File
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -78,11 +80,11 @@ import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking
 const STATUS_OPTIONS = ['ALL', 'DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'QUOTED', 'ACCEPTED', 'REJECTED', 'CONVERTED'];
 
 /**
- * APN Administrative Intake Registry - STABILIZED v7.0
+ * APN Administrative Intake Registry - STABILIZED v7.1
  * 
  * High-fidelity command node for mission-critical service requests.
  * Orchestrates technical discovery and status transitions.
- * ENHANCED: Full metadata projection including Add-ons, Compliance, and Binary Artifacts.
+ * FIXED: Resolved BadgeCheck and File ReferenceErrors by updating the import mesh.
  */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -510,7 +512,7 @@ export default function AdminBookingRegistry() {
                                  </div>
                                  <div className="min-w-0">
                                     <p className="text-xs font-bold truncate">{file.name}</p>
-                                    <p className="text-[8px] font-black uppercase text-muted-foreground opacity-40">Binary node</p>
+                                    <p className="text-[8px] font-black uppercase text-muted-foreground opacity-40">Artifact node</p>
                                  </div>
                               </div>
                               <Button variant="ghost" size="icon" onClick={() => window.open(file.url, '_blank')} className="h-9 w-9 rounded-xl hover:bg-primary hover:text-white transition-all"><Download className="w-4 h-4" /></Button>
@@ -573,7 +575,7 @@ export default function AdminBookingRegistry() {
                          </Select>
                          <Textarea 
                            placeholder="Registry internal note..." 
-                           className="min-h-[100px] rounded-2xl bg-secondary/5 text-xs font-medium"
+                           className="min-h-[120px] rounded-2xl bg-secondary/5 text-xs font-medium"
                            value={adminNote}
                            onChange={e => setAdminNote(e.target.value)}
                          />
