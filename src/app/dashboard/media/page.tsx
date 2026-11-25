@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { 
   FolderPlus, 
@@ -32,7 +33,8 @@ import {
   Lock,
   Share2,
   UserPlus,
-  ExternalLink
+  ExternalLink,
+  FileText
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -74,7 +76,7 @@ import { cn } from '@/lib/utils';
 import { ALL_APN_ROLES } from '@/core/security/permissions';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { where } from 'firebase/firestore';
+import { where, orderBy } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
 
 // Recalibrated for 20MB scale
@@ -102,6 +104,7 @@ export default function MediaExplorer() {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
   const [isRenameDialogOpen, setIsRenameDialogOpen] = useState(false);
+  const [isPdfLoading, setIsPdfLoading] = useState(true);
   
   const [selectedAsset, setSelectedAsset] = useState<any>(null);
   const [movingNode, setMovingNode] = useState<{ id: string; type: 'FILE' | 'FOLDER' } | null>(null);
@@ -121,12 +124,25 @@ export default function MediaExplorer() {
 
   const isExecutive = profile?.roles?.some((r: string) => ['OWNER', 'SUPER_ADMIN', 'CEO', 'CTO', 'COO', 'CFO'].includes(r));
 
-  const folderConstraints = useMemo(() => [where('parentId', '==', currentFolderId)], [currentFolderId]);
-  const { data: rawFolders, loading: foldersLoading } = useQueryMesh<any>('folders', folderConstraints);
-  const { data: rawAssets, loading: filesLoading } = useQueryMesh<any>('media', [where('folderId', '==', currentFolderId)]);
+  // --- REGISTRY HANDSHAKE MESH ---
+  // Using index-aligned constraints to ensure absolute persistence and visibility
+  const folderConstraints = useMemo(() => [
+    where('parentId', '==', currentFolderId),
+    where('isDeleted', '==', false),
+    orderBy('createdAt', 'desc')
+  ], [currentFolderId]);
+
+  const assetConstraints = useMemo(() => [
+    where('folderId', '==', currentFolderId),
+    where('isDeleted', '==', false),
+    orderBy('createdAt', 'desc')
+  ], [currentFolderId]);
+
+  const { data: rawFolders, loading: foldersLoading } = useQueryMesh<any>('folders', folderConstraints, 50, permissionsLoaded);
+  const { data: rawAssets, loading: filesLoading } = useQueryMesh<any>('media', assetConstraints, 50, permissionsLoaded);
   
-  const { data: staffMembers } = useQueryMesh<any>('staff_members', [], 100);
-  const { data: allFolders } = useQueryMesh<any>('folders', [], 500);
+  const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100);
+  const { data: allFolders } = useQueryMesh<any>('folders', [where('isDeleted', '==', false)], 500);
   const { data: activeFolder } = useDocMesh<any>('folders', currentFolderId || '');
 
   const filteredFolders = useMemo(() => {
@@ -150,12 +166,17 @@ export default function MediaExplorer() {
     setQueuedFiles(prev => prev.map(f => f.id === queuedFile.id ? { ...f, status: 'uploading', progress: 5 } : f));
     const formData = new FormData();
     formData.append('file', queuedFile.file);
-    const result = await propagateMediaToRemote(formData, currentFolderId);
+    
+    // TECHNICAL FIX: Passing currentFolderId as the correct positional argument for folderId (3rd param)
+    const result = await propagateMediaToRemote(formData, 'MEDIA', currentFolderId);
+    
     if (result.success) {
       setQueuedFiles(prev => prev.map(f => f.id === queuedFile.id ? { ...f, status: 'complete', progress: 100 } : f));
       setTimeout(() => setQueuedFiles(prev => prev.filter(f => f.id !== queuedFile.id)), 1500);
+      toast({ title: "Node Synchronized", description: `${queuedFile.name} stabilized in remote registry.` });
     } else {
       setQueuedFiles(prev => prev.map(f => f.id === queuedFile.id ? { ...f, status: 'error', errorMessage: result.error } : f));
+      toast({ variant: 'destructive', title: "Upload Failed", description: result.error });
     }
   };
 
@@ -166,7 +187,7 @@ export default function MediaExplorer() {
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       if (file.size > MAX_FILE_SIZE) {
-        toast({ variant: "destructive", title: "File too large", description: `${file.name} exceeds the 20MB limit.` });
+        toast({ variant: "destructive", title: "File too large", description: `${file.name} exceeds the 20MB technical boundary.` });
         continue;
       }
       const id = Math.random().toString(36).slice(2);
@@ -180,29 +201,42 @@ export default function MediaExplorer() {
 
   const handleCreateFolder = async () => {
     if (!folderName.trim()) return;
-    const res = await stabilizeFolder(folderName.trim(), currentFolderId);
-    if (res.success) { setIsFolderDialogOpen(false); setFolderName(''); toast({ title: "Folder Created" }); }
+    setIsProcessing(true);
+    try {
+      const res = await stabilizeFolder(folderName.trim(), currentFolderId);
+      if (res.success) { 
+        setIsFolderDialogOpen(false); 
+        setFolderName(''); 
+        toast({ title: "Registry Node Initialized", description: "Folder stabilized in directory mesh." }); 
+      }
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleRename = async () => {
     if (!renamingNode || !newName.trim()) return;
     setIsProcessing(true);
     const res = await renameAssetNode(renamingNode.id, newName.trim(), renamingNode.type);
-    if (res.success) { setIsRenameDialogOpen(false); setRenamingNode(null); toast({ title: "Node Renamed" }); }
+    if (res.success) { setIsRenameDialogOpen(false); setRenamingNode(null); toast({ title: "Node Identifier Updated" }); }
     setIsProcessing(false);
   };
 
   const handleDuplicate = async (assetId: string) => {
     setIsProcessing(true);
     const res = await duplicateAssetNode(assetId);
-    if (res.success) toast({ title: "Asset Duplicated" });
+    if (res.success) toast({ title: "Binary Node Cloned" });
     setIsProcessing(false);
   };
 
   const handleMoveNode = async (targetId: string | null) => {
     if (!movingNode) return;
     const res = await moveAssetNode(movingNode.id, targetId, movingNode.type);
-    if (res.success) { setIsMoveDialogOpen(false); setMovingNode(null); toast({ title: "Relocated" }); }
+    if (res.success) { 
+      setIsMoveDialogOpen(false); 
+      setMovingNode(null); 
+      toast({ title: "Relocation Successful", description: "Identity node path updated in registry." }); 
+    }
   };
 
   const handlePurge = async (node: any, type: 'FILE' | 'FOLDER') => {
@@ -215,7 +249,7 @@ export default function MediaExplorer() {
     if (!sharingNode || (!shareConfig.uid && !shareConfig.role)) return;
     setIsProcessing(true);
     const res = await shareAssetNode(sharingNode.id, sharingNode.type, shareConfig);
-    if (res.success) { setShareConfig({ uid: '', role: '' }); toast({ title: "Access Granted" }); }
+    if (res.success) { setShareConfig({ uid: '', role: '' }); toast({ title: "Access Mesh Updated" }); }
     setIsProcessing(false);
   };
 
@@ -226,7 +260,7 @@ export default function MediaExplorer() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] font-headline uppercase">Media Hub</h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">Technical asset management mesh. Max scale: 20MB.</p>
+          <p className="text-muted-foreground text-lg font-medium max-xl">Technical asset management mesh. Max scale: 20MB.</p>
         </div>
         <div className="flex gap-4">
            <Button onClick={() => setIsFolderDialogOpen(true)} variant="outline" className="gap-2 h-14 px-6 rounded-2xl border-border/50"><FolderPlus className="w-5 h-5 text-primary" /> Create Folder</Button>
@@ -238,9 +272,14 @@ export default function MediaExplorer() {
         <header className="p-6 border-b border-border/30 bg-secondary/5 flex flex-col md:flex-row items-center gap-6 justify-between">
            <div className="flex items-center gap-4 flex-1">
               <Button variant="ghost" size="icon" disabled={!currentFolderId} onClick={() => setCurrentFolderId(activeFolder?.parentId || null)} className="h-10 w-10 rounded-xl"><ChevronLeft className="w-6 h-6" /></Button>
-              <div className="flex items-center gap-2 px-4 py-2 bg-background/50 rounded-xl border border-border/50 flex-1">
-                 <button onClick={() => setCurrentFolderId(null)} className="text-[10px] font-black uppercase text-primary hover:underline">ROOT</button>
-                 {currentFolderId && activeFolder && (<><ChevronRight className="w-3 h-3 opacity-30" /><span className="text-[10px] font-black uppercase truncate max-w-[150px]">{activeFolder.name}</span></>)}
+              <div className="flex items-center gap-2 px-4 py-2 bg-background/50 rounded-xl border border-border/50 flex-1 overflow-x-auto no-scrollbar">
+                 <button onClick={() => setCurrentFolderId(null)} className="text-[10px] font-black uppercase text-primary hover:underline shrink-0">ROOT</button>
+                 {currentFolderId && activeFolder && (
+                   <>
+                     <ChevronRight className="w-3 h-3 opacity-30 shrink-0" />
+                     <span className="text-[10px] font-black uppercase truncate max-w-[200px] opacity-60">{activeFolder.name}</span>
+                   </>
+                 )}
               </div>
            </div>
            <div className="flex items-center gap-4 w-full md:w-auto">
@@ -254,7 +293,7 @@ export default function MediaExplorer() {
 
         <CardContent className="flex-1 overflow-y-auto p-8 custom-scrollbar">
            {loading ? (<div className="flex flex-col items-center justify-center h-full space-y-4 opacity-40"><Loader2 className="w-12 h-12 animate-spin text-primary" /><p className="text-[10px] font-black uppercase tracking-widest">Registry Syncing...</p></div>) : filteredFolders.length === 0 && filteredFiles.length === 0 && queuedFiles.length === 0 ? (
-             <EmptyState icon={HardDrive} title="Directory Quiescent" description="No authorized nodes resolved." />
+             <EmptyState icon={HardDrive} title="Directory Quiescent" description="No authorized nodes resolved in this path." />
            ) : (
              <div className={cn(viewMode === 'grid' ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-6" : "space-y-1")}>
                 {queuedFiles.map(qf => (
@@ -281,7 +320,7 @@ export default function MediaExplorer() {
                   </div>
                 ))}
                 {filteredFiles.map(asset => (
-                  <div key={asset.id} onClick={() => { setSelectedAsset(asset); setIsDetailsOpen(true); }} className={cn("group cursor-pointer rounded-2xl transition-all border border-transparent hover:border-primary/20", viewMode === 'grid' ? "aspect-square flex flex-col overflow-hidden bg-background shadow-xl hover:scale-105" : "flex items-center gap-4 px-4 py-2 hover:bg-secondary/10")}>
+                  <div key={asset.id} onClick={() => { setSelectedAsset(asset); setIsPdfLoading(true); setIsDetailsOpen(true); }} className={cn("group cursor-pointer rounded-2xl transition-all border border-transparent hover:border-primary/20", viewMode === 'grid' ? "aspect-square flex flex-col overflow-hidden bg-background shadow-xl hover:scale-105" : "flex items-center gap-4 px-4 py-2 hover:bg-secondary/10")}>
                      <div className={cn("relative shrink-0 overflow-hidden bg-secondary/20", viewMode === 'grid' ? "w-full aspect-square" : "w-10 h-10 rounded-lg")}>
                         {asset.mimeType?.startsWith('image/') ? (<Image src={asset.url} alt="" fill className="object-cover group-hover:scale-110 transition-transform duration-700" unoptimized />) : (<div className="w-full h-full flex items-center justify-center bg-primary/5"><File className="w-5 h-5 text-primary/40" /></div>)}
                      </div>
@@ -314,9 +353,28 @@ export default function MediaExplorer() {
       </Dialog>
 
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="glass-card border-none rounded-[3rem] p-0 max-w-5xl overflow-hidden flex flex-col md:flex-row h-[85vh]">
-          <div className="flex-1 bg-secondary/10 flex items-center justify-center p-8 md:p-16 relative">
-            {selectedAsset?.mimeType?.startsWith('image/') ? <div className="relative w-full h-full"><Image src={selectedAsset.url} fill className="object-contain drop-shadow-2xl" alt="" unoptimized /></div> : <FileSearch className="w-32 h-32 text-primary/10" />}
+        <DialogContent className="glass-card border-none rounded-[3rem] p-0 max-w-5xl overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.5)] flex flex-col md:flex-row h-[85vh]">
+          <div className="flex-1 bg-secondary/10 flex items-center justify-center p-8 md:p-16 relative overflow-hidden">
+            {selectedAsset?.mimeType?.startsWith('image/') ? (
+              <div className="relative w-full h-full"><Image src={selectedAsset.url} fill className="object-contain drop-shadow-2xl" alt="" unoptimized /></div>
+            ) : selectedAsset?.mimeType === 'application/pdf' ? (
+              <div className="w-full h-full relative group/pdf">
+                {isPdfLoading && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/40 backdrop-blur-sm z-20 gap-4">
+                    <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary">Resolving PDF Mesh...</p>
+                  </div>
+                )}
+                <iframe 
+                  src={`${selectedAsset.url}#view=FitH`} 
+                  className="w-full h-full rounded-2xl border-none bg-white shadow-2xl"
+                  title="PDF Document Mesh"
+                  onLoad={() => setIsPdfLoading(false)}
+                />
+              </div>
+            ) : (
+              <FileSearch className="w-32 h-32 text-primary/10" />
+            )}
             <Button variant="outline" size="icon" onClick={() => window.open(selectedAsset.url, '_blank')} className="absolute top-8 right-8 rounded-2xl h-12 w-12 bg-background/80 backdrop-blur-md"><ExternalLink className="w-5 h-5" /></Button>
           </div>
           <div className="w-full md:w-[400px] p-10 flex flex-col justify-between bg-card border-l border-border/30 overflow-y-auto">
@@ -345,22 +403,22 @@ export default function MediaExplorer() {
       </Dialog>
 
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-        <DialogContent className="glass-card border-none rounded-[3rem] p-12 max-w-lg">
+        <DialogContent className="glass-card border-none rounded-[3rem] p-12 max-w-lg shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
           <DialogHeader className="text-center space-y-4"><div className="w-20 h-20 bg-primary/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-primary/20"><Upload className="w-10 h-10 text-primary" /></div><DialogTitle className="text-3xl font-black tracking-tight uppercase">Remote Intake</DialogTitle></DialogHeader>
-          <div className="py-8"><label className="group relative flex flex-col items-center justify-center w-full h-56 border-2 border-dashed border-border/50 rounded-[3rem] bg-secondary/5 hover:bg-secondary/10 hover:border-primary/30 transition-all cursor-pointer"><Plus className="w-10 h-10 text-muted-foreground mb-4 group-hover:scale-110 group-hover:text-primary transition-all duration-500" /><p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Select Managed Resource (Max 20MB)</p><input type="file" className="hidden" multiple onChange={handleFileSelection} /></label></div>
+          <div className="py-8"><label className="group relative flex flex-col items-center justify-center w-full h-56 border-2 border-dashed border-border/50 rounded-[3rem] bg-secondary/5 hover:bg-secondary/10 hover:border-primary/30 transition-all cursor-pointer"><Plus className="w-10 h-10 text-muted-foreground mb-4 group-hover:scale-110 group-hover:text-primary transition-all duration-500" /><p className="text-xs font-black uppercase tracking-widest text-muted-foreground text-center px-6 leading-relaxed">Select Managed Resources<br/>(Max 20MB per node)</p><input type="file" className="hidden" multiple onChange={handleFileSelection} /></label></div>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isFolderDialogOpen} onOpenChange={setIsFolderDialogOpen}>
-        <DialogContent className="glass-card border-none rounded-[2.5rem] p-10 max-w-sm">
+        <DialogContent className="glass-card border-none rounded-[2.5rem] p-10 max-w-sm shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
           <DialogHeader className="text-center space-y-4"><div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto"><FolderPlus className="w-8 h-8 text-primary" /></div><DialogTitle className="text-2xl font-black uppercase">Initialize Folder</DialogTitle></DialogHeader>
           <div className="py-6 space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Directory Name</Label><Input value={folderName} onChange={e => setFolderName(e.target.value)} placeholder="e.g. Production Assets" className="h-12 rounded-xl" autoFocus /></div>
-          <DialogFooter className="gap-3"><Button variant="ghost" onClick={() => setIsFolderDialogOpen(false)} className="flex-1">Abort</Button><Button onClick={handleCreateFolder} disabled={!folderName.trim()} className="flex-1 shadow-2xl">Stabilize Node</Button></DialogFooter>
+          <DialogFooter className="gap-3"><Button variant="ghost" onClick={() => setIsFolderDialogOpen(false)} className="flex-1">Abort</Button><Button onClick={handleCreateFolder} disabled={isProcessing || !folderName.trim()} className="flex-1 shadow-2xl">{isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : "Stabilize Node"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isShareDialogOpen} onOpenChange={setIsShareDialogOpen}>
-        <DialogContent className="glass-card border-none rounded-[2.5rem] p-10 max-w-xl">
+        <DialogContent className="glass-card border-none rounded-[2.5rem] p-10 max-w-xl shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
            <DialogHeader className="space-y-4"><div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto"><Share2 className="w-8 h-8 text-primary" /></div><DialogTitle className="text-3xl font-black uppercase tracking-tight text-center">Share Protocol</DialogTitle></DialogHeader>
            <div className="py-8 space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
