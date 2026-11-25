@@ -26,7 +26,8 @@ import {
   List,
   Heading1,
   Heading2,
-  Rocket
+  Rocket,
+  Search
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -74,11 +75,11 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Legal Architect Hub - STABILIZED v5.0
+ * APN Legal Architect Hub - STABILIZED v5.1
  * 
  * Clinical viewport for managing high-fidelity legal instruments.
  * Features: Visual Editor, HTML Source mode, and Robust Action Protocols.
- * FIXED: Unresponsive Establish Live button and missing error handling.
+ * FIXED: ReferenceError for Search icon.
  */
 
 /**
