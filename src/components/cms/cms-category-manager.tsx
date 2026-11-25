@@ -154,6 +154,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     body: { html: '', css: '' }, 
     metadata: {
       tags: [], serviceCategoryId: '', packageCategoryIds: [], availableAddOnIds: [],
+      addOnPriceOverrides: {} as Record<string, string | number>,
       basePrice: '', features: [], billingAvailability: 'both',
       pricingMode: 'AUTO_CONVERSION', monthlyPrice: '', yearlyPrice: '',
       monthlyDiscount: '', yearlyDiscount: '', baseCurrency: 'USD',
@@ -322,6 +323,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           serviceCategoryId: node.metadata?.serviceCategoryId || '',
           packageCategoryIds: node.metadata?.packageCategoryIds || [],
           availableAddOnIds: node.metadata?.availableAddOnIds || [],
+          addOnPriceOverrides: node.metadata?.addOnPriceOverrides || {},
           basePrice: node.metadata?.basePrice?.toString() || '',
           features: node.metadata?.features || [],
           billingAvailability: node.metadata?.billingAvailability || 'both',
@@ -388,7 +390,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         body: { html: '', css: '' },
         metadata: {
           tags: [], serviceCategoryId: '', packageCategoryIds: [], availableAddOnIds: [],
-          basePrice: '', features: [], billingAvailability: 'both',
+          addOnPriceOverrides: {}, basePrice: '', features: [], billingAvailability: 'both',
           pricingMode: 'AUTO_CONVERSION', monthlyPrice: '', yearlyPrice: '',
           monthlyDiscount: '', yearlyDiscount: '', baseCurrency: 'USD',
           showInComparison: false, ctaText: 'Initialize Discovery',
@@ -452,6 +454,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setForm({ ...form, metadata: { ...form.metadata, availableAddOnIds: updated } });
   };
 
+  const updateAddOnOverridePrice = (id: string, price: string) => {
+    const overrides = { ...(form.metadata.addOnPriceOverrides || {}) };
+    if (price === '') delete overrides[id];
+    else overrides[id] = price;
+    setForm({ ...form, metadata: { ...form.metadata, addOnPriceOverrides: overrides } });
+  };
+
   const updateCustomTool = (idx: number, val: string) => {
     const current = [...(form.metadata.customTools || [])];
     current[idx] = val;
@@ -478,7 +487,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
   const toggleTool = (techId: string) => {
     const current = form.metadata.tools || [];
-    const updated = current.includes(techId) ? current.filter((id: string) => id !== techId) : [...current, techId];
+    const updated = current.includes(techId) ? current.filter(id => id !== techId) : [...current, techId];
     setForm({ ...form, metadata: { ...form.metadata, tools: updated } });
   };
 
@@ -623,7 +632,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   </div>
                 )}
 
-                {/* ... REST OF CATEGORY SPECIFIC FIELDS ... */}
                 {form.category === 'BLOG' && (
                   <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-6 animate-fade-in-up">
                     <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><FileText className="w-6 h-6 text-primary" /> Blog Parameters</h3>
@@ -699,24 +707,48 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
 
                     <div className="space-y-6 pt-6 border-t border-border/10">
-                       <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary flex items-center gap-2"><PlusCircle className="w-4 h-4" /> Compatible Add-Ons</h4>
-                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                          {addOns.map((addon: any) => (
-                            <div 
-                              key={addon.id} 
-                              onClick={() => toggleAddOnLink(addon.id)}
-                              className={cn(
-                                "p-4 rounded-2xl border transition-all cursor-pointer flex items-center gap-3",
-                                form.metadata.availableAddOnIds?.includes(addon.id) ? "bg-primary/5 border-primary shadow-lg" : "bg-background border-transparent hover:border-border/30"
-                              )}
-                            >
-                               <Checkbox checked={form.metadata.availableAddOnIds?.includes(addon.id)} />
-                               <div className="min-w-0">
-                                  <p className="text-[10px] font-black uppercase truncate">{addon.title}</p>
-                                  <p className="text-[9px] font-bold text-primary opacity-60">${addon.metadata?.basePrice}</p>
-                               </div>
-                            </div>
-                          ))}
+                       <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary flex items-center gap-2"><PlusCircle className="w-4 h-4" /> Compatible Add-Ons & Dedicated Prices</h4>
+                       <div className="grid grid-cols-1 gap-4 p-4 bg-background/50 rounded-2xl border border-border/50">
+                          {addOns.map((addon: any) => {
+                            const isSelected = form.metadata.availableAddOnIds?.includes(addon.id);
+                            const overridePrice = form.metadata.addOnPriceOverrides?.[addon.id] || '';
+                            
+                            return (
+                              <div 
+                                key={addon.id} 
+                                className={cn(
+                                  "p-4 rounded-xl border transition-all flex items-center justify-between gap-6",
+                                  isSelected ? "bg-primary/5 border-primary shadow-sm" : "bg-transparent border-transparent opacity-60 grayscale hover:opacity-100"
+                                )}
+                              >
+                                 <div 
+                                  className="flex items-center gap-4 cursor-pointer flex-1 min-w-0"
+                                  onClick={() => toggleAddOnLink(addon.id)}
+                                 >
+                                    <Checkbox checked={isSelected} onCheckedChange={() => toggleAddOnLink(addon.id)} />
+                                    <div className="min-w-0">
+                                       <p className="text-xs font-black uppercase truncate">{addon.title}</p>
+                                       <p className="text-[9px] font-bold text-muted-foreground uppercase">Base: ${addon.metadata?.basePrice}</p>
+                                    </div>
+                                 </div>
+
+                                 {isSelected && (
+                                   <div className="flex items-center gap-3 animate-fade-in-up">
+                                      <Label className="text-[8px] font-black uppercase opacity-40">Dedicated Price</Label>
+                                      <div className="relative w-28">
+                                         <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                                         <Input 
+                                           placeholder={addon.metadata?.basePrice?.toString()} 
+                                           value={overridePrice}
+                                           onChange={e => updateAddOnOverridePrice(addon.id, e.target.value)}
+                                           className="h-9 pl-7 text-[10px] font-bold rounded-lg bg-background"
+                                         />
+                                      </div>
+                                   </div>
+                                 )}
+                              </div>
+                            );
+                          })}
                        </div>
                     </div>
 
@@ -736,7 +768,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 </TabsContent>
               )}
 
-              {/* ... REMAINING TABS ... */}
               {form.category === 'PORTFOLIO' && (
                 <>
                   <TabsContent value="narrative" className="space-y-10 mt-0 animate-fade-in-up">

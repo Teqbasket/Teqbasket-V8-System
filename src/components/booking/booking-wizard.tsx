@@ -94,10 +94,10 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - AUDIT STABILIZED v8.0
+ * APN Project Initiation Wizard - AUDIT STABILIZED v8.1
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
- * Forensicially updated Step 08 with a complete mission summary and legal consent mesh.
+ * Forensicially updated Step 04 and Step 08 with Dedicated Price overrides.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
@@ -324,7 +324,14 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
   const financialSummary = useMemo(() => {
     const base = parseFloat(selectedPackage?.metadata?.basePrice?.toString() || '0') || 0;
-    const addOnsTotal = selectedAddOns.reduce((acc, curr) => acc + (parseFloat(curr.metadata?.basePrice?.toString() || '0') || 0), 0);
+    
+    // Technical Node: Prioritize Dedicated Price overrides from the package metadata
+    const addOnsTotal = selectedAddOns.reduce((acc, curr) => {
+       const override = selectedPackage?.metadata?.addOnPriceOverrides?.[curr.id];
+       const finalPrice = override ? parseFloat(override.toString()) : (parseFloat(curr.metadata?.basePrice?.toString() || '0') || 0);
+       return acc + finalPrice;
+    }, 0);
+
     const subtotal = base + addOnsTotal;
     const taxRate = 13; // Standard APN Tax
     const tax = subtotal * (taxRate / 100);
@@ -423,7 +430,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
               </div>
             ) : errorServices ? (
               <div className="py-12 text-center space-y-6">
-                <AlertCircle className="w-16 h-16 text-destructive mx-auto" />
+                <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
                 <div className="space-y-2">
                    <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
                 </div>
@@ -524,6 +531,11 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                   {availableAddOns.map((addon) => {
                     const isSelected = form.selectedAddOnIds?.includes(addon.id);
                     const IconComp = ICON_MAP[addon.icon] || PlusCircle;
+                    
+                    // Technical Node: Check for package-specific dedicated price
+                    const override = selectedPackage?.metadata?.addOnPriceOverrides?.[addon.id];
+                    const displayPrice = override || addon.metadata?.basePrice || '---';
+
                     return (
                       <div 
                         key={addon.id}
@@ -546,7 +558,10 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                             <p className={cn("text-[10px] font-medium leading-relaxed opacity-70", isSelected ? "text-white" : "")}>{addon.description}</p>
                          </div>
                          <div className="pt-4 border-t border-white/10 flex justify-between items-center">
-                            <span className={cn("text-lg font-black", isSelected ? "text-white" : "text-primary")}>+${addon.metadata?.basePrice || '---'}</span>
+                            <div className="flex items-center gap-2">
+                               <span className={cn("text-lg font-black", isSelected ? "text-white" : "text-primary")}>+${displayPrice}</span>
+                               {override && <Badge variant="outline" className="text-[6px] font-black border-white/20 text-white px-1 h-3.5">DEDICATED</Badge>}
+                            </div>
                             <span className={cn("text-[8px] font-black uppercase tracking-widest opacity-40", isSelected ? "text-white" : "")}>Registry Item</span>
                          </div>
                       </div>
@@ -808,7 +823,10 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                            </h4>
                            <div className="flex flex-wrap gap-2">
                               {selectedAddOns.length > 0 ? selectedAddOns.map(addon => (
-                                <Badge key={addon.id} variant="outline" className="bg-background border-primary/20 text-primary text-[8px] font-black uppercase">{addon.title}</Badge>
+                                <Badge key={addon.id} variant="outline" className="bg-background border-primary/20 text-primary text-[8px] font-black uppercase">
+                                  {addon.title} 
+                                  {selectedPackage?.metadata?.addOnPriceOverrides?.[addon.id] && " (DEDICATED)"}
+                                </Badge>
                               )) : <p className="text-[10px] italic opacity-40 font-bold">No enhancements selected.</p>}
                            </div>
                         </Card>

@@ -590,6 +590,7 @@ export interface PackageMetadata {
   serviceCategoryId?: string;
   packageCategoryIds?: string[];
   availableAddOnIds?: string[]; // Technical Linkage
+  addOnPriceOverrides?: Record<string, number | string>; // Dedicated Price Mesh
   basePrice?: number | string;
   baseCurrency?: string;
   billingAvailability?: BillingAvailability;
