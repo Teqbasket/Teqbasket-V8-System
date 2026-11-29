@@ -41,7 +41,6 @@ import {
   MessageSquare, 
   Lock, 
   Unlock, 
-  ShieldX,
   Target,
   UserCheck,
   CheckCircle2,
@@ -104,8 +103,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 const MAX_PHOTO_SIZE = 2 * 1024 * 1024; // 2MB
 
 /**
- * APN Team Management Hub - STABILIZED v4.1
+ * APN Team Management Hub - STABILIZED v4.2
  * Forensicially manage personnel profiles, roles, permissions and account standing.
+ * FIXED: Removed hallucinated ShieldX icon.
  */
 export default function TeamManagementPage() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -402,7 +402,7 @@ export default function TeamManagementPage() {
                              </Button>
                            ) : (
                              <Button variant="ghost" size="icon" onClick={() => handleOpenModeration(member)} className="text-destructive hover:bg-destructive/5 h-10 w-10 rounded-xl border border-destructive/20" title="Sanction Identity">
-                               <ShieldX className="w-5 h-5" />
+                               <ShieldAlert className="w-5 h-5" />
                              </Button>
                            )}
                            
@@ -453,7 +453,7 @@ export default function TeamManagementPage() {
                                 </Button>
                               ) : (
                                 <Button variant="ghost" size="icon" onClick={() => handleOpenModeration(u)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 border border-destructive/20">
-                                   <ShieldX className="w-4 h-4" />
+                                   <ShieldAlert className="w-4 h-4" />
                                 </Button>
                               )}
                               <Button variant="ghost" onClick={() => handleManageUser(u)} className="h-10 px-6 rounded-xl text-[10px] font-black uppercase bg-secondary/50">Edit Mesh</Button>
@@ -600,10 +600,10 @@ export default function TeamManagementPage() {
 
       {/* --- MODERATION DIALOG --- */}
       <Dialog open={isModerationDialogOpen} onOpenChange={setIsModerationDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-3xl">
+        <DialogContent className="glass-card border-none max-xl rounded-[2.5rem] p-12 shadow-3xl">
           <DialogHeader className="space-y-4 text-center">
              <div className="w-20 h-20 bg-destructive/10 rounded-[2rem] flex items-center justify-center border border-destructive/20 mx-auto">
-                <ShieldX className="w-10 h-10 text-destructive" />
+                <ShieldAlert className="w-10 h-10 text-destructive" />
              </div>
              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Identity Sanction</DialogTitle>
              <DialogDescription className="text-center font-medium">Record a clinical sanction for {selectedUser?.displayName || selectedUser?.name}.</DialogDescription>
@@ -634,7 +634,7 @@ export default function TeamManagementPage() {
              </div>
 
              <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
-                <ShieldAlert className="w-6 h-6 text-primary shrink-0 mt-0.5" />
+                <AlertCircle className="w-6 h-6 text-primary shrink-0 mt-0.5" />
                 <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                   Sanctions are recorded in the global audit mesh and are visible to administrative personnel.
                 </p>

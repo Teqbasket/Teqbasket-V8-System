@@ -38,8 +38,7 @@ import {
   ChevronDown,
   Mail,
   Send,
-  RefreshCcw,
-  ShieldX
+  RefreshCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -91,10 +90,10 @@ import { where, orderBy } from 'firebase/firestore';
 type CalendarView = 'month' | 'agenda';
 
 /**
- * APN Internal Team Calendar - STABILIZED v3.0
+ * APN Internal Team Calendar - STABILIZED v3.1
  * 
  * Orchestrates technical discovery meetings and internal synchronization nodes.
- * Features: Temporal Collision Guard, Dispatch Mesh Monitoring, and Force Stabilize protocol.
+ * FIXED: Removed unused Image import and corrected ShieldX hallucination.
  */
 export default function TeamAppointmentsHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -357,7 +356,7 @@ export default function TeamAppointmentsHub() {
                  <TargetIcon className="w-10 h-10 text-primary" />
               </div>
               <DialogTitle className="text-3xl font-black uppercase">Appointment Architect</DialogTitle>
-              <DialogDescription className="text-lg font-medium">Define meeting parameters for the discovery mesh.</DialogDescription>
+              <DialogDescription className="text-lg font-medium text-center">Define meeting parameters for the discovery mesh.</DialogDescription>
            </DialogHeader>
 
            <div className="flex-1 py-8 space-y-12 overflow-y-auto custom-scrollbar pr-4">
@@ -481,7 +480,7 @@ export default function TeamAppointmentsHub() {
         </DialogContent>
       </Dialog>
       
-      <div className="pt-20 text-center space-y-6 opacity-30 select-none border-t border-border/10">
+      <div className="pt-20 text-center space-y-6 opacity-30 select-none border-t border-border/20">
          <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
          <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4 leading-loose">
             APN BUSINESS OS • INTERNAL TEAM CALENDAR • PROTECTED IDENTITY MESH
@@ -582,7 +581,7 @@ function AppointmentCard({ appointment: ev, staff, isProcessing, onRetry }: { ap
                 </Badge>
                 {emailStatus.status === 'FAILED' && (
                   <Button variant="ghost" size="icon" onClick={onRetry} disabled={isProcessing} className="h-6 w-6 rounded-md hover:bg-primary/10 text-primary">
-                    {isProcessing ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3 h-3" />}
+                    {isProcessing ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCcw className="w-3 h-3" />}
                   </Button>
                 )}
              </div>

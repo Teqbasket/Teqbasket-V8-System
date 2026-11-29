@@ -13,7 +13,8 @@ import {
   Upload,
   X,
   FileText,
-  ImageIcon
+  ImageIcon,
+  File as FileIcon
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -31,8 +32,9 @@ import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Identity Verification Page - STABILIZED v1.4
- * Hardened with authoritative next/image import and clinical asset resolution.
+ * APN Identity Verification Page - STABILIZED v1.5
+ * Confirm your identity to access sensitive information and project nodes.
+ * FIXED: Renamed File to FileIcon to resolve global constructor conflict.
  */
 export default function IdentityVerificationPage() {
   const { user } = useUser();

@@ -34,7 +34,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  File,
+  File as FileIcon,
   FileCheck2,
   FileEdit,
   FileSearch2,
@@ -101,8 +101,8 @@ import {
   Tag
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
-import { where, collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db, storage } from '@/core/firebase/client';
+import { collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/core/firebase/client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -124,7 +124,7 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { GlassCard, GlassSurface, GlassButton } from '@/components/shared/glass';
+import { GlassCard } from '@/components/shared/glass';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { cn } from '@/lib/utils';
 import { format, isBefore, startOfToday } from 'date-fns';
@@ -212,6 +212,11 @@ const PROJECT_STATUSES = [
   'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
+/**
+ * APN Project Detail Node - STABILIZED v14.1
+ * Orchestrates project lifecycles with authoritative partner linking and legal gates.
+ * FIXED: Renamed File icon import to FileIcon to resolve global constructor conflict.
+ */
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
@@ -1529,8 +1534,7 @@ export default function ProjectDetailNode() {
                  </Card>
                )}
             </TabsContent>
-
-            {/* --- PROJECT GOVERNANCE & HISTORY HUB --- */}
+            
             <TabsContent value="history" className="animate-fade-in-up space-y-12">
                <Tabs value={historyTab} onValueChange={setHistoryTab} className="w-full">
                   <div className="flex justify-between items-center mb-8">
@@ -1729,7 +1733,7 @@ export default function ProjectDetailNode() {
                         </div>
 
                         <div className="space-y-4 pt-6 border-t border-border/10">
-                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><History className="w-4 h-4" /> Activity Ledger</h4>
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><HistoryIcon className="w-4 h-4" /> Activity Ledger</h4>
                            <div className="space-y-4 max-h-[400px] overflow-y-auto pr-4 custom-scrollbar">
                               {selectedCase.activity?.map((act: any, idx: number) => (
                                 <div key={idx} className="flex gap-4 p-5 bg-background border border-border/40 rounded-2xl relative group hover:border-primary/20 transition-all">
@@ -1897,7 +1901,7 @@ export default function ProjectDetailNode() {
                     </div>
                     <div className="space-y-6">
                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Contact / Appointment Details</Label><Input placeholder="e.g. Teams Call Scheduled March 24" value={caseForm.contactDetails} onChange={e => setCaseForm({...caseForm, contactDetails: e.target.value})} className="h-11 rounded-xl" /></div>
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Ledger Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...caseForm, internalNotes: e.target.value})} className="min-h-[80px] rounded-2xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Ledger Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...form, internalNotes: e.target.value})} className="min-h-[80px] rounded-2xl" /></div>
                     </div>
                  </div>
               </div>
@@ -1975,7 +1979,7 @@ export default function ProjectDetailNode() {
                             </div>
                           )}
                           <div className="w-12 h-12 rounded-xl bg-background border border-border/50 flex items-center justify-center mx-auto shadow-inner group-hover:scale-110 transition-transform duration-500">
-                             <File className="w-6 h-6 text-muted-foreground opacity-40" />
+                             <FileIcon className="w-6 h-6 text-muted-foreground opacity-40" />
                           </div>
                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Initialize Propagation (Max 20MB)</p>
                           <input type="file" ref={versionArtifactInputRef} className="hidden" onChange={handleVersionArtifactUpload} />

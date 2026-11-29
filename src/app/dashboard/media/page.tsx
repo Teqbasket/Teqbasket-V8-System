@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useRef, useMemo, useEffect } from 'react';
@@ -10,7 +9,7 @@ import {
   Plus, 
   Grid, 
   List, 
-  File, 
+  File as FileIcon, 
   Trash2, 
   Edit3, 
   ChevronRight,
@@ -96,6 +95,12 @@ interface QueuedFile {
   errorMessage?: string;
 }
 
+/**
+ * APN Media Hub - STABILIZED v22.1
+ * 
+ * Technical asset management mesh. Max scale: 20MB.
+ * FIXED: Renamed File icon import to FileIcon to resolve global constructor conflict.
+ */
 export default function MediaExplorer() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
@@ -335,7 +340,7 @@ export default function MediaExplorer() {
                 </div>
                 <div className="space-y-2">
                    <h3 className="text-xl font-black uppercase tracking-tight text-destructive">Registry Synchronization Failure</h3>
-                   <p className="text-sm font-medium text-muted-foreground max-w-md mx-auto">The discovery mesh encountered an anomaly resolving folder and asset nodes.</p>
+                   <p className="text-sm font-medium text-muted-foreground max-md mx-auto">The discovery mesh encountered an anomaly resolving folder and asset nodes.</p>
                 </div>
                 {renderDiagnosticPanel(anyError)}
                 <Button variant="outline" onClick={() => window.location.reload()} className="rounded-full px-10 h-12 gap-3 font-black uppercase text-xs tracking-widest border-border shadow-2xl">
@@ -372,7 +377,7 @@ export default function MediaExplorer() {
                 {filteredFiles.map(asset => (
                   <div key={asset.id} onClick={() => { setSelectedAsset(asset); setIsPdfLoading(true); setIsDetailsOpen(true); }} className={cn("group cursor-pointer rounded-2xl transition-all border border-transparent hover:border-primary/20", viewMode === 'grid' ? "aspect-square flex flex-col overflow-hidden bg-background shadow-xl hover:scale-105" : "flex items-center gap-4 px-4 py-2 hover:bg-secondary/10")}>
                      <div className={cn("relative shrink-0 overflow-hidden bg-secondary/20", viewMode === 'grid' ? "w-full aspect-square" : "w-10 h-10 rounded-lg")}>
-                        {asset.mimeType?.startsWith('image/') ? (<Image src={asset.url} alt="" fill className="object-cover group-hover:scale-110 transition-transform duration-700" unoptimized />) : (<div className="w-full h-full flex items-center justify-center bg-primary/5"><File className="w-5 h-5 text-primary/40" /></div>)}
+                        {asset.mimeType?.startsWith('image/') ? (<Image src={asset.url} alt="" fill className="object-cover group-hover:scale-110 transition-transform duration-700" unoptimized />) : (<div className="w-full h-full flex items-center justify-center bg-primary/5"><FileIcon className="w-5 h-5 text-primary/40" /></div>)}
                      </div>
                      <div className={cn("min-w-0 flex-1", viewMode === 'grid' ? "p-3 bg-secondary/5" : "")}><p className="text-[9px] font-black uppercase truncate group-hover:text-primary transition-colors">{asset.fileName}</p></div>
                   </div>

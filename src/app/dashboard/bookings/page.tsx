@@ -43,7 +43,7 @@ import {
   Download,
   ShieldAlert,
   BadgeCheck,
-  File
+  File as FileIcon
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -80,11 +80,10 @@ import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking
 const STATUS_OPTIONS = ['ALL', 'DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'QUOTED', 'ACCEPTED', 'REJECTED', 'CONVERTED'];
 
 /**
- * APN Administrative Intake Registry - STABILIZED v7.1
+ * APN Administrative Intake Registry - STABILIZED v7.2
  * 
  * High-fidelity command node for mission-critical service requests.
- * Orchestrates technical discovery and status transitions.
- * FIXED: Resolved BadgeCheck and File ReferenceErrors by updating the import mesh.
+ * FIXED: Renamed File to FileIcon to prevent global constructor collision.
  */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -334,7 +333,7 @@ export default function AdminBookingRegistry() {
                     </td>
                     <td className="p-6 text-right pr-8">
                        <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => handleOpenDetails(booking)} className="gap-2 text-[9px] font-black uppercase tracking-widest rounded-xl hover:bg-primary hover:text-white transition-all">
+                          <Button variant="ghost" size="sm" onClick={() => handleOpenDetails(booking)} className="gap-2 text-[9px] font-black uppercase tracking-widest rounded-xl h-9 px-4 hover:bg-primary hover:text-white transition-all">
                             Details <ArrowUpRight className="w-3.5 h-3.5" />
                           </Button>
                           <DropdownMenu>
@@ -508,7 +507,7 @@ export default function AdminBookingRegistry() {
                            <div key={idx} className="p-4 bg-background border border-border/50 rounded-2xl flex items-center justify-between group hover:border-primary/20 transition-all shadow-sm">
                               <div className="flex items-center gap-4 min-w-0">
                                  <div className="w-9 h-9 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
-                                    <File className="w-4.5 h-4.5 text-primary opacity-60" />
+                                    <FileIcon className="w-4.5 h-4.5 text-primary opacity-60" />
                                  </div>
                                  <div className="min-w-0">
                                     <p className="text-xs font-bold truncate">{file.name}</p>
@@ -539,7 +538,7 @@ export default function AdminBookingRegistry() {
                            const isAccepted = selectedBooking?.legalConsent?.[policy.key] === true;
                            return (
                              <div key={policy.key} className={cn(
-                               "p-4 rounded-xl border flex items-center justify-between transition-all",
+                               "p-4 rounded-xl border transition-all",
                                isAccepted ? "bg-green-500/5 border-green-500/20" : "bg-destructive/5 border-destructive/20"
                              )}>
                                 <div className="flex items-center gap-3">

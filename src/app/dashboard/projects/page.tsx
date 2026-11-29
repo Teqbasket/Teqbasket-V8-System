@@ -55,7 +55,8 @@ import {
   MessageSquare,
   FileText,
   Target,
-  BarChart3
+  BarChart3,
+  File as FileIcon
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -108,10 +109,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Desk - REAL-TIME SYNC v3.9
+ * APN Project Desk - REAL-TIME SYNC v4.0
  * 
- * FIXED: Security Mesh Node Access Denied for Projects listing.
- * HARDENED: Enforced clientEmail filter and enabled flag synchronization for non-staff users.
+ * High-fidelity command node for production mission management.
+ * FIXED: Renamed File to FileIcon to resolve global constructor conflict.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -144,13 +145,8 @@ export default function ProjectDesk() {
   };
 
   const projectConstraints = useMemo(() => {
-    // 1. Logic Node: Unauthenticated / Pre-Load Boundary
     if (!user || !permissionsLoaded || !profile) return [where('isDeleted', '==', true)];
-    
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
-    
-    // 2. Logic Node: Client Data Isolation Mesh
-    // Strictly enforces the filter to satisfy Firestore Security Rules for non-staff.
     if (!isStaffMember) {
       if (!user.email) return [where('isDeleted', '==', true)];
       base.push(where('clientEmail', '==', user.email));
@@ -158,7 +154,6 @@ export default function ProjectDesk() {
     return base;
   }, [isStaffMember, user?.email, user?.uid, profile, permissionsLoaded]);
 
-  // TECHNICAL STABILIZATION: We wait for !!profile to ensure the identity node is forensicially resolved.
   const { data: projects, loading: loadingProjects, error: projectError } = useQueryMesh<any>('projects', projectConstraints, 100, permissionsLoaded && !!profile);
   const { data: clients } = useQueryMesh<any>('clients', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
   const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded && isStaffMember);
@@ -386,11 +381,11 @@ export default function ProjectDesk() {
            <Terminal className="w-6 h-6 text-destructive" />
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
-        <div className="p-4 bg-background/5 rounded-xl border border-border/50">
+        <div className="p-4 bg-background/5 rounded-xl border border-border/10">
            <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
         </div>
         <div className="flex gap-4">
-           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Required Index</Button>}
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(JSON.stringify({ code: errorCode, message: error.message }, null, 2)); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
               <Copy className="w-4 h-4" /> Copy Error Details
            </Button>
@@ -426,7 +421,7 @@ export default function ProjectDesk() {
             <Input placeholder="Search projects..." className="pl-12 rounded-2xl h-12 bg-background/50" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           </div>
           {isStaffMember && hasPermission(APN_PERMISSIONS.PROJECTS_CREATE) && (
-            <Button onClick={() => openNodeDialog()} className="gap-2 h-12 rounded-2xl shadow-2xl px-8 font-black uppercase text-xs">
+            <Button onClick={() => openNodeDialog()} className="h-12 rounded-2xl shadow-2xl px-8 font-black uppercase text-xs bg-primary text-white">
               <Plus className="w-5 h-5" /> New Mission
             </Button>
           )}
@@ -490,7 +485,7 @@ export default function ProjectDesk() {
                     <div className="flex -space-x-3">
                       {project.team?.slice(0, 3).map((uid: string) => {
                          const member = staff.find((s: any) => s.uid === uid || s.id === uid);
-                         return (<Avatar key={uid} className="h-10 w-10 border-2 border-background shadow-lg"><AvatarImage src={member?.photoURL} /><AvatarFallback className="text-[10px] font-bold bg-primary/10 text-primary">{member?.name?.charAt(0)}</AvatarFallback></Avatar>);
+                         return (<Avatar key={uid} className="h-10 w-10 border-2 border-background shadow-lg"><AvatarFallback className="text-[10px] font-bold bg-primary/10 text-primary">{member?.name?.charAt(0)}</AvatarFallback></Avatar>);
                       })}
                     </div>
                     {isStaffMember && (
@@ -571,7 +566,6 @@ export default function ProjectDesk() {
                           >
                             <div className="flex items-center gap-3">
                                <Avatar className="h-8 w-8 border border-border/50">
-                                  <AvatarImage src={member.photoURL} />
                                   <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
                                </Avatar>
                                <div className="min-w-0">
