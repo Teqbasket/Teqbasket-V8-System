@@ -143,7 +143,7 @@ import {
 } from '@/app/actions/task-management';
 import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { retryEntitlementSyncAction } from '@/app/actions/license-ops';
-import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { propagateMediaToRemote, verifyAndResolveAssetNode } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { stabilizeProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
@@ -223,6 +223,7 @@ export default function ProjectDetailNode() {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
   const projectDocInputRef = useRef<HTMLInputElement>(null);
+  const versionArtifactInputRef = useRef<HTMLInputElement>(null);
   
   const [activeTab, setActiveTab] = useState('overview');
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
@@ -282,7 +283,16 @@ export default function ProjectDetailNode() {
     transactionRef: '',
     paymentDate: ''
   });
-  const [versionForm, setVersionForm] = useState({ versionNumber: '', changeLog: '', artifactUrl: '', relatedCaseIds: [] as string[] });
+  
+  const [versionForm, setVersionForm] = useState({ 
+    versionNumber: '', 
+    changeLog: '', 
+    artifactUrl: '', 
+    artifactId: '',
+    relatedCaseIds: [] as string[],
+    authorizedPermissions: {} as Record<string, { view: boolean, download: boolean }>
+  });
+  
   const [newCaseActivity, setNewCaseActivity] = useState('');
 
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
@@ -597,6 +607,36 @@ export default function ProjectDetailNode() {
     }
   };
 
+  const handleVersionArtifactUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    setIsProcessing('version_upload');
+    setUploadProgress(1);
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+       // Using VERSION category for secure, non-public propagation
+       const result = await propagateMediaToRemote(formData, 'VERSION', null, versionForm.authorizedPermissions);
+       if (result.success && result.id) {
+          setVersionForm(prev => ({ 
+            ...prev, 
+            artifactId: result.id!,
+            artifactUrl: result.url || '' 
+          }));
+          toast({ title: "Production Artifact Stabilized" });
+       }
+    } catch (err: any) {
+       toast({ variant: 'destructive', title: 'Upload Failed', description: err.message });
+    } finally {
+       setIsProcessing(false);
+       setUploadProgress(0);
+       if (versionArtifactInputRef.current) versionArtifactInputRef.current.value = '';
+    }
+  };
+
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim() || !selectedTask) return;
@@ -652,6 +692,31 @@ export default function ProjectDetailNode() {
         : [...current, techId];
       return { ...prev, technologies: updated };
     });
+  };
+
+  const toggleStaffMember = (uid: string) => {
+    setForm(prev => {
+      const current = prev.team || [];
+      const updated = current.includes(uid) 
+        ? current.filter(id => id !== uid) 
+        : [...current, uid];
+      return { ...prev, team: updated };
+    });
+  };
+
+  const handleDownloadSecureArtifact = async (artifactId: string) => {
+     setIsProcessing(artifactId);
+     try {
+        const result = await verifyAndResolveAssetNode(artifactId, 'download');
+        if (result.success && result.url) {
+           window.open(result.url, '_blank');
+           toast({ title: "Handshake Successful", description: "Binary node resolved." });
+        } else {
+           toast({ variant: 'destructive', title: "Access Refused", description: result.error });
+        }
+     } finally {
+        setIsProcessing(false);
+     }
   };
 
   const projectMembers = useMemo(() => {
@@ -718,7 +783,10 @@ export default function ProjectDetailNode() {
       if (res.success) {
         toast({ title: "Version Snapshot Archived" });
         setIsVersionDialogOpen(false);
-        setVersionForm({ versionNumber: '', changeLog: '', artifactUrl: '', relatedCaseIds: [] });
+        setVersionForm({ 
+          versionNumber: '', changeLog: '', artifactUrl: '', artifactId: '', relatedCaseIds: [],
+          authorizedPermissions: {} 
+        });
       }
     } finally { setIsProcessing(false); }
   };
@@ -737,6 +805,23 @@ export default function ProjectDetailNode() {
       const updated = current.includes(caseId) ? current.filter(id => id !== caseId) : [...current, caseId];
       return { ...prev, relatedCaseIds: updated };
     });
+  };
+
+  const toggleVersionPermission = (uid: string, right: 'view' | 'download') => {
+     setVersionForm(prev => {
+        const currentPerms = prev.authorizedPermissions[uid] || { view: false, download: false };
+        const updatedPerms = { ...currentPerms, [right]: !currentPerms[right] };
+        
+        // If neither is true, remove from map
+        const newMap = { ...prev.authorizedPermissions };
+        if (!updatedPerms.view && !updatedPerms.download) {
+           delete newMap[uid];
+        } else {
+           newMap[uid] = updatedPerms;
+        }
+
+        return { ...prev, authorizedPermissions: newMap };
+     });
   };
 
   if (projectLoading || !permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
@@ -1544,9 +1629,10 @@ export default function ProjectDetailNode() {
                                           </div>
                                        </div>
                                        <div className="flex gap-3">
-                                          {v.artifactUrl && (
-                                             <Button onClick={() => window.open(v.artifactUrl)} size="sm" className="rounded-xl text-[9px] font-black uppercase tracking-widest h-9 bg-primary text-white shadow-lg">
-                                                <Download className="w-3.5 h-3.5 mr-2" /> Download Artifact
+                                          {v.artifactId && (
+                                             <Button onClick={() => handleDownloadSecureArtifact(v.artifactId)} disabled={isProcessing === v.artifactId} size="sm" className="rounded-xl text-[9px] font-black uppercase tracking-widest h-9 bg-primary text-white shadow-lg">
+                                                {isProcessing === v.artifactId ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : <Download className="w-3.5 h-3.5 mr-2" />} 
+                                                Download Artifact
                                              </Button>
                                           )}
                                        </div>
@@ -1818,7 +1904,7 @@ export default function ProjectDetailNode() {
            </div>
            <DialogFooter className="pt-8 border-t border-border/20 shrink-0 gap-3">
               <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
-              <Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title} className="flex-1 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary">
+              <Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title} className="flex-1 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
                  {isProcessing === 'save_case' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} 
                  {selectedCase ? 'Synchronize Registry' : 'Initialize Case'}
               </Button>
@@ -1828,7 +1914,7 @@ export default function ProjectDetailNode() {
       
       {/* Completion Dialog */}
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
+        <DialogContent className="glass-card border-none max-lg rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
           <DialogHeader className="space-y-4">
              <DialogTitle className="text-3xl font-black">Complete Project</DialogTitle>
              <DialogDescription>Move this project to the finished registry and set the live URL.</DialogDescription>
@@ -1845,40 +1931,99 @@ export default function ProjectDetailNode() {
 
       {/* Version Snapshot Dialog */}
       <Dialog open={isVersionDialogOpen} onOpenChange={setIsVersionDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
-           <DialogHeader className="space-y-4 text-center">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-12 h-[90vh] flex flex-col shadow-3xl">
+           <DialogHeader className="space-y-4 text-center shrink-0">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                  <HistoryIcon className="w-10 h-10 text-primary" />
               </div>
               <DialogTitle className="text-3xl font-black uppercase">Capture Snapshot</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Archive a technical version node of the current project state.</DialogDescription>
+              <DialogDescription className="text-lg font-medium text-center">Archive a technical version node and secure artifacts.</DialogDescription>
            </DialogHeader>
-           <div className="py-8 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-2">
-              <div className="grid grid-cols-2 gap-6">
-                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Version Node (e.g. 1.0.0)</Label><Input value={versionForm.versionNumber} onChange={e => setVersionForm({...versionForm, versionNumber: e.target.value})} className="h-12 rounded-xl" /></div>
-                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Artifact Link</Label><Input value={versionForm.artifactUrl} onChange={e => setVersionForm({...versionForm, artifactUrl: e.target.value})} className="h-12 rounded-xl" /></div>
-              </div>
-              <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Change Ledger Narrative</Label><Textarea value={versionForm.changeLog} onChange={e => setVersionForm({...versionForm, changeLog: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
-              
-              <div className="space-y-4 pt-4 border-t border-border/10">
-                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Linked Cases (Resolved in this Version)</Label>
-                 <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50">
-                    {cases.filter(c => c.status === 'RESOLVED' || c.status === 'CLOSED').map(c => {
-                       const isSelected = versionForm.relatedCaseIds.includes(c.id);
-                       return (
-                          <div key={c.id} onClick={() => toggleVersionCase(c.id)} className={cn("p-2 rounded-lg border transition-all cursor-pointer flex items-center gap-2", isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background")}>
-                             <Checkbox checked={isSelected} />
-                             <span className="text-[10px] font-bold truncate">{c.displayId}: {c.title}</span>
+           <div className="flex-1 py-8 space-y-10 overflow-y-auto custom-scrollbar pr-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                 <div className="space-y-6">
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Version Node Identifier (e.g. 1.0.0)</Label><Input value={versionForm.versionNumber} onChange={e => setVersionForm({...versionForm, versionNumber: e.target.value})} className="h-12 rounded-xl font-black" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Change Ledger Narrative</Label><Textarea value={versionForm.changeLog} onChange={e => setVersionForm({...versionForm, changeLog: e.target.value})} className="min-h-[150px] rounded-3xl" /></div>
+                    
+                    <div className="space-y-4 pt-4">
+                       <Label className="text-[10px] font-black uppercase text-primary ml-1">Resolved Cases</Label>
+                       <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-[200px] overflow-y-auto custom-scrollbar">
+                          {cases.filter(c => c.status === 'RESOLVED' || c.status === 'CLOSED').map(c => {
+                             const isSelected = versionForm.relatedCaseIds.includes(c.id);
+                             return (
+                                <div key={c.id} onClick={() => toggleVersionCase(c.id)} className={cn("p-2 rounded-lg border transition-all cursor-pointer flex items-center gap-2", isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background")}>
+                                   <Checkbox checked={isSelected} />
+                                   <span className="text-[10px] font-bold truncate">{c.displayId}: {c.title}</span>
+                                </div>
+                             );
+                          })}
+                       </div>
+                    </div>
+                 </div>
+
+                 <div className="space-y-8">
+                    <div className="space-y-4">
+                       <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2"><Upload className="w-4 h-4" /> Production Artifact</h4>
+                       <div 
+                        onClick={() => versionArtifactInputRef.current?.click()}
+                        className="p-8 border-2 border-dashed border-border/50 rounded-[2.5rem] bg-secondary/5 hover:bg-secondary/10 hover:border-primary/40 transition-all text-center space-y-4 cursor-pointer relative overflow-hidden"
+                       >
+                          {uploadProgress > 0 && (
+                            <div className="absolute inset-0 bg-background/60 backdrop-blur-sm z-20 flex flex-col items-center justify-center gap-3">
+                               <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                               <span className="text-[10px] font-black text-primary">{uploadProgress}%</span>
+                            </div>
+                          )}
+                          <div className="w-12 h-12 rounded-xl bg-background border border-border/50 flex items-center justify-center mx-auto shadow-inner group-hover:scale-110 transition-transform duration-500">
+                             <File className="w-6 h-6 text-muted-foreground opacity-40" />
                           </div>
-                       );
-                    })}
-                    {cases.filter(c => c.status === 'RESOLVED' || c.status === 'CLOSED').length === 0 && <p className="text-[9px] italic opacity-40 text-center">No resolved cases found.</p>}
+                          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Initialize Propagation (Max 20MB)</p>
+                          <input type="file" ref={versionArtifactInputRef} className="hidden" onChange={handleVersionArtifactUpload} />
+                       </div>
+                       
+                       {versionForm.artifactId && (
+                          <div className="p-4 bg-primary/5 rounded-2xl border border-primary/20 flex items-center justify-between animate-fade-in-up">
+                             <div className="flex items-center gap-3">
+                                <ShieldCheck className="w-4 h-4 text-primary" />
+                                <span className="text-[10px] font-black uppercase opacity-60 truncate max-w-[200px]">{versionForm.artifactUrl.split('/').pop()}</span>
+                             </div>
+                             <Button variant="ghost" size="icon" onClick={() => setVersionForm(f => ({...f, artifactId: '', artifactUrl: ''}))} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button>
+                          </div>
+                       )}
+                    </div>
+
+                    {/* --- ARTIFACT SECURITY MESH --- */}
+                    <div className="space-y-6 pt-6 border-t border-border/10">
+                       <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2"><Lock className="w-4 h-4" /> Artifact Security Mesh</h4>
+                       <p className="text-[10px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider">Select personnel nodes and assign specific retrieval rights.</p>
+                       <div className="space-y-3 max-h-[250px] overflow-y-auto custom-scrollbar pr-2">
+                          {staffMembers.map(member => {
+                             const uid = member.uid || member.id;
+                             const perm = versionForm.authorizedPermissions[uid] || { view: false, download: false };
+                             return (
+                               <div key={uid} className={cn(
+                                 "p-3 rounded-2xl border transition-all flex items-center justify-between",
+                                 (perm.view || perm.download) ? "bg-primary/5 border-primary/20" : "bg-secondary/5 border-transparent"
+                               )}>
+                                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                                     <Avatar className="h-8 w-8 border border-border/50 shadow-sm"><AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback></Avatar>
+                                     <span className="text-[10px] font-bold truncate">{member.name}</span>
+                                  </div>
+                                  <div className="flex gap-2">
+                                     <button onClick={() => toggleVersionPermission(uid, 'view')} className={cn("px-3 py-1 rounded-lg text-[7px] font-black uppercase border transition-all", perm.view ? "bg-primary text-white border-primary" : "bg-background border-border/50 text-muted-foreground opacity-40")}>View</button>
+                                     <button onClick={() => toggleVersionPermission(uid, 'download')} className={cn("px-3 py-1 rounded-lg text-[7px] font-black uppercase border transition-all", perm.download ? "bg-accent text-white border-accent" : "bg-background border-border/50 text-muted-foreground opacity-40")}>Download</button>
+                                  </div>
+                               </div>
+                             );
+                          })}
+                       </div>
+                    </div>
                  </div>
               </div>
            </div>
-           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
-              <Button variant="ghost" onClick={() => setIsVersionDialogOpen(false)} className="rounded-xl">Abort</Button>
-              <Button onClick={handleSaveVersion} disabled={isProcessing === 'save_version' || !versionForm.versionNumber} className="flex-1 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary">
+           <DialogFooter className="pt-8 border-t border-border/20 shrink-0 gap-3">
+              <Button variant="ghost" onClick={() => setIsVersionDialogOpen(false)} className="rounded-xl px-8 h-12">Abort</Button>
+              <Button onClick={handleSaveVersion} disabled={isProcessing === 'save_version' || !versionForm.versionNumber || (versionForm.artifactId === '' && !versionForm.artifactUrl)} className="flex-1 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
                  {isProcessing === 'save_version' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} Archive Snapshot
               </Button>
            </DialogFooter>
@@ -1887,7 +2032,7 @@ export default function ProjectDetailNode() {
 
       {/* Task Initiation Dialog */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
           <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
              <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
@@ -2017,3 +2162,4 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
+

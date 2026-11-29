@@ -817,17 +817,27 @@ export interface MediaFolder extends BaseEntity {
   itemCount: number;
 }
 
+export type MediaPermission = {
+  view: boolean;
+  download: boolean;
+};
+
 export interface MediaAsset extends BaseEntity {
   fileName: string;
+  storedName?: string;
   storagePath: string;
   url: string;
   mimeType: string;
   size: number;
   provider: string;
-  storageAccountId: string;
+  storageAccountId?: string;
   uploadedBy: string;
+  ownerId: string;
   folderId: string | null;
   altText?: string;
+  category?: string;
+  isPublic: boolean;
+  authorizedPermissions?: Record<string, MediaPermission>; // uid mapping to permissions
 }
 
 // =========================================================================
