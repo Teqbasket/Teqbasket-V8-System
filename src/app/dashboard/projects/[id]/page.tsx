@@ -115,7 +115,7 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
+  DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
@@ -131,6 +131,7 @@ import { format, isBefore, startOfToday } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { useAudio } from '@/hooks/use-audio';
+import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { completeProjectNode, updateProjectShowcase, publishProjectNode, updateProjectTeam } from '@/app/actions/project-management';
 import { 
@@ -554,7 +555,7 @@ export default function ProjectDetailNode() {
           uploadedBy: user.uid,
           uploadedAt: new Date().toISOString()
         };
-        setTaskForm(prev => ({ ...prev, attachments: [...prev.attachments, attachment] }));
+        setForm(prev => ({ ...prev, attachments: [...prev.attachments, attachment] }));
         toast({ title: "Artifact Synchronized" });
       }
     } catch (err: any) {
@@ -766,11 +767,12 @@ export default function ProjectDetailNode() {
 
   const handleAddActivity = async () => {
     if (!selectedCase || !newCaseActivity.trim()) return;
+    const content = newCaseActivity.trim();
+    setNewCaseActivity('');
     setIsProcessing('add_activity');
     try {
-       const res = await addCaseActivity(id, selectedCase.id, newCaseActivity.trim());
+       const res = await addCaseActivity(id, selectedCase.id, content);
        if (res.success) {
-          setNewCaseActivity('');
           triggerSound('SENT');
        }
     } finally { setIsProcessing(false); }
@@ -1049,9 +1051,7 @@ export default function ProjectDetailNode() {
                      )}
 
                      <Card className="border-none glass-card p-8">
-                        <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary mb-6 flex items-center gap-2">
-                           <Activity className="w-4 h-4" /> Recent Activity
-                        </h3>
+                        <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary mb-6 flex items-center gap-2"><Activity className="w-4 h-4" /> Recent Activity</h3>
                         <div className="space-y-6 overflow-hidden">
                            {loadingLogs ? (
                               <div className="flex justify-center p-4"><Loader2 className="w-4 h-4 animate-spin" /></div>
@@ -1969,7 +1969,7 @@ export default function ProjectDetailNode() {
                         className="p-8 border-2 border-dashed border-border/50 rounded-[2.5rem] bg-secondary/5 hover:bg-secondary/10 hover:border-primary/40 transition-all text-center space-y-4 cursor-pointer relative overflow-hidden"
                        >
                           {uploadProgress > 0 && (
-                            <div className="absolute inset-0 bg-background/60 backdrop-blur-sm z-20 flex flex-col items-center justify-center gap-3">
+                            <div className="absolute inset-0 bg-background/60 backdrop-blur-sm z-20 flex flex-col items-center justify-center gap-4">
                                <Loader2 className="w-8 h-8 animate-spin text-primary" />
                                <span className="text-[10px] font-black text-primary">{uploadProgress}%</span>
                             </div>
@@ -2162,4 +2162,3 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
-
