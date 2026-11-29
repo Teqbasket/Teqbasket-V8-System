@@ -94,7 +94,10 @@ import {
   UserPlus,
   Users,
   X,
-  Zap
+  XCircle,
+  Zap,
+  Gavel,
+  History as HistoryIcon
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -141,6 +144,7 @@ import {
 import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { retryEntitlementSyncAction } from '@/app/actions/license-ops';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { stabilizeProjectCase, stabilizeProjectVersion, purgeProjectCase } from '@/app/actions/project-history-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
@@ -235,6 +239,13 @@ export default function ProjectDetailNode() {
     technologies: [] as string[]
   });
 
+  // --- PROJECT HISTORY MESH STATE ---
+  const [historyTab, setHistoryTab] = useState('cases');
+  const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
+  const [isVersionDialogOpen, setIsVersionDialogOpen] = useState(false);
+  const [caseForm, setCaseForm] = useState({ title: '', description: '', status: 'OPEN', assignedStaff: [] as string[] });
+  const [versionForm, setVersionForm] = useState({ versionNumber: '', changeLog: '', artifactUrl: '' });
+
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
   
@@ -300,6 +311,10 @@ export default function ProjectDetailNode() {
     5,
     permissionsLoaded && !!id
   );
+
+  // --- GOVERNANCE MESH DATA ---
+  const { data: cases, loading: loadingCases } = useQueryMesh<any>(`projects/${id}/cases`, [where('isDeleted', '==', false)], 50, permissionsLoaded && isStaffMember);
+  const { data: versions, loading: loadingVersions } = useQueryMesh<any>(`projects/${id}/versions`, [where('isDeleted', '==', false), orderBy('capturedAt', 'desc')], 50, permissionsLoaded && isStaffMember);
 
   const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE'), where('status', '==', 'published')], 100, permissionsLoaded);
   
@@ -606,6 +621,31 @@ export default function ProjectDetailNode() {
     return staffMembers.filter((s: any) => project.team.includes(s.uid || s.id));
   }, [project?.team, staffMembers]);
 
+  // --- GOVERNANCE MESH HANDLERS ---
+  const handleSaveCase = async () => {
+    setIsProcessing('save_case');
+    try {
+      const res = await stabilizeProjectCase(id, caseForm);
+      if (res.success) {
+        toast({ title: "Case Stabilized" });
+        setIsCaseDialogOpen(false);
+        setCaseForm({ title: '', description: '', status: 'OPEN', assignedStaff: [] });
+      }
+    } finally { setIsProcessing(false); }
+  };
+
+  const handleSaveVersion = async () => {
+    setIsProcessing('save_version');
+    try {
+      const res = await stabilizeProjectVersion(id, versionForm);
+      if (res.success) {
+        toast({ title: "Version Snapshot Archived" });
+        setIsVersionDialogOpen(false);
+        setVersionForm({ versionNumber: '', changeLog: '', artifactUrl: '' });
+      }
+    } finally { setIsProcessing(false); }
+  };
+
   if (projectLoading || !permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
   return (
@@ -690,6 +730,9 @@ export default function ProjectDetailNode() {
                 <TabsTrigger value="showcase" className="px-8 py-3 rounded-xl font-bold gap-2">Showcase</TabsTrigger>
               )}
               <TabsTrigger value="docs" className="px-8 py-3 rounded-xl font-bold gap-2">Documents</TabsTrigger>
+              {isStaffMember && (
+                <TabsTrigger value="history" className="px-8 py-3 rounded-xl font-bold gap-2">Governance</TabsTrigger>
+              )}
             </TabsList>
             
             <TabsContent value="overview" className="animate-fade-in-up space-y-8">
@@ -875,7 +918,7 @@ export default function ProjectDetailNode() {
                </div>
 
                {tasksLoading ? (
-                 <div className="flex flex-col items-center justify-center py-24 gap-4">
+                 <div className="flex flex-col items-center justify-center py-24 gap-4 opacity-40">
                     <Loader2 className="w-10 h-10 animate-spin text-primary" />
                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Mission Tasks...</p>
                  </div>
@@ -1107,7 +1150,7 @@ export default function ProjectDetailNode() {
                            <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-3">
                               <Zap className="w-4 h-4" /> Portfolio Technical Stack
                            </h4>
-                           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
                               {techStack.map(tech => {
                                  const isSelected = showcaseForm.technologies?.includes(tech.id);
                                  return (
@@ -1115,7 +1158,7 @@ export default function ProjectDetailNode() {
                                        key={tech.id} 
                                        onClick={() => toggleShowcaseTechnology(tech.id)}
                                        className={cn(
-                                          "p-4 rounded-2xl border transition-all cursor-pointer flex items-center gap-3",
+                                          "p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3",
                                           isSelected ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/30"
                                        )}
                                     >
@@ -1308,388 +1351,159 @@ export default function ProjectDetailNode() {
                  </Card>
                )}
             </TabsContent>
+
+            {/* --- PROJECT GOVERNANCE & HISTORY HUB --- */}
+            <TabsContent value="history" className="animate-fade-in-up space-y-12">
+               <Tabs value={historyTab} onValueChange={setHistoryTab} className="w-full">
+                  <div className="flex justify-between items-center mb-8">
+                     <TabsList className="bg-secondary/30 p-1.5 rounded-2xl border border-border/40 h-auto">
+                        <TabsTrigger value="cases" className="px-6 py-2.5 rounded-xl font-bold gap-2 text-xs">
+                           <Target className="w-4 h-4" /> Mission Cases
+                        </TabsTrigger>
+                        <TabsTrigger value="versions" className="px-6 py-2.5 rounded-xl font-bold gap-2 text-xs">
+                           <HistoryIcon className="w-4 h-4" /> Production Versions
+                        </TabsTrigger>
+                     </TabsList>
+                     
+                     <div className="flex gap-4">
+                        {historyTab === 'cases' ? (
+                          <Button onClick={() => setIsCaseDialogOpen(true)} size="sm" className="rounded-xl gap-2 font-black uppercase text-[10px] h-11 px-6 shadow-xl">
+                             <PlusCircle className="w-4 h-4" /> New Case Node
+                          </Button>
+                        ) : (
+                          <Button onClick={() => setIsVersionDialogOpen(true)} size="sm" variant="outline" className="rounded-xl gap-2 font-black uppercase text-[10px] h-11 px-6 border-primary/20 text-primary">
+                             <Save className="w-4 h-4" /> Capture Snapshot
+                          </Button>
+                        )}
+                     </div>
+                  </div>
+
+                  <TabsContent value="cases" className="space-y-6 mt-0">
+                     {loadingCases ? (
+                        <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary w-8 h-8" /></div>
+                     ) : cases.length === 0 ? (
+                        <EmptyState icon={Target} title="No Cases Resolved" description="No specialized discovery incidents or mission phases have been recorded." />
+                     ) : (
+                        <div className="grid grid-cols-1 gap-4">
+                           {cases.map((c: any) => (
+                              <Card key={c.id} className="border-none glass-card group hover:bg-primary/[0.02] transition-all">
+                                 <CardContent className="p-8 flex items-center justify-between">
+                                    <div className="flex items-center gap-6">
+                                       <div className="w-12 h-12 rounded-2xl bg-primary/5 border border-primary/20 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                          <Target className="w-6 h-6" />
+                                       </div>
+                                       <div>
+                                          <h4 className="text-xl font-black uppercase tracking-tight">{c.title}</h4>
+                                          <p className="text-xs font-medium text-muted-foreground mt-1 line-clamp-1">{c.description}</p>
+                                          <div className="flex items-center gap-4 mt-3">
+                                             <StatusIndicator status={c.status} label={c.status} />
+                                             <span className="text-[10px] font-black uppercase opacity-40">{format(resolveDate(c.createdAt)!, 'MMM dd, yyyy')}</span>
+                                          </div>
+                                       </div>
+                                    </div>
+                                    <Button variant="ghost" size="icon" className="rounded-xl opacity-0 group-hover:opacity-100"><ArrowUpRight className="w-4 h-4" /></Button>
+                                 </CardContent>
+                              </Card>
+                           ))}
+                        </div>
+                     )}
+                  </TabsContent>
+
+                  <TabsContent value="versions" className="space-y-12 mt-0">
+                     {loadingVersions ? (
+                        <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary w-8 h-8" /></div>
+                     ) : versions.length === 0 ? (
+                        <EmptyState icon={HistoryIcon} title="No Snapshots Archived" description="Initialize a version snapshot to preserve the current state of production." />
+                     ) : (
+                        <div className="relative pl-12 space-y-12 before:absolute before:left-[19px] before:top-4 before:bottom-4 before:w-[2px] before:bg-border/40">
+                           {versions.map((v: any, idx: number) => (
+                              <div key={v.id} className="relative animate-fade-in-up" style={{ animationDelay: `${idx * 100}ms` }}>
+                                 <div className="absolute -left-[45px] top-1 w-8 h-8 rounded-full bg-background border-4 border-primary flex items-center justify-center z-10 shadow-lg">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+                                 </div>
+                                 <Card className="border-none glass-card p-10 space-y-8 relative overflow-hidden group">
+                                    <div className="flex flex-col md:flex-row justify-between items-start gap-6">
+                                       <div className="space-y-1">
+                                          <p className="text-4xl font-black tracking-tighter text-primary group-hover:scale-105 transition-transform origin-left">V{v.versionNumber}</p>
+                                          <p className="text-[10px] font-black uppercase text-muted-foreground opacity-60 tracking-widest">{format(resolveDate(v.capturedAt)!, 'MMMM dd, yyyy HH:mm')}</p>
+                                       </div>
+                                       <div className="flex gap-3">
+                                          <Button variant="outline" size="sm" className="rounded-xl text-[9px] font-black uppercase tracking-widest h-9 border-border/50">
+                                             <RotateCcw className="w-3.5 h-3.5 mr-2" /> Rollback Mesh
+                                          </Button>
+                                          {v.artifactUrl && (
+                                             <Button onClick={() => window.open(v.artifactUrl)} size="sm" className="rounded-xl text-[9px] font-black uppercase tracking-widest h-9 bg-secondary text-primary">
+                                                <Download className="w-3.5 h-3.5 mr-2" /> Artifact
+                                             </Button>
+                                          )}
+                                       </div>
+                                    </div>
+                                    <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50">
+                                       <p className="text-[9px] font-black uppercase text-primary mb-3 tracking-widest">Change Ledger</p>
+                                       <p className="text-sm font-medium leading-relaxed text-muted-foreground">{v.changeLog}</p>
+                                    </div>
+                                 </Card>
+                              </div>
+                           ))}
+                        </div>
+                     )}
+                  </TabsContent>
+               </Tabs>
+            </TabsContent>
           </Tabs>
         </div>
       </div>
 
-      {/* --- PROJECT DOCUMENT INITIATION DIALOG --- */}
-      <Dialog open={isProjectDocDialogOpen} onOpenChange={setIsProjectDocDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
+      {/* --- HISTORY DIALOGS --- */}
+      <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
            <DialogHeader className="space-y-4 text-center">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
-                 <FileCheck2 className="w-10 h-10 text-primary" />
+                 <Target className="w-10 h-10 text-primary" />
               </div>
-              <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Initialize Artifact</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Stabilize a new project-linked artifact in the Document Center.</DialogDescription>
+              <DialogTitle className="text-3xl font-black uppercase">Initialize Case Node</DialogTitle>
+              <DialogDescription className="text-lg font-medium">Record a specialized discovery incident or mission phase.</DialogDescription>
            </DialogHeader>
-
-           <div className="py-8 space-y-8">
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Document Title</Label>
-                 <Input 
-                   placeholder="e.g. Q4 Infrastructure Blueprint" 
-                   value={projectDocForm.title}
-                   onChange={e => setProjectDocForm({...projectDocForm, title: e.target.value})}
-                   className="h-12 rounded-xl"
-                 />
-              </div>
-
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Category</Label>
-                 <Select value={projectDocForm.category} onValueChange={v => setProjectDocForm({...projectDocForm, category: v})}>
-                    <SelectTrigger className="rounded-xl h-12">
-                       <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                       {DOC_CATEGORIES.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.label.toUpperCase()}</SelectItem>)}
-                    </SelectContent>
-                 </Select>
-              </div>
-
-              <div className="pt-4">
-                 <input type="file" ref={projectDocInputRef} className="hidden" onChange={handleProjectDocUpload} />
-                 <Button 
-                   onClick={() => projectDocInputRef.current?.click()} 
-                   disabled={isProcessing === 'upload_doc'}
-                   className="w-full h-16 rounded-[2rem] gap-4 font-black uppercase text-xs tracking-widest shadow-2xl"
-                 >
-                    {isProcessing === 'upload_doc' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
-                    Select & Propagate Artifact
-                 </Button>
-              </div>
-
-              <div className="p-6 bg-primary/5 rounded-3xl border border-primary/20 flex gap-4">
-                 <div className="w-5 h-5 text-primary shrink-0 mt-0.5">
-                    <Info className="w-5 h-5" />
-                 </div>
-                 <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
-                   The artifact will be forensicially stored in the remote registry and automatically attributed to this mission node.
-                 </p>
-              </div>
+           <div className="py-8 space-y-6">
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Case Title</Label><Input value={caseForm.title} onChange={e => setCaseForm({...caseForm, title: e.target.value})} className="h-12 rounded-xl" /></div>
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Narrative Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Active Status</Label><Select value={caseForm.status} onValueChange={v => setCaseForm({...caseForm, status: v})}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="OPEN">OPEN INCIDENT</SelectItem><SelectItem value="RESEARCH">TECHNICAL RESEARCH</SelectItem><SelectItem value="RESOLVED">STABILIZED</SelectItem></SelectContent></Select></div>
            </div>
-
-           <DialogFooter className="pt-8 border-t border-border/20">
-              <Button variant="ghost" onClick={() => setIsProjectDocDialogOpen(false)} disabled={isProcessing !== false}>Abort</Button>
+           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
+              <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl">Abort</Button>
+              <Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title} className="flex-1 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary">
+                 {isProcessing === 'save_case' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 mr-2" />} Stabilize Case
+              </Button>
            </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* --- ADD TASK DIALOG --- */}
-      <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
-          <DialogHeader className="p-8 border-b bg-secondary/5 space-y-2">
-             <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
-                   <PlusCircle className="w-7 h-7 text-primary" />
-                </div>
-                <div>
-                   <DialogTitle className="text-2xl font-black uppercase tracking-tight">New Mission Task</DialogTitle>
-                   <DialogDescription className="text-xs font-medium text-muted-foreground">Define and delegate a new technical node.</DialogDescription>
-                </div>
-             </div>
-          </DialogHeader>
-
-          <div className="p-8 space-y-8 overflow-y-auto max-h-[60vh] custom-scrollbar">
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Task Narrative (Title)</Label>
-                <Input placeholder="e.g. Logic Mesh Refinement" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 rounded-xl font-bold" />
-             </div>
-
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Description</Label>
-                <Textarea placeholder="Define objectives..." value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" />
-             </div>
-
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Protocol</Label>
-                   <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}>
-                      <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                        {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
-                      </SelectContent>
-                   </Select>
-                </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Active Status</Label>
-                   <Select value={taskForm.status} onValueChange={v => setTaskForm({...taskForm, status: v})}>
-                      <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                         {TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                      </SelectContent>
-                   </Select>
-                </div>
-             </div>
-
-             <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Assignees</Label>
-                <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-[1.5rem] border border-border/50 max-h-40 overflow-y-auto custom-scrollbar">
-                   {projectMembers.map(member => {
-                     const uid = member.uid || member.id;
-                     return (
-                      <div 
-                        key={uid}
-                        onClick={() => {
-                          const current = taskForm.assignees;
-                          const updated = current.includes(uid) ? current.filter(id => id !== uid) : [...current, uid];
-                          setTaskForm({...taskForm, assignees: updated});
-                        }}
-                        className={cn(
-                          "flex items-center gap-3 p-2 rounded-xl border transition-all cursor-pointer",
-                          taskForm.assignees.includes(uid) ? "bg-primary/10 border-primary/30" : "bg-background/50 border-transparent hover:border-border/30"
-                        )}
-                      >
-                        <Avatar className="h-7 w-7 border-border/50">
-                           <AvatarImage src={member.photoURL} />
-                           <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <span className="text-[10px] font-bold truncate flex-1">{member.name}</span>
-                        {taskForm.assignees.includes(uid) && <CheckCircle2 className="w-3 h-3 text-primary" />}
-                      </div>
-                     );
-                   })}
-                </div>
-             </div>
-
-             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Start Terminus</Label>
-                   <Input type="date" value={taskForm.startDate} onChange={e => setTaskForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-xl" />
-                </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Due Terminus</Label>
-                   <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl" />
-                </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Est. Hours</Label>
-                   <Input type="number" placeholder="0.0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: e.target.value})} className="h-11 rounded-xl" />
-                </div>
-             </div>
-
-             <div className="space-y-4 pt-4 border-t border-border/20">
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                   <Paperclip className="w-3.5 h-3.5" /> Technical Artifacts
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                   {taskForm.attachments.map((file, idx) => (
-                     <div key={idx} className="flex items-center justify-between p-3 bg-primary/5 rounded-xl border border-primary/10">
-                        <div className="flex items-center gap-3 truncate">
-                           <File className="w-4 h-4 text-primary opacity-40" />
-                           <span className="text-[10px] font-bold truncate">{file.fileName}</span>
-                        </div>
-                        <button onClick={() => setTaskForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="text-destructive hover:bg-destructive/10 p-1 rounded-lg">
-                           <X className="w-3 h-3" />
-                        </button>
-                     </div>
-                   ))}
-                   <div 
-                    onClick={() => attachmentInputRef.current?.click()}
-                    className="flex items-center justify-center p-3 rounded-xl border-2 border-dashed border-border/50 bg-secondary/5 hover:bg-secondary/10 hover:border-primary/30 transition-all cursor-pointer group"
-                   >
-                      {uploadProgress > 0 ? (
-                        <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                      ) : (
-                        <div className="flex items-center gap-2 text-[10px] font-black uppercase opacity-40 group-hover:opacity-100 transition-opacity">
-                           <Plus className="w-3 h-3" /> Add Artifact
-                        </div>
-                      )}
-                      <input type="file" ref={attachmentInputRef} className="hidden" onChange={handleAttachmentUpload} />
-                   </div>
-                </div>
-             </div>
-          </div>
-
-          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5">
-             <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} disabled={isProcessing !== false}>Abort</Button>
-             <Button 
-              onClick={handleCreateTask} 
-              disabled={isProcessing !== false || !taskForm.title}
-              className="px-12 shadow-3xl h-12 rounded-xl font-black uppercase text-xs tracking-widest bg-primary"
-             >
-                {isProcessing === 'save_task' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                Stabilize Task Node
-             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* --- TASK VIEW MODAL (DETAILS) --- */}
-      <Dialog open={isTaskDetailOpen} onOpenChange={setIsTaskDetailOpen}>
-        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[80vh] shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
-          {selectedTask && (
-            <>
-              <header className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex justify-between items-start">
-                 <div className="space-y-3 flex-1">
-                    <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black text-[9px] tracking-widest">{selectedTask.displayId}</Badge>
-                    <DialogTitle className="text-3xl font-black tracking-tight leading-tight">{selectedTask.title}</DialogTitle>
-                 </div>
-              </header>
-              <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-                 <div className="flex-1 overflow-y-auto p-8 md:p-10 space-y-12 border-r border-border/30 custom-scrollbar">
-                    {/* Description Section */}
-                    <div className="space-y-4">
-                       <h3 className="text-xs font-black uppercase text-primary tracking-widest flex items-center gap-2">
-                          <FileText className="w-4 h-4" /> Task Description
-                       </h3>
-                       <p className="text-sm font-medium leading-relaxed bg-secondary/5 p-8 rounded-[2rem] border border-border/30 italic text-muted-foreground">
-                          {selectedTask.description || "No technical narrative established for this node."}
-                       </p>
-                    </div>
-
-                    {/* Task Parameters Detail Section */}
-                    <div className="space-y-8 pt-10 border-t border-border/10">
-                       <h3 className="text-xs font-black uppercase text-primary tracking-widest flex items-center gap-2">
-                          <Settings className="w-4 h-4" /> Task Parameters
-                       </h3>
-                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-8 gap-x-12">
-                          <div className="space-y-1.5">
-                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Parent Project</p>
-                             <p className="text-sm font-bold truncate text-foreground/80">{project?.title || 'Not set'}</p>
-                          </div>
-                          <div className="space-y-1.5">
-                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Current Status</p>
-                             <div className="flex pt-1"><StatusIndicator status={selectedTask.status} label={selectedTask.status} /></div>
-                          </div>
-                          <div className="space-y-1.5">
-                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Priority Protocol</p>
-                             <Badge variant="outline" className="text-[10px] font-black uppercase border-primary/20 bg-primary/5 text-primary">{selectedTask.priority || 'Not set'}</Badge>
-                          </div>
-                          <div className="space-y-1.5">
-                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Authorizing Identity</p>
-                             <div className="flex items-center gap-3">
-                                <Avatar className="h-6 w-6 border border-border/50">
-                                   <AvatarFallback className="text-[8px] font-black bg-primary/10 text-primary">
-                                      {staffMembers.find(s => s.uid === selectedTask.creatorId || s.id === selectedTask.creatorId)?.name?.charAt(0) || 'U'}
-                                   </AvatarFallback>
-                                </Avatar>
-                                <p className="text-sm font-bold">{staffMembers.find(s => s.uid === selectedTask.creatorId || s.id === selectedTask.creatorId)?.name || 'Not set'}</p>
-                             </div>
-                          </div>
-                          <div className="space-y-1.5">
-                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Mission Assignees</p>
-                             <div className="flex flex-wrap gap-2 pt-1">
-                                {selectedTask.assignees?.length > 0 ? selectedTask.assignees.map((uid: string) => {
-                                  const member = staffMembers.find(s => s.uid === uid || s.id === uid);
-                                  return (
-                                    <div key={uid} className="flex items-center gap-2 bg-secondary/10 px-2.5 py-1 rounded-lg border border-border/50">
-                                       <Avatar className="h-4 w-4"><AvatarFallback className="text-[6px] font-black">{member?.name?.charAt(0) || '?'}</AvatarFallback></Avatar>
-                                       <span className="text-[10px] font-bold">{member?.name || 'Unknown'}</span>
-                                    </div>
-                                  );
-                                }) : <span className="text-xs font-medium text-muted-foreground italic">Not set</span>}
-                             </div>
-                          </div>
-                          <div className="space-y-1.5">
-                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Temporal Window</p>
-                             <div className="flex items-center gap-4 text-xs font-bold mt-1">
-                                <span className="flex items-center gap-2 bg-background/50 px-3 py-1 rounded-lg border border-border/30"><Calendar className="w-3.5 h-3.5 text-primary" /> {selectedTask.startDate ? format(resolveDate(selectedTask.startDate)!, 'MMM dd') : 'Not set'}</span>
-                                <span className="opacity-30">→</span>
-                                <span className="flex items-center gap-2 bg-background/50 px-3 py-1 rounded-lg border border-border/30"><Target className="w-3.5 h-3.5 text-accent" /> {selectedTask.dueDate ? format(resolveDate(selectedTask.dueDate)!, 'MMM dd, yyyy') : 'Not set'}</span>
-                             </div>
-                          </div>
-                          <div className="space-y-1.5">
-                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Resource Intensity</p>
-                             <div className="flex items-center gap-10 mt-1">
-                                <div>
-                                   <p className="text-[8px] font-black text-muted-foreground opacity-40 uppercase tracking-widest">Estimated</p>
-                                   <p className="text-base font-black text-foreground">{selectedTask.estimatedHours || 'Not set'}{selectedTask.estimatedHours ? 'h' : ''}</p>
-                                </div>
-                                <div className="h-8 w-px bg-border/20" />
-                                <div>
-                                   <p className="text-[8px] font-black text-muted-foreground opacity-40 uppercase tracking-widest">Spent</p>
-                                   <p className="text-base font-black text-primary">{selectedTask.trackedHours?.toFixed(2) || '0.00'}h</p>
-                                </div>
-                             </div>
-                          </div>
-                          <div className="space-y-1.5">
-                             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Dependencies</p>
-                             <div className="flex items-center gap-2 mt-1">
-                                <ShieldCheck className="w-3.5 h-3.5 text-muted-foreground/30" />
-                                <p className="text-xs font-medium text-muted-foreground italic">{selectedTask.dependencies?.join(', ') || 'Not set'}</p>
-                             </div>
-                          </div>
-                       </div>
-
-                       <div className="space-y-4 pt-6 border-t border-border/10">
-                          <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Technical Artifacts</p>
-                          {selectedTask.attachments?.length > 0 ? (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                               {selectedTask.attachments.map((at: any) => (
-                                 <div key={at.id} className="p-4 bg-background border border-border/50 rounded-2xl flex items-center justify-between group hover:border-primary/40 transition-all shadow-sm">
-                                    <div className="flex items-center gap-4 min-w-0">
-                                       <div className="w-9 h-9 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
-                                          <File className="w-4.5 h-4.5 text-primary opacity-60" />
-                                       </div>
-                                       <div className="min-w-0">
-                                          <p className="text-xs font-bold truncate">{at.fileName}</p>
-                                          <p className="text-[8px] font-black uppercase text-muted-foreground opacity-40">Artifact node</p>
-                                       </div>
-                                    </div>
-                                    <Button variant="ghost" size="icon" onClick={() => window.open(at.url, '_blank')} className="h-9 w-9 rounded-xl hover:bg-primary hover:text-white transition-all"><Download className="w-4 h-4" /></Button>
-                                 </div>
-                               ))}
-                            </div>
-                          ) : (
-                            <div className="p-10 text-center border-2 border-dashed border-border/30 rounded-[2rem] opacity-30">
-                               <FileSearch2 className="w-8 h-8 mx-auto mb-2" />
-                               <p className="text-[10px] font-black uppercase tracking-widest">No artifacts stabilized</p>
-                            </div>
-                          )}
-                       </div>
-                    </div>
-                 </div>
-
-                 {/* Messages Panel */}
-                 <div className="w-full md:w-96 flex flex-col bg-secondary/10 border-l border-border/30">
-                    <header className="p-6 border-b border-border/30 flex items-center gap-3">
-                       <MessageSquare className="w-4 h-4 text-primary" />
-                       <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-foreground">Task Intelligence</h3>
-                    </header>
-                    <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar" ref={chatScrollRef}>
-                       {taskComments.length === 0 ? (
-                          <div className="flex-1 flex flex-col items-center justify-center p-8 opacity-20 text-center space-y-4">
-                             <div className="w-16 h-16 rounded-[2rem] border-2 border-dashed border-foreground/30 flex items-center justify-center">
-                                <MessageSquare className="w-8 h-8" />
-                             </div>
-                             <p className="text-[10px] font-black uppercase tracking-[0.2em]">No intelligence nodes recorded</p>
-                          </div>
-                       ) : (
-                          taskComments.map((c) => (
-                            <div key={c.id} className={cn(
-                              "p-4 rounded-2xl text-xs relative", 
-                              c.authorUid === user?.uid 
-                                ? "bg-primary text-primary-foreground ml-6 rounded-tr-none shadow-xl" 
-                                : "bg-card border border-border/50 mr-6 rounded-tl-none"
-                            )}>
-                               <p className="font-black text-[9px] uppercase tracking-widest mb-2 opacity-60">{c.authorName}</p>
-                               <div className="leading-relaxed font-medium">{c.content}</div>
-                               <span className="absolute bottom-2 right-4 text-[7px] font-black opacity-30">
-                                  {c.createdAt ? format(c.createdAt.toDate(), 'HH:mm') : 'Sync'}
-                               </span>
-                            </div>
-                          ))
-                       )}
-                    </div>
-                    <footer className="p-6 border-t border-border/30 bg-background/50">
-                       <form onSubmit={handleAddComment} className="relative group">
-                          <Input 
-                            placeholder="Add intelligence node..." 
-                            value={newComment} 
-                            onChange={e => setNewComment(e.target.value)} 
-                            className="h-12 pr-14 rounded-2xl bg-secondary/10 border-border/50 focus:bg-background transition-all font-medium text-xs" 
-                          />
-                          <Button type="submit" size="icon" disabled={!newComment.trim()} className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 rounded-xl shadow-lg">
-                             <SendHorizontal className="w-4 h-4" />
-                          </Button>
-                       </form>
-                    </footer>
-                 </div>
+      <Dialog open={isVersionDialogOpen} onOpenChange={setIsVersionDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
+           <DialogHeader className="space-y-4 text-center">
+              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                 <HistoryIcon className="w-10 h-10 text-primary" />
               </div>
-            </>
-          )}
+              <DialogTitle className="text-3xl font-black uppercase">Capture Snapshot</DialogTitle>
+              <DialogDescription className="text-lg font-medium">Archive a technical version node of the current project state.</DialogDescription>
+           </DialogHeader>
+           <div className="py-8 space-y-6">
+              <div className="grid grid-cols-2 gap-6">
+                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Version Node (e.g. 1.0.0)</Label><Input value={versionForm.versionNumber} onChange={e => setVersionForm({...versionForm, versionNumber: e.target.value})} className="h-12 rounded-xl" /></div>
+                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Artifact Link</Label><Input value={versionForm.artifactUrl} onChange={e => setVersionForm({...versionForm, artifactUrl: e.target.value})} className="h-12 rounded-xl" /></div>
+              </div>
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Change Ledger Narrative</Label><Textarea value={versionForm.changeLog} onChange={e => setVersionForm({...versionForm, changeLog: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
+           </div>
+           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
+              <Button variant="ghost" onClick={() => setIsVersionDialogOpen(false)} className="rounded-xl">Abort</Button>
+              <Button onClick={handleSaveVersion} disabled={isProcessing === 'save_version' || !versionForm.versionNumber} className="flex-1 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary">
+                 {isProcessing === 'save_version' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 mr-2" />} Archive Snapshot
+              </Button>
+           </DialogFooter>
         </DialogContent>
       </Dialog>
       
+      {/* Existing Dialogs Preservation */}
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
           <DialogHeader className="space-y-4">
