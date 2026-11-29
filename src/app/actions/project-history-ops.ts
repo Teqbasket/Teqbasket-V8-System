@@ -120,6 +120,9 @@ export async function stabilizeProjectVersion(projectId: string, data: any) {
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.PROJECTS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized');
 
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    const actorEmail = userDoc.data()?.email || 'system-admin';
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const versionRef = adminDb.collection('projects').doc(projectId).collection('versions');
     const docId = versionRef.doc().id;
@@ -128,6 +131,8 @@ export async function stabilizeProjectVersion(projectId: string, data: any) {
       ...data,
       id: docId,
       projectId,
+      uploaderUid: uid,
+      uploaderEmail: actorEmail,
       capturedAt: timestamp,
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -138,7 +143,7 @@ export async function stabilizeProjectVersion(projectId: string, data: any) {
 
     await logAuditEvent({
       actorUid: uid,
-      actorEmail: 'governance-kernel',
+      actorEmail: actorEmail,
       action: 'PROJECT_VERSION_SNAPSHOT',
       resource: 'projects',
       resourceId: projectId,

@@ -484,6 +484,9 @@ export interface ProjectVersion extends BaseEntity {
   changeLog: string;
   artifactUrl?: string;
   capturedAt: any;
+  uploaderUid: string;
+  uploaderEmail: string;
+  relatedCaseIds: string[];
 }
 
 // =========================================================================

@@ -171,7 +171,8 @@ const TASK_PRIORITY_OPTIONS = [
   { id: 'LOW', label: 'Low' },
   { id: 'NORMAL', label: 'Medium' },
   { id: 'HIGH', label: 'High' },
-  { id: 'URGENT', label: 'Urgent' }
+  { id: 'URGENT', label: 'Urgent' },
+  { id: 'CRITICAL', label: 'Critical' }
 ];
 
 const CASE_TYPE_OPTIONS = [
@@ -281,7 +282,7 @@ export default function ProjectDetailNode() {
     transactionRef: '',
     paymentDate: ''
   });
-  const [versionForm, setVersionForm] = useState({ versionNumber: '', changeLog: '', artifactUrl: '' });
+  const [versionForm, setVersionForm] = useState({ versionNumber: '', changeLog: '', artifactUrl: '', relatedCaseIds: [] as string[] });
   const [newCaseActivity, setNewCaseActivity] = useState('');
 
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
@@ -717,7 +718,7 @@ export default function ProjectDetailNode() {
       if (res.success) {
         toast({ title: "Version Snapshot Archived" });
         setIsVersionDialogOpen(false);
-        setVersionForm({ versionNumber: '', changeLog: '', artifactUrl: '' });
+        setVersionForm({ versionNumber: '', changeLog: '', artifactUrl: '', relatedCaseIds: [] });
       }
     } finally { setIsProcessing(false); }
   };
@@ -727,6 +728,14 @@ export default function ProjectDetailNode() {
       const current = prev.assignedStaff || [];
       const updated = current.includes(uid) ? current.filter(id => id !== uid) : [...current, uid];
       return { ...prev, assignedStaff: updated };
+    });
+  };
+
+  const toggleVersionCase = (caseId: string) => {
+    setVersionForm(prev => {
+      const current = prev.relatedCaseIds || [];
+      const updated = current.includes(caseId) ? current.filter(id => id !== caseId) : [...current, caseId];
+      return { ...prev, relatedCaseIds: updated };
     });
   };
 
@@ -1528,15 +1537,16 @@ export default function ProjectDetailNode() {
                                     <div className="flex flex-col md:flex-row justify-between items-start gap-6">
                                        <div className="space-y-1">
                                           <p className="text-4xl font-black tracking-tighter text-primary group-hover:scale-105 transition-transform origin-left">V{v.versionNumber}</p>
-                                          <p className="text-[10px] font-black uppercase text-muted-foreground opacity-60 tracking-widest">{format(resolveDate(v.capturedAt)!, 'MMMM dd, yyyy HH:mm')}</p>
+                                          <div className="flex items-center gap-3 text-[10px] font-black uppercase text-muted-foreground opacity-60 tracking-widest">
+                                             <span>{format(resolveDate(v.capturedAt)!, 'MMMM dd, yyyy HH:mm')}</span>
+                                             <span>•</span>
+                                             <span>By {v.uploaderEmail}</span>
+                                          </div>
                                        </div>
                                        <div className="flex gap-3">
-                                          <Button variant="outline" size="sm" className="rounded-xl text-[9px] font-black uppercase tracking-widest h-9 border-border/50">
-                                             <RotateCcw className="w-3.5 h-3.5 mr-2" /> Rollback Mesh
-                                          </Button>
                                           {v.artifactUrl && (
-                                             <Button onClick={() => window.open(v.artifactUrl)} size="sm" className="rounded-xl text-[9px] font-black uppercase tracking-widest h-9 bg-secondary text-primary">
-                                                <Download className="w-3.5 h-3.5 mr-2" /> Artifact
+                                             <Button onClick={() => window.open(v.artifactUrl)} size="sm" className="rounded-xl text-[9px] font-black uppercase tracking-widest h-9 bg-primary text-white shadow-lg">
+                                                <Download className="w-3.5 h-3.5 mr-2" /> Download Artifact
                                              </Button>
                                           )}
                                        </div>
@@ -1545,6 +1555,19 @@ export default function ProjectDetailNode() {
                                        <p className="text-[9px] font-black uppercase text-primary mb-3 tracking-widest">Change Ledger</p>
                                        <p className="text-sm font-medium leading-relaxed text-muted-foreground">{v.changeLog}</p>
                                     </div>
+                                    {v.relatedCaseIds?.length > 0 && (
+                                       <div className="flex flex-wrap gap-2 pt-4">
+                                          <span className="text-[8px] font-black uppercase text-muted-foreground mr-2">Linked Cases:</span>
+                                          {v.relatedCaseIds.map((caseId: string) => {
+                                             const caseNode = cases.find(c => c.id === caseId);
+                                             return (
+                                                <Badge key={caseId} variant="outline" className="text-[7px] font-black uppercase opacity-60">
+                                                   {caseNode?.displayId || caseId}
+                                                </Badge>
+                                             );
+                                          })}
+                                       </div>
+                                    )}
                                  </Card>
                               </div>
                            ))}
@@ -1803,7 +1826,7 @@ export default function ProjectDetailNode() {
         </DialogContent>
       </Dialog>
       
-      {/* Existing Dialogs Preservation */}
+      {/* Completion Dialog */}
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
           <DialogHeader className="space-y-4">
@@ -1822,7 +1845,7 @@ export default function ProjectDetailNode() {
 
       {/* Version Snapshot Dialog */}
       <Dialog open={isVersionDialogOpen} onOpenChange={setIsVersionDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[2.5rem] p-12">
            <DialogHeader className="space-y-4 text-center">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                  <HistoryIcon className="w-10 h-10 text-primary" />
@@ -1830,12 +1853,28 @@ export default function ProjectDetailNode() {
               <DialogTitle className="text-3xl font-black uppercase">Capture Snapshot</DialogTitle>
               <DialogDescription className="text-lg font-medium text-center">Archive a technical version node of the current project state.</DialogDescription>
            </DialogHeader>
-           <div className="py-8 space-y-6">
+           <div className="py-8 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-2">
               <div className="grid grid-cols-2 gap-6">
                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Version Node (e.g. 1.0.0)</Label><Input value={versionForm.versionNumber} onChange={e => setVersionForm({...versionForm, versionNumber: e.target.value})} className="h-12 rounded-xl" /></div>
                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Artifact Link</Label><Input value={versionForm.artifactUrl} onChange={e => setVersionForm({...versionForm, artifactUrl: e.target.value})} className="h-12 rounded-xl" /></div>
               </div>
               <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Change Ledger Narrative</Label><Textarea value={versionForm.changeLog} onChange={e => setVersionForm({...versionForm, changeLog: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
+              
+              <div className="space-y-4 pt-4 border-t border-border/10">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Linked Cases (Resolved in this Version)</Label>
+                 <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50">
+                    {cases.filter(c => c.status === 'RESOLVED' || c.status === 'CLOSED').map(c => {
+                       const isSelected = versionForm.relatedCaseIds.includes(c.id);
+                       return (
+                          <div key={c.id} onClick={() => toggleVersionCase(c.id)} className={cn("p-2 rounded-lg border transition-all cursor-pointer flex items-center gap-2", isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background")}>
+                             <Checkbox checked={isSelected} />
+                             <span className="text-[10px] font-bold truncate">{c.displayId}: {c.title}</span>
+                          </div>
+                       );
+                    })}
+                    {cases.filter(c => c.status === 'RESOLVED' || c.status === 'CLOSED').length === 0 && <p className="text-[9px] italic opacity-40 text-center">No resolved cases found.</p>}
+                 </div>
+              </div>
            </div>
            <DialogFooter className="pt-8 border-t border-border/20 gap-3">
               <Button variant="ghost" onClick={() => setIsVersionDialogOpen(false)} className="rounded-xl">Abort</Button>
