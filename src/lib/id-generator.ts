@@ -17,6 +17,7 @@ export type APN_ID_TYPE =
   | 'EXP'  // Expense
   | 'INC'  // Income
   | 'DOM'  // Domain
+  | 'CSE'  // Case (Support/Incident)
   | 'DOC'; // Document
 
 /**
@@ -33,6 +34,6 @@ export function generateAPNId(type: APN_ID_TYPE, serial: number): string {
  * Validates if a string follows the APN HRID format.
  */
 export function isValidAPNId(id: string): boolean {
-  const regex = /^APN-(CL|EMP|PRJ|TSK|BKG|INV|AGR|PAY|REV|EXP|INC|DOM|DOC)-\d{4}-\d{6}$/;
+  const regex = /^APN-(CL|EMP|PRJ|TSK|BKG|INV|AGR|PAY|REV|EXP|INC|DOM|CSE|DOC)-\d{4}-\d{6}$/;
   return regex.test(id);
 }

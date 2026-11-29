@@ -86,9 +86,27 @@
       "type": "object",
       "properties": {
         "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["BUG", "SUPPORT", "UPDATE", "FEATURE_REQUEST", "OTHER"] },
         "description": { "type": "string" },
-        "status": { "type": "string" },
-        "assignedStaff": { "type": "array", "items": { "type": "string" } }
+        "reportedAt": { "type": "string", "format": "date-time" },
+        "contactDetails": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED"] },
+        "priority": { "type": "string", "enum": ["LOW", "NORMAL", "HIGH", "CRITICAL"] },
+        "assignedStaff": { "type": "array", "items": { "type": "string" } },
+        "internalNotes": { "type": "string" },
+        "resolution": { "type": "string" },
+        "resolvedAt": { "type": "string", "format": "date-time" },
+        "relatedVersionId": { "type": "string" },
+        "activity": { "type": "array", "items": { "$ref": "#/backend/entities/CaseActivity" } }
+      }
+    },
+    "CaseActivity": {
+      "type": "object",
+      "properties": {
+        "timestamp": { "type": "string", "format": "date-time" },
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "content": { "type": "string" }
       }
     },
     "ProjectVersion": {
@@ -124,77 +142,6 @@
           }
         }
       }
-    },
-    "SocialLink": {
-      "type": "object",
-      "properties": {
-        "url": { "type": "string" },
-        "isVisible": { "type": "boolean" }
-      }
-    },
-    "ProductLicenseMapping": {
-      "title": "ProductLicenseMapping",
-      "description": "Mapping configuration for software licenses.",
-      "type": "object",
-      "properties": {
-        "businessOsProductId": { "type": "string", "description": "The local Database ID for the product." },
-        "licensePlatformProductId": { "type": "string", "description": "The external ID in the License Platform." },
-        "productName": { "type": "string" },
-        "licenseRequired": { "type": "boolean" },
-        "defaultLicenseType": { "type": "string", "enum": ["monthly", "yearly", "one_time", "lifetime"] },
-        "defaultPlan": { "type": "string" },
-        "allowedLicenseTypes": { "type": "array", "items": { "type": "string" } },
-        "active": { "type": "boolean" }
-      },
-      "required": ["businessOsProductId", "licensePlatformProductId", "productName"]
-    },
-    "PurchaseEntitlement": {
-      "title": "PurchaseEntitlement",
-      "description": "A ledger record of a successful purchase waiting for license activation.",
-      "type": "object",
-      "properties": {
-        "entitlementId": { "type": "string", "description": "The human-readable ID (displayId)." },
-        "orderId": { "type": "string", "description": "The linked order or invoice node ID." },
-        "projectId": { "type": "string" },
-        "customerId": { "type": "string" },
-        "customerEmail": { "type": "string" },
-        "productId": { "type": "string" },
-        "licensePlatformProductId": { "type": "string" },
-        "productName": { "type": "string" },
-        "paymentId": { "type": "string" },
-        "paymentMethod": { "type": "string" },
-        "paymentStatus": { "type": "string" },
-        "amountPaid": { "type": "number" },
-        "currency": { "type": "string" },
-        "licenseType": { "type": "string" },
-        "plan": { "type": "string" },
-        "billingPeriod": { "type": "string" },
-        "purchaseDate": { "type": "string", "format": "date-time" },
-        "renewalDate": { "type": "string", "format": "date-time" },
-        "expiryDate": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["pending", "ready", "synced", "cancelled"] },
-        "syncStatus": { "type": "string", "enum": ["not_sent", "sending", "synced", "failed"] },
-        "internalReferenceToken": { "type": "string", "description": "Cryptographically secure reference for platform handshake." },
-        "licensePlatformReferenceId": { "type": "string" },
-        "lastSyncAt": { "type": "string", "format": "date-time" },
-        "lastSyncError": { "type": "string" }
-      }
-    },
-    "BlogComment": {
-      "title": "BlogComment",
-      "description": "A short comment on a blog post.",
-      "type": "object",
-      "properties": {
-        "postId": { "type": "string" },
-        "authorUid": { "type": "string" },
-        "authorName": { "type": "string" },
-        "text": { "type": "string", "maxLength": 20 },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "likes": { "type": "array", "items": { "type": "string" } },
-        "teamReply": { "type": "string" },
-        "status": { "type": "string", "enum": ["approved", "hidden", "pending"] }
-      },
-      "required": ["postId", "authorUid", "authorName", "text", "createdAt"]
     }
   },
   "firestore": {

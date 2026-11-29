@@ -97,7 +97,8 @@ import {
   XCircle,
   Zap,
   Gavel,
-  History as HistoryIcon
+  History as HistoryIcon,
+  Tag
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { where, collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -129,7 +130,6 @@ import { cn } from '@/lib/utils';
 import { format, isBefore, startOfToday } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
-import { usePermissions } from '@/hooks/use-permissions';
 import { useAudio } from '@/hooks/use-audio';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { completeProjectNode, updateProjectShowcase, publishProjectNode, updateProjectTeam } from '@/app/actions/project-management';
@@ -144,7 +144,7 @@ import {
 import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { retryEntitlementSyncAction } from '@/app/actions/license-ops';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
-import { stabilizeProjectCase, stabilizeProjectVersion, purgeProjectCase } from '@/app/actions/project-history-ops';
+import { stabilizeProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
@@ -174,6 +174,22 @@ const TASK_PRIORITY_OPTIONS = [
   { id: 'URGENT', label: 'Urgent' }
 ];
 
+const CASE_TYPE_OPTIONS = [
+  { id: 'BUG', label: 'Bug / Error' },
+  { id: 'SUPPORT', label: 'Support Request' },
+  { id: 'UPDATE', label: 'Update Request' },
+  { id: 'FEATURE_REQUEST', label: 'Feature Request' },
+  { id: 'OTHER', label: 'Other' }
+];
+
+const CASE_STATUS_OPTIONS = [
+  { id: 'OPEN', label: 'Open' },
+  { id: 'IN_PROGRESS', label: 'In Progress' },
+  { id: 'WAITING', label: 'Waiting' },
+  { id: 'RESOLVED', label: 'Resolved' },
+  { id: 'CLOSED', label: 'Closed' }
+];
+
 const ICON_MAP: Record<string, any> = {
   Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
   Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
@@ -184,16 +200,6 @@ const PROJECT_STATUSES = [
   'PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 
   'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'PUBLISHED',
   'ARCHIVED', 'ON_HOLD', 'CANCELLED'
-];
-
-const DOC_CATEGORIES = [
-  { id: 'AGREEMENT', label: 'Agreements' },
-  { id: 'PROPOSAL', label: 'Proposals' },
-  { id: 'SPECIFICATION', label: 'Specifications' },
-  { id: 'DESIGN', label: 'Designs' },
-  { id: 'CLIENT_FILE', label: 'Client Files' },
-  { id: 'INVOICE', label: 'Invoices/Receipts' },
-  { id: 'OTHER', label: 'Other' },
 ];
 
 export default function ProjectDetailNode() {
@@ -242,9 +248,24 @@ export default function ProjectDetailNode() {
   // --- PROJECT HISTORY MESH STATE ---
   const [historyTab, setHistoryTab] = useState('cases');
   const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
+  const [isCaseDetailOpen, setIsCaseDetailOpen] = useState(false);
   const [isVersionDialogOpen, setIsVersionDialogOpen] = useState(false);
-  const [caseForm, setCaseForm] = useState({ title: '', description: '', status: 'OPEN', assignedStaff: [] as string[] });
+  const [selectedCase, setSelectedCase] = useState<any>(null);
+  const [caseForm, setCaseForm] = useState({ 
+    title: '', 
+    description: '', 
+    type: 'SUPPORT' as any,
+    priority: 'NORMAL' as any,
+    status: 'OPEN' as any, 
+    assignedStaff: [] as string[],
+    contactDetails: '',
+    internalNotes: '',
+    resolution: '',
+    relatedVersionId: '',
+    reportedAt: format(new Date(), 'yyyy-MM-dd')
+  });
   const [versionForm, setVersionForm] = useState({ versionNumber: '', changeLog: '', artifactUrl: '' });
+  const [newCaseActivity, setNewCaseActivity] = useState('');
 
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
@@ -252,11 +273,10 @@ export default function ProjectDetailNode() {
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   const canSeeFinance = hasPermission(APN_PERMISSIONS.FINANCE_READ);
 
-  const resolveDate = (val: any) => {
+  const resolveDate = (val: any): Date | null => {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
     if (val instanceof Date) return val;
-    // Handle plain objects with _seconds if passed from server serialization
     if (val && typeof val === 'object' && val._seconds !== undefined) {
       return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
     }
@@ -622,15 +642,52 @@ export default function ProjectDetailNode() {
   }, [project?.team, staffMembers]);
 
   // --- GOVERNANCE MESH HANDLERS ---
+  const handleOpenCase = (c: any) => {
+    setSelectedCase(c);
+    setIsCaseDetailOpen(true);
+  };
+
   const handleSaveCase = async () => {
     setIsProcessing('save_case');
     try {
-      const res = await stabilizeProjectCase(id, caseForm);
+      const res = await stabilizeProjectCase(id, {
+        ...caseForm,
+        clientId: project.clientId
+      });
       if (res.success) {
         toast({ title: "Case Stabilized" });
         setIsCaseDialogOpen(false);
-        setCaseForm({ title: '', description: '', status: 'OPEN', assignedStaff: [] });
+        setCaseForm({ 
+          title: '', description: '', type: 'SUPPORT', priority: 'NORMAL', status: 'OPEN', 
+          assignedStaff: [], contactDetails: '', internalNotes: '', resolution: '',
+          relatedVersionId: '', reportedAt: format(new Date(), 'yyyy-MM-dd')
+        });
       }
+    } finally { setIsProcessing(false); }
+  };
+
+  const handleUpdateCaseStatus = async (newStatus: any) => {
+    if (!selectedCase) return;
+    setIsProcessing('update_case');
+    try {
+       const res = await stabilizeProjectCase(id, {
+          ...selectedCase,
+          status: newStatus,
+          resolvedAt: newStatus === 'RESOLVED' ? new Date().toISOString() : selectedCase.resolvedAt
+       });
+       if (res.success) toast({ title: `Case ${newStatus}` });
+    } finally { setIsProcessing(false); }
+  };
+
+  const handleAddActivity = async () => {
+    if (!selectedCase || !newCaseActivity.trim()) return;
+    setIsProcessing('add_activity');
+    try {
+       const res = await addCaseActivity(id, selectedCase.id, newCaseActivity.trim());
+       if (res.success) {
+          setNewCaseActivity('');
+          triggerSound('SENT');
+       }
     } finally { setIsProcessing(false); }
   };
 
@@ -644,6 +701,14 @@ export default function ProjectDetailNode() {
         setVersionForm({ versionNumber: '', changeLog: '', artifactUrl: '' });
       }
     } finally { setIsProcessing(false); }
+  };
+
+  const toggleCaseStaff = (uid: string) => {
+    setCaseForm(prev => {
+      const current = prev.assignedStaff || [];
+      const updated = current.includes(uid) ? current.filter(id => id !== uid) : [...current, uid];
+      return { ...prev, assignedStaff: updated };
+    });
   };
 
   if (projectLoading || !permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
@@ -1244,7 +1309,7 @@ export default function ProjectDetailNode() {
                      </div>
 
                      <Card className="border-none glass-card p-8 space-y-6">
-                        <h4 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><Globe className="w-4 h-4" /> Global Propagation</h4>
+                        <h4 className="text-sm font-black uppercase tracking-widest text-primary mb-6 flex items-center gap-2"><Globe className="w-4 h-4" /> Global Propagation</h4>
                         <div className="space-y-4">
                            <div className="flex justify-between items-center text-xs">
                               <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Hub Listing</span>
@@ -1367,8 +1432,16 @@ export default function ProjectDetailNode() {
                      
                      <div className="flex gap-4">
                         {historyTab === 'cases' ? (
-                          <Button onClick={() => setIsCaseDialogOpen(true)} size="sm" className="rounded-xl gap-2 font-black uppercase text-[10px] h-11 px-6 shadow-xl">
-                             <PlusCircle className="w-4 h-4" /> New Case Node
+                          <Button onClick={() => {
+                             setCaseForm({ 
+                               title: '', description: '', type: 'SUPPORT', priority: 'NORMAL', status: 'OPEN', 
+                               assignedStaff: [], contactDetails: '', internalNotes: '', resolution: '',
+                               relatedVersionId: '', reportedAt: format(new Date(), 'yyyy-MM-dd')
+                             });
+                             setSelectedCase(null);
+                             setIsCaseDialogOpen(true);
+                          }} size="sm" className="rounded-xl gap-2 font-black uppercase text-[10px] h-11 px-6 shadow-xl">
+                             <PlusCircle className="w-4 h-4" /> Initialize Case Node
                           </Button>
                         ) : (
                           <Button onClick={() => setIsVersionDialogOpen(true)} size="sm" variant="outline" className="rounded-xl gap-2 font-black uppercase text-[10px] h-11 px-6 border-primary/20 text-primary">
@@ -1386,22 +1459,31 @@ export default function ProjectDetailNode() {
                      ) : (
                         <div className="grid grid-cols-1 gap-4">
                            {cases.map((c: any) => (
-                              <Card key={c.id} className="border-none glass-card group hover:bg-primary/[0.02] transition-all">
+                              <Card key={c.id} className="border-none glass-card group hover:bg-primary/[0.02] transition-all cursor-pointer" onClick={() => handleOpenCase(c)}>
                                  <CardContent className="p-8 flex items-center justify-between">
                                     <div className="flex items-center gap-6">
-                                       <div className="w-12 h-12 rounded-2xl bg-primary/5 border border-primary/20 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                       <div className={cn(
+                                          "w-12 h-12 rounded-2xl flex items-center justify-center border transition-transform",
+                                          c.status === 'RESOLVED' ? "bg-green-500/10 border-green-500/20 text-green-600" : 
+                                          c.priority === 'CRITICAL' ? "bg-destructive/10 border-destructive/20 text-destructive" :
+                                          "bg-primary/5 border-primary/20 text-primary group-hover:scale-110"
+                                       )}>
                                           <Target className="w-6 h-6" />
                                        </div>
                                        <div>
-                                          <h4 className="text-xl font-black uppercase tracking-tight">{c.title}</h4>
+                                          <div className="flex items-center gap-3">
+                                             <h4 className="text-xl font-black uppercase tracking-tight">{c.title}</h4>
+                                             <Badge variant="outline" className="text-[8px] font-mono opacity-60 uppercase">{c.displayId}</Badge>
+                                          </div>
                                           <p className="text-xs font-medium text-muted-foreground mt-1 line-clamp-1">{c.description}</p>
                                           <div className="flex items-center gap-4 mt-3">
                                              <StatusIndicator status={c.status} label={c.status} />
+                                             <Badge variant="outline" className="text-[8px] font-black uppercase">{c.type}</Badge>
                                              <span className="text-[10px] font-black uppercase opacity-40">{format(resolveDate(c.createdAt)!, 'MMM dd, yyyy')}</span>
                                           </div>
                                        </div>
                                     </div>
-                                    <Button variant="ghost" size="icon" className="rounded-xl opacity-0 group-hover:opacity-100"><ArrowUpRight className="w-4 h-4" /></Button>
+                                    <ChevronRight className="w-5 h-5 opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
                                  </CardContent>
                               </Card>
                            ))}
@@ -1454,30 +1536,167 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
-      {/* --- HISTORY DIALOGS --- */}
+      {/* --- CASE DETAIL VIEWPORT --- */}
+      <Dialog open={isCaseDetailOpen} onOpenChange={setIsCaseDetailOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col shadow-3xl">
+           {selectedCase && (
+             <>
+               <header className="p-8 border-b bg-secondary/5 flex justify-between items-center">
+                  <div className="space-y-1">
+                     <div className="flex items-center gap-3">
+                        <Badge variant="outline" className="font-mono text-[8px] uppercase">{selectedCase.displayId}</Badge>
+                        <StatusIndicator status={selectedCase.status} label={selectedCase.status} />
+                     </div>
+                     <DialogTitle className="text-3xl font-black uppercase">{selectedCase.title}</DialogTitle>
+                  </div>
+                  <div className="flex gap-3">
+                     <Button variant="outline" onClick={() => { setIsCaseDetailOpen(false); setCaseForm(selectedCase); setIsCaseDialogOpen(true); }} className="rounded-xl h-10 px-4 gap-2 font-black uppercase text-[10px]">
+                        <Edit3 className="w-4 h-4" /> Edit
+                     </Button>
+                     <Button variant="ghost" size="icon" onClick={() => setIsCaseDetailOpen(false)}><X className="w-6 h-6" /></Button>
+                  </div>
+               </header>
+               <div className="flex-1 overflow-y-auto custom-scrollbar p-10 space-y-12">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                     <div className="space-y-8">
+                        <div className="space-y-3">
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Brief</h4>
+                           <p className="text-sm font-medium leading-relaxed text-muted-foreground bg-secondary/5 p-6 rounded-2xl border italic">"{selectedCase.description}"</p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-6">
+                           <div>
+                              <p className="text-[9px] font-black uppercase opacity-40">Type</p>
+                              <Badge variant="outline" className="mt-1">{selectedCase.type}</Badge>
+                           </div>
+                           <div>
+                              <p className="text-[9px] font-black uppercase opacity-40">Priority</p>
+                              <Badge variant={selectedCase.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="mt-1">{selectedCase.priority}</Badge>
+                           </div>
+                        </div>
+                     </div>
+                     <div className="space-y-8">
+                        <div className="space-y-3">
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Activity Ledger</h4>
+                           <div className="space-y-4 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                              {selectedCase.activity?.map((act: any, idx: number) => (
+                                <div key={idx} className="flex gap-4 p-4 bg-background border rounded-xl relative">
+                                   <div className="w-1 h-full bg-primary/20 absolute left-0 top-0 rounded-l-xl" />
+                                   <div className="flex-1 min-w-0">
+                                      <div className="flex justify-between items-start gap-2 mb-1">
+                                         <p className="text-[9px] font-black uppercase text-primary">{act.actorEmail}</p>
+                                         <span className="text-[8px] font-bold text-muted-foreground">{format(resolveDate(act.timestamp)!, 'HH:mm')}</span>
+                                      </div>
+                                      <p className="text-[11px] font-medium leading-relaxed">{act.content}</p>
+                                   </div>
+                                </div>
+                              ))}
+                           </div>
+                           <div className="relative pt-4">
+                              <Textarea 
+                                placeholder="Add technical note..." 
+                                value={newCaseActivity}
+                                onChange={e => setNewCaseActivity(e.target.value)}
+                                className="min-h-[80px] rounded-2xl bg-secondary/5 pr-14"
+                              />
+                              <Button onClick={handleAddActivity} disabled={isProcessing === 'add_activity' || !newCaseActivity.trim()} size="icon" className="absolute bottom-3 right-3 h-8 w-8 rounded-lg shadow-xl">
+                                 {isProcessing === 'add_activity' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SendHorizontal className="w-3.5 h-3.5" />}
+                              </Button>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+
+                  {selectedCase.status !== 'RESOLVED' && selectedCase.status !== 'CLOSED' && (
+                    <div className="p-8 bg-green-500/5 rounded-[2.5rem] border border-green-500/20 flex flex-col md:flex-row items-center justify-between gap-8 animate-fade-in-up">
+                       <div className="flex items-center gap-6">
+                          <div className="w-14 h-14 bg-green-500/10 rounded-2xl flex items-center justify-center border border-green-500/20 text-green-600 shadow-inner">
+                             <CheckCircle2 className="w-8 h-8" />
+                          </div>
+                          <div className="space-y-1">
+                             <h4 className="text-xl font-black uppercase tracking-tight text-green-700">Finalize Resolution</h4>
+                             <p className="text-sm font-medium text-green-600/80">Confirm the technical stabilization of this case node.</p>
+                          </div>
+                       </div>
+                       <Button onClick={() => handleUpdateCaseStatus('RESOLVED')} disabled={isProcessing === 'update_case'} className="rounded-xl px-8 h-12 font-black uppercase text-[10px] tracking-widest bg-green-600 text-white shadow-xl">
+                          Mark Resolved
+                       </Button>
+                    </div>
+                  )}
+               </div>
+               <DialogFooter className="p-8 border-t border-border/20 bg-secondary/5">
+                  <Button variant="ghost" onClick={() => setIsCaseDetailOpen(false)} className="rounded-xl h-12">Close Hub</Button>
+               </DialogFooter>
+             </>
+           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* --- CASE ARCHITECT DIALOG --- */}
       <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
-           <DialogHeader className="space-y-4 text-center">
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12 h-[90vh] flex flex-col shadow-3xl">
+           <DialogHeader className="space-y-4 text-center shrink-0">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                  <Target className="w-10 h-10 text-primary" />
               </div>
-              <DialogTitle className="text-3xl font-black uppercase">Initialize Case Node</DialogTitle>
-              <DialogDescription className="text-lg font-medium">Record a specialized discovery incident or mission phase.</DialogDescription>
+              <DialogTitle className="text-3xl font-black uppercase tracking-tight">{selectedCase ? 'Modify Case Node' : 'Initialize Case Node'}</DialogTitle>
+              <DialogDescription className="text-lg font-medium text-center">Define a specialized technical incident or support mission.</DialogDescription>
            </DialogHeader>
-           <div className="py-8 space-y-6">
-              <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Case Title</Label><Input value={caseForm.title} onChange={e => setCaseForm({...caseForm, title: e.target.value})} className="h-12 rounded-xl" /></div>
-              <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Narrative Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
-              <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Active Status</Label><Select value={caseForm.status} onValueChange={v => setCaseForm({...caseForm, status: v})}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="OPEN">OPEN INCIDENT</SelectItem><SelectItem value="RESEARCH">TECHNICAL RESEARCH</SelectItem><SelectItem value="RESOLVED">STABILIZED</SelectItem></SelectContent></Select></div>
+           <div className="flex-1 py-8 space-y-8 overflow-y-auto custom-scrollbar pr-4">
+              <div className="space-y-6">
+                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Case Title</Label><Input value={caseForm.title} onChange={e => setCaseForm({...caseForm, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
+                 <div className="grid grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase text-primary ml-1">Type / Category</Label>
+                       <Select value={caseForm.type} onValueChange={v => setCaseForm({...caseForm, type: v})}>
+                          <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                             {CASE_TYPE_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
+                          </SelectContent>
+                       </Select>
+                    </div>
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label>
+                       <Select value={caseForm.priority} onValueChange={v => setCaseForm({...caseForm, priority: v})}>
+                          <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                             {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
+                          </SelectContent>
+                       </Select>
+                    </div>
+                 </div>
+                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
+                 
+                 <div className="space-y-4 pt-6 border-t border-border/10">
+                    <Label className="text-[10px] font-black uppercase text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
+                    <div className="grid grid-cols-2 gap-3 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-[180px] overflow-y-auto custom-scrollbar">
+                       {staffMembers.map(member => {
+                          const uid = member.uid || member.id;
+                          const isSelected = caseForm.assignedStaff.includes(uid);
+                          return (
+                            <div key={uid} onClick={() => toggleCaseStaff(uid)} className={cn("p-2 rounded-lg border transition-all cursor-pointer flex items-center gap-2", isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background")}>
+                               <Checkbox checked={isSelected} />
+                               <span className="text-[10px] font-bold truncate">{member.name}</span>
+                            </div>
+                          );
+                       })}
+                    </div>
+                 </div>
+
+                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Contact / Appointment Details</Label><Input placeholder="e.g. Teams Call Scheduled March 24" value={caseForm.contactDetails} onChange={e => setCaseForm({...caseForm, contactDetails: e.target.value})} className="h-11 rounded-xl" /></div>
+                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Ledger Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...caseForm, internalNotes: e.target.value})} className="min-h-[80px] rounded-2xl" /></div>
+              </div>
            </div>
-           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
-              <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl">Abort</Button>
+           <DialogFooter className="pt-8 border-t border-border/20 shrink-0 gap-3">
+              <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
               <Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title} className="flex-1 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary">
-                 {isProcessing === 'save_case' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 mr-2" />} Stabilize Case
+                 {isProcessing === 'save_case' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} 
+                 {selectedCase ? 'Stabilize Registry' : 'Initialize Case'}
               </Button>
            </DialogFooter>
         </DialogContent>
       </Dialog>
 
+      {/* --- VERSION SNAPSHOT DIALOG --- */}
       <Dialog open={isVersionDialogOpen} onOpenChange={setIsVersionDialogOpen}>
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
            <DialogHeader className="space-y-4 text-center">
@@ -1485,7 +1704,7 @@ export default function ProjectDetailNode() {
                  <HistoryIcon className="w-10 h-10 text-primary" />
               </div>
               <DialogTitle className="text-3xl font-black uppercase">Capture Snapshot</DialogTitle>
-              <DialogDescription className="text-lg font-medium">Archive a technical version node of the current project state.</DialogDescription>
+              <DialogDescription className="text-lg font-medium text-center">Archive a technical version node of the current project state.</DialogDescription>
            </DialogHeader>
            <div className="py-8 space-y-6">
               <div className="grid grid-cols-2 gap-6">
@@ -1497,7 +1716,7 @@ export default function ProjectDetailNode() {
            <DialogFooter className="pt-8 border-t border-border/20 gap-3">
               <Button variant="ghost" onClick={() => setIsVersionDialogOpen(false)} className="rounded-xl">Abort</Button>
               <Button onClick={handleSaveVersion} disabled={isProcessing === 'save_version' || !versionForm.versionNumber} className="flex-1 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary">
-                 {isProcessing === 'save_version' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 mr-2" />} Archive Snapshot
+                 {isProcessing === 'save_version' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} Archive Snapshot
               </Button>
            </DialogFooter>
         </DialogContent>

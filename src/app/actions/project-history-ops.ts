@@ -21,11 +21,23 @@ export async function stabilizeProjectCase(projectId: string, data: any) {
     const isAuthorized = await verifyPermission(uid, APN_PERMISSIONS.PROJECTS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for case management.');
 
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    const actorEmail = userDoc.data()?.email || 'system-admin';
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const caseRef = adminDb.collection('projects').doc(projectId).collection('cases');
     const docId = data.id || caseRef.doc().id;
     
     const isNew = !data.id;
+    const now = admin.firestore.Timestamp.now();
+
+    const activityEntry = {
+      timestamp: now,
+      actorUid: uid,
+      actorEmail: actorEmail,
+      content: isNew ? 'Case node initialized in registry.' : `Registry update stabilized. Status: ${data.status}`
+    };
+
     const payload = {
       ...data,
       id: docId,
@@ -35,15 +47,23 @@ export async function stabilizeProjectCase(projectId: string, data: any) {
     };
 
     if (isNew) {
+      const serial = Math.floor(Math.random() * 1000000);
+      payload.displayId = generateAPNId('CSE', serial);
       payload.createdAt = timestamp;
+      payload.reportedAt = data.reportedAt ? admin.firestore.Timestamp.fromDate(new Date(data.reportedAt)) : timestamp;
+      payload.activity = [activityEntry];
       await caseRef.doc(docId).set(payload);
     } else {
+      payload.activity = admin.firestore.FieldValue.arrayUnion(activityEntry);
+      if (data.resolvedAt) {
+        payload.resolvedAt = admin.firestore.Timestamp.fromDate(new Date(data.resolvedAt));
+      }
       await caseRef.doc(docId).update(payload);
     }
 
     await logAuditEvent({
       actorUid: uid,
-      actorEmail: 'governance-kernel',
+      actorEmail: actorEmail,
       action: isNew ? 'PROJECT_CASE_INITIALIZE' : 'PROJECT_CASE_STABILIZE',
       resource: 'projects',
       resourceId: projectId,
@@ -52,6 +72,33 @@ export async function stabilizeProjectCase(projectId: string, data: any) {
     });
 
     return { success: true, id: docId };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function addCaseActivity(projectId: string, caseId: string, content: string) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const userDoc = await adminDb.collection('users').doc(uid).get();
+    const actorEmail = userDoc.data()?.email || 'system-admin';
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const activityEntry = {
+      timestamp: admin.firestore.Timestamp.now(),
+      actorUid: uid,
+      actorEmail,
+      content
+    };
+
+    await adminDb.collection('projects').doc(projectId).collection('cases').doc(caseId).update({
+      activity: admin.firestore.FieldValue.arrayUnion(activityEntry),
+      updatedAt: timestamp
+    });
+
+    return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
   }

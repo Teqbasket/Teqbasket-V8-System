@@ -432,6 +432,48 @@ export interface Task extends BaseEntity {
 }
 
 // =========================================================================
+// PROJECT GOVERNANCE & HISTORY
+// =========================================================================
+
+export type CaseType = 'BUG' | 'SUPPORT' | 'UPDATE' | 'FEATURE_REQUEST' | 'OTHER';
+export type CaseStatus = 'OPEN' | 'IN_PROGRESS' | 'WAITING' | 'RESOLVED' | 'CLOSED';
+export type CasePriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL';
+
+export interface CaseActivity {
+  timestamp: any;
+  actorUid: string;
+  actorEmail: string;
+  content: string;
+}
+
+export interface ProjectCase extends BaseEntity {
+  projectId: string;
+  clientId: string;
+  title: string;
+  type: CaseType;
+  description: string;
+  reportedAt: any;
+  contactDetails?: string;
+  assignedStaff: string[];
+  priority: CasePriority;
+  status: CaseStatus;
+  internalNotes?: string;
+  resolution?: string;
+  resolvedAt?: any;
+  relatedVersionId?: string;
+  activity: CaseActivity[];
+  attachments: { name: string; url: string; size?: number }[];
+}
+
+export interface ProjectVersion extends BaseEntity {
+  projectId: string;
+  versionNumber: string;
+  changeLog: string;
+  artifactUrl?: string;
+  capturedAt: any;
+}
+
+// =========================================================================
 // FINANCE & CAPITAL MESH
 // =========================================================================
 
@@ -1101,4 +1143,23 @@ export interface MailHealthStats {
     openRate: number;
     clickRate: number;
   };
+}
+
+// =========================================================================
+// APPOINTMENT & CALENDAR MESH
+// =========================================================================
+
+export type AppointmentType = 'ONE_ON_ONE' | 'TEAM_MEETING' | 'CLIENT_SYNC' | 'INTERNAL_REVIEW' | 'OTHER';
+export type AppointmentStatus = 'SCHEDULED' | 'COMPLETED' | 'CANCELLED';
+
+export interface TeamAppointment extends BaseEntity {
+  title: string;
+  description: string;
+  startTime: any;
+  endTime: any;
+  organizerId: string;
+  participantIds: string[];
+  location: string;
+  type: AppointmentType;
+  status: AppointmentStatus;
 }
