@@ -1,4 +1,3 @@
-
 {
   "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
   "modules": {
@@ -39,7 +38,8 @@
       "bookings": { "description": "Operational service requests and scheduling nodes.", "schema": "BookingSchema" },
       "projects": { "description": "High-fidelity production nodes and delivery pipelines.", "schema": "ProjectSchema" },
       "tasks": { "description": "Granular mission items linked to production nodes.", "schema": "TaskSchema" },
-      "timeEntries": { "description": "Forensic time-tracking telemetry for personnel nodes.", "schema": "TimeEntrySchema" }
+      "timeEntries": { "description": "Forensic time-tracking telemetry for personnel nodes.", "schema": "TimeEntrySchema" },
+      "team_appointments": { "description": "Staff-only internal appointment registry.", "schema": "TeamAppointmentSchema" }
     },
     "Finance": {
       "income": { "description": "Global revenue registry.", "schema": "FinancialEntrySchema" },
@@ -64,6 +64,44 @@
     }
   },
   "entities": {
+    "TeamAppointmentSchema": {
+      "title": "TeamAppointment",
+      "description": "Internal staff-only appointment node.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "organizerId": { "type": "string" },
+        "participantIds": { "type": "array", "items": { "type": "string" } },
+        "location": { "type": "string" },
+        "type": { "type": "string", "enum": ["ONE_ON_ONE", "TEAM_MEETING", "CLIENT_SYNC", "INTERNAL_REVIEW"] },
+        "status": { "type": "string", "enum": ["SCHEDULED", "COMPLETED", "CANCELLED"] }
+      }
+    },
+    "ProjectCase": {
+      "title": "ProjectCase",
+      "description": "A discrete mission phase or specialized discovery incident linked to a project.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string" },
+        "assignedStaff": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ProjectVersion": {
+      "title": "ProjectVersion",
+      "description": "A high-fidelity snapshot of a project state.",
+      "type": "object",
+      "properties": {
+        "versionNumber": { "type": "string" },
+        "changeLog": { "type": "string" },
+        "artifactUrl": { "type": "string" },
+        "capturedAt": { "type": "string", "format": "date-time" }
+      }
+    },
     "StaffProfile": {
       "title": "StaffProfile",
       "description": "A public/operational identity node for team members.",
@@ -172,16 +210,17 @@
       "schema": { "$ref": "#/backend/entities/BlogComment" },
       "description": "Registry for blog post comments."
     },
-    "/blog_comments/{commentId}/technical_metadata/mesh": {
-      "description": "Protected server-side metadata for comment moderation (IP, User-Agent)."
+    "/team_appointments/{appointmentId}": {
+       "schema": { "$ref": "#/backend/entities/TeamAppointmentSchema" },
+       "description": "Internal staff appointments and meetings."
     },
-    "/newsletter_contacts/{email}": {
-      "schema": "NewsletterContactSchema",
-      "description": "Identity nodes in the corporate mailing list."
+    "/projects/{projectId}/cases/{caseId}": {
+      "schema": { "$ref": "#/backend/entities/ProjectCase" },
+      "description": "Project-specific discovery cases."
     },
-    "/newsletter_campaigns/{id}": {
-      "schema": "NewsletterCampaignSchema",
-      "description": "Coordinated newsletter dispatch missions."
+    "/projects/{projectId}/versions/{versionId}": {
+      "schema": { "$ref": "#/backend/entities/ProjectVersion" },
+      "description": "Historical snapshots of project deliverables."
     }
   }
 }
