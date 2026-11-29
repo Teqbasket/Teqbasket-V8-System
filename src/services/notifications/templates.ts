@@ -106,4 +106,12 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { 
       ? `${d.count} new technical dispatches have arrived in the ${d.mailboxName} registry.`
       : `A new message from ${d.senderName} has arrived in the ${d.mailboxName} registry.`
   }),
+  APPOINTMENT_CONFIRMED: (d) => ({
+    title: 'Meeting Mesh Confirmed',
+    message: `Greetings ${d.clientName},\n\nThis is a professional confirmation for your discovery session: "${d.title}".\n\nTemporal Node: ${d.date} at ${d.time} (${d.timezone})\nHost: ${d.hostName}\nLocation/Link: ${d.location || 'Distributed Node'}\n\nReschedule Instructions: Please contact ${d.hostName} or reply to this dispatch to modify the temporal parameters.`
+  }),
+  APPOINTMENT_UPDATED: (d) => ({
+    title: 'Meeting Registry Updated',
+    message: `The parameters for your discovery session "${d.title}" have been recalibrated.\n\nNew Temporal Node: ${d.date} at ${d.time} (${d.timezone})\n\nPlease verify these updates in your calendar mesh.`
+  }),
 };

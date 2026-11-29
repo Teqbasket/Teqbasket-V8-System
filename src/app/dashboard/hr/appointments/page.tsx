@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -36,7 +35,11 @@ import {
   TriangleAlert,
   AlertCircle,
   ShieldAlert,
-  ChevronDown
+  ChevronDown,
+  Mail,
+  Send,
+  RefreshCcw,
+  ShieldX
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -80,7 +83,7 @@ import {
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { stabilizeAppointmentNode, purgeAppointmentNode, updateAppointmentStatus } from '@/app/actions/appointment-ops';
+import { stabilizeAppointmentNode, purgeAppointmentNode, updateAppointmentStatus, retryAppointmentNotification } from '@/app/actions/appointment-ops';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { where, orderBy } from 'firebase/firestore';
@@ -88,10 +91,10 @@ import { where, orderBy } from 'firebase/firestore';
 type CalendarView = 'month' | 'agenda';
 
 /**
- * APN Internal Team Calendar - STABILIZED v2.0
+ * APN Internal Team Calendar - STABILIZED v3.0
  * 
  * Orchestrates technical discovery meetings and internal synchronization nodes.
- * Features: Temporal Collision Guard, Force Stabilize protocol, and Advanced Search.
+ * Features: Temporal Collision Guard, Dispatch Mesh Monitoring, and Force Stabilize protocol.
  */
 export default function TeamAppointmentsHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -163,7 +166,7 @@ export default function TeamAppointmentsHub() {
       }, force);
 
       if (result.success) {
-        toast({ title: "Appointment Stabilized", description: "Node propagated to internal registry." });
+        toast({ title: "Appointment Stabilized", description: "Node propagated to internal registry and dispatch mesh." });
         setIsDialogOpen(false);
         resetForm();
       } else if (result.conflictError) {
@@ -176,6 +179,18 @@ export default function TeamAppointmentsHub() {
     } finally {
       setIsProcessing(null);
     }
+  };
+
+  const handleRetryDispatch = async (id: string) => {
+     setIsProcessing(id);
+     try {
+        const res = await retryAppointmentNotification(id);
+        if (res.success) {
+           toast({ title: "Dispatch Mesh Synchronized" });
+        }
+     } finally {
+        setIsProcessing(null);
+     }
   };
 
   const resetForm = () => {
@@ -284,7 +299,13 @@ export default function TeamAppointmentsHub() {
                       <EmptyState icon={Clock} title="Agenda Quiescent" description="No upcoming appointments resolved in current cycle." />
                     ) : (
                       sortedEvents.filter(e => isAfter(resolveDate(e.startTime)!, startOfDay(new Date()))).map((ev) => (
-                        <AppointmentCard key={ev.id} appointment={ev} staff={staffMembers} />
+                        <AppointmentCard 
+                           key={ev.id} 
+                           appointment={ev} 
+                           staff={staffMembers} 
+                           isProcessing={isProcessing === ev.id}
+                           onRetry={() => handleRetryDispatch(ev.id)}
+                        />
                       ))
                     )}
                  </div>
@@ -523,36 +544,54 @@ function MonthGrid({ date, events }: { date: Date, events: any[] }) {
   );
 }
 
-function AppointmentCard({ appointment: ev, staff }: { appointment: any, staff: any[] }) {
+function AppointmentCard({ appointment: ev, staff, isProcessing, onRetry }: { appointment: any, staff: any[], isProcessing: boolean, onRetry: () => void }) {
   const start = ev.startTime.toDate ? ev.startTime.toDate() : new Date(ev.startTime);
   const end = ev.endTime.toDate ? ev.endTime.toDate() : new Date(ev.endTime);
+  const nStatus = ev.notificationStatus || {};
+  const emailStatus = nStatus.email || { status: 'PENDING' };
 
   return (
     <Card className="border-none glass-card p-6 flex flex-col md:flex-row items-center justify-between gap-8 group hover:border-primary/30 transition-all duration-500">
-       <div className="flex items-center gap-8">
+       <div className="flex items-center gap-8 flex-1 min-w-0">
           <div className="text-center min-w-[80px]">
              <p className="text-lg font-black text-primary uppercase leading-none">{format(start, 'MMM dd')}</p>
              <p className="text-[10px] font-bold text-muted-foreground uppercase mt-1">{format(start, 'HH:mm')}</p>
           </div>
           <div className="w-px h-12 bg-border/40 hidden md:block" />
-          <div className="flex items-center gap-6">
-             <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 transition-transform shadow-inner">
+          <div className="flex items-center gap-6 flex-1 min-w-0">
+             <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 transition-transform shadow-inner shrink-0">
                 <TargetIcon className="w-6 h-6 text-primary" />
              </div>
-             <div>
-                <h4 className="text-xl font-black uppercase tracking-tight leading-none group-hover:text-primary transition-colors">{ev.title}</h4>
-                <div className="flex items-center gap-4 mt-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+             <div className="min-w-0">
+                <h4 className="text-xl font-black uppercase tracking-tight leading-none group-hover:text-primary transition-colors truncate">{ev.title}</h4>
+                <div className="flex flex-wrap items-center gap-4 mt-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                    <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-primary" /> {ev.clientName}</span>
-                   {ev.location && <span className="flex items-center gap-1.5"><Globe className="w-3.5 h-3.5 text-accent" /> {ev.location.slice(0, 30)}...</span>}
+                   {ev.location && <span className="flex items-center gap-1.5 truncate"><Globe className="w-3.5 h-3.5 text-accent" /> {ev.location}</span>}
                 </div>
              </div>
           </div>
        </div>
 
        <div className="flex items-center gap-8 shrink-0">
+          {/* Dispatch Status Hub */}
+          <div className="flex flex-col items-end gap-1.5">
+             <div className="flex items-center gap-2">
+                <Badge variant={emailStatus.status === 'SENT' ? 'success' : emailStatus.status === 'FAILED' ? 'destructive' : 'outline'} className="text-[7px] font-black uppercase h-5">
+                   <Mail className="w-2.5 h-2.5 mr-1" />
+                   {emailStatus.status}
+                </Badge>
+                {emailStatus.status === 'FAILED' && (
+                  <Button variant="ghost" size="icon" onClick={onRetry} disabled={isProcessing} className="h-6 w-6 rounded-md hover:bg-primary/10 text-primary">
+                    {isProcessing ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3 h-3" />}
+                  </Button>
+                )}
+             </div>
+             {emailStatus.lastError && <p className="text-[7px] text-destructive font-bold uppercase truncate max-w-[120px]">{emailStatus.lastError}</p>}
+          </div>
+
           <div className="flex -space-x-3">
              {ev.participantIds?.slice(0, 3).map((uid: string) => {
-               const member = staff.find(s => s.uid === uid || s.id === uid);
+               const member = staff.find(s => (s.uid || s.id) === uid);
                return (
                  <Avatar key={uid} className="h-8 w-8 border-2 border-background shadow-lg">
                     <AvatarFallback className="text-[8px] font-black bg-primary/10 text-primary">{member?.name?.charAt(0)}</AvatarFallback>
@@ -562,7 +601,9 @@ function AppointmentCard({ appointment: ev, staff }: { appointment: any, staff: 
           </div>
           <div className="flex items-center gap-3">
              <StatusIndicator status={ev.status} label={ev.status} />
-             <Button variant="ghost" size="icon" className="rounded-xl opacity-0 group-hover:opacity-100 transition-all"><ArrowUpRight className="w-5 h-5" /></Button>
+             <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 border border-border/50 group-hover:bg-primary/5 transition-all">
+                <MoreVertical className="w-4 h-4" />
+             </Button>
           </div>
        </div>
     </Card>

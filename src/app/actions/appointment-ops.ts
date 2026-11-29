@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -9,13 +8,14 @@ import { getVerifiedUid } from '@/core/security/server-auth';
 import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import * as admin from 'firebase-admin';
+import { format } from 'date-fns';
 import type { TeamAppointment, AppointmentStatus } from '@/types/domain';
 
 /**
- * APN Team Appointment Orchestration Kernel - STABILIZED v2.0
+ * APN Team Appointment Orchestration Kernel - STABILIZED v3.0
  * 
  * High-fidelity management of internal-only team meetings and client syncs.
- * Integrated with Temporal Collision Guard to prevent attendee overlaps.
+ * Integrated with Temporal Collision Guard and Multi-Channel Dispatch Mesh.
  */
 
 /**
@@ -64,6 +64,84 @@ export async function checkAppointmentCollisions(params: {
   } catch (error: any) {
     console.error('[APPOINTMENT KERNEL] Collision Check Failure:', error.message);
     return { hasConflict: false };
+  }
+}
+
+/**
+ * MISSION DISPATCHER: Orchestrates external and internal notifications.
+ * Enforces idempotency via registry status tracking.
+ */
+async function propagateAppointmentNotifications(appointmentId: string, isUpdate: boolean = false) {
+  try {
+    const ref = adminDb.collection('team_appointments').doc(appointmentId);
+    const doc = await ref.get();
+    if (!doc.exists) return;
+
+    const data = doc.data() as TeamAppointment;
+    const start = (data.startTime as admin.firestore.Timestamp).toDate();
+    const organizerDoc = await adminDb.collection('staff_members').doc(data.organizerId).get();
+    const hostName = organizerDoc.data()?.name || 'APN Technical Orchestrator';
+
+    const event = isUpdate ? 'APPOINTMENT_UPDATED' : 'APPOINTMENT_CONFIRMED';
+    const payload = {
+      title: data.title,
+      clientName: data.clientName || 'Valued Partner',
+      date: format(start, 'MMMM dd, yyyy'),
+      time: format(start, 'HH:mm'),
+      timezone: data.timezone || 'America/Toronto',
+      hostName,
+      location: data.location || 'Distributed Mesh',
+      resource: 'team_appointments',
+      resourceId: appointmentId,
+      severity: 'success'
+    };
+
+    const status: any = data.notificationStatus || {};
+
+    // 1. External Handshake (Client)
+    if (data.clientEmail && (!status.email || status.email.status === 'FAILED')) {
+      try {
+        await dispatchNotification(event, 'visitor-node', { ...payload, recipientEmail: data.clientEmail });
+        status.email = { status: 'SENT', sentAt: admin.firestore.FieldValue.serverTimestamp() };
+      } catch (e: any) {
+        status.email = { status: 'FAILED', lastError: e.message };
+      }
+    }
+
+    // 2. Internal Mesh (Attendees)
+    if (data.participantIds) {
+      for (const uid of data.participantIds) {
+        const pKey = `attendee_${uid}`;
+        if (!status[pKey] || status[pKey].status === 'FAILED') {
+          try {
+            await dispatchNotification('CHAT_MESSAGE', uid, {
+              senderName: 'System Scheduler',
+              channelName: 'New Appointment',
+              ...payload
+            });
+            status[pKey] = { status: 'SENT', sentAt: admin.firestore.FieldValue.serverTimestamp() };
+          } catch (e: any) {
+            status[pKey] = { status: 'FAILED', lastError: e.message };
+          }
+        }
+      }
+    }
+
+    await ref.update({ notificationStatus: status });
+
+  } catch (error: any) {
+    console.error('[APPOINTMENT KERNEL] Propagation Mesh Failure:', error.message);
+  }
+}
+
+export async function retryAppointmentNotification(appointmentId: string) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+    await propagateAppointmentNotifications(appointmentId, true);
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
   }
 }
 
@@ -131,24 +209,15 @@ export async function stabilizeAppointmentNode(data: Partial<TeamAppointment>, f
       const serial = Math.floor(Math.random() * 1000000);
       payload.displayId = generateAPNId('DOC', serial).replace('DOC', 'APT');
       payload.createdAt = timestamp;
+      payload.notificationStatus = {};
       await ref.set(payload);
-      
-      // Notify Participants
-      if (data.participantIds && data.participantIds.length > 0) {
-        for (const uid of data.participantIds) {
-          if (uid === actorUid) continue;
-          await dispatchNotification('CHAT_MESSAGE', uid, {
-            senderName: 'System Scheduler',
-            channelName: 'New Appointment',
-            resource: 'team_appointments',
-            resourceId: docId,
-            severity: 'info'
-          });
-        }
-      }
     } else {
       await ref.update(payload);
     }
+
+    // --- MISSION PROPAGATION ---
+    // Background dispatch of confirmation alerts
+    await propagateAppointmentNotifications(docId, !isNew);
 
     await logAuditEvent({
       actorUid: actorUid,

@@ -947,7 +947,9 @@ export type NotificationEvent =
   | 'NEW_EMAIL_RECEIVED'
   | 'SHIFT_ASSIGNED'
   | 'SHIFT_CHANGE_REQUESTED'
-  | 'SHIFT_CHANGE_DECISION';
+  | 'SHIFT_CHANGE_DECISION'
+  | 'APPOINTMENT_CONFIRMED'
+  | 'APPOINTMENT_UPDATED';
 
 export type NotificationChannel = 'EMAIL' | 'IN_APP' | 'SMS';
 export type NotificationChannelStatus = 'active' | 'inactive';
@@ -1188,4 +1190,18 @@ export interface TeamAppointment extends BaseEntity {
   location: string;
   type: AppointmentType;
   status: AppointmentStatus;
+  clientName?: string;
+  clientEmail?: string;
+  clientPhone?: string;
+  timezone?: string;
+  notificationStatus?: Record<string, { status: 'PENDING' | 'SENT' | 'FAILED'; lastError?: string; sentAt?: any }>;
+}
+
+export type SmsEvent = 'OTP' | 'TRANSACTIONAL' | 'RENEWAL_REMINDER' | 'PAYMENT_REMINDER' | 'CRITICAL_PROJECT_ALERT' | 'GENERAL_NOTIFICATION' | 'APPOINTMENT_CONFIRMED';
+
+export interface SmsMessage {
+  to: string;
+  body: string;
+  event: SmsEvent;
+  metadata?: Record<string, any>;
 }

@@ -1,4 +1,3 @@
-
 import type { SmsEvent } from '@/types/domain';
 import { parseTemplate } from '@/lib/template-parser';
 
@@ -18,7 +17,9 @@ export const SMS_TEMPLATES: Record<SmsEvent, (data: any) => string> = {
   
   CRITICAL_PROJECT_ALERT: (d) => `URGENT: Mission "${d.title}" requires immediate attention. Milestone: ${d.label}. ${d.secure_link}`,
   
-  GENERAL_NOTIFICATION: (d) => `APN OS: New notification received. ${d.title}: ${d.secure_link}`
+  GENERAL_NOTIFICATION: (d) => `APN OS: New notification received. ${d.title}: ${d.secure_link}`,
+  
+  APPOINTMENT_CONFIRMED: (d) => `APN OS: Meeting Confirmed. "${d.title}" on ${d.date} at ${d.time} (${d.timezone}). Host: ${d.hostName}. Link: ${d.location}`
 };
 
 export function renderSms(event: SmsEvent, data: any): string {
