@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -60,7 +61,8 @@ import {
   Radio,
   Timer,
   Inbox,
-  PlusCircle
+  PlusCircle,
+  CalendarCheck
 } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -147,6 +149,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       label: 'PERSONNEL MESH',
       items: [
         { icon: Users, label: 'Team Registry', href: '/dashboard/settings/team', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: CalendarCheck, label: 'Team Appointments', href: '/dashboard/hr/appointments', permission: APN_PERMISSIONS.APPOINTMENTS_READ },
         { icon: Timer, label: 'Shift Schedule', href: '/dashboard/hr/shifts', permission: APN_PERMISSIONS.SHIFTS_READ },
         { icon: Trophy, label: 'Leaderboard', href: '/dashboard/hr/leaderboard', permission: APN_PERMISSIONS.USERS_READ },
         { icon: History, label: 'Timesheets', href: '/dashboard/timesheets', permission: APN_PERMISSIONS.USERS_READ },
