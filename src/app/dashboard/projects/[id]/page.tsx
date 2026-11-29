@@ -144,9 +144,9 @@ import {
 import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { retryEntitlementSyncAction } from '@/app/actions/license-ops';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
-import { stabilizeProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { stabilizeProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
 import Link from 'next/link';
 
 const lifecycleNodes = [
@@ -189,6 +189,14 @@ const CASE_STATUS_OPTIONS = [
   { id: 'RESOLVED', label: 'Resolved' },
   { id: 'CLOSED', label: 'Closed' }
 ];
+
+const CASE_BILLING_OPTIONS = [
+  { id: 'BILLABLE', label: 'Billable' },
+  { id: 'WARRANTY', label: 'Warranty (Free)' },
+  { id: 'NO_CHARGE', label: 'No Charge' }
+];
+
+const CASE_PAYMENT_STATUSES = ['UNPAID', 'PARTIALLY_PAID', 'PAID', 'REFUNDED', 'NO_CHARGE'];
 
 const ICON_MAP: Record<string, any> = {
   Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
@@ -262,7 +270,16 @@ export default function ProjectDetailNode() {
     internalNotes: '',
     resolution: '',
     relatedVersionId: '',
-    reportedAt: format(new Date(), 'yyyy-MM-dd')
+    reportedAt: format(new Date(), 'yyyy-MM-dd'),
+    // Financial Protocol
+    billingType: 'BILLABLE' as any,
+    quoteAmount: '0',
+    amountPaid: '0',
+    currency: 'USD',
+    paymentStatus: 'UNPAID' as any,
+    paymentMethod: '',
+    transactionRef: '',
+    paymentDate: ''
   });
   const [versionForm, setVersionForm] = useState({ versionNumber: '', changeLog: '', artifactUrl: '' });
   const [newCaseActivity, setNewCaseActivity] = useState('');
@@ -660,7 +677,9 @@ export default function ProjectDetailNode() {
         setCaseForm({ 
           title: '', description: '', type: 'SUPPORT', priority: 'NORMAL', status: 'OPEN', 
           assignedStaff: [], contactDetails: '', internalNotes: '', resolution: '',
-          relatedVersionId: '', reportedAt: format(new Date(), 'yyyy-MM-dd')
+          relatedVersionId: '', reportedAt: format(new Date(), 'yyyy-MM-dd'),
+          billingType: 'BILLABLE', quoteAmount: '0', amountPaid: '0', currency: 'USD',
+          paymentStatus: 'UNPAID', paymentMethod: '', transactionRef: '', paymentDate: ''
         });
       }
     } finally { setIsProcessing(false); }
@@ -1436,7 +1455,9 @@ export default function ProjectDetailNode() {
                              setCaseForm({ 
                                title: '', description: '', type: 'SUPPORT', priority: 'NORMAL', status: 'OPEN', 
                                assignedStaff: [], contactDetails: '', internalNotes: '', resolution: '',
-                               relatedVersionId: '', reportedAt: format(new Date(), 'yyyy-MM-dd')
+                               relatedVersionId: '', reportedAt: format(new Date(), 'yyyy-MM-dd'),
+                               billingType: 'BILLABLE', quoteAmount: '0', amountPaid: '0', currency: 'USD',
+                               paymentStatus: 'UNPAID', paymentMethod: '', transactionRef: '', paymentDate: ''
                              });
                              setSelectedCase(null);
                              setIsCaseDialogOpen(true);
@@ -1538,7 +1559,7 @@ export default function ProjectDetailNode() {
 
       {/* --- CASE DETAIL VIEWPORT --- */}
       <Dialog open={isCaseDetailOpen} onOpenChange={setIsCaseDetailOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col shadow-3xl">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col shadow-3xl">
            {selectedCase && (
              <>
                <header className="p-8 border-b bg-secondary/5 flex justify-between items-center">
@@ -1557,74 +1578,111 @@ export default function ProjectDetailNode() {
                   </div>
                </header>
                <div className="flex-1 overflow-y-auto custom-scrollbar p-10 space-y-12">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                     <div className="space-y-8">
-                        <div className="space-y-3">
-                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Brief</h4>
-                           <p className="text-sm font-medium leading-relaxed text-muted-foreground bg-secondary/5 p-6 rounded-2xl border italic">"{selectedCase.description}"</p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-6">
-                           <div>
-                              <p className="text-[9px] font-black uppercase opacity-40">Type</p>
-                              <Badge variant="outline" className="mt-1">{selectedCase.type}</Badge>
-                           </div>
-                           <div>
-                              <p className="text-[9px] font-black uppercase opacity-40">Priority</p>
-                              <Badge variant={selectedCase.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="mt-1">{selectedCase.priority}</Badge>
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                     <div className="lg:col-span-8 space-y-10">
+                        <div className="space-y-4">
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><FileText className="w-4 h-4" /> Case Narrative</h4>
+                           <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/40 shadow-inner italic">
+                              <p className="text-sm font-medium leading-relaxed text-muted-foreground">"{selectedCase.description}"</p>
                            </div>
                         </div>
-                     </div>
-                     <div className="space-y-8">
-                        <div className="space-y-3">
-                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Activity Ledger</h4>
-                           <div className="space-y-4 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+
+                        {/* Financial Ledger Section */}
+                        <div className="space-y-6">
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-green-600 flex items-center gap-2"><DollarSign className="w-4 h-4" /> Settlement Mesh</h4>
+                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              <div className="p-6 bg-background rounded-3xl border border-border/50 shadow-xl space-y-3">
+                                 <p className="text-[9px] font-black uppercase text-muted-foreground">Protocol</p>
+                                 <Badge variant="outline" className="h-6 font-black uppercase text-[8px]">{selectedCase.billingType}</Badge>
+                              </div>
+                              <div className="p-6 bg-background rounded-3xl border border-border/50 shadow-xl space-y-1">
+                                 <p className="text-[9px] font-black uppercase text-muted-foreground">Investment</p>
+                                 <p className="text-xl font-black">{selectedCase.currency} ${selectedCase.quoteAmount?.toLocaleString()}</p>
+                              </div>
+                              <div className="p-6 bg-background rounded-3xl border border-border/50 shadow-xl space-y-1">
+                                 <p className="text-[9px] font-black uppercase text-muted-foreground">Status</p>
+                                 <StatusIndicator status={selectedCase.paymentStatus} label={selectedCase.paymentStatus} />
+                              </div>
+                           </div>
+                           
+                           {selectedCase.billingType === 'BILLABLE' && (
+                             <div className="p-8 bg-green-500/5 rounded-[2rem] border border-green-500/20 flex flex-col md:flex-row items-center justify-between gap-6">
+                                <div>
+                                   <p className="text-[9px] font-black uppercase text-green-700 tracking-widest">Outstanding Balance</p>
+                                   <p className="text-3xl font-black text-green-800">${selectedCase.balanceDue?.toLocaleString()}</p>
+                                </div>
+                                <div className="text-right">
+                                   <p className="text-[9px] font-black uppercase text-muted-foreground mb-1">Settled So Far</p>
+                                   <p className="text-sm font-bold opacity-60">${selectedCase.amountPaid?.toLocaleString()}</p>
+                                </div>
+                             </div>
+                           )}
+                        </div>
+
+                        <div className="space-y-4 pt-6 border-t border-border/10">
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><History className="w-4 h-4" /> Activity Ledger</h4>
+                           <div className="space-y-4 max-h-[400px] overflow-y-auto pr-4 custom-scrollbar">
                               {selectedCase.activity?.map((act: any, idx: number) => (
-                                <div key={idx} className="flex gap-4 p-4 bg-background border rounded-xl relative">
-                                   <div className="w-1 h-full bg-primary/20 absolute left-0 top-0 rounded-l-xl" />
+                                <div key={idx} className="flex gap-4 p-5 bg-background border border-border/40 rounded-2xl relative group hover:border-primary/20 transition-all">
+                                   <div className="w-1 h-full bg-primary/20 absolute left-0 top-0 rounded-l-2xl group-hover:bg-primary/40 transition-colors" />
                                    <div className="flex-1 min-w-0">
-                                      <div className="flex justify-between items-start gap-2 mb-1">
-                                         <p className="text-[9px] font-black uppercase text-primary">{act.actorEmail}</p>
-                                         <span className="text-[8px] font-bold text-muted-foreground">{format(resolveDate(act.timestamp)!, 'HH:mm')}</span>
+                                      <div className="flex justify-between items-start gap-4 mb-2">
+                                         <p className="text-[10px] font-black uppercase text-primary tracking-tight">{act.actorEmail}</p>
+                                         <span className="text-[8px] font-bold text-muted-foreground uppercase opacity-40">{format(resolveDate(act.timestamp)!, 'MMM dd, HH:mm:ss')}</span>
                                       </div>
-                                      <p className="text-[11px] font-medium leading-relaxed">{act.content}</p>
+                                      <p className="text-xs font-medium leading-relaxed text-foreground/80">{act.content}</p>
                                    </div>
                                 </div>
                               ))}
                            </div>
-                           <div className="relative pt-4">
+                           <div className="relative pt-6">
                               <Textarea 
-                                placeholder="Add technical note..." 
+                                placeholder="Add technical activity node..." 
                                 value={newCaseActivity}
                                 onChange={e => setNewCaseActivity(e.target.value)}
-                                className="min-h-[80px] rounded-2xl bg-secondary/5 pr-14"
+                                className="min-h-[100px] rounded-3xl bg-secondary/5 pr-16 shadow-inner"
                               />
-                              <Button onClick={handleAddActivity} disabled={isProcessing === 'add_activity' || !newCaseActivity.trim()} size="icon" className="absolute bottom-3 right-3 h-8 w-8 rounded-lg shadow-xl">
-                                 {isProcessing === 'add_activity' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <SendHorizontal className="w-3.5 h-3.5" />}
+                              <Button onClick={handleAddActivity} disabled={isProcessing === 'add_activity' || !newCaseActivity.trim()} size="icon" className="absolute bottom-4 right-4 h-10 w-10 rounded-xl shadow-2xl transition-all active:scale-95">
+                                 {isProcessing === 'add_activity' ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
                               </Button>
                            </div>
                         </div>
                      </div>
-                  </div>
 
-                  {selectedCase.status !== 'RESOLVED' && selectedCase.status !== 'CLOSED' && (
-                    <div className="p-8 bg-green-500/5 rounded-[2.5rem] border border-green-500/20 flex flex-col md:flex-row items-center justify-between gap-8 animate-fade-in-up">
-                       <div className="flex items-center gap-6">
-                          <div className="w-14 h-14 bg-green-500/10 rounded-2xl flex items-center justify-center border border-green-500/20 text-green-600 shadow-inner">
-                             <CheckCircle2 className="w-8 h-8" />
-                          </div>
-                          <div className="space-y-1">
-                             <h4 className="text-xl font-black uppercase tracking-tight text-green-700">Finalize Resolution</h4>
-                             <p className="text-sm font-medium text-green-600/80">Confirm the technical stabilization of this case node.</p>
-                          </div>
-                       </div>
-                       <Button onClick={() => handleUpdateCaseStatus('RESOLVED')} disabled={isProcessing === 'update_case'} className="rounded-xl px-8 h-12 font-black uppercase text-[10px] tracking-widest bg-green-600 text-white shadow-xl">
-                          Mark Resolved
-                       </Button>
-                    </div>
-                  )}
+                     <div className="lg:col-span-4 space-y-8">
+                        <Card className="border-none glass-card p-8 bg-primary/5 border border-primary/20 space-y-6">
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Metadata Hub</h4>
+                           <div className="space-y-4">
+                              <div>
+                                 <p className="text-[8px] font-black uppercase opacity-40 mb-1">Assigned Mesh</p>
+                                 <div className="flex flex-wrap gap-2">
+                                    {selectedCase.assignedStaff?.map((uid: string) => {
+                                       const s = staffMembers.find(m => (m.uid || m.id) === uid);
+                                       return <Badge key={uid} variant="secondary" className="text-[7px]">{s?.name}</Badge>;
+                                    })}
+                                 </div>
+                              </div>
+                              <div>
+                                 <p className="text-[8px] font-black uppercase opacity-40 mb-1">Contact Protocol</p>
+                                 <p className="text-[10px] font-bold">{selectedCase.contactDetails || 'None recorded.'}</p>
+                              </div>
+                              <div>
+                                 <p className="text-[8px] font-black uppercase opacity-40 mb-1">Priority</p>
+                                 <Badge variant={selectedCase.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="text-[8px] font-black">{selectedCase.priority}</Badge>
+                              </div>
+                           </div>
+                        </Card>
+
+                        {selectedCase.status !== 'RESOLVED' && selectedCase.status !== 'CLOSED' && (
+                          <Button onClick={() => handleUpdateCaseStatus('RESOLVED')} disabled={isProcessing === 'update_case'} className="w-full h-16 rounded-[1.5rem] bg-green-600 hover:bg-green-700 text-white font-black uppercase text-xs tracking-widest gap-3 shadow-2xl">
+                             <CheckCircle2 className="w-5 h-5" /> Mark Resolved
+                          </Button>
+                        )}
+                     </div>
+                  </div>
                </div>
                <DialogFooter className="p-8 border-t border-border/20 bg-secondary/5">
-                  <Button variant="ghost" onClick={() => setIsCaseDetailOpen(false)} className="rounded-xl h-12">Close Hub</Button>
+                  <Button variant="ghost" onClick={() => setIsCaseDetailOpen(false)} className="rounded-xl h-12 px-10">Close Hub</Button>
                </DialogFooter>
              </>
            )}
@@ -1633,70 +1691,136 @@ export default function ProjectDetailNode() {
 
       {/* --- CASE ARCHITECT DIALOG --- */}
       <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12 h-[90vh] flex flex-col shadow-3xl">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 h-[90vh] flex flex-col shadow-3xl">
            <DialogHeader className="space-y-4 text-center shrink-0">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                  <Target className="w-10 h-10 text-primary" />
               </div>
               <DialogTitle className="text-3xl font-black uppercase tracking-tight">{selectedCase ? 'Modify Case Node' : 'Initialize Case Node'}</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Define a specialized technical incident or support mission.</DialogDescription>
+              <DialogDescription className="text-lg font-medium text-center">Engineer a specialized technical discovery or support protocol.</DialogDescription>
            </DialogHeader>
-           <div className="flex-1 py-8 space-y-8 overflow-y-auto custom-scrollbar pr-4">
-              <div className="space-y-6">
-                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Case Title</Label><Input value={caseForm.title} onChange={e => setCaseForm({...caseForm, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
-                 <div className="grid grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase text-primary ml-1">Type / Category</Label>
-                       <Select value={caseForm.type} onValueChange={v => setCaseForm({...caseForm, type: v})}>
-                          <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                          <SelectContent className="rounded-xl">
-                             {CASE_TYPE_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
-                          </SelectContent>
-                       </Select>
+           <div className="flex-1 py-8 space-y-12 overflow-y-auto custom-scrollbar pr-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                 <div className="space-y-8">
+                    <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2"><FileText className="w-4 h-4" /> Core Mission</h3>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Case Title</Label><Input value={caseForm.title} onChange={e => setCaseForm({...caseForm, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
+                    <div className="grid grid-cols-2 gap-6">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase text-primary ml-1">Type / Category</Label>
+                          <Select value={caseForm.type} onValueChange={v => setCaseForm({...caseForm, type: v})}>
+                             <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                             <SelectContent className="rounded-xl">
+                                {CASE_TYPE_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
+                             </SelectContent>
+                          </Select>
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label>
+                          <Select value={caseForm.priority} onValueChange={v => setCaseForm({...caseForm, priority: v})}>
+                             <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                             <SelectContent className="rounded-xl">
+                                {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
+                             </SelectContent>
+                          </Select>
+                       </div>
                     </div>
-                    <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label>
-                       <Select value={caseForm.priority} onValueChange={v => setCaseForm({...caseForm, priority: v})}>
-                          <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                          <SelectContent className="rounded-xl">
-                             {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
-                          </SelectContent>
-                       </Select>
-                    </div>
-                 </div>
-                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
-                 
-                 <div className="space-y-4 pt-6 border-t border-border/10">
-                    <Label className="text-[10px] font-black uppercase text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
-                    <div className="grid grid-cols-2 gap-3 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-[180px] overflow-y-auto custom-scrollbar">
-                       {staffMembers.map(member => {
-                          const uid = member.uid || member.id;
-                          const isSelected = caseForm.assignedStaff.includes(uid);
-                          return (
-                            <div key={uid} onClick={() => toggleCaseStaff(uid)} className={cn("p-2 rounded-lg border transition-all cursor-pointer flex items-center gap-2", isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background")}>
-                               <Checkbox checked={isSelected} />
-                               <span className="text-[10px] font-bold truncate">{member.name}</span>
-                            </div>
-                          );
-                       })}
-                    </div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
                  </div>
 
-                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Contact / Appointment Details</Label><Input placeholder="e.g. Teams Call Scheduled March 24" value={caseForm.contactDetails} onChange={e => setCaseForm({...caseForm, contactDetails: e.target.value})} className="h-11 rounded-xl" /></div>
-                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Ledger Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...caseForm, internalNotes: e.target.value})} className="min-h-[80px] rounded-2xl" /></div>
+                 <div className="space-y-8">
+                    <h3 className="text-xs font-black uppercase tracking-[0.3em] text-accent flex items-center gap-2"><Banknote className="w-4 h-4" /> Financial Protocol</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase text-primary ml-1">Billing Protocol</Label>
+                          <Select value={caseForm.billingType} onValueChange={v => setCaseForm({...caseForm, billingType: v})}>
+                             <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                             <SelectContent className="rounded-xl">
+                                {CASE_BILLING_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
+                             </SelectContent>
+                          </Select>
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase text-primary ml-1">Payment Lifecycle</Label>
+                          <Select value={caseForm.paymentStatus} onValueChange={v => setCaseForm({...caseForm, paymentStatus: v})}>
+                             <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                             <SelectContent className="rounded-xl">
+                                {CASE_PAYMENT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                             </SelectContent>
+                          </Select>
+                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-6">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase text-primary ml-1">Quote Value</Label>
+                          <Input type="number" value={caseForm.quoteAmount} onChange={e => setCaseForm({...caseForm, quoteAmount: e.target.value})} className="h-11 rounded-xl" />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase text-primary ml-1">Settled Value</Label>
+                          <Input type="number" value={caseForm.amountPaid} onChange={e => setCaseForm({...caseForm, amountPaid: e.target.value})} className="h-11 rounded-xl" />
+                       </div>
+                    </div>
+
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase text-primary ml-1">Transaction Node (Reference)</Label>
+                       <Input placeholder="Receipt ID or Ref..." value={caseForm.transactionRef} onChange={e => setCaseForm({...caseForm, transactionRef: e.target.value})} className="h-11 rounded-xl font-mono text-xs" />
+                    </div>
+                 </div>
+              </div>
+              
+              <div className="space-y-8 pt-6 border-t border-border/10">
+                 <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-primary flex items-center gap-3"><Users className="w-4 h-4" /> Personnel Mesh</h4>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                    <div className="space-y-4">
+                       <Label className="text-[10px] font-black uppercase text-primary ml-1">Assigned Specialists</Label>
+                       <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-[180px] overflow-y-auto custom-scrollbar">
+                          {staffMembers.map(member => {
+                             const uid = member.uid || member.id;
+                             const isSelected = caseForm.assignedStaff.includes(uid);
+                             return (
+                               <div key={uid} onClick={() => toggleCaseStaff(uid)} className={cn("p-2 rounded-lg border transition-all cursor-pointer flex items-center gap-2", isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background")}>
+                                  <Checkbox checked={isSelected} />
+                                  <span className="text-[10px] font-bold truncate">{member.name}</span>
+                               </div>
+                             );
+                          })}
+                       </div>
+                    </div>
+                    <div className="space-y-6">
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Contact / Appointment Details</Label><Input placeholder="e.g. Teams Call Scheduled March 24" value={caseForm.contactDetails} onChange={e => setCaseForm({...caseForm, contactDetails: e.target.value})} className="h-11 rounded-xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Ledger Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...caseForm, internalNotes: e.target.value})} className="min-h-[80px] rounded-2xl" /></div>
+                    </div>
+                 </div>
               </div>
            </div>
            <DialogFooter className="pt-8 border-t border-border/20 shrink-0 gap-3">
               <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
               <Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title} className="flex-1 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary">
                  {isProcessing === 'save_case' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} 
-                 {selectedCase ? 'Stabilize Registry' : 'Initialize Case'}
+                 {selectedCase ? 'Synchronize Registry' : 'Initialize Case'}
               </Button>
            </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      {/* Existing Dialogs Preservation */}
+      <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
+          <DialogHeader className="space-y-4">
+             <DialogTitle className="text-3xl font-black">Complete Project</DialogTitle>
+             <DialogDescription>Move this project to the finished registry and set the live URL.</DialogDescription>
+          </DialogHeader>
+          <div className="py-8 space-y-4">
+             <Input placeholder="Live Production URL (https://...)" value={productionUrl} onChange={e => setProductionUrl(e.target.value)} className="h-12 text-center rounded-xl" />
+          </div>
+          <DialogFooter className="gap-3">
+             <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} className="flex-1">Cancel</Button>
+             <Button onClick={async () => { setIsProcessing(true); await completeProjectNode(id as string, productionUrl); setIsProcessing(false); setIsCompletionDialogOpen(false); toast({ title: "Project Completed" }); }} disabled={isProcessing === true || !productionUrl} className="flex-1 shadow-2xl">Confirm Completion</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {/* --- VERSION SNAPSHOT DIALOG --- */}
+      {/* Version Snapshot Dialog */}
       <Dialog open={isVersionDialogOpen} onOpenChange={setIsVersionDialogOpen}>
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
            <DialogHeader className="space-y-4 text-center">
@@ -1721,23 +1845,136 @@ export default function ProjectDetailNode() {
            </DialogFooter>
         </DialogContent>
       </Dialog>
-      
-      {/* Existing Dialogs Preservation */}
-      <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
-          <DialogHeader className="space-y-4">
-             <DialogTitle className="text-3xl font-black">Complete Project</DialogTitle>
-             <DialogDescription>Move this project to the finished registry and set the live URL.</DialogDescription>
-          </DialogHeader>
-          <div className="py-8 space-y-4">
-             <Input placeholder="Live Production URL (https://...)" value={productionUrl} onChange={e => setProductionUrl(e.target.value)} className="h-12 text-center rounded-xl" />
+
+      {/* Task Initiation Dialog */}
+      <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[2.5rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
+          <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
+             <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
+                   <Target className="w-7 h-7 text-primary" />
+                </div>
+                <div>
+                   <DialogTitle className="text-2xl font-black uppercase tracking-tight">Initialize Mission Task</DialogTitle>
+                   <DialogDescription className="text-xs font-medium text-muted-foreground">Orchestrate a technical deliverable for the production mesh.</DialogDescription>
+                </div>
+             </div>
+             <Button variant="ghost" size="icon" onClick={() => setIsTaskDialogOpen(false)}><X className="w-6 h-6" /></Button>
+          </header>
+
+          <div className="flex-1 py-8 px-8 md:px-12 space-y-10 overflow-y-auto custom-scrollbar pr-4">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <div className="space-y-8">
+                   <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><FileText className="w-4 h-4" /> Technical Blueprint</h3>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Task Title</Label>
+                      <Input placeholder="e.g. Logic Mesh Refinement" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 rounded-xl font-bold" />
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Description</Label>
+                      <Textarea placeholder="Define objectives..." value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} className="min-h-[120px] rounded-2xl" />
+                   </div>
+
+                   <div className="grid grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Protocol</Label>
+                         <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}>
+                            <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                               {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
+                            </SelectContent>
+                         </Select>
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Active Status</Label>
+                         <Select value={taskForm.status} onValueChange={v => setTaskForm({...taskForm, status: v})}>
+                            <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                               {TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                            </SelectContent>
+                         </Select>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="space-y-8">
+                   <h3 className="text-xs font-black uppercase tracking-[0.3em] text-accent flex items-center gap-3"><Users className="w-4 h-4" /> Personnel Mesh</h3>
+                   <div className="space-y-4">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Mission Assignees</Label>
+                      <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-[2rem] border border-border/50 max-h-[280px] overflow-y-auto custom-scrollbar">
+                         {staffMembers.map(member => {
+                           const uid = member.uid || member.id;
+                           const isSelected = taskForm.assignees.includes(uid);
+                           const isProjectMember = project?.team?.includes(uid);
+
+                           return (
+                            <div 
+                              key={uid} 
+                              onClick={() => {
+                                const current = taskForm.assignees;
+                                const updated = isSelected ? current.filter(id => id !== uid) : [...current, uid];
+                                setTaskForm({...taskForm, assignees: updated});
+                              }} 
+                              className={cn(
+                                "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group relative overflow-hidden", 
+                                isSelected ? "bg-primary/10 border-primary shadow-sm" : "bg-background/50 border-transparent hover:border-border/50"
+                              )}
+                            >
+                              <div className="flex items-center gap-4 min-w-0">
+                                 <Avatar className="h-9 w-9 border border-border/50">
+                                    <AvatarImage src={member.photoURL} />
+                                    <AvatarFallback className="text-[10px] font-black bg-primary/5 text-primary">{member.name?.charAt(0)}</AvatarFallback>
+                                 </Avatar>
+                                 <div className="min-w-0">
+                                    <p className="text-xs font-bold truncate leading-none">{member.name}</p>
+                                    <div className="flex items-center gap-2 mt-1">
+                                       <span className="text-[8px] font-black uppercase text-muted-foreground opacity-60 truncate">{member.designation}</span>
+                                       {!isProjectMember && <Badge variant="outline" className="text-[6px] h-3 px-1 border-orange-500/20 text-orange-600">OVERRIDE</Badge>}
+                                    </div>
+                                 </div>
+                              </div>
+                              <Checkbox checked={isSelected} />
+                            </div>
+                           );
+                         })}
+                      </div>
+                   </div>
+                </div>
+             </div>
           </div>
-          <DialogFooter className="gap-3">
-             <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} className="flex-1">Cancel</Button>
-             <Button onClick={async () => { setIsProcessing(true); await completeProjectNode(id as string, productionUrl); setIsProcessing(false); setIsCompletionDialogOpen(false); toast({ title: "Project Completed" }); }} disabled={isProcessing === true || !productionUrl} className="flex-1 shadow-2xl">Confirm Completion</Button>
+
+          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 gap-3 shrink-0">
+             <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} disabled={isProcessing !== false}>Abort</Button>
+             <Button 
+              onClick={handleCreateTask} 
+              disabled={isProcessing !== false || !taskForm.title}
+              className="px-12 shadow-3xl h-12 rounded-xl font-black uppercase text-xs tracking-widest bg-primary text-white"
+             >
+                {isProcessing === 'save_task' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                Stabilize Task Node
+             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
+}
+
+function Table({ children }: { children: React.ReactNode }) {
+  return <table className="w-full text-left">{children}</table>;
+}
+function TableHeader({ children }: { children: React.ReactNode }) {
+  return <thead className="bg-secondary/5 border-b border-border/30">{children}</thead>;
+}
+function TableBody({ children }: { children: React.ReactNode }) {
+  return <tbody className="divide-y divide-border/20">{children}</tbody>;
+}
+function TableRow({ children, className }: { children: React.ReactNode, className?: string }) {
+  return <tr className={cn("group", className)}>{children}</tr>;
+}
+function TableHead({ children, className }: { children: React.ReactNode, className?: string }) {
+  return <th className={cn("p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground", className)}>{children}</th>;
+}
+function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
+  return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }

@@ -438,6 +438,8 @@ export interface Task extends BaseEntity {
 export type CaseType = 'BUG' | 'SUPPORT' | 'UPDATE' | 'FEATURE_REQUEST' | 'OTHER';
 export type CaseStatus = 'OPEN' | 'IN_PROGRESS' | 'WAITING' | 'RESOLVED' | 'CLOSED';
 export type CasePriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL';
+export type CaseBillingType = 'BILLABLE' | 'WARRANTY' | 'NO_CHARGE';
+export type CasePaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'REFUNDED' | 'NO_CHARGE';
 
 export interface CaseActivity {
   timestamp: any;
@@ -463,6 +465,17 @@ export interface ProjectCase extends BaseEntity {
   relatedVersionId?: string;
   activity: CaseActivity[];
   attachments: { name: string; url: string; size?: number }[];
+  
+  // Financial Mesh
+  billingType: CaseBillingType;
+  quoteAmount: number;
+  amountPaid: number;
+  balanceDue: number;
+  currency: string;
+  paymentStatus: CasePaymentStatus;
+  paymentMethod?: string;
+  transactionRef?: string;
+  paymentDate?: any;
 }
 
 export interface ProjectVersion extends BaseEntity {

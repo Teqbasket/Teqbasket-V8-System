@@ -38,10 +38,18 @@ export async function stabilizeProjectCase(projectId: string, data: any) {
       content: isNew ? 'Case node initialized in registry.' : `Registry update stabilized. Status: ${data.status}`
     };
 
+    // Technical Node: Financial Calculations
+    const quote = parseFloat(data.quoteAmount || '0') || 0;
+    const paid = parseFloat(data.amountPaid || '0') || 0;
+    const balance = Math.max(0, quote - paid);
+
     const payload = {
       ...data,
       id: docId,
       projectId,
+      quoteAmount: quote,
+      amountPaid: paid,
+      balanceDue: balance,
       updatedAt: timestamp,
       isDeleted: false
     };
@@ -68,7 +76,7 @@ export async function stabilizeProjectCase(projectId: string, data: any) {
       resource: 'projects',
       resourceId: projectId,
       status: 'success',
-      metadata: { caseId: docId, title: data.title }
+      metadata: { caseId: docId, title: data.title, billingType: data.billingType }
     });
 
     return { success: true, id: docId };

@@ -97,6 +97,15 @@
         "resolution": { "type": "string" },
         "resolvedAt": { "type": "string", "format": "date-time" },
         "relatedVersionId": { "type": "string" },
+        "billingType": { "type": "string", "enum": ["BILLABLE", "WARRANTY", "NO_CHARGE"] },
+        "quoteAmount": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "currency": { "type": "string" },
+        "paymentStatus": { "type": "string", "enum": ["UNPAID", "PARTIALLY_PAID", "PAID", "REFUNDED", "NO_CHARGE"] },
+        "paymentMethod": { "type": "string" },
+        "transactionRef": { "type": "string" },
+        "paymentDate": { "type": "string", "format": "date-time" },
         "activity": { "type": "array", "items": { "$ref": "#/backend/entities/CaseActivity" } }
       }
     },
