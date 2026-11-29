@@ -32,7 +32,11 @@ import {
   MapPin,
   Save,
   Check,
-  ArrowRight
+  ArrowRight,
+  TriangleAlert,
+  AlertCircle,
+  ShieldAlert,
+  ChevronDown
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -46,7 +50,7 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
+  DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -84,9 +88,10 @@ import { where, orderBy } from 'firebase/firestore';
 type CalendarView = 'month' | 'agenda';
 
 /**
- * APN Internal Team Calendar - STABILIZED v1.0
+ * APN Internal Team Calendar - STABILIZED v2.0
  * 
  * Orchestrates technical discovery meetings and internal synchronization nodes.
+ * Features: Temporal Collision Guard, Force Stabilize protocol, and Advanced Search.
  */
 export default function TeamAppointmentsHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -94,6 +99,9 @@ export default function TeamAppointmentsHub() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  
+  const [conflicts, setConflicts] = useState<any[]>([]);
+  const [showConflictWarning, setShowConflictWarning] = useState(false);
 
   const { user } = useUser();
   const { toast } = useToast();
@@ -101,6 +109,7 @@ export default function TeamAppointmentsHub() {
 
   const isStaff = profile?.roles?.some((r: string) => r !== 'CLIENT');
   const canManage = hasPermission(APN_PERMISSIONS.APPOINTMENTS_MANAGE);
+  const isAdmin = profile?.roles?.some((r: string) => ['SUPER_ADMIN', 'OWNER', 'ADMIN'].includes(r));
 
   // REGISTRY HANDSHAKE: Resolve all internal appointments
   const { data: appointments, loading } = useQueryMesh<any>(
@@ -131,32 +140,53 @@ export default function TeamAppointmentsHub() {
 
   const resolveDate = (val: any) => val?.toDate ? val.toDate() : (val ? new Date(val) : null);
 
-  const handleSave = async () => {
+  const handleSave = async (force: boolean = false) => {
     if (!user) return;
     setIsProcessing('save');
+    setConflicts([]);
+    setShowConflictWarning(false);
+
     try {
       const startDateTime = new Date(`${form.date}T${form.startTime}`);
       const endDateTime = new Date(`${form.date}T${form.endTime}`);
       
+      if (isBefore(endDateTime, startDateTime)) {
+        toast({ variant: 'destructive', title: "Temporal Anomaly", description: "Terminus (End Time) must occur after initialization." });
+        setIsProcessing(null);
+        return;
+      }
+
       const result = await stabilizeAppointmentNode({
         ...form,
         startTime: startDateTime,
         endTime: endDateTime
-      });
+      }, force);
 
       if (result.success) {
         toast({ title: "Appointment Stabilized", description: "Node propagated to internal registry." });
         setIsDialogOpen(false);
-        setForm({
-          title: '', description: '', clientName: '', clientEmail: '', clientPhone: '',
-          date: format(new Date(), 'yyyy-MM-dd'), startTime: '10:00', endTime: '11:00',
-          timezone: 'America/Toronto', location: '', internalNotes: '', type: 'CLIENT_SYNC',
-          status: 'SCHEDULED', participantIds: []
-        });
+        resetForm();
+      } else if (result.conflictError) {
+        setConflicts(result.conflicts || []);
+        setShowConflictWarning(true);
+        toast({ variant: 'warning', title: "Temporal Collision", description: result.error });
+      } else {
+        toast({ variant: 'destructive', title: "Action Refused", description: result.error });
       }
     } finally {
       setIsProcessing(null);
     }
+  };
+
+  const resetForm = () => {
+    setForm({
+      title: '', description: '', clientName: '', clientEmail: '', clientPhone: '',
+      date: format(new Date(), 'yyyy-MM-dd'), startTime: '10:00', endTime: '11:00',
+      timezone: 'America/Toronto', location: '', internalNotes: '', type: 'CLIENT_SYNC',
+      status: 'SCHEDULED', participantIds: []
+    });
+    setConflicts([]);
+    setShowConflictWarning(false);
   };
 
   const toggleParticipant = (uid: string) => {
@@ -169,7 +199,8 @@ export default function TeamAppointmentsHub() {
     return appointments.filter(a => 
       !searchQuery || 
       a.title?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-      a.clientName?.toLowerCase().includes(searchQuery.toLowerCase())
+      a.clientName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      a.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [appointments, searchQuery]);
 
@@ -309,6 +340,56 @@ export default function TeamAppointmentsHub() {
            </DialogHeader>
 
            <div className="flex-1 py-8 space-y-12 overflow-y-auto custom-scrollbar pr-4">
+              
+              {/* --- CONFLICT ALERT VIEWPORT --- */}
+              {showConflictWarning && (
+                <div className="p-8 bg-destructive/5 border-2 border-destructive/20 rounded-[2rem] space-y-6 animate-fade-in-up">
+                   <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 bg-destructive/10 rounded-xl flex items-center justify-center text-destructive">
+                         <ShieldAlert className="w-7 h-7" />
+                      </div>
+                      <div className="space-y-1">
+                         <p className="text-xl font-black uppercase text-destructive tracking-tight">Temporal Collision</p>
+                         <p className="text-xs font-bold text-destructive/60 uppercase tracking-widest">Overlap detected in personnel registry.</p>
+                      </div>
+                   </div>
+
+                   <div className="space-y-3">
+                      {conflicts.map((c, i) => (
+                        <div key={i} className="flex items-center justify-between p-4 bg-background/50 rounded-2xl border border-destructive/10">
+                           <div className="flex items-center gap-4">
+                              <TriangleAlert className="w-4 h-4 text-destructive opacity-40" />
+                              <div className="min-w-0">
+                                 <p className="text-sm font-bold truncate uppercase">{c.title}</p>
+                                 <p className="text-[9px] font-black uppercase opacity-60">Occurs: {format(new Date(c.startTime), 'HH:mm')}</p>
+                              </div>
+                           </div>
+                           <Badge variant="destructive" className="text-[7px] font-black uppercase h-5">COLLISION</Badge>
+                        </div>
+                      ))}
+                   </div>
+
+                   {isAdmin ? (
+                      <div className="flex items-center justify-between gap-6 pt-4 border-t border-destructive/10">
+                         <p className="text-[10px] font-medium text-muted-foreground uppercase leading-relaxed">
+                            Administrative override available. You may forensicially bypass the collision guard.
+                         </p>
+                         <Button 
+                          onClick={() => handleSave(true)} 
+                          disabled={isProcessing !== null}
+                          className="rounded-xl h-11 px-8 bg-destructive text-white font-black uppercase text-[9px] shadow-xl"
+                         >
+                            Force Stabilize
+                         </Button>
+                      </div>
+                   ) : (
+                      <p className="text-xs font-bold text-muted-foreground text-center pt-4 italic">
+                        Please select another temporal window or contact an administrator for override.
+                      </p>
+                   )}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                  <div className="space-y-8">
                     <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2"><FileText className="w-4 h-4" /> Core Context</h3>
@@ -370,8 +451,8 @@ export default function TeamAppointmentsHub() {
            </div>
 
            <DialogFooter className="pt-8 border-t border-border/20 shrink-0 gap-3">
-              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
-              <Button onClick={handleSave} disabled={isProcessing === 'save' || !form.title} className="flex-1 shadow-3xl h-14 rounded-[1.5rem] bg-primary text-white font-black uppercase text-xs tracking-widest">
+              <Button variant="ghost" onClick={() => { setIsDialogOpen(false); resetForm(); }} className="rounded-xl h-12 px-8">Abort</Button>
+              <Button onClick={() => handleSave(false)} disabled={isProcessing === 'save' || !form.title} className="flex-1 shadow-3xl h-14 rounded-[1.5rem] bg-primary text-white font-black uppercase text-xs tracking-widest">
                  {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                  Stabilize Appointment
               </Button>
