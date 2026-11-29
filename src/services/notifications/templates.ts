@@ -114,4 +114,8 @@ export const NOTIFICATION_TEMPLATES: Record<NotificationEvent, (data: any) => { 
     title: 'Meeting Registry Updated',
     message: `The parameters for your discovery session "${d.title}" have been recalibrated.\n\nNew Temporal Node: ${d.date} at ${d.time} (${d.timezone})\n\nPlease verify these updates in your calendar mesh.`
   }),
+  APPOINTMENT_CANCELLED: (d) => ({
+    title: 'Meeting Terminated',
+    message: `Greetings ${d.clientName},\n\nYour discovery session "${d.title}" previously scheduled for ${d.date} has been CANCELLED and removed from the registry.`
+  }),
 };

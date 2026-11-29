@@ -949,7 +949,8 @@ export type NotificationEvent =
   | 'SHIFT_CHANGE_REQUESTED'
   | 'SHIFT_CHANGE_DECISION'
   | 'APPOINTMENT_CONFIRMED'
-  | 'APPOINTMENT_UPDATED';
+  | 'APPOINTMENT_UPDATED'
+  | 'APPOINTMENT_CANCELLED';
 
 export type NotificationChannel = 'EMAIL' | 'IN_APP' | 'SMS';
 export type NotificationChannelStatus = 'active' | 'inactive';
@@ -1180,6 +1181,13 @@ export interface MailHealthStats {
 export type AppointmentType = 'ONE_ON_ONE' | 'TEAM_MEETING' | 'CLIENT_SYNC' | 'INTERNAL_REVIEW' | 'OTHER';
 export type AppointmentStatus = 'SCHEDULED' | 'COMPLETED' | 'CANCELLED';
 
+export interface AppointmentChangeNode {
+  timestamp: any;
+  actorUid: string;
+  actorEmail: string;
+  changes: string;
+}
+
 export interface TeamAppointment extends BaseEntity {
   title: string;
   description: string;
@@ -1195,9 +1203,10 @@ export interface TeamAppointment extends BaseEntity {
   clientPhone?: string;
   timezone?: string;
   notificationStatus?: Record<string, { status: 'PENDING' | 'SENT' | 'FAILED'; lastError?: string; sentAt?: any }>;
+  changeHistory?: AppointmentChangeNode[];
 }
 
-export type SmsEvent = 'OTP' | 'TRANSACTIONAL' | 'RENEWAL_REMINDER' | 'PAYMENT_REMINDER' | 'CRITICAL_PROJECT_ALERT' | 'GENERAL_NOTIFICATION' | 'APPOINTMENT_CONFIRMED';
+export type SmsEvent = 'OTP' | 'TRANSACTIONAL' | 'RENEWAL_REMINDER' | 'PAYMENT_REMINDER' | 'CRITICAL_PROJECT_ALERT' | 'GENERAL_NOTIFICATION' | 'APPOINTMENT_CONFIRMED' | 'APPOINTMENT_UPDATED' | 'APPOINTMENT_CANCELLED';
 
 export interface SmsMessage {
   to: string;

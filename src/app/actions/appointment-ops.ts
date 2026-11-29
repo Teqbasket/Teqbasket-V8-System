@@ -8,14 +8,14 @@ import { getVerifiedUid } from '@/core/security/server-auth';
 import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import * as admin from 'firebase-admin';
-import { format } from 'date-fns';
-import type { TeamAppointment, AppointmentStatus } from '@/types/domain';
+import { format, subHours, isBefore, isAfter } from 'date-fns';
+import type { TeamAppointment, AppointmentStatus, Reminder } from '@/types/domain';
 
 /**
- * APN Team Appointment Orchestration Kernel - STABILIZED v3.0
+ * APN Team Appointment Orchestration Kernel - LIFECYCLE HARDENED v4.0
  * 
  * High-fidelity management of internal-only team meetings and client syncs.
- * Integrated with Temporal Collision Guard and Multi-Channel Dispatch Mesh.
+ * Integrated with Temporal Collision Guard, 24h/1h Reminders, and Change History mesh.
  */
 
 /**
@@ -71,7 +71,7 @@ export async function checkAppointmentCollisions(params: {
  * MISSION DISPATCHER: Orchestrates external and internal notifications.
  * Enforces idempotency via registry status tracking.
  */
-async function propagateAppointmentNotifications(appointmentId: string, isUpdate: boolean = false) {
+async function propagateAppointmentNotifications(appointmentId: string, eventType: 'CONFIRMED' | 'UPDATED' | 'CANCELLED') {
   try {
     const ref = adminDb.collection('team_appointments').doc(appointmentId);
     const doc = await ref.get();
@@ -82,7 +82,7 @@ async function propagateAppointmentNotifications(appointmentId: string, isUpdate
     const organizerDoc = await adminDb.collection('staff_members').doc(data.organizerId).get();
     const hostName = organizerDoc.data()?.name || 'APN Technical Orchestrator';
 
-    const event = isUpdate ? 'APPOINTMENT_UPDATED' : 'APPOINTMENT_CONFIRMED';
+    const event = `APPOINTMENT_${eventType}` as any;
     const payload = {
       title: data.title,
       clientName: data.clientName || 'Valued Partner',
@@ -93,36 +93,28 @@ async function propagateAppointmentNotifications(appointmentId: string, isUpdate
       location: data.location || 'Distributed Mesh',
       resource: 'team_appointments',
       resourceId: appointmentId,
-      severity: 'success'
+      severity: eventType === 'CANCELLED' ? 'warning' : 'success'
     };
 
     const status: any = data.notificationStatus || {};
 
     // 1. External Handshake (Client)
-    if (data.clientEmail && (!status.email || status.email.status === 'FAILED')) {
+    if (data.clientEmail) {
       try {
         await dispatchNotification(event, 'visitor-node', { ...payload, recipientEmail: data.clientEmail });
-        status.email = { status: 'SENT', sentAt: admin.firestore.FieldValue.serverTimestamp() };
+        status[`${eventType.toLowerCase()}_email`] = { status: 'SENT', sentAt: admin.firestore.FieldValue.serverTimestamp() };
       } catch (e: any) {
-        status.email = { status: 'FAILED', lastError: e.message };
+        status[`${eventType.toLowerCase()}_email`] = { status: 'FAILED', lastError: e.message };
       }
     }
 
     // 2. Internal Mesh (Attendees)
     if (data.participantIds) {
       for (const uid of data.participantIds) {
-        const pKey = `attendee_${uid}`;
-        if (!status[pKey] || status[pKey].status === 'FAILED') {
-          try {
-            await dispatchNotification('CHAT_MESSAGE', uid, {
-              senderName: 'System Scheduler',
-              channelName: 'New Appointment',
-              ...payload
-            });
-            status[pKey] = { status: 'SENT', sentAt: admin.firestore.FieldValue.serverTimestamp() };
-          } catch (e: any) {
-            status[pKey] = { status: 'FAILED', lastError: e.message };
-          }
+        try {
+          await dispatchNotification(event, uid, payload);
+        } catch (e: any) {
+          console.warn(`[APPOINTMENT KERNEL] Internal alert failed for ${uid}`);
         }
       }
     }
@@ -134,11 +126,108 @@ async function propagateAppointmentNotifications(appointmentId: string, isUpdate
   }
 }
 
+/**
+ * REMINDER ARCHITECT: Schedules 24h and 1h reminders in the registry.
+ */
+async function initializeAppointmentReminders(appointmentId: string, startTime: Date) {
+  try {
+    const ref = adminDb.collection('team_appointments').doc(appointmentId);
+    const doc = await ref.get();
+    if (!doc.exists) return;
+    const data = doc.data() as TeamAppointment;
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const now = new Date();
+
+    // Define Milestone Times
+    const milestones = [
+      { hours: 24, label: '24-hour' },
+      { hours: 1, label: '1-hour' }
+    ];
+
+    const batch = adminDb.batch();
+
+    for (const milestone of milestones) {
+      const reminderTime = subHours(startTime, milestone.hours);
+      
+      // Skip if milestone has already elapsed
+      if (isBefore(reminderTime, now)) {
+        console.log(`[APPOINTMENT REMINDERS] Skipping ${milestone.label} reminder for ${appointmentId} (Terminus reached).`);
+        continue;
+      }
+
+      const reminderId = `REM_${appointmentId}_${milestone.hours}H`;
+      const reminderRef = adminDb.collection('reminders').doc(reminderId);
+
+      const serial = Math.floor(Math.random() * 1000000);
+      const displayId = generateAPNId('DOC', serial).replace('DOC', 'REM');
+
+      batch.set(reminderRef, {
+        id: reminderId,
+        displayId,
+        userId: data.organizerId,
+        title: `Reminder: ${data.title} (${milestone.label})`,
+        description: `This is a clinical reminder for your discovery session: "${data.title}" starting in ${milestone.label}.`,
+        scheduledTime: admin.firestore.Timestamp.fromDate(reminderTime),
+        nextOccurrence: admin.firestore.Timestamp.fromDate(reminderTime),
+        status: 'PENDING',
+        type: 'ONE_TIME',
+        isSeriesMaster: false,
+        channels: ['EMAIL', 'IN_APP', 'SMS'],
+        participants: data.participantIds,
+        clientId: 'NONE', // We associate directly with appointment metadata
+        metadata: {
+           appointmentId,
+           clientEmail: data.clientEmail,
+           clientName: data.clientName,
+           location: data.location,
+           isAppointmentReminder: true
+        },
+        visibility: 'PUBLIC', // Allow client reach
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        isDeleted: false
+      });
+    }
+
+    await batch.commit();
+  } catch (error: any) {
+    console.error('[APPOINTMENT KERNEL] Reminder Initialization Failure:', error.message);
+  }
+}
+
+/**
+ * REMINDER PURGE: Cancels all pending reminders for an appointment.
+ */
+async function purgeAppointmentReminders(appointmentId: string) {
+  try {
+    const snap = await adminDb.collection('reminders')
+      .where('metadata.appointmentId', '==', appointmentId)
+      .where('status', '==', 'PENDING')
+      .get();
+
+    if (snap.empty) return;
+
+    const batch = adminDb.batch();
+    snap.docs.forEach(doc => {
+      batch.update(doc.ref, { 
+        status: 'CANCELLED', 
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        isDeleted: true 
+      });
+    });
+    
+    await batch.commit();
+  } catch (error) {
+    console.error('[APPOINTMENT KERNEL] Reminder Purge Failure:', error);
+  }
+}
+
 export async function retryAppointmentNotification(appointmentId: string) {
   try {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
-    await propagateAppointmentNotifications(appointmentId, true);
+    await propagateAppointmentNotifications(appointmentId, 'UPDATED');
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -153,12 +242,21 @@ export async function stabilizeAppointmentNode(data: Partial<TeamAppointment>, f
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.APPOINTMENTS_MANAGE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for scheduling.');
 
+    const userDoc = await adminDb.collection('users').doc(actorUid).get();
+    const actorEmail = userDoc.data()?.email || 'orchestrator@apn.com';
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const docId = data.id || adminDb.collection('team_appointments').doc().id;
     const ref = adminDb.collection('team_appointments').doc(docId);
 
     const isNew = !data.id;
+    let existingData: TeamAppointment | null = null;
     
+    if (!isNew) {
+       const existingDoc = await ref.get();
+       if (existingDoc.exists) existingData = existingDoc.data() as TeamAppointment;
+    }
+
     // Process dates for Firestore
     const startTime = data.startTime instanceof Date 
       ? data.startTime 
@@ -173,7 +271,7 @@ export async function stabilizeAppointmentNode(data: Partial<TeamAppointment>, f
         : (data.endTime as admin.firestore.Timestamp).toDate();
 
     // --- TEMPORAL COLLISION GUARD ---
-    if (!forceOverride) {
+    if (!forceOverride && isNew) {
       const collisionCheck = await checkAppointmentCollisions({
         id: docId,
         startTime,
@@ -194,6 +292,14 @@ export async function stabilizeAppointmentNode(data: Partial<TeamAppointment>, f
     const firestoreStart = admin.firestore.Timestamp.fromDate(startTime);
     const firestoreEnd = admin.firestore.Timestamp.fromDate(endTime);
 
+    // --- CHANGE HISTORY MESH ---
+    const historyEntry = !isNew && existingData ? {
+      timestamp: admin.firestore.Timestamp.now(),
+      actorUid,
+      actorEmail,
+      changes: `Registry Calibration: Time shifted to ${format(startTime, 'HH:mm')} on ${format(startTime, 'yyyy-MM-dd')}. Location: ${data.location || 'Mesh'}.`
+    } : null;
+
     const payload: any = {
       ...data,
       id: docId,
@@ -210,18 +316,28 @@ export async function stabilizeAppointmentNode(data: Partial<TeamAppointment>, f
       payload.displayId = generateAPNId('DOC', serial).replace('DOC', 'APT');
       payload.createdAt = timestamp;
       payload.notificationStatus = {};
+      payload.changeHistory = [];
       await ref.set(payload);
     } else {
+      if (historyEntry) {
+         payload.changeHistory = admin.firestore.FieldValue.arrayUnion(historyEntry);
+      }
       await ref.update(payload);
+      
+      // If time has shifted, we must purge old reminders and re-initialize
+      const oldStart = (existingData?.startTime as admin.firestore.Timestamp)?.toDate();
+      if (oldStart && oldStart.getTime() !== startTime.getTime()) {
+         await purgeAppointmentReminders(docId);
+      }
     }
 
     // --- MISSION PROPAGATION ---
-    // Background dispatch of confirmation alerts
-    await propagateAppointmentNotifications(docId, !isNew);
+    await propagateAppointmentNotifications(docId, isNew ? 'CONFIRMED' : 'UPDATED');
+    await initializeAppointmentReminders(docId, startTime);
 
     await logAuditEvent({
       actorUid: actorUid,
-      actorEmail: 'system-scheduler',
+      actorEmail: actorEmail,
       action: isNew ? 'APPOINTMENT_INITIALIZE' : 'APPOINTMENT_UPDATE',
       resource: 'team_appointments',
       resourceId: docId,
@@ -241,10 +357,18 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
 
-    await adminDb.collection('team_appointments').doc(id).update({
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const ref = adminDb.collection('team_appointments').doc(id);
+    
+    await ref.update({
       status,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      updatedAt: timestamp
     });
+
+    if (status === 'CANCELLED') {
+       await purgeAppointmentReminders(id);
+       await propagateAppointmentNotifications(id, 'CANCELLED');
+    }
 
     return { success: true };
   } catch (error: any) {
@@ -257,6 +381,8 @@ export async function purgeAppointmentNode(id: string) {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
 
+    await purgeAppointmentReminders(id);
+    
     await adminDb.collection('team_appointments').doc(id).update({
       isDeleted: true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()

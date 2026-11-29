@@ -19,7 +19,11 @@ export const SMS_TEMPLATES: Record<SmsEvent, (data: any) => string> = {
   
   GENERAL_NOTIFICATION: (d) => `APN OS: New notification received. ${d.title}: ${d.secure_link}`,
   
-  APPOINTMENT_CONFIRMED: (d) => `APN OS: Meeting Confirmed. "${d.title}" on ${d.date} at ${d.time} (${d.timezone}). Host: ${d.hostName}. Link: ${d.location}`
+  APPOINTMENT_CONFIRMED: (d) => `APN OS: Meeting Confirmed. "${d.title}" on ${d.date} at ${d.time} (${d.timezone}). Host: ${d.hostName}. Link: ${d.location}`,
+  
+  APPOINTMENT_UPDATED: (d) => `APN OS: Meeting Updated. "${d.title}" is now at ${d.time} on ${d.date}. Check your portal for link.`,
+  
+  APPOINTMENT_CANCELLED: (d) => `APN OS: Meeting CANCELLED. "${d.title}" for ${d.date} has been removed from the registry.`
 };
 
 export function renderSms(event: SmsEvent, data: any): string {

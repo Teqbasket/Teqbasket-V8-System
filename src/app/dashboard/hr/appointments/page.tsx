@@ -38,7 +38,10 @@ import {
   ChevronDown,
   Mail,
   Send,
-  RefreshCcw
+  RefreshCcw,
+  BellRing,
+  LogOut,
+  Ban
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -90,10 +93,10 @@ import { where, orderBy } from 'firebase/firestore';
 type CalendarView = 'month' | 'agenda';
 
 /**
- * APN Internal Team Calendar - STABILIZED v3.1
+ * APN Internal Team Calendar - STABILIZED v4.0
  * 
  * Orchestrates technical discovery meetings and internal synchronization nodes.
- * FIXED: Removed unused Image import and corrected ShieldX hallucination.
+ * Features: Automated Reminders (24h/1h), Conflict Mesh, and Change History.
  */
 export default function TeamAppointmentsHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -122,8 +125,10 @@ export default function TeamAppointmentsHub() {
   );
 
   const { data: staffMembers } = useFetchMesh<any>('staff_members', [where('isDeleted', '==', false)], 100);
+  const { data: reminders } = useQueryMesh<any>('reminders', [where('isDeleted', '==', false)], 500);
 
   const [form, setForm] = useState<any>({
+    id: '',
     title: '',
     description: '',
     clientName: '',
@@ -180,6 +185,18 @@ export default function TeamAppointmentsHub() {
     }
   };
 
+  const handleStatusUpdate = async (id: string, status: any) => {
+     setIsProcessing(id);
+     try {
+        const res = await updateAppointmentStatus(id, status);
+        if (res.success) {
+           toast({ title: `Node status: ${status}` });
+        }
+     } finally {
+        setIsProcessing(null);
+     }
+  };
+
   const handleRetryDispatch = async (id: string) => {
      setIsProcessing(id);
      try {
@@ -192,9 +209,33 @@ export default function TeamAppointmentsHub() {
      }
   };
 
+  const handleEditNode = (ev: any) => {
+    const start = resolveDate(ev.startTime);
+    const end = resolveDate(ev.endTime);
+    
+    setForm({
+      id: ev.id,
+      title: ev.title || '',
+      description: ev.description || '',
+      clientName: ev.clientName || '',
+      clientEmail: ev.clientEmail || '',
+      clientPhone: ev.clientPhone || '',
+      date: start ? format(start, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
+      startTime: start ? format(start, 'HH:mm') : '10:00',
+      endTime: end ? format(end, 'HH:mm') : '11:00',
+      timezone: ev.timezone || 'America/Toronto',
+      location: ev.location || '',
+      internalNotes: ev.internalNotes || '',
+      type: ev.type || 'CLIENT_SYNC',
+      status: ev.status || 'SCHEDULED',
+      participantIds: ev.participantIds || []
+    });
+    setIsDialogOpen(true);
+  };
+
   const resetForm = () => {
     setForm({
-      title: '', description: '', clientName: '', clientEmail: '', clientPhone: '',
+      id: '', title: '', description: '', clientName: '', clientEmail: '', clientPhone: '',
       date: format(new Date(), 'yyyy-MM-dd'), startTime: '10:00', endTime: '11:00',
       timezone: 'America/Toronto', location: '', internalNotes: '', type: 'CLIENT_SYNC',
       status: 'SCHEDULED', participantIds: []
@@ -251,7 +292,7 @@ export default function TeamAppointmentsHub() {
           </p>
         </div>
         <div className="flex gap-4">
-           <Button onClick={() => setIsDialogOpen(true)} className="h-14 px-10 rounded-[2rem] shadow-2xl gap-3 bg-primary text-white font-black uppercase text-xs">
+           <Button onClick={() => { resetForm(); setIsDialogOpen(true); }} className="h-14 px-10 rounded-[2rem] shadow-2xl gap-3 bg-primary text-white font-black uppercase text-xs">
               <Plus className="w-5 h-5" /> Initialize Meeting
            </Button>
         </div>
@@ -291,7 +332,7 @@ export default function TeamAppointmentsHub() {
 
             <CardContent className="p-0">
                {activeView === 'month' ? (
-                 <MonthGrid date={currentDate} events={sortedEvents} />
+                 <MonthGrid date={currentDate} events={sortedEvents} onSelect={handleEditNode} />
                ) : (
                  <div className="p-10 space-y-6">
                     {sortedEvents.filter(e => isAfter(resolveDate(e.startTime)!, startOfDay(new Date()))).length === 0 ? (
@@ -302,8 +343,11 @@ export default function TeamAppointmentsHub() {
                            key={ev.id} 
                            appointment={ev} 
                            staff={staffMembers} 
+                           reminders={reminders.filter(r => r.metadata?.appointmentId === ev.id)}
                            isProcessing={isProcessing === ev.id}
                            onRetry={() => handleRetryDispatch(ev.id)}
+                           onEdit={() => handleEditNode(ev)}
+                           onStatus={(s) => handleStatusUpdate(ev.id, s)}
                         />
                       ))
                     )}
@@ -319,7 +363,7 @@ export default function TeamAppointmentsHub() {
                  <Zap className="w-4 h-4" /> Next Discovery
               </h3>
               {(() => {
-                const next = sortedEvents.find(e => isAfter(resolveDate(e.startTime)!, new Date()));
+                const next = sortedEvents.find(e => e.status === 'SCHEDULED' && isAfter(resolveDate(e.startTime)!, new Date()));
                 if (!next) return <p className="text-xs font-bold text-muted-foreground opacity-60">No pending sessions.</p>;
                 return (
                   <div className="space-y-4">
@@ -413,11 +457,11 @@ export default function TeamAppointmentsHub() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                  <div className="space-y-8">
                     <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2"><FileText className="w-4 h-4" /> Core Context</h3>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Meeting Purpose (Title)</Label><Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Engagement Node (Client Name)</Label><Input value={form.clientName} onChange={e => setForm({...form, clientName: e.target.value})} className="h-12 rounded-xl" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Meeting Purpose (Title)</Label><Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Engagement Node (Client Name)</Label><Input value={form.clientName} onChange={e => setForm({...form, clientName: e.target.value})} className="h-12 rounded-xl" /></div>
                     <div className="grid grid-cols-2 gap-4">
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Client Email</Label><Input value={form.clientEmail} onChange={e => setForm({...form, clientEmail: e.target.value})} className="h-11 rounded-xl" /></div>
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Client Phone</Label><Input value={form.clientPhone} onChange={e => setForm({...form, clientPhone: e.target.value})} className="h-11 rounded-xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Client Email</Label><Input value={form.clientEmail} onChange={e => setForm({...form, clientEmail: e.target.value})} className="h-11 rounded-xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Client Phone</Label><Input value={form.clientPhone} onChange={e => setForm({...form, clientPhone: e.target.value})} className="h-11 rounded-xl" /></div>
                     </div>
                  </div>
 
@@ -490,7 +534,7 @@ export default function TeamAppointmentsHub() {
   );
 }
 
-function MonthGrid({ date, events }: { date: Date, events: any[] }) {
+function MonthGrid({ date, events, onSelect }: { date: Date, events: any[], onSelect: (ev: any) => void }) {
   const monthStart = startOfMonth(date);
   const monthEnd = endOfMonth(monthStart);
   const startDate = startOfWeek(monthStart, { weekStartsOn: 1 });
@@ -526,7 +570,7 @@ function MonthGrid({ date, events }: { date: Date, events: any[] }) {
                 </div>
                 <div className="space-y-1">
                   {dayEvents.slice(0, 3).map(ev => (
-                    <div key={ev.id} className="p-2 rounded-lg bg-primary/10 border-l-4 border-primary shadow-sm">
+                    <div key={ev.id} onClick={() => onSelect(ev)} className="p-2 rounded-lg bg-primary/10 border-l-4 border-primary shadow-sm cursor-pointer hover:bg-primary/20 transition-all">
                       <p className="text-[8px] font-black uppercase tracking-tighter truncate leading-none">{ev.title}</p>
                       <p className="text-[7px] font-bold opacity-60 uppercase mt-0.5">{format(ev.startTime.toDate ? ev.startTime.toDate() : new Date(ev.startTime), 'HH:mm')}</p>
                     </div>
@@ -543,7 +587,7 @@ function MonthGrid({ date, events }: { date: Date, events: any[] }) {
   );
 }
 
-function AppointmentCard({ appointment: ev, staff, isProcessing, onRetry }: { appointment: any, staff: any[], isProcessing: boolean, onRetry: () => void }) {
+function AppointmentCard({ appointment: ev, staff, reminders, isProcessing, onRetry, onEdit, onStatus }: { appointment: any, staff: any[], reminders: any[], isProcessing: boolean, onRetry: () => void, onEdit: () => void, onStatus: (s: any) => void }) {
   const start = ev.startTime.toDate ? ev.startTime.toDate() : new Date(ev.startTime);
   const end = ev.endTime.toDate ? ev.endTime.toDate() : new Date(ev.endTime);
   const nStatus = ev.notificationStatus || {};
@@ -572,6 +616,30 @@ function AppointmentCard({ appointment: ev, staff, isProcessing, onRetry }: { ap
        </div>
 
        <div className="flex items-center gap-8 shrink-0">
+          {/* Reminder Loop Visualization */}
+          <div className="flex gap-1.5">
+             {[24, 1].map(h => {
+                const rem = reminders.find(r => r.id === `REM_${ev.id}_${h}H`);
+                const isSent = rem?.status === 'COMPLETED';
+                const isCancelled = rem?.status === 'CANCELLED';
+                return (
+                   <div key={h} className="relative group/rem">
+                      <div className={cn(
+                        "w-7 h-7 rounded-lg flex items-center justify-center border transition-all",
+                        isSent ? "bg-green-500 text-white border-green-600" : 
+                        isCancelled ? "bg-secondary text-muted-foreground border-border opacity-30" :
+                        "bg-primary/5 text-primary border-primary/20"
+                      )}>
+                         <BellRing className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/rem:block z-50">
+                         <Badge variant="secondary" className="text-[7px] font-black uppercase whitespace-nowrap">{h}h Reminder: {rem?.status || 'Pending'}</Badge>
+                      </div>
+                   </div>
+                );
+             })}
+          </div>
+
           {/* Dispatch Status Hub */}
           <div className="flex flex-col items-end gap-1.5">
              <div className="flex items-center gap-2">
@@ -581,7 +649,7 @@ function AppointmentCard({ appointment: ev, staff, isProcessing, onRetry }: { ap
                 </Badge>
                 {emailStatus.status === 'FAILED' && (
                   <Button variant="ghost" size="icon" onClick={onRetry} disabled={isProcessing} className="h-6 w-6 rounded-md hover:bg-primary/10 text-primary">
-                    {isProcessing ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCcw className="w-3 h-3" />}
+                    {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCcw className="w-3.5 h-3" />}
                   </Button>
                 )}
              </div>
@@ -600,11 +668,22 @@ function AppointmentCard({ appointment: ev, staff, isProcessing, onRetry }: { ap
           </div>
           <div className="flex items-center gap-3">
              <StatusIndicator status={ev.status} label={ev.status} />
-             <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 border border-border/50 group-hover:bg-primary/5 transition-all">
-                <MoreVertical className="w-4 h-4" />
-             </Button>
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                   <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 border border-border/50 group-hover:bg-primary/5 transition-all">
+                      <MoreVertical className="w-4 h-4" />
+                   </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
+                   <DropdownMenuItem onClick={onEdit} className="rounded-xl gap-3 font-bold text-xs"><Edit3 className="w-4 h-4" /> Edit Meeting</DropdownMenuItem>
+                   <DropdownMenuSeparator className="bg-border/30" />
+                   <DropdownMenuItem onClick={() => onStatus('COMPLETED')} className="rounded-xl gap-3 font-bold text-xs text-primary"><CheckCircle2 className="w-4 h-4" /> Mark Completed</DropdownMenuItem>
+                   <DropdownMenuItem onClick={() => onStatus('CANCELLED')} className="rounded-xl gap-3 font-bold text-xs text-destructive"><Ban className="w-4 h-4" /> Cancel Session</DropdownMenuItem>
+                </DropdownMenuContent>
+             </DropdownMenu>
           </div>
        </div>
     </Card>
   );
 }
+
