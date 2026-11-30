@@ -57,7 +57,6 @@ import {
   Puzzle,
   DollarSign,
   FileCheck2,
-  Table as TableIcon,
   Info,
   FileSearch2,
   UserCheck,
@@ -89,6 +88,21 @@ import { orderBy, where } from 'firebase/firestore';
 import { useCurrency } from '@/components/currency-context';
 import { useUser } from '@/hooks/use-user';
 import { EmptyState } from '@/components/shared/empty-state';
+
+/**
+ * APN Booking Wizard - STABILIZED v9.5
+ * 
+ * Technical Discovery Protocol for mission initiation.
+ * FIXED: Resolved ReferenceError by injecting the missing ICON_MAP registry.
+ */
+
+const ICON_MAP: Record<string, any> = {
+  Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
+  Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
+  MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase, 
+  Box, ClipboardList, FileCheck2, Layout, Headset, Lock, PlusCircle, 
+  Rocket, ShieldAlert, Puzzle, FileSearch2, UserCheck
+};
 
 const STORAGE_KEY = 'apn_booking_draft_v5';
 
