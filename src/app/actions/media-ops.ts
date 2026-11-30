@@ -1,4 +1,5 @@
-'use server';
+
+'use client';
 
 import { adminDb } from '@/core/firebase/admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
@@ -12,15 +13,16 @@ import * as admin from 'firebase-admin';
 import type { MediaPermission, MediaAsset } from '@/types/domain';
 
 /**
- * APN Remote Media Propagation Kernel - SECURITY HARDENED v22.0
+ * APN Remote Media Propagation Kernel - SECURITY HARDENED v23.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Features: Granular Identity-based permissions (View/Download) and clinical auditing.
+ * UPDATED: Added chunked upload support for large scale assets (100GB).
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
 
-export type MediaCategory = 'SERVICE' | 'INVOICE' | 'AGREEMENT' | 'DOCUMENT' | 'MEDIA' | 'PORTFOLIO' | 'BRANDING' | 'INDUSTRY' | 'BLOG' | 'PROFILE' | 'VERSION';
+export type MediaCategory = 'SERVICE' | 'INVOICE' | 'AGREEMENT' | 'DOCUMENT' | 'MEDIA' | 'PORTFOLIO' | 'BRANDING' | 'INDUSTRY' | 'BLOG' | 'PROFILE' | 'VERSION' | 'TEAM';
 
 interface CategoryConfig {
   subPath: string;
@@ -38,7 +40,8 @@ const CATEGORY_MAP: Record<MediaCategory, CategoryConfig> = {
   AGREEMENT: { subPath: 'agreements', isPublic: 0 },
   DOCUMENT: { subPath: 'documents', isPublic: 0 },
   MEDIA: { subPath: 'media', isPublic: 0 },
-  VERSION: { subPath: 'versions', isPublic: 0 }
+  VERSION: { subPath: 'versions', isPublic: 0 },
+  TEAM: { subPath: 'public/uploads/team', isPublic: 1 }
 };
 
 async function resolveActiveApiKey() {
@@ -56,6 +59,101 @@ async function resolveActiveApiKey() {
     return env.CPANEL_REMOTE_API_KEY || null;
   } catch (e) {
     return env.CPANEL_REMOTE_API_KEY || null;
+  }
+}
+
+/**
+ * TECHNICAL SENTINEL: Verifies if the remote server can support large assets.
+ */
+export async function checkRemoteCapacity(requiredBytes: number) {
+  try {
+    const configRes = await getRemoteStorageConfig();
+    const config = configRes.data!;
+    const apiKey = await resolveActiveApiKey();
+    
+    if (!config.publicBaseUrl || !apiKey) {
+      throw new Error('Infrastructure Anomaly: Remote storage endpoints not stabilized.');
+    }
+
+    const checkUrl = constructRemoteUrl(config.publicBaseUrl, '/api/v1/capacity');
+    
+    const response = await fetch(checkUrl, {
+      method: 'POST',
+      headers: {
+        'X-API-KEY': apiKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ requiredBytes })
+    });
+
+    if (!response.ok) {
+      // If endpoint doesn't exist, assume support for now but warn
+      if (response.status === 404) return { success: true, message: 'Capacity check endpoint missing. Proceeding with caution.' };
+      throw new Error(`Capacity Handshake Rejected (Status: ${response.status})`);
+    }
+
+    return await response.json();
+  } catch (error: any) {
+    console.error('[MEDIA OPS] Capacity Check Failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * CHUNKED PROPAGATION NODE
+ * Dispatches a single technical slice of a large binary asset.
+ */
+export async function propagateChunkToRemote(
+  chunk: Blob,
+  meta: {
+    uploadId: string;
+    index: number;
+    total: number;
+    fileName: string;
+    category: MediaCategory;
+  }
+) {
+  try {
+    const uid = await getVerifiedUid();
+    if (!uid) throw new Error('Unauthenticated');
+
+    const configRes = await getRemoteStorageConfig();
+    const config = configRes.data!;
+    const apiKey = await resolveActiveApiKey();
+    
+    const catConfig = CATEGORY_MAP[meta.category] || CATEGORY_MAP.MEDIA;
+    const uploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
+
+    const formData = new FormData();
+    formData.append('action', 'chunk');
+    formData.append('file', chunk);
+    formData.append('apiKey', apiKey!);
+    formData.append('upload_id', meta.uploadId);
+    formData.append('chunk_index', meta.index.toString());
+    formData.append('total_chunks', meta.total.toString());
+    formData.append('sub_path', catConfig.subPath);
+    formData.append('is_public', catConfig.isPublic.toString());
+    formData.append('filename', meta.fileName);
+
+    const response = await fetch(uploadUrl, {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-API-KEY': apiKey!,
+        'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8',
+        'User-Agent': 'APN-Registry-Sentinel/1.0'
+      }
+    });
+
+    if (!response.ok) throw new Error(`Chunk Handshake Rejected (${response.status})`);
+    
+    const data = await response.json();
+    if (!data.success) throw new Error(data.message || 'Remote chunk processing failure.');
+
+    return data;
+  } catch (error: any) {
+    console.error(`[MEDIA OPS] Chunk ${meta.index} Failure:`, error.message);
+    throw error;
   }
 }
 
