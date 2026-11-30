@@ -12,11 +12,10 @@ import * as admin from 'firebase-admin';
 import type { MediaPermission, MediaAsset } from '@/types/domain';
 
 /**
- * APN Remote Media Propagation Kernel - SECURITY HARDENED v24.0
+ * APN Remote Media Propagation Kernel - SECURITY HARDENED v26.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
- * Features: Granular Identity-based permissions (View/Download) and clinical auditing.
- * UPDATED: Added chunked upload support for large scale assets (100GB).
+ * Optimized for 100GB large asset ingestion via chunked multi-part mesh.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -63,6 +62,7 @@ async function resolveActiveApiKey() {
 
 /**
  * TECHNICAL SENTINEL: Verifies if the remote server can support large assets.
+ * Now returns detailed capacity metrics for 100GB validation.
  */
 export async function checkRemoteCapacity(requiredBytes: number) {
   try {
@@ -80,17 +80,25 @@ export async function checkRemoteCapacity(requiredBytes: number) {
       method: 'POST',
       headers: {
         'X-API-KEY': apiKey,
-        'Content-Type': 'application/json'
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8'
       },
       body: JSON.stringify({ requiredBytes })
     });
 
     if (!response.ok) {
-      if (response.status === 404) return { success: true, message: 'Capacity check endpoint missing. Proceeding with caution.' };
-      throw new Error(`Capacity Handshake Rejected (Status: ${response.status})`);
+      if (response.status === 404) return { success: true, message: 'Capacity check endpoint missing. Proceeding with caution.', maxCapacityBytes: 107374182400 }; // 100GB Fallback
+      const errText = await response.text();
+      throw new Error(`Capacity Handshake Rejected (${response.status}): ${errText}`);
     }
 
-    return await response.json();
+    const data = await response.json();
+    return {
+      success: true,
+      maxCapacityBytes: data.max_capacity_bytes || data.limit || 0,
+      availableBytes: data.available_bytes || 0
+    };
   } catch (error: any) {
     console.error('[MEDIA OPS] Capacity Check Failure:', error.message);
     return { success: false, error: error.message };
@@ -98,59 +106,50 @@ export async function checkRemoteCapacity(requiredBytes: number) {
 }
 
 /**
- * CHUNKED PROPAGATION NODE
- * Dispatches a single technical slice of a large binary asset.
+ * CHUNKED PROPAGATION NODE - STABILIZED v2.0
+ * Corrected to accept FormData for zero-latency binary transmission.
+ * Hardened authentication mesh to resolve HTTP 400 rejections.
  */
-export async function propagateChunkToRemote(
-  chunk: Blob,
-  meta: {
-    uploadId: string;
-    index: number;
-    total: number;
-    fileName: string;
-    category: MediaCategory;
-  }
-) {
+export async function propagateChunkToRemote(formData: FormData) {
   try {
     const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
+    if (!uid) throw new Error('Unauthenticated: Access restricted.');
 
     const configRes = await getRemoteStorageConfig();
     const config = configRes.data!;
     const apiKey = await resolveActiveApiKey();
     
-    const catConfig = CATEGORY_MAP[meta.category] || CATEGORY_MAP.MEDIA;
+    if (!apiKey) throw new Error('Security Anomaly: Remote API Key not resolved.');
+
     const uploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
 
-    const formData = new FormData();
-    formData.append('action', 'chunk');
-    formData.append('file', chunk);
-    formData.append('apiKey', apiKey!);
-    formData.append('upload_id', meta.uploadId);
-    formData.append('chunk_index', meta.index.toString());
-    formData.append('total_chunks', meta.total.toString());
-    formData.append('sub_path', catConfig.subPath);
-    formData.append('is_public', catConfig.isPublic.toString());
-    formData.append('filename', meta.fileName);
+    // Re-verify apiKey presence in body if server requires it
+    if (!formData.has('apiKey')) formData.append('apiKey', apiKey);
 
     const response = await fetch(uploadUrl, {
       method: 'POST',
       body: formData,
       headers: {
-        'X-API-KEY': apiKey!,
+        'X-API-KEY': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Accept': 'application/json',
         'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8',
         'User-Agent': 'APN-Registry-Sentinel/1.0'
       }
     });
 
-    if (!response.ok) throw new Error(`Chunk Handshake Rejected (${response.status})`);
+    if (!response.ok) {
+       const errorText = await response.text();
+       console.error(`[MEDIA OPS] Remote Node 400 Rejection: ${errorText}`);
+       throw new Error(`Remote node rejected the chunk stream (Status: ${response.status}).`);
+    }
     
     const data = await response.json();
     if (!data.success) throw new Error(data.message || 'Remote chunk processing failure.');
 
     return data;
   } catch (error: any) {
-    console.error(`[MEDIA OPS] Chunk ${meta.index} Failure:`, error.message);
+    console.error(`[MEDIA OPS] Chunk Propagation Failure:`, error.message);
     throw error;
   }
 }

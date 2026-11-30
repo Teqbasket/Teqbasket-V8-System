@@ -42,7 +42,7 @@ import {
   RotateCcw,
   Link as LinkIcon
 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -66,9 +66,8 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
 import { 
-  propagateMediaToRemote, 
+  propagateChunkToRemote, 
   checkRemoteCapacity, 
-  propagateChunkToRemote,
   verifyRemoteFile
 } from '@/app/actions/media-ops';
 import { getRemoteStorageConfig } from '@/app/actions/remote-storage-management';
@@ -77,13 +76,12 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import TeamPage from '@/app/team/page';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { doc, updateDoc, serverTimestamp, where, limit } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
 
-// Technical Constants for Chunked Mesh
+// Technical Constants for 100GB Mesh
 const MAX_VIDEO_SIZE = 100 * 1024 * 1024 * 1024; // 100GB Node Boundary
-const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB Slice
+const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB Slice for server action compatibility
 
 const ICON_OPTIONS = [
   { id: 'Users', icon: Users },
@@ -100,11 +98,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN Team Architect - STABILIZED v2.0
+ * APN Team Architect - STABILIZED v3.0
  * 
  * High-fidelity command node for the corporate team discovery mesh.
- * Orchestrates page narrative, culture atmosphere, and personnel profiles.
- * HARDENED: Implements 100GB verification handshake to resolve Stream Resolution errors.
+ * HARDENED: Implements 100GB verification handshake and corrected chunked ingestion.
  */
 export default function TeamArchitect() {
   const { toast } = useToast();
@@ -159,7 +156,7 @@ export default function TeamArchitect() {
     }
   }, [teamNode]);
 
-  // --- CHUNKED UPLOAD LOGIC ---
+  // --- STABILIZED CHUNKED UPLOAD PROTOCOL ---
 
   const handleLargeVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -173,10 +170,21 @@ export default function TeamArchitect() {
     // 1. Capacity Handshake
     setVideoUploadState(prev => ({ ...prev, status: 'VERIFYING', progress: 0 }));
     const capacityCheck = await checkRemoteCapacity(file.size);
+    
     if (!capacityCheck.success) {
-      setVideoUploadState(prev => ({ ...prev, status: 'ERROR', error: 'Anomaly: Storage Capacity Reached or Restricted.' }));
-      toast({ variant: 'destructive', title: 'Infrastructure Conflict', description: capacityCheck.error });
+      setVideoUploadState(prev => ({ ...prev, status: 'ERROR', error: `Infrastructure Anomaly: ${capacityCheck.error}` }));
       return;
+    }
+
+    const maxAllowed = capacityCheck.maxCapacityBytes || 0;
+    if (file.size > maxAllowed && maxAllowed > 0) {
+       const limitGb = (maxAllowed / (1024 * 1024 * 1024)).toFixed(2);
+       setVideoUploadState(prev => ({ 
+          ...prev, 
+          status: 'ERROR', 
+          error: `Node Rejected: Remote server reports a 100GB capacity mismatch. Current Limit: ${limitGb} GB.` 
+       }));
+       return;
     }
 
     // 2. Initialize Ingestion Mesh
@@ -203,26 +211,27 @@ export default function TeamArchitect() {
       const end = Math.min(file.size, start + CHUNK_SIZE);
       const chunk = file.slice(start, end);
 
+      const chunkFormData = new FormData();
+      chunkFormData.append('action', 'chunk');
+      chunkFormData.append('file', chunk, file.name);
+      chunkFormData.append('upload_id', uploadId);
+      chunkFormData.append('chunk_index', i.toString());
+      chunkFormData.append('total_chunks', total.toString());
+      chunkFormData.append('sub_path', 'public/uploads/team');
+      chunkFormData.append('is_public', '1');
+
       try {
-        await propagateChunkToRemote(chunk, {
-          uploadId,
-          index: i,
-          total,
-          fileName: file.name,
-          category: 'TEAM'
-        });
+        await propagateChunkToRemote(chunkFormData);
 
         const progress = Math.round(((i + 1) / total) * 100);
         setVideoUploadState(prev => ({ ...prev, nextChunk: i + 1, progress }));
 
-        // 3. Terminus Handshake
         if (i === total - 1) {
           finalizeLargeUpload(uploadId, file.name);
         }
       } catch (err: any) {
         activeUploadRef.current = false;
         setVideoUploadState(prev => ({ ...prev, status: 'ERROR', error: 'Anomaly: Chunk Handshake Rejected (400)' }));
-        toast({ variant: 'destructive', title: 'Propagation Anomaly', description: 'Anomaly: Chunk Handshake Rejected (400)' });
         return;
       }
     }
@@ -238,15 +247,11 @@ export default function TeamArchitect() {
 
       const finalUrl = constructRemoteUrl(config.publicBaseUrl, `public/uploads/team/${fileName}`);
       
-      // 1. Forensic Verification: Ensure file exists before updating registry
       const isReachable = await verifyRemoteFile(finalUrl);
-      if (!isReachable) {
-         throw new Error('Anomaly: Binary node not resolved at reconstructed endpoint.');
-      }
+      if (!isReachable) throw new Error('Anomaly: Binary node not resolved at reconstructed endpoint.');
 
       setForm((f: any) => ({ ...f, teamStoryVideo: finalUrl }));
       
-      // 2. Real-time Firestore sync
       const targetId = form.id || teamNode?.id;
       if (targetId && db) {
          const docRef = doc(db, 'managed_content', targetId);
@@ -257,16 +262,14 @@ export default function TeamArchitect() {
       }
 
       setVideoUploadState(prev => ({ ...prev, status: 'IDLE', progress: 100 }));
-      toast({ title: 'Discovery Mesh Stabilized', description: 'New team story video is now live.' });
+      toast({ title: 'Discovery Mesh Stabilized' });
     } catch (e: any) {
        setVideoUploadState(prev => ({ ...prev, status: 'ERROR', error: e.message }));
-       toast({ variant: 'destructive', title: 'Finalization Failed', description: e.message });
     }
   };
 
   const handleTogglePause = () => {
     if (videoUploadState.status === 'ERROR') {
-       // Automatic retry protocol
        setVideoUploadState(prev => ({ ...prev, status: 'UPLOADING' }));
        activeUploadRef.current = true;
     } else {
@@ -287,6 +290,7 @@ export default function TeamArchitect() {
     const formData = new FormData();
     formData.append('file', file);
     try {
+      // Direct propagation to BRANDING for public visibility
       const result = await propagateMediaToRemote(formData, 'BRANDING');
       if (result.success && result.url) {
         const keys = path.split('.');
@@ -324,7 +328,7 @@ export default function TeamArchitect() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">Team Architect</h1>
-          <p className="text-muted-foreground text-lg font-medium max-xl">Orchestrate the corporate identity mesh and resumable video discovery.</p>
+          <p className="text-muted-foreground text-lg font-medium max-xl">Orchestrate the corporate identity mesh and 100GB video discovery.</p>
         </div>
         <Button onClick={handleSaveConfig} disabled={isSaving || videoUploadState.status === 'UPLOADING'} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
           {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
@@ -420,16 +424,6 @@ export default function TeamArchitect() {
                              )}
                           </div>
                        </div>
-
-                       {form.teamStoryVideo && (
-                         <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50 flex items-center justify-between group">
-                            <div className="flex items-center gap-4">
-                               <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center"><CheckCircle2 className="w-5 h-5 text-primary" /></div>
-                               <div className="min-w-0"><p className="text-[10px] font-black uppercase text-muted-foreground opacity-60">Verified Registry Node</p><p className="text-xs font-mono font-bold truncate max-w-[300px]">{form.teamStoryVideo}</p></div>
-                            </div>
-                            <Button variant="ghost" size="icon" onClick={() => window.open(form.teamStoryVideo, '_blank')} className="rounded-xl"><ExternalLink className="w-4 h-4" /></Button>
-                         </div>
-                       )}
                     </Card>
                  </TabsContent>
 
