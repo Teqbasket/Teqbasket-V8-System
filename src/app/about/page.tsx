@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -18,7 +17,10 @@ import {
   ChevronRight,
   Loader2,
   AlertCircle,
-  RefreshCcw
+  RefreshCcw,
+  Terminal,
+  ExternalLink,
+  Copy
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -26,12 +28,14 @@ import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { useQueryMesh } from '@/hooks/use-db-client';
-import { where, limit, orderBy } from 'firebase/firestore';
+import { where, orderBy } from 'firebase/firestore';
 import images from '@/app/lib/placeholder-images.json';
 import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 import { PageBackground } from '@/components/shared/page-background';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Button } from '@/components/ui/button';
+import { usePermissions } from '@/hooks/use-permissions';
+import { useToast } from '@/hooks/use-toast';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,20 +44,24 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v6.2
+ * APN About Us - Dynamic Orchestration v7.5
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * RECALIBRATED: Optimized query mesh to satisfy composite index requirements.
+ * HARDENED: Injected diagnostic mesh to resolve Handshake anomalies.
  */
 export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   const [hasMounted, setHasMounted] = useState(false);
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { toast } = useToast();
 
   useEffect(() => {
     setHasMounted(true);
   }, []);
 
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+
   // --- REGISTRY HANDSHAKE MESH ---
-  // RECALIBRATED: Using updatedAt for definitive chronology and ensuring single authoritative limit
+  // RECALIBRATED: Using updatedAt for definitive chronology and index alignment
   const { data: nodes, loading, error } = useQueryMesh<any>(
     'managed_content',
     [
@@ -69,8 +77,58 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   const aboutNode = nodes[0];
   const meta = dataOverride || aboutNode?.metadata || {};
 
+  // --- DIAGNOSTIC SENTINEL ---
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           
+           <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{msg}</p>
+           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button 
+               onClick={() => window.open(indexUrl, '_blank')} 
+               className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
+             >
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button 
+             variant="outline" 
+             onClick={() => { 
+               navigator.clipboard.writeText(msg); 
+               toast({ title: "Diagnostics Copied" }); 
+             }} 
+             className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
+           >
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   // --- RESILIENT FALLBACK MESH ---
-  
   const hero = {
     badge: meta.aboutHero?.badge || 'ABOUT US',
     title: meta.aboutHero?.title || 'More Than a \nDevelopment Company',
@@ -155,6 +213,9 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
                This node encountered an infrastructure anomaly or missing registry index.
              </p>
            </div>
+           
+           {renderDiagnosticPanel(error)}
+
            <Button 
              variant="outline" 
              onClick={() => window.location.reload()} 
@@ -179,7 +240,7 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
             <Badge variant="outline" className="bg-primary/10 text-apn-lime border-apn-lime/40 text-[10px] uppercase font-black tracking-widest px-4 h-8 backdrop-blur-md">
               {hero.badge}
             </Badge>
-            <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-foreground dark:text-white uppercase leading-none whitespace-pre-wrap drop-shadow-2xl font-headline">
+            <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-foreground dark:text-white uppercase leading-none whitespace-pre-wrap font-headline">
               {hero.title}
             </h1>
             <p className="text-lg text-muted-foreground dark:text-white/90 font-medium max-xl leading-relaxed drop-shadow-md">

@@ -38,8 +38,9 @@ export function useQueryMesh<T>(
 
   // STABILIZATION: Key must uniquely represent the query structure and parameters.
   const stabilizedConstraintsKey = useMemo(() => {
-    return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}-${JSON.stringify(constraints.map(c => c.type))}`;
-  }, [collectionName, constraints, enabled, dataLimit]);
+    // Generate a stable key representing the actual parameters
+    return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}`;
+  }, [collectionName, constraints.length, enabled, dataLimit]);
 
   useEffect(() => {
     if (!db || !enabled) {
@@ -136,7 +137,7 @@ export function useFetchMesh<T>(
 
   const stabilizedConstraintsKey = useMemo(() => {
     return `${collectionName}-${constraints.length}-${enabled}-${dataLimit}`;
-  }, [collectionName, constraints, enabled, dataLimit]);
+  }, [collectionName, constraints.length, enabled, dataLimit]);
 
   useEffect(() => {
     if (!db || !enabled) {
