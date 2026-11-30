@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -83,11 +84,12 @@ import images from '@/app/lib/placeholder-images.json';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.1
+ * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.2
  * 
  * Clinical viewport for strategic investment nodes.
  * Synchronized with 'PACKAGE_CATEGORY' and 'PACKAGES' registries.
  * Hardened with diagnostic reporting for Administrators.
+ * UPDATED: Integrated Yearly Feature Mesh resolution.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -369,6 +371,11 @@ export default function PricingPage() {
                     
                     const Icon = ICON_MAP[pkg.icon] || Briefcase;
 
+                    // Feature Resolution Mesh: Select Yearly features if available and active
+                    const activeFeatures = billingCycle === 'yearly' && meta.yearlyFeatures && meta.yearlyFeatures.length > 0
+                      ? meta.yearlyFeatures
+                      : (meta.features || []);
+
                     return (
                       <Card key={pkg.id} className={cn(
                         "group p-0 overflow-hidden flex flex-col border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl",
@@ -376,7 +383,7 @@ export default function PricingPage() {
                       )}>
                         <CardHeader className="p-8 md:p-10 pb-4 space-y-6">
                             <div className="flex justify-between items-start">
-                              <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner border", isPopular ? "bg-white/10 border-white/20" : "bg-primary/5 border-primary/10")}>
+                              <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner border", isPopular ? "bg-white/10 border-white/20" : "bg-primary/5 border-primary/10 text-primary")}>
                                   <Icon className={cn("w-6 h-6", isPopular ? "text-white" : "text-primary")} />
                               </div>
                               {isPopular && <Badge variant="info" className="bg-apn-cyan text-white border-none font-black text-[7px] px-3 uppercase tracking-tighter h-6">Most Popular</Badge>}
@@ -390,7 +397,7 @@ export default function PricingPage() {
                             <div className="mb-8">
                               <div className="flex items-baseline gap-1">
                                   <span className={cn("text-3xl font-black", isPopular ? "text-apn-lime" : "text-primary")}>$</span>
-                                  <span className="text-5xl font-black tracking-tighter font-headline">{price}</span>
+                                  <span className="text-5xl font-black tracking-tighter font-headline leading-none">{price}</span>
                                   {price !== 'Custom' && (
                                     <span className={cn("text-[10px] font-black uppercase opacity-60 ml-2", isPopular ? "text-white" : "text-muted-foreground")}>
                                       /{billingCycle === 'monthly' ? 'mo' : 'yr'}
@@ -405,7 +412,7 @@ export default function PricingPage() {
                             </div>
 
                             <div className="space-y-4 flex-1">
-                              {(meta.features || []).map((feat: string, j: number) => (
+                              {activeFeatures.map((feat: string, j: number) => (
                                 <div key={j} className="flex items-start gap-3">
                                   <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", isPopular ? "text-apn-lime" : "text-primary")} />
                                   <span className={cn("text-[10px] font-bold uppercase tracking-widest", isPopular ? "text-white/90" : "text-foreground/80")}>{feat}</span>

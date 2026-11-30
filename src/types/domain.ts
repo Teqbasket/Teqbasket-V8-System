@@ -658,6 +658,7 @@ export interface PackageMetadata {
   monthlyDiscount?: number | string;
   yearlyDiscount?: number | string;
   features?: string[];
+  yearlyFeatures?: string[];
   isPopular?: boolean;
   showInComparison?: boolean;
   comparisonMetrics?: Record<string, any>;

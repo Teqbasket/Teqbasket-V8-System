@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -156,7 +157,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     metadata: {
       tags: [], serviceCategoryId: '', packageCategoryIds: [], availableAddOnIds: [],
       addOnPriceOverrides: {} as Record<string, string | number>,
-      basePrice: '', features: [], billingAvailability: 'both',
+      basePrice: '', features: [], yearlyFeatures: [], billingAvailability: 'both',
       pricingMode: 'AUTO_CONVERSION', monthlyPrice: '', yearlyPrice: '',
       monthlyDiscount: '', yearlyDiscount: '', baseCurrency: 'USD',
       showInComparison: false, ctaText: 'Initialize Discovery',
@@ -335,6 +336,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           addOnPriceOverrides: node.metadata?.addOnPriceOverrides || {},
           basePrice: node.metadata?.basePrice?.toString() || '',
           features: node.metadata?.features || [],
+          yearlyFeatures: node.metadata?.yearlyFeatures || [],
           billingAvailability: node.metadata?.billingAvailability || 'both',
           pricingMode: node.metadata?.pricingMode || 'AUTO_CONVERSION',
           monthlyPrice: node.metadata?.monthlyPrice?.toString() || '',
@@ -399,7 +401,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         body: { html: '', css: '' },
         metadata: {
           tags: [], serviceCategoryId: '', packageCategoryIds: [], availableAddOnIds: [],
-          addOnPriceOverrides: {}, basePrice: '', features: [], billingAvailability: 'both',
+          addOnPriceOverrides: {}, basePrice: '', features: [], yearlyFeatures: [], billingAvailability: 'both',
           pricingMode: 'AUTO_CONVERSION', monthlyPrice: '', yearlyPrice: '',
           monthlyDiscount: '', yearlyDiscount: '', baseCurrency: 'USD',
           showInComparison: false, ctaText: 'Initialize Discovery',
@@ -443,6 +445,23 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const addFeature = () => {
     const current = [...(form.metadata.features || [])];
     setForm({ ...form, metadata: { ...form.metadata, features: [...current, ''] } });
+  };
+
+  const updateYearlyFeature = (idx: number, val: string) => {
+    const current = [...(form.metadata.yearlyFeatures || [])];
+    current[idx] = val;
+    setForm({ ...form, metadata: { ...form.metadata, yearlyFeatures: current } });
+  };
+
+  const removeYearlyFeature = (idx: number) => {
+    const current = [...(form.metadata.yearlyFeatures || [])];
+    current.splice(idx, 1);
+    setForm({ ...form, metadata: { ...form.metadata, yearlyFeatures: current } });
+  };
+
+  const addYearlyFeature = () => {
+    const current = [...(form.metadata.yearlyFeatures || [])];
+    setForm({ ...form, metadata: { ...form.metadata, yearlyFeatures: [...current, ''] } });
   };
 
   const updateKeyFeature = (idx: number, field: string, val: string) => {
@@ -811,13 +830,31 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
 
                     <div className="space-y-6 pt-6 border-t border-border/10">
-                       <div className="flex justify-between items-center"><h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">Feature Ledger</h4><Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase gap-1.5 h-8"><PlusCircle className="w-3 h-3" /> Add Node</Button></div>
+                       <div className="flex justify-between items-center"><h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">Monthly Feature Ledger</h4><Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase gap-1.5 h-8"><PlusCircle className="w-3 h-3" /> Add Node</Button></div>
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           {(form.metadata.features || []).map((feat: string, idx: number) => (
                              <div key={idx} className="flex items-center gap-2 group animate-fade-in-up">
                                 <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600 shrink-0"><Check className="w-4 h-4" /></div>
                                 <Input value={feat} onChange={e => updateFeature(idx, e.target.value)} className="h-10 text-xs" />
                                 <Button variant="ghost" size="icon" onClick={() => removeFeature(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100"><X className="w-4 h-4" /></Button>
+                             </div>
+                          ))}
+                       </div>
+                    </div>
+
+                    <div className="space-y-6 pt-10 border-t border-border/10">
+                       <div className="flex justify-between items-center">
+                          <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-accent">Yearly Feature Ledger</h4>
+                          <Button variant="ghost" size="sm" onClick={addYearlyFeature} className="text-[9px] font-black uppercase gap-1.5 h-8">
+                             <PlusCircle className="w-3 h-3" /> Add Yearly Node
+                          </Button>
+                       </div>
+                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {(form.metadata.yearlyFeatures || []).map((feat: string, idx: number) => (
+                             <div key={idx} className="flex items-center gap-2 group animate-fade-in-up">
+                                <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600 shrink-0"><Check className="w-4 h-4" /></div>
+                                <Input value={feat} onChange={e => updateYearlyFeature(idx, e.target.value)} className="h-10 text-xs" />
+                                <Button variant="ghost" size="icon" onClick={() => removeYearlyFeature(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100"><X className="w-4 h-4" /></Button>
                              </div>
                           ))}
                        </div>
