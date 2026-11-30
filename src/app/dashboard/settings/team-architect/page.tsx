@@ -77,7 +77,7 @@ import { cn } from '@/lib/utils';
 import TeamPage from '@/app/team/page';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
-import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, where, limit } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
 
 // Technical Constants for Chunked Mesh
@@ -102,6 +102,7 @@ export default function TeamArchitect() {
   const { toast } = useToast();
   const { user } = useUser();
   const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const router = useRouter();
   
   const [activeTab, setActiveTab] = useState('hero');
   const [isSaving, setIsSaving] = useState(false);
@@ -371,7 +372,7 @@ export default function TeamArchitect() {
                                </div>
                              )}
                              {videoUploadState.status === 'ERROR' && (
-                                <p className="text-[10px] font-bold text-destructive uppercase tracking-widest mt-2">Anomaly: {videoUploadState.error}</p>
+                                <p className="text-[10px] font-bold text-destructive uppercase tracking-widest mt-2">{videoUploadState.error}</p>
                              )}
                           </div>
                        </div>
@@ -420,3 +421,4 @@ export default function TeamArchitect() {
     </div>
   );
 }
+
