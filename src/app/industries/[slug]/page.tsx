@@ -25,10 +25,11 @@ import { format } from 'date-fns';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industry Detail Node - STABILIZED v19.0
+ * APN Industry Detail Node - STABILIZED v19.1
  * 
  * Clinical public viewport for strategic sector specifications.
  * HARDENED: Refined Firestore discovery query to prevent cross-category slug collisions.
+ * REFINED: Excised legacy technical registry footers and propagation badges.
  */
 
 interface PageProps {
@@ -133,7 +134,7 @@ export default async function IndustryDetailPage({ params }: PageProps) {
                    <Briefcase className="w-4 h-4" /> Sector Vertical Mesh
                 </div>
                 
-                <h1 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tighter text-white uppercase leading-[0.95] font-headline max-w-5xl">
+                <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase leading-[0.95] font-headline max-w-5xl">
                   {industry.title}
                 </h1>
                 
@@ -170,24 +171,6 @@ export default async function IndustryDetailPage({ params }: PageProps) {
               className="industry-content text-lg leading-relaxed font-medium"
               dangerouslySetInnerHTML={{ __html: industry.body.html || '' }} 
             />
-            
-            <div className="mt-20 flex justify-end">
-               <div className="inline-flex items-center gap-3 px-6 py-2.5 bg-background/90 dark:bg-black/80 backdrop-blur-2xl rounded-2xl border border-border/50 shadow-2xl opacity-60 hover:opacity-100 transition-opacity">
-                  <Lock className="w-4 h-4 text-primary" />
-                  <span className="text-[9px] font-black uppercase tracking-[0.3em] text-foreground">Secure Vertical Propagation</span>
-               </div>
-            </div>
-          </div>
-
-          <div className="mt-24 text-center space-y-8">
-            <div className="flex items-center justify-center gap-8 opacity-20">
-               <div className="h-px w-24 bg-foreground" />
-               <Cpu className="w-6 h-6" />
-               <div className="h-px w-24 bg-foreground" />
-            </div>
-            <p className="text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground/40 max-w-lg mx-auto leading-loose">
-              APN-INDUSTRY-ID: {industry.displayId} • ENCRYPTED PROJECTION • ZERO-TRUST ARCHITECTURE • STABILIZED IN REGISTRY NODE 01
-            </p>
           </div>
         </main>
       </div>
