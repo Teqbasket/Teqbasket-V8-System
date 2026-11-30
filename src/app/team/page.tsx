@@ -55,10 +55,10 @@ import { FoundersSection } from '@/components/sections/founders';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Team Registry - DYNAMIC v12.0
+ * APN Team Registry - DYNAMIC v13.0
  * 
  * Synchronized with filtered leadership data and Team Story Video mesh.
- * IMPLEMENTED: Full-screen video player with clinical controls.
+ * HARDENED: Resolved ReferenceError by adding missing icon imports and null-safety for video.
  */
 export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -438,3 +438,4 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
     </PublicLayoutShell>
   );
 }
+

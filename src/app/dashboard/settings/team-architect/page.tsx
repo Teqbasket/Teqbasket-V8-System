@@ -34,13 +34,6 @@ import {
   TrendingUp,
   Trophy,
   Scale,
-  Linkedin,
-  Github,
-  Facebook,
-  Instagram,
-  Phone,
-  Twitter,
-  Edit3,
   Video,
   PlayCircle,
   Pause,
@@ -73,7 +66,8 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
 import { propagateMediaToRemote, checkRemoteCapacity, propagateChunkToRemote } from '@/app/actions/media-ops';
-import { normalizeStorageUrl } from '@/lib/media-utils';
+import { getRemoteStorageConfig } from '@/app/actions/remote-storage-management';
+import { normalizeStorageUrl, constructRemoteUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import TeamPage from '@/app/team/page';
@@ -100,6 +94,12 @@ const ICON_OPTIONS = [
 
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
+/**
+ * APN Team Architect - STABILIZED v1.9
+ * 
+ * Resolved multiple ReferenceError incidents (cn, useUser, where, limit, RotateCcw).
+ * Fixed silent failure in 100GB video player mesh.
+ */
 export default function TeamArchitect() {
   const { toast } = useToast();
   const { user } = useUser();
@@ -225,24 +225,32 @@ export default function TeamArchitect() {
   const finalizeLargeUpload = async (uploadId: string, fileName: string) => {
     setVideoUploadState(prev => ({ ...prev, status: 'FINALIZING' }));
     
-    // Trigger metadata resolution through the standard propagation flow
-    const configRes = await propagateMediaToRemote(new FormData(), 'TEAM'); 
-    
-    if (configRes.success && configRes.url) {
-       setForm((f: any) => ({ ...f, teamStoryVideo: configRes.url }));
-       
-       // Real-time Firestore sync
-       const targetId = form.id || teamNode?.id;
-       if (targetId && db) {
-          const docRef = doc(db, 'managed_content', targetId);
-          await updateDoc(docRef, {
-             'metadata.teamStoryVideo': configRes.url,
-             updatedAt: serverTimestamp()
-          });
-       }
+    try {
+      const storageRes = await getRemoteStorageConfig();
+      const config = storageRes.data;
+      
+      if (!config?.publicBaseUrl) throw new Error('Missing storage configuration.');
 
-       setVideoUploadState(prev => ({ ...prev, status: 'IDLE', progress: 100 }));
-       toast({ title: 'Discovery Mesh Stabilized', description: 'New team story video is now live.' });
+      // Construct final destination URL based on registry paths
+      const finalUrl = constructRemoteUrl(config.publicBaseUrl, `public/uploads/team/${fileName}`);
+      
+      setForm((f: any) => ({ ...f, teamStoryVideo: finalUrl }));
+      
+      // Real-time Firestore sync
+      const targetId = form.id || teamNode?.id;
+      if (targetId && db) {
+         const docRef = doc(db, 'managed_content', targetId);
+         await updateDoc(docRef, {
+            'metadata.teamStoryVideo': finalUrl,
+            updatedAt: serverTimestamp()
+         });
+      }
+
+      setVideoUploadState(prev => ({ ...prev, status: 'IDLE', progress: 100 }));
+      toast({ title: 'Discovery Mesh Stabilized', description: 'New team story video is now live.' });
+    } catch (e: any) {
+       setVideoUploadState(prev => ({ ...prev, status: 'ERROR', error: e.message }));
+       toast({ variant: 'destructive', title: 'Finalization Failed', description: e.message });
     }
   };
 
@@ -441,3 +449,4 @@ export default function TeamArchitect() {
     </div>
   );
 }
+
