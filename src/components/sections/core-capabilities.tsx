@@ -48,12 +48,12 @@ import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
 /**
- * APN Core Capabilities Mesh - RECALIBRATED v7.0
+ * APN Core Capabilities Mesh - RECALIBRATED v7.1
  * 
  * Redesigned for compact high-fidelity discovery.
  * Features:
  * - 5-column grid (Desktop) / 2-column grid (Mobile).
- * - Shorter card geometry with modest rounding.
+ * - Shorter card geometry with modest 16px rounding.
  * - Persistent snippet logic.
  * - Advanced Tooltip mesh for full narrative reveal on desktop.
  */
@@ -183,12 +183,12 @@ export function CoreCapabilities() {
                       <TooltipTrigger asChild>
                         <Link href={`/services/${item.slug}`} className="block h-full group">
                           <div className={cn(
-                            "relative h-full p-5 bg-card border border-border/40 border-t-4 rounded-2xl flex flex-col items-start text-left gap-4 transition-all duration-500",
+                            "relative h-full p-5 bg-card border border-border/40 border-t-4 rounded-[16px] flex flex-col items-start text-left gap-4 transition-all duration-500",
                             borderColorClass,
                             "hover:shadow-2xl hover:-translate-y-1 shadow-lg dark:shadow-none"
                           )}>
                             {/* Icon Node */}
-                            <div className="p-3 bg-secondary/10 rounded-xl group-hover:bg-primary/5 transition-colors shrink-0">
+                            <div className="p-3 bg-secondary/10 rounded-[12px] group-hover:bg-primary/5 transition-colors shrink-0">
                               <IconComp className="w-7 h-7 text-primary stroke-[1.5]" />
                             </div>
 
@@ -214,7 +214,7 @@ export function CoreCapabilities() {
                       <TooltipContent 
                         side="top" 
                         sideOffset={10}
-                        className="hidden lg:block max-w-[280px] p-5 bg-apn-navy text-white rounded-2xl border-none shadow-3xl animate-in fade-in zoom-in duration-300 z-[100]"
+                        className="hidden lg:block max-w-[280px] p-5 bg-apn-navy text-white rounded-[16px] border-none shadow-3xl animate-in fade-in zoom-in duration-300 z-[100]"
                       >
                         <div className="space-y-2">
                            <div className="flex items-center gap-2 mb-2">
