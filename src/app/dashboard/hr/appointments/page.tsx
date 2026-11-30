@@ -46,7 +46,8 @@ import {
   FileEdit,
   ClipboardList,
   BadgeCheck,
-  UserCheck
+  UserCheck,
+  Rocket
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -105,7 +106,9 @@ import { where, orderBy } from 'firebase/firestore';
 type CalendarView = 'month' | 'agenda';
 
 /**
- * APN Team Appointments Hub - STABILIZED v5.1
+ * APN Team Appointments Hub - STABILIZED v5.2
+ * 
+ * Fixed: ReferenceError for Rocket icon.
  */
 export default function TeamAppointmentsHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -239,7 +242,7 @@ export default function TeamAppointmentsHub() {
         setIsConvertOpen(false);
         router.push(`/dashboard/projects/${res.projectId}`);
       } else {
-        toast({ variant: 'destructive', title: "Conversion Failed", description: res.error });
+        toast({ variant: "destructive", title: "Conversion Failed", description: res.error });
       }
     } finally {
       setIsProcessing(null);
