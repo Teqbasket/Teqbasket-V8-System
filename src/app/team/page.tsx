@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -34,7 +33,10 @@ import {
   X,
   Volume2,
   VolumeX,
-  AlertTriangle
+  AlertTriangle,
+  Film,
+  RefreshCcw,
+  PlayCircle
 } from 'lucide-react';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
