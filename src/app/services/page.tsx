@@ -22,8 +22,9 @@ import {
   Megaphone,
   Cpu,
   Layers,
-  MessageSquare,
+  MessageSquare, 
   FileText,
+  Zap as ZapIcon,
   Target,
   Settings2,
   Users,
@@ -54,34 +55,33 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Services Hub - DYNAMIC REGISTRY SYNC v4.3
+ * APN Services Hub - ARCHITECTURAL UPDATE v5.0
  * 
- * High-fidelity clinical viewport synchronized with the CMS services-configuration
- * and published service nodes. Implements real-time category filtering.
- * HARDENED: Resolved ReferenceError by adding missing Firestore imports.
+ * High-fidelity clinical viewport optimized for zero-latency discovery.
+ * Redesigned category mesh and recalibrated hero spacing.
  */
 
 const ICON_MAP: Record<string, any> = {
-  Globe, 
-  Smartphone, 
-  BarChart3, 
-  Monitor, 
-  LayoutGrid, 
-  Cloud, 
-  ShoppingCart, 
-  Palette, 
-  Search, 
-  RefreshCcw, 
-  ShieldCheck, 
-  Megaphone, 
-  Cpu, 
-  Layers, 
-  MessageSquare, 
-  FileText, 
-  Zap, 
-  Target, 
-  Headset, 
-  Box, 
+  'Globe': Globe, 
+  'Smartphone': Smartphone, 
+  'BarChart3': BarChart3, 
+  'Monitor': Monitor, 
+  'LayoutGrid': LayoutGrid, 
+  'Cloud': Cloud, 
+  'ShoppingCart': ShoppingCart, 
+  'Palette': Palette, 
+  'Search': Search, 
+  'RefreshCcw': RefreshCcw, 
+  'ShieldCheck': ShieldCheck, 
+  'Megaphone': Megaphone, 
+  'Cpu': Cpu, 
+  'Layers': Layers, 
+  'MessageSquare': MessageSquare, 
+  'FileText': FileText, 
+  'Zap': Zap, 
+  'Target': Target, 
+  'Headset': Headset, 
+  'Box': Box, 
   'Lightbulb': Zap
 };
 
@@ -192,11 +192,11 @@ export default function ServicesPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: HERO */}
-        <section className="relative min-h-[450px] lg:h-[620px] flex items-center overflow-hidden">
+        {/* PHASE 1: HERO - CALIBRATED SPACING */}
+        <section className="relative min-h-[400px] lg:h-[550px] flex items-center overflow-hidden">
           <PageBackground config={hero.backgroundConfig} />
           
-          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-24 pb-10">
+          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-20 pb-10">
             <div className="lg:col-span-7 space-y-5 animate-fade-in-up text-center lg:text-left">
               <p className="text-apn-cyan text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
               <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tighter leading-[0.95] font-headline text-foreground whitespace-pre-wrap">
@@ -207,7 +207,7 @@ export default function ServicesPage() {
                   </React.Fragment>
                 ))}
               </h1>
-              <p className="text-sm font-medium text-muted-foreground max-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90">
+              <p className="text-sm font-medium text-muted-foreground dark:text-white/70 font-medium leading-relaxed max-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0">
                 {hero.subtitle}
               </p>
 
@@ -265,20 +265,31 @@ export default function ServicesPage() {
 
               <div className="flex flex-col lg:flex-row gap-10">
                  
+                 {/* REDESIGNED SIDEBAR: Category Registry Mesh */}
                  <aside className="w-full lg:w-72 space-y-8 shrink-0">
-                    <Card className="p-3 border-border/40 bg-secondary/5 rounded-[2rem] shadow-xl overflow-hidden sticky top-24">
-                       <div className="space-y-1">
+                    <Card className="p-3 border-border/50 bg-white/50 dark:bg-secondary/10 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] overflow-hidden sticky top-24">
+                       <div className="space-y-1.5">
                           {SIDEBAR_ITEMS.map((item) => (
                             <button 
                               key={item.id} 
                               onClick={() => setActiveCategoryId(item.id)}
                               className={cn(
-                                "w-full flex items-center gap-4 px-4 py-3 rounded-xl text-left transition-all duration-300 group",
-                                activeCategoryId === item.id ? "bg-primary text-primary-foreground shadow-lg" : "hover:bg-primary/10 text-muted-foreground"
+                                "w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl text-left transition-all duration-500 group relative border-2",
+                                activeCategoryId === item.id 
+                                  ? "bg-primary text-primary-foreground border-primary shadow-[0_10px_20px_rgba(var(--primary),0.2)] scale-[1.02] z-10" 
+                                  : "bg-transparent border-transparent text-muted-foreground hover:bg-primary/5 hover:border-primary/10 hover:text-primary"
                               )}
                             >
-                               <item.icon className={cn("w-4 h-4", activeCategoryId === item.id ? "text-white" : "text-primary group-hover:scale-110 transition-transform")} />
-                               <span className="text-[10px] font-black uppercase tracking-widest">{item.label}</span>
+                               <item.icon className={cn(
+                                 "w-4.5 h-4.5 transition-all duration-500", 
+                                 activeCategoryId === item.id ? "text-white" : "text-primary group-hover:scale-110"
+                               )} />
+                               <span className="text-[10px] font-black uppercase tracking-[0.15em]">{item.label}</span>
+                               {activeCategoryId === item.id && (
+                                  <div className="ml-auto">
+                                     <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                  </div>
+                               )}
                             </button>
                           ))}
                        </div>
@@ -301,6 +312,7 @@ export default function ServicesPage() {
                     </Card>
                  </aside>
 
+                 {/* Services Discovery Grid */}
                  <div className="flex-1">
                     {queryError ? (
                       <div className="py-24 text-center space-y-6">
@@ -321,7 +333,7 @@ export default function ServicesPage() {
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 md:gap-8">
                         {filteredServices.map((node: any, idx: number) => {
-                          const IconComp = ICON_MAP[node.icon || 'Zap'] || Zap;
+                          const IconComp = ICON_MAP[node.icon || 'Zap'] || ZapIcon;
                           return (
                             <motion.div
                               key={node.id}
