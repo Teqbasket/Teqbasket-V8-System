@@ -6,9 +6,9 @@ import { Rocket, Users, Headset, Trophy, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Operational Telemetry Bar - STABILIZED v12.0
+ * APN Operational Telemetry Bar - STABILIZED v13.0
  * 
- * Orchestrates a 4-column, 1-row layout on desktop as requested.
+ * Orchestrates a 4-column, 1-row layout on desktop with max-w-7xl alignment.
  * Maintains 2x2 grid on mobile for optimal legibility.
  * Forensicially synchronizes brand colors and accents.
  */
@@ -48,7 +48,7 @@ export function StatsBar() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.8, ease: "easeOut" }}
-        className="max-w-6xl mx-auto bg-white dark:bg-slate-950/40 border border-border/40 rounded-[2.5rem] shadow-xl overflow-hidden backdrop-blur-xl"
+        className="max-w-7xl mx-auto bg-white dark:bg-slate-950/40 border border-border/40 rounded-[2.5rem] shadow-xl overflow-hidden backdrop-blur-xl"
       >
         <div className="grid grid-cols-2 lg:grid-cols-4 items-center">
           {stats.map((stat, i) => (
