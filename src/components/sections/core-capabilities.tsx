@@ -42,18 +42,39 @@ import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
 /**
- * APN Core Capabilities Mesh - THEME ADAPTIVE v4.6
+ * APN Core Capabilities Mesh - REDESIGNED v6.0
  * 
- * Recalibrated to support high-fidelity Light Mode while maintaining
- * the dark navy "Brand Hub" aesthetic in Dark Mode.
- * UPDATED: Enforced center alignment for the section title across all viewports.
- * FIXED: Optimized internal card padding for smaller column widths.
+ * Redesigned to match high-fidelity 5-column grid visual reference.
+ * Features:
+ * - 5 cards per row on desktop, 2 on mobile.
+ * - Alternating brand-aligned top borders (Green/Yellow).
+ * - Smooth scroll reveal animations.
+ * - Desktop-only hover reveal for descriptions.
  */
 
 const ICON_MAP: Record<string, any> = {
   Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
   Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
   MessageSquare, FileText, Zap, Target, Code, Settings2, Database
+};
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+    },
+  },
+};
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 30 },
+  visible: { 
+    opacity: 1, 
+    y: 0,
+    transition: { duration: 0.6, ease: "easeOut" }
+  },
 };
 
 export function CoreCapabilities() {
@@ -70,7 +91,8 @@ export function CoreCapabilities() {
 
   const { data: services, loading, error } = useQueryMesh<ManagedContentNode>(
     'managed_content',
-    serviceConstraints
+    serviceConstraints,
+    10 // Increased limit to match 5x2 visual potential
   );
 
   const renderDiagnosticPanel = (err: any) => {
@@ -104,10 +126,10 @@ export function CoreCapabilities() {
   };
 
   return (
-    <section className="py-20 relative overflow-hidden bg-background dark:bg-[#050b16]" id="solutions">
+    <section className="py-24 relative overflow-hidden bg-background" id="solutions">
       <div className="max-w-7xl mx-auto px-6">
         
-        <div className="text-center space-y-4 mb-16 animate-fade-in-up">
+        <div className="text-center space-y-4 mb-20 animate-fade-in-up">
            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none font-headline text-gradient">
               Our Solutions: What we do
            </h2>
@@ -129,64 +151,54 @@ export function CoreCapabilities() {
         ) : services.length === 0 ? (
           <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
              <Zap className="w-12 h-12 mx-auto mb-4" />
-             <p className="text-xs font-black uppercase tracking-widest text-foreground dark:text-white">No services found in the current registry node.</p>
+             <p className="text-xs font-black uppercase tracking-widest text-foreground">No services found in the current registry node.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 md:gap-4">
-            {services.slice(0, 6).map((item, idx) => {
+          <motion.div 
+            className="grid grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6"
+            variants={containerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: "-100px" }}
+          >
+            {services.map((item, idx) => {
               const IconComp = ICON_MAP[item.icon || 'Zap'] || Zap;
-              const isCyan = idx % 2 === 0;
+              // Alternate top border colors based on brand (Green/Yellow)
+              const borderColorClass = idx % 2 === 0 ? "border-t-[hsl(var(--apn-lime))]" : "border-t-[hsl(var(--apn-yellow))]";
               
               return (
                 <motion.div
                   key={item.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.05, duration: 0.6 }}
-                  viewport={{ once: true }}
+                  variants={cardVariants}
+                  className="h-full"
                 >
-                  <Link href={`/services/${item.slug}`}>
+                  <Link href={`/services/${item.slug}`} className="block h-full group">
                     <div className={cn(
-                      "relative h-full p-4 md:p-6 rounded-2xl flex flex-col items-start text-left gap-4 transition-all duration-500",
-                      "bg-card dark:bg-[#0b121d] border border-border dark:border-white/5 hover:border-primary/20 dark:hover:border-white/10 group shadow-lg dark:shadow-2xl overflow-hidden",
-                      "hover:-translate-y-1",
-                      // Top Glow Effect
-                      "before:absolute before:top-0 before:left-0 before:right-0 before:h-[2px] before:transition-opacity",
-                      isCyan 
-                        ? "before:bg-[#0dafbe] before:shadow-[0_0_15px_#0C92A1]" 
-                        : "before:bg-[#A5BE12] before:shadow-[0_0_15px_#A5BE12]"
+                      "relative h-full p-6 bg-card border border-border/40 border-t-4 rounded-xl flex flex-col items-start text-left gap-4 transition-all duration-500",
+                      borderColorClass,
+                      "hover:shadow-2xl hover:-translate-y-1 shadow-lg dark:shadow-none"
                     )}>
                       {/* Icon Node */}
-                      <div className="mb-2 shrink-0">
-                        <IconComp 
-                          className={cn(
-                            "w-8 h-8 md:w-10 md:h-10 stroke-[1.5]", 
-                            isCyan ? "text-[#0dafbe]" : "text-[#A5BE12]"
-                          )} 
-                        />
+                      <div className="p-3 bg-secondary/10 rounded-xl group-hover:bg-primary/5 transition-colors">
+                        <IconComp className="w-8 h-8 text-primary stroke-[1.5]" />
                       </div>
 
-                      <div className="space-y-2 flex-1">
-                        <h3 className="text-[12px] sm:text-[13px] md:text-sm font-black uppercase tracking-tight text-foreground dark:text-white leading-tight font-headline">
+                      <div className="space-y-3 flex-1 overflow-hidden">
+                        <h3 className="text-sm md:text-base font-black uppercase tracking-tight text-foreground leading-tight font-headline group-hover:text-primary transition-colors">
                           {item.title}
                         </h3>
-                        <p className="text-[9px] md:text-[10px] font-medium text-muted-foreground dark:text-white/50 leading-relaxed line-clamp-3">
-                          {item.description}
-                        </p>
+                        
+                        {/* Description Mesh: Mobile always visible, Desktop reveal on hover */}
+                        <div className="relative">
+                          <p className="text-[10px] md:text-xs font-medium text-muted-foreground leading-relaxed md:opacity-0 md:group-hover:opacity-100 transition-all duration-500 md:translate-y-2 md:group-hover:translate-y-0">
+                            {item.description}
+                          </p>
+                        </div>
                       </div>
 
-                      {/* Bottom Right Arrow Node */}
-                      <div className="mt-auto w-full flex justify-end pt-2">
-                        <div className={cn(
-                          "w-7 h-7 rounded-full border border-border dark:border-white/5 flex items-center justify-center transition-all",
-                          isCyan ? "group-hover:border-[#0dafbe]/30" : "group-hover:border-[#A5BE12]/30"
-                        )}>
-                           <ArrowRight 
-                             className={cn(
-                               "w-3.5 h-3.5 transition-transform group-hover:translate-x-1", 
-                               isCyan ? "text-[#0dafbe]" : "text-[#A5BE12]"
-                             )} 
-                           />
+                      <div className="mt-auto w-full pt-4 border-t border-border/10">
+                        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary">
+                          Learn more <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                         </div>
                       </div>
                     </div>
@@ -194,7 +206,7 @@ export function CoreCapabilities() {
                 </motion.div>
               );
             })}
-          </div>
+          </motion.div>
         )}
       </div>
     </section>
