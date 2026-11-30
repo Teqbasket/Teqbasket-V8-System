@@ -97,11 +97,8 @@ import {
   XCircle,
   Zap,
   Gavel,
-  History as HistoryIcon,
-  Tag,
   File as FileIconLucide
 } from 'lucide-react';
-import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -149,6 +146,7 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { stabilizeProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
 import Link from 'next/link';
+import Image from 'next/image';
 
 const lifecycleNodes = [
   { id: 'PLANNING', label: 'Planning', icon: Target },
@@ -212,11 +210,6 @@ const PROJECT_STATUSES = [
   'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
-/**
- * APN Project Detail Node - STABILIZED v14.2
- * Orchestrates project lifecycles with authoritative partner linking and legal gates.
- * FIXED: Cleaned up duplicated lucide-react imports and correctly aliased File icon.
- */
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
@@ -261,7 +254,6 @@ export default function ProjectDetailNode() {
     technologies: [] as string[]
   });
 
-  // --- PROJECT HISTORY MESH STATE ---
   const [historyTab, setHistoryTab] = useState('cases');
   const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
   const [isCaseDetailOpen, setIsCaseDetailOpen] = useState(false);
@@ -279,7 +271,6 @@ export default function ProjectDetailNode() {
     resolution: '',
     relatedVersionId: '',
     reportedAt: format(new Date(), 'yyyy-MM-dd'),
-    // Financial Protocol
     billingType: 'BILLABLE' as any,
     quoteAmount: '0',
     amountPaid: '0',
@@ -355,7 +346,6 @@ export default function ProjectDetailNode() {
     permissionsLoaded && !!id
   );
 
-  // --- GOVERNANCE MESH DATA ---
   const { data: cases, loading: loadingCases } = useQueryMesh<any>(`projects/${id}/cases`, [where('isDeleted', '==', false)], 50, permissionsLoaded && isStaffMember);
   const { data: versions, loading: loadingVersions } = useQueryMesh<any>(`projects/${id}/versions`, [where('isDeleted', '==', false), orderBy('capturedAt', 'desc')], 50, permissionsLoaded && isStaffMember);
 
@@ -461,7 +451,6 @@ export default function ProjectDetailNode() {
   const aggregatedDocs = useMemo(() => {
     let list: any[] = [];
     
-    // 1. Agreements
     agreements.forEach(a => list.push({
         id: a.id,
         displayId: a.displayId,
@@ -474,7 +463,6 @@ export default function ProjectDetailNode() {
         url: `/dashboard/agreements/${a.id}`
     }));
 
-    // 2. Invoices
     projectInvoices.forEach(i => list.push({
         id: i.id,
         displayId: i.displayId,
@@ -487,7 +475,6 @@ export default function ProjectDetailNode() {
         url: `/dashboard/finances/invoices/${i.id}`
     }));
 
-    // 3. Project Documents
     projectDocs.forEach(d => list.push({
         id: d.id,
         displayId: d.displayId,
@@ -613,7 +600,6 @@ export default function ProjectDetailNode() {
     formData.append('file', file);
 
     try {
-       // Using VERSION category for secure, non-public propagation
        const result = await propagateMediaToRemote(formData, 'VERSION', null, versionForm.authorizedPermissions);
        if (result.success && result.id) {
           setVersionForm(prev => ({ 
@@ -719,7 +705,6 @@ export default function ProjectDetailNode() {
     return staffMembers.filter((s: any) => project.team.includes(s.uid || s.id));
   }, [project?.team, staffMembers]);
 
-  // --- GOVERNANCE MESH HANDLERS ---
   const handleOpenCase = (c: any) => {
     setSelectedCase(c);
     setIsCaseDetailOpen(true);
@@ -808,7 +793,6 @@ export default function ProjectDetailNode() {
         const currentPerms = prev.authorizedPermissions[uid] || { view: false, download: false };
         const updatedPerms = { ...currentPerms, [right]: !currentPerms[right] };
         
-        // If neither is true, remove from map
         const newMap = { ...prev.authorizedPermissions };
         if (!updatedPerms.view && !updatedPerms.download) {
            delete newMap[uid];
@@ -1173,7 +1157,6 @@ export default function ProjectDetailNode() {
                )}
 
                <div className="grid grid-cols-1 gap-8">
-                  {/* Settlement Ledger */}
                   <Card className="border-none glass-card overflow-hidden">
                      <CardHeader className="p-8 border-b bg-secondary/5 flex flex-row items-center justify-between">
                         <div className="space-y-1">
@@ -1221,7 +1204,6 @@ export default function ProjectDetailNode() {
                      </CardContent>
                   </Card>
 
-                  {/* Invoice Ledger */}
                   <Card className="border-none glass-card overflow-hidden">
                      <CardHeader className="p-8 border-b bg-secondary/5"><CardTitle className="text-xl font-black uppercase flex items-center gap-2"><FileText className="w-5 h-5 text-primary" /> Invoice Ledger</CardTitle></CardHeader>
                      <CardContent className="p-0">
@@ -1256,7 +1238,6 @@ export default function ProjectDetailNode() {
                      </CardContent>
                   </Card>
 
-                  {/* Expenditure Ledger (Staff Only) */}
                   {isStaffMember && (
                     <Card className="border-none glass-card overflow-hidden">
                        <CardHeader className="p-8 border-b bg-secondary/5"><CardTitle className="text-xl font-black uppercase flex items-center gap-2"><TrendingDown className="w-5 h-5 text-destructive" /> Expenditure Ledger</CardTitle></CardHeader>
@@ -1368,7 +1349,6 @@ export default function ProjectDetailNode() {
                         </div>
                      </Card>
 
-                     {/* Licensing Handshake Integration */}
                      <Card className="border-none glass-card p-10 border-l-8 border-accent overflow-hidden relative">
                         <div className="absolute top-0 right-0 p-8 opacity-5"><ShieldCheck className="w-32 h-32" /></div>
                         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 relative z-10">
@@ -1659,7 +1639,6 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
-      {/* --- CASE DETAIL VIEWPORT --- */}
       <Dialog open={isCaseDetailOpen} onOpenChange={setIsCaseDetailOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col shadow-3xl">
            {selectedCase && (
@@ -1689,7 +1668,6 @@ export default function ProjectDetailNode() {
                            </div>
                         </div>
 
-                        {/* Financial Ledger Section */}
                         <div className="space-y-6">
                            <h4 className="text-[10px] font-black uppercase tracking-widest text-green-600 flex items-center gap-2"><DollarSign className="w-4 h-4" /> Settlement Mesh</h4>
                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1791,7 +1769,6 @@ export default function ProjectDetailNode() {
         </DialogContent>
       </Dialog>
 
-      {/* --- CASE ARCHITECT DIALOG --- */}
       <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 h-[90vh] flex flex-col shadow-3xl">
            <DialogHeader className="space-y-4 text-center shrink-0">
@@ -1818,7 +1795,7 @@ export default function ProjectDetailNode() {
                        </div>
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label>
-                          <Select value={caseForm.priority} onValueChange={v => setCaseForm({...form, priority: v})}>
+                          <Select value={caseForm.priority} onValueChange={v => setCaseForm({...caseForm, priority: v})}>
                              <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                              <SelectContent className="rounded-xl">
                                 {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
@@ -1905,7 +1882,6 @@ export default function ProjectDetailNode() {
         </DialogContent>
       </Dialog>
       
-      {/* Completion Dialog */}
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
         <DialogContent className="glass-card border-none max-lg rounded-[2.5rem] p-12 text-center shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
           <DialogHeader className="space-y-4">
@@ -1922,7 +1898,6 @@ export default function ProjectDetailNode() {
         </DialogContent>
       </Dialog>
 
-      {/* Version Snapshot Dialog */}
       <Dialog open={isVersionDialogOpen} onOpenChange={setIsVersionDialogOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-12 h-[90vh] flex flex-col shadow-3xl">
            <DialogHeader className="space-y-4 text-center shrink-0">
@@ -1987,7 +1962,6 @@ export default function ProjectDetailNode() {
                        )}
                     </div>
 
-                    {/* --- ARTIFACT SECURITY MESH --- */}
                     <div className="space-y-6 pt-6 border-t border-border/10">
                        <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2"><Lock className="w-4 h-4" /> Artifact Security Mesh</h4>
                        <p className="text-[10px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider">Select personnel nodes and assign specific retrieval rights.</p>
@@ -2025,7 +1999,6 @@ export default function ProjectDetailNode() {
         </DialogContent>
       </Dialog>
       
-      {/* Task Initiation Dialog */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
           <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">

@@ -52,7 +52,6 @@ import {
   Binary,
   ImageIcon,
   X,
-  File as FileIcon,
   Rocket,
   ShieldAlert,
   Puzzle,
@@ -62,7 +61,8 @@ import {
   Info,
   FileSearch2,
   UserCheck,
-  ExternalLink
+  ExternalLink,
+  File as FileIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -98,12 +98,6 @@ interface BookingWizardProps {
   onClose?: () => void;
 }
 
-/**
- * APN Project Initiation Wizard - AUDIT STABILIZED v8.5
- * 
- * Clinical 8-step orchestration mesh for high-fidelity project intake.
- * FIXED: Renamed shadowed File icon to FileIcon to prevent global constructor collision.
- */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
@@ -116,7 +110,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
 
-  // 1. Registry Discovery Mesh - INDEX ALIGNED
   const { data: services, loading: loadingServices, error: errorServices } = useQueryMesh<any>('managed_content', [
     where('category', '==', 'SERVICE'),
     where('isDeleted', '==', false),
@@ -139,19 +132,12 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   ]);
 
   const [form, setForm] = useState<any>({
-    // Step 1: Identity
     name: '', email: '', company: '', phone: '',
-    // Step 2-3: Services & Packages
     serviceId: '', packageId: initialPackageId || '',
-    // Step 4: Add-Ons
     selectedAddOnIds: [] as string[],
-    // Step 5: Digital Presence
     existingWebsite: '', brandingStatus: 'ready', logo: '',
-    // Step 6: Mission Parameters
     requirements: '', budget: '', timeline: 'normal',
-    // Step 7: Artifacts
     referenceLinks: '', fileUrls: [], 
-    // Final Step: Review & Consent
     advancePayment: false,
     consent: {
       agreement: false,
@@ -161,7 +147,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     }
   });
 
-  // 2. Draft Persistence Mesh
   useEffect(() => {
     const draft = localStorage.getItem(STORAGE_KEY);
     if (draft && !initialPackageId) {
@@ -182,7 +167,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   const totalSteps = 8;
   const progress = (step / totalSteps) * 100;
 
-  // 3. Step Validation Protocols
   const canProgress = () => {
     switch(step) {
       case 1: return !!(form.name.trim() && form.email.trim() && form.company.trim());
@@ -207,8 +191,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   };
   
   const prevStep = () => setStep(prev => Math.max(prev - 1, 1));
-
-  // --- UPLOAD ORCHESTRATION MESH ---
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -307,7 +289,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   const selectedPackage = packages.find((p: any) => p.id === form.packageId);
   const selectedService = services.find((s: any) => s.id === form.serviceId);
 
-  // DYNAMIC ADD-ON DISCOVERY
   const availableAddOns = useMemo(() => {
     if (!selectedPackage?.metadata?.availableAddOnIds) return [];
     return addOns.filter(a => selectedPackage.metadata.availableAddOnIds.includes(a.id));
@@ -330,7 +311,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   const financialSummary = useMemo(() => {
     const base = parseFloat(selectedPackage?.metadata?.basePrice?.toString() || '0') || 0;
     
-    // Technical Node: Prioritize Dedicated Price overrides from the package metadata
     const addOnsTotal = selectedAddOns.reduce((acc, curr) => {
        const override = selectedPackage?.metadata?.addOnPriceOverrides?.[curr.id];
        const finalPrice = override ? parseFloat(override.toString()) : (parseFloat(curr.metadata?.basePrice?.toString() || '0') || 0);
@@ -338,10 +318,10 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     }, 0);
 
     const subtotal = base + addOnsTotal;
-    const taxRate = 13; // Standard APN Tax
+    const taxRate = 13; 
     const tax = subtotal * (taxRate / 100);
     const total = subtotal + tax;
-    const deposit = Math.min(500, total); // Cap deposit
+    const deposit = Math.min(500, total); 
 
     return { base, addOnsTotal, subtotal, tax, total, deposit };
   }, [selectedPackage, selectedAddOns]);
@@ -359,8 +339,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
 
   return (
     <div className={cn("flex flex-col h-full", isModal ? "" : "max-w-5xl mx-auto space-y-12")}>
-      
-      {/* 1. Header & Progress Mesh */}
       <header className="flex flex-col md:flex-row justify-between items-center gap-8 shrink-0">
         <div className="space-y-3 text-center md:text-left">
           <div className="flex items-center justify-center md:justify-start gap-4">
@@ -380,10 +358,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         </div>
       </header>
 
-      {/* 2. Main Step Mesh */}
       <div className={cn("flex-1 py-10", isModal ? "min-h-[450px]" : "min-h-[500px]")}>
-        
-        {/* STEP 1: IDENTITY */}
         {step === 1 && (
           <div className="space-y-10 animate-fade-in-up">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -419,7 +394,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* STEP 2: MODULE */}
         {step === 2 && (
           <div className="space-y-8 animate-fade-in-up">
             {loadingServices ? (
@@ -463,7 +437,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* STEP 3: TIER */}
         {step === 3 && (
           <div className="space-y-8 animate-fade-in-up">
             {loadingPackages ? (
@@ -499,7 +472,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* STEP 4: ENHANCEMENTS (ADD-ONS) */}
         {step === 4 && (
           <div className="space-y-12 animate-fade-in-up">
              <div className="flex justify-between items-center px-2">
@@ -531,7 +503,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                     const isSelected = form.selectedAddOnIds?.includes(addon.id);
                     const IconComp = ICON_MAP[addon.icon] || PlusCircle;
                     
-                    // Technical Node: Check for package-specific dedicated price
                     const override = selectedPackage?.metadata?.addOnPriceOverrides?.[addon.id];
                     const displayPrice = override || addon.metadata?.basePrice || '---';
 
@@ -581,7 +552,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* STEP 5: PRESENCE */}
         {step === 5 && (
           <div className="space-y-12 animate-fade-in-up">
              <div className="space-y-3">
@@ -656,7 +626,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* STEP 6: MISSION */}
         {step === 6 && (
           <div className="space-y-10 animate-fade-in-up">
             <div className="space-y-3">
@@ -700,7 +669,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
           </div>
         )}
 
-        {/* STEP 7: ARTIFACTS */}
         {step === 7 && (
            <div className="space-y-10 animate-fade-in-up">
               <div className="space-y-3">
@@ -758,7 +726,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
            </div>
         )}
 
-        {/* STEP 8: AUDIT & FINALIZATION */}
         {step === 8 && (
            <div className="space-y-12 animate-fade-in-up">
               <div className="space-y-10">
@@ -767,7 +734,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                 </h3>
                 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                   {/* Summary Column 1: Identity & Technical Path */}
                    <div className="lg:col-span-2 space-y-8">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
@@ -814,7 +780,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                         </div>
                       </Card>
 
-                      {/* Enhancements & Artifacts */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
                            <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
@@ -845,10 +810,9 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                       </div>
                    </div>
 
-                   {/* Summary Column 2: Capital Mesh */}
                    <div className="space-y-8">
                       <Card className="border-none bg-primary text-primary-foreground p-8 rounded-[3rem] shadow-3xl shadow-primary/20 space-y-6">
-                         <h4 className="text-[11px] font-black uppercase tracking-[0.25em] border-b border-white/20 pb-4">Capital Ledger</h4>
+                         <h4 className="text-xl font-black uppercase tracking-[0.25em] border-b border-white/20 pb-4">Capital Ledger</h4>
                          <div className="space-y-3">
                             <div className="flex justify-between items-center text-[10px] font-bold opacity-60 uppercase tracking-widest">
                                <span>Tier Base</span>
@@ -892,7 +856,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                    </div>
                 </div>
 
-                {/* --- COMPLIANCE MESH: Mandatory Legal Handshakes --- */}
                 <div className="pt-12 border-t border-border/20 space-y-10">
                    <div className="space-y-4">
                       <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
@@ -942,7 +905,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         )}
       </div>
 
-      {/* 3. Footer Control Ribbon */}
       <footer className={cn("pt-10 border-t border-border/10 flex flex-col sm:flex-row justify-between items-center gap-8 shrink-0", isModal ? "" : "p-10 bg-secondary/5 rounded-[4rem]")}>
         <div className="flex gap-4 w-full sm:w-auto">
           {step > 1 && (

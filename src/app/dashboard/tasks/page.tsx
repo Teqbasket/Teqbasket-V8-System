@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -35,7 +34,6 @@ import {
   PlusCircle,
   Paperclip,
   Upload,
-  File as FileIcon,
   ImageIcon,
   TriangleAlert,
   Edit3,
@@ -52,9 +50,11 @@ import {
   Cpu,
   MessageSquare,
   Code,
-  Binary
+  Binary,
+  File as FileIcon
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -71,12 +71,12 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
 import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format, isBefore, startOfToday } from 'date-fns';
-import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
@@ -85,13 +85,6 @@ import { createTaskNode, updateTaskNode } from '@/app/actions/task-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useUser } from '@/hooks/use-user';
-
-/**
- * APN Global Task Registry - MISSION COMMAND v2.2
- * 
- * Clinical 360-degree viewport for all production mission tasks.
- * Orchestrates centralized creation, editing, and workload telemetry.
- */
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'APPROVED', 'DONE'];
 const TASK_PRIORITY_OPTIONS = [
@@ -127,7 +120,6 @@ export default function GlobalTaskRegistry() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // --- REGISTRY HANDSHAKE MESH ---
   const taskConstraints = useMemo(() => {
     if (!profile || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
@@ -155,7 +147,6 @@ export default function GlobalTaskRegistry() {
     attachments: [] as any[]
   });
 
-  // --- WORKLOAD TELEMETRY ---
   const workloadMesh = useMemo(() => {
     const mesh: Record<string, number> = {};
     tasks.forEach(t => {
@@ -229,8 +220,8 @@ export default function GlobalTaskRegistry() {
     }
   };
 
-  const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleAttachmentUpload = async ( Leeds: React.ChangeEvent<HTMLInputElement>) => {
+    const file = Leeds.target.files?.[0];
     if (!file || !user) return;
     
     setUploadProgress(1);
@@ -340,7 +331,6 @@ export default function GlobalTaskRegistry() {
         </div>
       </div>
 
-      {/* FILTER RIBBON */}
       <Card className="border-none glass-card p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           <div className="relative col-span-1 lg:col-span-1">
@@ -511,7 +501,6 @@ export default function GlobalTaskRegistry() {
         </Card>
       )}
 
-      {/* --- TASK ARCHITECT DIALOG --- */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
           <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
@@ -620,9 +609,6 @@ export default function GlobalTaskRegistry() {
                            );
                          })}
                       </div>
-                      <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest px-2 italic">
-                         Personnel not in the project team are marked as OVERRIDE nodes. High workload is flagged at 3+ active tasks.
-                      </p>
                    </div>
 
                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-border/10">
@@ -646,7 +632,7 @@ export default function GlobalTaskRegistry() {
                       </h4>
                       <div className="grid grid-cols-1 gap-2">
                         {form.attachments.map((file, idx) => (
-                          <div key={idx} className="flex items-center justify-between p-3 bg-primary/5 rounded-xl border border-primary/10 animate-fade-in-up">
+                          <div key={idx} className="flex items-center justify-between p-3 bg-primary/5 rounded-xl border border-primary/20 animate-fade-in-up">
                               <div className="flex items-center gap-3 truncate">
                                 <FileIcon className="w-4 h-4 text-primary opacity-40" />
                                 <span className="text-[10px] font-bold truncate">{file.fileName}</span>
@@ -664,7 +650,7 @@ export default function GlobalTaskRegistry() {
                               <Loader2 className="w-4 h-4 animate-spin text-primary" />
                             ) : (
                               <div className="flex items-center gap-2 text-[10px] font-black uppercase opacity-40 group-hover:opacity-100 transition-opacity">
-                                <Plus className="w-3 h-3" /> Add Artifact
+                                <Plus className="w-3.5 h-3.5" /> Add Artifact
                               </div>
                             )}
                             <input type="file" ref={attachmentInputRef} className="hidden" onChange={handleAttachmentUpload} />
@@ -679,7 +665,7 @@ export default function GlobalTaskRegistry() {
                 <div className="space-y-1">
                    <p className="text-xs font-black uppercase tracking-widest text-primary">Mission Integrity Active</p>
                    <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                      Stabilizing this task will notify all assignees and record the transition in the forensic audit ledger. Assignments to overloaded personnel are permitted but flagged for technical oversight.
+                      Stabilizing this task will notify all assignees and record the transition in the forensic audit ledger.
                    </p>
                 </div>
              </div>
