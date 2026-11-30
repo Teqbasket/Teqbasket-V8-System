@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -10,7 +9,6 @@ import {
   Server, 
   Lock, 
   Globe, 
-  ArrowRight, 
   Settings2, 
   AlertCircle, 
   ShieldAlert,
@@ -28,15 +26,14 @@ import {
   Plus,
   Trash2,
   ImageIcon,
-  FileCheck,
   Eye,
   EyeOff,
   SearchCode,
-  ShieldX,
   Gauge,
   Database,
   Binary,
-  Monitor
+  Monitor,
+  Smartphone
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -60,7 +57,7 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
-import { Slider } from '@/components/ui/slider';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
  * APN Remote Storage Orchestration Node - STABILIZED v5.1
@@ -537,7 +534,7 @@ export default function RemoteStoragePage() {
                 </div>
 
                 <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
-                   <FileCheck className="w-5 h-5 text-primary shrink-0" />
+                   <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
                    <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                      The technical handshake has been confirmed. The binary artifact has been successfully propagated to the remote registry and is reachable via the public endpoint.
                    </p>
