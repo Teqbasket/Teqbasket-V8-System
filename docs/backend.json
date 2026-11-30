@@ -1,3 +1,4 @@
+
 {
   "description": "Unified Data Registry for APN WebWorks Business OS. Orchestrates CRM, ERP, Finance, CMS, and DevOps modules.",
   "modules": {
@@ -77,7 +78,10 @@
         "participantIds": { "type": "array", "items": { "type": "string" } },
         "location": { "type": "string" },
         "type": { "type": "string", "enum": ["ONE_ON_ONE", "TEAM_MEETING", "CLIENT_SYNC", "INTERNAL_REVIEW"] },
-        "status": { "type": "string", "enum": ["SCHEDULED", "COMPLETED", "CANCELLED"] }
+        "status": { "type": "string", "enum": ["SCHEDULED", "COMPLETED", "CANCELLED", "NO_SHOW", "RESCHEDULED"] },
+        "meetingNotes": { "type": "string" },
+        "nextSteps": { "type": "string" },
+        "convertedProjectId": { "type": "string" }
       }
     },
     "ProjectCase": {

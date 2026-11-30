@@ -1,3 +1,4 @@
+
 import { ApnPermission } from '@/core/security/permissions';
 
 /**
@@ -305,8 +306,8 @@ export type ProjectStatus =
   | 'DOCUMENTS'
   | 'PORTFOLIO_DRAFT' 
   | 'REVIEW_REQUEST' 
-  | 'MONITORING'
-  | 'MAINTENANCE'
+  | 'MONITORING' 
+  | 'MAINTENANCE' 
   | 'PUBLISHED' 
   | 'ARCHIVED' 
   | 'ON_HOLD' 
@@ -1179,7 +1180,7 @@ export interface MailHealthStats {
 // =========================================================================
 
 export type AppointmentType = 'ONE_ON_ONE' | 'TEAM_MEETING' | 'CLIENT_SYNC' | 'INTERNAL_REVIEW' | 'OTHER';
-export type AppointmentStatus = 'SCHEDULED' | 'COMPLETED' | 'CANCELLED';
+export type AppointmentStatus = 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW' | 'RESCHEDULED';
 
 export interface AppointmentChangeNode {
   timestamp: any;
@@ -1202,6 +1203,9 @@ export interface TeamAppointment extends BaseEntity {
   clientEmail?: string;
   clientPhone?: string;
   timezone?: string;
+  meetingNotes?: string;
+  nextSteps?: string;
+  convertedProjectId?: string;
   notificationStatus?: Record<string, { status: 'PENDING' | 'SENT' | 'FAILED'; lastError?: string; sentAt?: any }>;
   changeHistory?: AppointmentChangeNode[];
 }

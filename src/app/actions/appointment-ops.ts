@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -7,15 +8,16 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { generateAPNId } from '@/lib/id-generator';
 import { dispatchNotification } from '@/services/notifications/kernel';
+import { createProjectNode } from '@/app/actions/project-management';
 import * as admin from 'firebase-admin';
 import { format, subHours, isBefore, isAfter } from 'date-fns';
 import type { TeamAppointment, AppointmentStatus, Reminder } from '@/types/domain';
 
 /**
- * APN Team Appointment Orchestration Kernel - LIFECYCLE HARDENED v4.0
+ * APN Team Appointment Orchestration Kernel - FOLLOW-UP ENABLED v5.0
  * 
  * High-fidelity management of internal-only team meetings and client syncs.
- * Integrated with Temporal Collision Guard, 24h/1h Reminders, and Change History mesh.
+ * Integrated with Temporal Collision Guard, 24h/1h Reminders, and Mission Conversion.
  */
 
 /**
@@ -69,7 +71,6 @@ export async function checkAppointmentCollisions(params: {
 
 /**
  * MISSION DISPATCHER: Orchestrates external and internal notifications.
- * Enforces idempotency via registry status tracking.
  */
 async function propagateAppointmentNotifications(appointmentId: string, eventType: 'CONFIRMED' | 'UPDATED' | 'CANCELLED') {
   try {
@@ -139,7 +140,6 @@ async function initializeAppointmentReminders(appointmentId: string, startTime: 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const now = new Date();
 
-    // Define Milestone Times
     const milestones = [
       { hours: 24, label: '24-hour' },
       { hours: 1, label: '1-hour' }
@@ -150,11 +150,7 @@ async function initializeAppointmentReminders(appointmentId: string, startTime: 
     for (const milestone of milestones) {
       const reminderTime = subHours(startTime, milestone.hours);
       
-      // Skip if milestone has already elapsed
-      if (isBefore(reminderTime, now)) {
-        console.log(`[APPOINTMENT REMINDERS] Skipping ${milestone.label} reminder for ${appointmentId} (Terminus reached).`);
-        continue;
-      }
+      if (isBefore(reminderTime, now)) continue;
 
       const reminderId = `REM_${appointmentId}_${milestone.hours}H`;
       const reminderRef = adminDb.collection('reminders').doc(reminderId);
@@ -175,7 +171,7 @@ async function initializeAppointmentReminders(appointmentId: string, startTime: 
         isSeriesMaster: false,
         channels: ['EMAIL', 'IN_APP', 'SMS'],
         participants: data.participantIds,
-        clientId: 'NONE', // We associate directly with appointment metadata
+        clientId: 'NONE', 
         metadata: {
            appointmentId,
            clientEmail: data.clientEmail,
@@ -183,7 +179,7 @@ async function initializeAppointmentReminders(appointmentId: string, startTime: 
            location: data.location,
            isAppointmentReminder: true
         },
-        visibility: 'PUBLIC', // Allow client reach
+        visibility: 'PUBLIC', 
         createdAt: timestamp,
         updatedAt: timestamp,
         isDeleted: false
@@ -223,24 +219,13 @@ async function purgeAppointmentReminders(appointmentId: string) {
   }
 }
 
-export async function retryAppointmentNotification(appointmentId: string) {
-  try {
-    const actorUid = await getVerifiedUid();
-    if (!actorUid) throw new Error('Unauthenticated');
-    await propagateAppointmentNotifications(appointmentId, 'UPDATED');
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
 export async function stabilizeAppointmentNode(data: Partial<TeamAppointment>, forceOverride: boolean = false) {
   try {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
 
     const isAuthorized = await verifyPermission(actorUid, APN_PERMISSIONS.APPOINTMENTS_MANAGE);
-    if (!isAuthorized) throw new Error('Unauthorized privilege level for scheduling.');
+    if (!isAuthorized) throw new Error('Unauthorized');
 
     const userDoc = await adminDb.collection('users').doc(actorUid).get();
     const actorEmail = userDoc.data()?.email || 'orchestrator@apn.com';
@@ -257,7 +242,6 @@ export async function stabilizeAppointmentNode(data: Partial<TeamAppointment>, f
        if (existingDoc.exists) existingData = existingDoc.data() as TeamAppointment;
     }
 
-    // Process dates for Firestore
     const startTime = data.startTime instanceof Date 
       ? data.startTime 
       : typeof data.startTime === 'string' 
@@ -270,7 +254,6 @@ export async function stabilizeAppointmentNode(data: Partial<TeamAppointment>, f
         ? new Date(data.endTime)
         : (data.endTime as admin.firestore.Timestamp).toDate();
 
-    // --- TEMPORAL COLLISION GUARD ---
     if (!forceOverride && isNew) {
       const collisionCheck = await checkAppointmentCollisions({
         id: docId,
@@ -284,7 +267,7 @@ export async function stabilizeAppointmentNode(data: Partial<TeamAppointment>, f
           success: false, 
           conflictError: true, 
           conflicts: collisionCheck.conflicts,
-          error: 'Temporal Collision Detected: One or more participants are already stabilized for this window.' 
+          error: 'Temporal Collision Detected.' 
         };
       }
     }
@@ -292,12 +275,11 @@ export async function stabilizeAppointmentNode(data: Partial<TeamAppointment>, f
     const firestoreStart = admin.firestore.Timestamp.fromDate(startTime);
     const firestoreEnd = admin.firestore.Timestamp.fromDate(endTime);
 
-    // --- CHANGE HISTORY MESH ---
     const historyEntry = !isNew && existingData ? {
       timestamp: admin.firestore.Timestamp.now(),
       actorUid,
       actorEmail,
-      changes: `Registry Calibration: Time shifted to ${format(startTime, 'HH:mm')} on ${format(startTime, 'yyyy-MM-dd')}. Location: ${data.location || 'Mesh'}.`
+      changes: `Registry Calibration: Time shifted to ${format(startTime, 'HH:mm')} on ${format(startTime, 'yyyy-MM-dd')}.`
     } : null;
 
     const payload: any = {
@@ -324,30 +306,137 @@ export async function stabilizeAppointmentNode(data: Partial<TeamAppointment>, f
       }
       await ref.update(payload);
       
-      // If time has shifted, we must purge old reminders and re-initialize
       const oldStart = (existingData?.startTime as admin.firestore.Timestamp)?.toDate();
       if (oldStart && oldStart.getTime() !== startTime.getTime()) {
          await purgeAppointmentReminders(docId);
       }
     }
 
-    // --- MISSION PROPAGATION ---
     await propagateAppointmentNotifications(docId, isNew ? 'CONFIRMED' : 'UPDATED');
     await initializeAppointmentReminders(docId, startTime);
 
-    await logAuditEvent({
-      actorUid: actorUid,
-      actorEmail: actorEmail,
-      action: isNew ? 'APPOINTMENT_INITIALIZE' : 'APPOINTMENT_UPDATE',
-      resource: 'team_appointments',
-      resourceId: docId,
-      status: 'success',
-      metadata: { title: data.title, type: data.type, forcedOverride: forceOverride }
-    });
-
     return { success: true, id: docId };
   } catch (error: any) {
-    console.error('[APPOINTMENT KERNEL] Stabilization Failure:', error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * FOLLOW-UP ARCHITECT: Stabilizes meeting outcome and documentation.
+ */
+export async function saveAppointmentFollowUp(id: string, data: {
+  status: AppointmentStatus;
+  meetingNotes: string;
+  nextSteps: string;
+}) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const ref = adminDb.collection('team_appointments').doc(id);
+    
+    await ref.update({
+      ...data,
+      updatedAt: timestamp
+    });
+
+    if (data.status === 'CANCELLED') {
+       await purgeAppointmentReminders(id);
+       await propagateAppointmentNotifications(id, 'CANCELLED');
+    }
+
+    await logAuditEvent({
+      actorUid,
+      actorEmail: 'staff-officer',
+      action: 'APPOINTMENT_FOLLOW_UP',
+      resource: 'team_appointments',
+      resourceId: id,
+      status: 'success',
+      metadata: { newStatus: data.status }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * MISSION CONVERSION: Transition contact node to production project.
+ */
+export async function convertAppointmentToProject(appointmentId: string, projectPayload: any) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+
+    const aptRef = adminDb.collection('team_appointments').doc(appointmentId);
+    const aptDoc = await aptRef.get();
+    if (!aptDoc.exists) throw new Error('Appointment not found.');
+    const apt = aptDoc.data() as TeamAppointment;
+
+    // 1. Resolve Identity Node (Client)
+    let clientId = projectPayload.clientId;
+    
+    if (!clientId && apt.clientEmail) {
+       const clientSnap = await adminDb.collection('clients')
+         .where('email', '==', apt.clientEmail.toLowerCase())
+         .limit(1)
+         .get();
+       
+       if (!clientSnap.empty) {
+          clientId = clientSnap.docs[0].id;
+       } else {
+          // Initialize New Client Node
+          const serial = Math.floor(Math.random() * 1000000);
+          const displayId = generateAPNId('CL', serial);
+          const clientRes = await adminDb.collection('clients').add({
+            name: apt.clientName || 'New Liaison',
+            company: projectPayload.companyName || apt.clientName || 'New Entity',
+            email: apt.clientEmail.toLowerCase(),
+            phone: apt.clientPhone || '',
+            status: 'ACTIVE',
+            displayId,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            isDeleted: false
+          });
+          clientId = clientRes.id;
+       }
+    }
+
+    if (!clientId) throw new Error('Identity resolution failed. Email node required.');
+
+    // 2. Initialize Production Mission
+    const projectResult = await createProjectNode({
+      ...projectPayload,
+      clientId,
+      status: 'PLANNING'
+    });
+
+    if (!projectResult.success) throw new Error(projectResult.error);
+
+    // 3. Finalize Appointment Hub
+    await aptRef.update({
+       status: 'COMPLETED',
+       convertedProjectId: projectResult.id,
+       updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { success: true, projectId: projectResult.id };
+
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function retryAppointmentNotification(appointmentId: string) {
+  try {
+    const actorUid = await getVerifiedUid();
+    if (!actorUid) throw new Error('Unauthenticated');
+    await propagateAppointmentNotifications(appointmentId, 'UPDATED');
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }

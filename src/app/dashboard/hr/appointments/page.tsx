@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -41,7 +42,11 @@ import {
   RefreshCcw,
   BellRing,
   LogOut,
-  Ban
+  Ban,
+  FileEdit,
+  ClipboardList,
+  BadgeCheck,
+  UserCheck
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -85,7 +90,14 @@ import {
 import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { stabilizeAppointmentNode, purgeAppointmentNode, updateAppointmentStatus, retryAppointmentNotification } from '@/app/actions/appointment-ops';
+import { 
+  stabilizeAppointmentNode, 
+  purgeAppointmentNode, 
+  updateAppointmentStatus, 
+  retryAppointmentNotification,
+  saveAppointmentFollowUp,
+  convertAppointmentToProject
+} from '@/app/actions/appointment-ops';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { where, orderBy } from 'firebase/firestore';
@@ -93,15 +105,17 @@ import { where, orderBy } from 'firebase/firestore';
 type CalendarView = 'month' | 'agenda';
 
 /**
- * APN Internal Team Calendar - STABILIZED v4.0
+ * APN Internal Team Calendar - FOLLOW-UP ENABLED v5.0
  * 
  * Orchestrates technical discovery meetings and internal synchronization nodes.
- * Features: Automated Reminders (24h/1h), Conflict Mesh, and Change History.
+ * Features: Follow-up Documentation, Mission Conversion, and Automated Reminders.
  */
 export default function TeamAppointmentsHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [activeView, setActiveView] = useState<CalendarView>('month');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
+  const [isConvertOpen, setIsConvertOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -125,7 +139,9 @@ export default function TeamAppointmentsHub() {
   );
 
   const { data: staffMembers } = useFetchMesh<any>('staff_members', [where('isDeleted', '==', false)], 100);
+  const { data: clients } = useFetchMesh<any>('clients', [where('isDeleted', '==', false)], 500);
   const { data: reminders } = useQueryMesh<any>('reminders', [where('isDeleted', '==', false)], 500);
+  const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE'), where('status', '==', 'published')], 100);
 
   const [form, setForm] = useState<any>({
     id: '',
@@ -145,6 +161,23 @@ export default function TeamAppointmentsHub() {
     participantIds: []
   });
 
+  const [followUpForm, setFollowUpForm] = useState({
+    status: 'COMPLETED' as any,
+    meetingNotes: '',
+    nextSteps: ''
+  });
+
+  const [convertForm, setConvertForm] = useState({
+    clientId: '',
+    companyName: '',
+    serviceId: '',
+    description: '',
+    cost: '0',
+    budget: '2500-5000'
+  });
+
+  const [selectedAppointment, setSelectedAppointment] = useState<any>(null);
+
   const resolveDate = (val: any) => val?.toDate ? val.toDate() : (val ? new Date(val) : null);
 
   const handleSave = async (force: boolean = false) => {
@@ -158,7 +191,7 @@ export default function TeamAppointmentsHub() {
       const endDateTime = new Date(`${form.date}T${form.endTime}`);
       
       if (isBefore(endDateTime, startDateTime)) {
-        toast({ variant: 'destructive', title: "Temporal Anomaly", description: "Terminus (End Time) must occur after initialization." });
+        toast({ variant: 'destructive', title: "Temporal Anomaly", description: "Terminus must occur after initialization." });
         setIsProcessing(null);
         return;
       }
@@ -170,7 +203,7 @@ export default function TeamAppointmentsHub() {
       }, force);
 
       if (result.success) {
-        toast({ title: "Appointment Stabilized", description: "Node propagated to internal registry and dispatch mesh." });
+        toast({ title: "Appointment Stabilized" });
         setIsDialogOpen(false);
         resetForm();
       } else if (result.conflictError) {
@@ -183,6 +216,64 @@ export default function TeamAppointmentsHub() {
     } finally {
       setIsProcessing(null);
     }
+  };
+
+  const handleFollowUpSave = async () => {
+    if (!selectedAppointment) return;
+    setIsProcessing('save_follow_up');
+    try {
+      const res = await saveAppointmentFollowUp(selectedAppointment.id, followUpForm);
+      if (res.success) {
+        toast({ title: "Follow-up Stabilized", description: "Outcome recorded in registry." });
+        setIsFollowUpOpen(false);
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleFinalizeConversion = async () => {
+    if (!selectedAppointment) return;
+    setIsProcessing('convert');
+    try {
+      const res = await convertAppointmentToProject(selectedAppointment.id, convertForm);
+      if (res.success) {
+        toast({ title: "Mission Initialized", description: "Redirecting to new Project Hub..." });
+        setIsConvertOpen(false);
+        router.push(`/dashboard/projects/${res.projectId}`);
+      } else {
+        toast({ variant: 'destructive', title: "Conversion Failed", description: res.error });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const handleOpenFollowUp = (ev: any) => {
+     setSelectedAppointment(ev);
+     setFollowUpForm({
+        status: ev.status === 'SCHEDULED' ? 'COMPLETED' : ev.status,
+        meetingNotes: ev.meetingNotes || '',
+        nextSteps: ev.nextSteps || ''
+     });
+     setIsFollowUpOpen(true);
+  };
+
+  const handleOpenConvert = (ev: any) => {
+     setSelectedAppointment(ev);
+     
+     // Detect if client already exists by email
+     const existingClient = clients.find(c => c.email?.toLowerCase() === ev.clientEmail?.toLowerCase());
+     
+     setConvertForm({
+        clientId: existingClient?.id || '',
+        companyName: existingClient?.company || ev.clientName || '',
+        serviceId: '',
+        description: ev.description || '',
+        cost: '0',
+        budget: '2500-5000'
+     });
+     setIsConvertOpen(true);
   };
 
   const handleStatusUpdate = async (id: string, status: any) => {
@@ -335,10 +426,10 @@ export default function TeamAppointmentsHub() {
                  <MonthGrid date={currentDate} events={sortedEvents} onSelect={handleEditNode} />
                ) : (
                  <div className="p-10 space-y-6">
-                    {sortedEvents.filter(e => isAfter(resolveDate(e.startTime)!, startOfDay(new Date()))).length === 0 ? (
-                      <EmptyState icon={Clock} title="Agenda Quiescent" description="No upcoming appointments resolved in current cycle." />
+                    {sortedEvents.length === 0 ? (
+                      <EmptyState icon={Clock} title="Registry Empty" description="No appointments resolved in current cycle." />
                     ) : (
-                      sortedEvents.filter(e => isAfter(resolveDate(e.startTime)!, startOfDay(new Date()))).map((ev) => (
+                      sortedEvents.map((ev) => (
                         <AppointmentCard 
                            key={ev.id} 
                            appointment={ev} 
@@ -347,6 +438,7 @@ export default function TeamAppointmentsHub() {
                            isProcessing={isProcessing === ev.id}
                            onRetry={() => handleRetryDispatch(ev.id)}
                            onEdit={() => handleEditNode(ev)}
+                           onFollowUp={() => handleOpenFollowUp(ev)}
                            onStatus={(s) => handleStatusUpdate(ev.id, s)}
                         />
                       ))
@@ -360,7 +452,7 @@ export default function TeamAppointmentsHub() {
         <aside className="space-y-8">
            <Card className="border-none glass-card p-8 space-y-8">
               <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                 <Zap className="w-4 h-4" /> Next Discovery
+                 <Zap className="w-4 h-4" /> Upcoming Session
               </h3>
               {(() => {
                 const next = sortedEvents.find(e => e.status === 'SCHEDULED' && isAfter(resolveDate(e.startTime)!, new Date()));
@@ -368,7 +460,7 @@ export default function TeamAppointmentsHub() {
                 return (
                   <div className="space-y-4">
                     <div className="p-5 bg-primary/5 border border-primary/20 rounded-2xl animate-fade-in-up">
-                       <p className="text-[10px] font-black uppercase text-primary mb-2">Happening Soon</p>
+                       <p className="text-[10px] font-black uppercase text-primary mb-2">Technical Discovery</p>
                        <p className="font-bold text-sm leading-tight uppercase">{next.title}</p>
                        <div className="flex items-center gap-2 mt-3 text-[10px] font-bold text-muted-foreground">
                           <Clock className="w-3.5 h-3.5" />
@@ -383,10 +475,10 @@ export default function TeamAppointmentsHub() {
            <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-6 shadow-inner">
               <div className="flex items-center gap-4">
                  <ShieldCheck className="w-6 h-6 text-primary" />
-                 <h4 className="text-sm font-black uppercase tracking-widest">Internal Mesh</h4>
+                 <h4 className="text-sm font-black uppercase tracking-widest">Team Node</h4>
               </div>
               <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                Appointments stabilized here are strictly isolated to the organizational staff mesh. Clients do not possess visibility of internal meeting narratives.
+                Appointments are strictly isolated to the organizational staff mesh. Internal notes are forensicially restricted to the administrative hub.
               </p>
            </div>
         </aside>
@@ -399,57 +491,24 @@ export default function TeamAppointmentsHub() {
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                  <TargetIcon className="w-10 h-10 text-primary" />
               </div>
-              <DialogTitle className="text-3xl font-black uppercase">Appointment Architect</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Define meeting parameters for the discovery mesh.</DialogDescription>
+              <DialogTitle className="text-3xl font-black uppercase">{selectedAppointment ? 'Modify Hub' : 'Appointment Architect'}</DialogTitle>
            </DialogHeader>
 
            <div className="flex-1 py-8 space-y-12 overflow-y-auto custom-scrollbar pr-4">
-              
-              {/* --- CONFLICT ALERT VIEWPORT --- */}
               {showConflictWarning && (
                 <div className="p-8 bg-destructive/5 border-2 border-destructive/20 rounded-[2rem] space-y-6 animate-fade-in-up">
                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-destructive/10 rounded-xl flex items-center justify-center text-destructive">
-                         <ShieldAlert className="w-7 h-7" />
-                      </div>
+                      <ShieldAlert className="w-10 h-10 text-destructive" />
                       <div className="space-y-1">
                          <p className="text-xl font-black uppercase text-destructive tracking-tight">Temporal Collision</p>
                          <p className="text-xs font-bold text-destructive/60 uppercase tracking-widest">Overlap detected in personnel registry.</p>
                       </div>
                    </div>
-
-                   <div className="space-y-3">
-                      {conflicts.map((c, i) => (
-                        <div key={i} className="flex items-center justify-between p-4 bg-background/50 rounded-2xl border border-destructive/10">
-                           <div className="flex items-center gap-4">
-                              <TriangleAlert className="w-4 h-4 text-destructive opacity-40" />
-                              <div className="min-w-0">
-                                 <p className="text-sm font-bold truncate uppercase">{c.title}</p>
-                                 <p className="text-[9px] font-black uppercase opacity-60">Occurs: {format(new Date(c.startTime), 'HH:mm')}</p>
-                              </div>
-                           </div>
-                           <Badge variant="destructive" className="text-[7px] font-black uppercase h-5">COLLISION</Badge>
-                        </div>
-                      ))}
-                   </div>
-
-                   {isAdmin ? (
+                   {isAdmin && (
                       <div className="flex items-center justify-between gap-6 pt-4 border-t border-destructive/10">
-                         <p className="text-[10px] font-medium text-muted-foreground uppercase leading-relaxed">
-                            Administrative override available. You may forensicially bypass the collision guard.
-                         </p>
-                         <Button 
-                          onClick={() => handleSave(true)} 
-                          disabled={isProcessing !== null}
-                          className="rounded-xl h-11 px-8 bg-destructive text-white font-black uppercase text-[9px] shadow-xl"
-                         >
-                            Force Stabilize
-                         </Button>
+                         <p className="text-[10px] font-medium text-muted-foreground uppercase leading-relaxed">Administrative override available.</p>
+                         <Button onClick={() => handleSave(true)} className="rounded-xl h-11 px-8 bg-destructive text-white font-black uppercase text-[9px] shadow-xl">Force Stabilize</Button>
                       </div>
-                   ) : (
-                      <p className="text-xs font-bold text-muted-foreground text-center pt-4 italic">
-                        Please select another temporal window or contact an administrator for override.
-                      </p>
                    )}
                 </div>
               )}
@@ -457,27 +516,24 @@ export default function TeamAppointmentsHub() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                  <div className="space-y-8">
                     <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2"><FileText className="w-4 h-4" /> Core Context</h3>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Meeting Purpose (Title)</Label><Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Engagement Node (Client Name)</Label><Input value={form.clientName} onChange={e => setForm({...form, clientName: e.target.value})} className="h-12 rounded-xl" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Meeting Purpose</Label><Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Client Node</Label><Input value={form.clientName} onChange={e => setForm({...form, clientName: e.target.value})} className="h-12 rounded-xl" /></div>
                     <div className="grid grid-cols-2 gap-4">
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Client Email</Label><Input value={form.clientEmail} onChange={e => setForm({...form, clientEmail: e.target.value})} className="h-11 rounded-xl" /></div>
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Client Phone</Label><Input value={form.clientPhone} onChange={e => setForm({...form, clientPhone: e.target.value})} className="h-11 rounded-xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Email</Label><Input value={form.clientEmail} onChange={e => setForm({...form, clientEmail: e.target.value})} className="h-11 rounded-xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Phone</Label><Input value={form.clientPhone} onChange={e => setForm({...form, clientPhone: e.target.value})} className="h-11 rounded-xl" /></div>
                     </div>
                  </div>
 
                  <div className="space-y-8">
-                    <h3 className="text-xs font-black uppercase tracking-[0.3em] text-accent flex items-center gap-2"><Clock className="w-4 h-4" /> Temporal Handshake</h3>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Registry Date</Label><Input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})} className="h-11 rounded-xl" /></div>
+                    <h3 className="text-xs font-black uppercase tracking-[0.3em] text-accent flex items-center gap-2"><Clock className="w-4 h-4" /> Temporal Mesh</h3>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Date</Label><Input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})} className="h-11 rounded-xl" /></div>
                     <div className="grid grid-cols-2 gap-4">
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Start Time</Label><Input type="time" value={form.startTime} onChange={e => setForm({...form, startTime: e.target.value})} className="h-11 rounded-xl" /></div>
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">End Time</Label><Input type="time" value={form.endTime} onChange={e => setForm({...form, endTime: e.target.value})} className="h-11 rounded-xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Start</Label><Input type="time" value={form.startTime} onChange={e => setForm({...form, startTime: e.target.value})} className="h-11 rounded-xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase ml-1">End</Label><Input type="time" value={form.endTime} onChange={e => setForm({...form, endTime: e.target.value})} className="h-11 rounded-xl" /></div>
                     </div>
                     <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase ml-1">Technical Location / URL</Label>
-                       <div className="relative group">
-                          <Video className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                          <Input placeholder="Microsoft Teams / Address" value={form.location} onChange={e => setForm({...form, location: e.target.value})} className="pl-12 h-11 rounded-xl" />
-                       </div>
+                       <Label className="text-[10px] font-black uppercase ml-1">Link / Location</Label>
+                       <Input value={form.location} onChange={e => setForm({...form, location: e.target.value})} className="h-11 rounded-xl" />
                     </div>
                  </div>
               </div>
@@ -489,36 +545,127 @@ export default function TeamAppointmentsHub() {
                        const uid = member.uid || member.id;
                        const isSelected = form.participantIds.includes(uid);
                        return (
-                          <div 
-                             key={uid} 
-                             onClick={() => toggleParticipant(uid)}
-                             className={cn(
-                                "p-3 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between",
-                                isSelected ? "bg-primary/10 border-primary shadow-lg" : "bg-secondary/5 border-transparent hover:border-primary/20"
-                             )}
-                          >
-                             <div className="flex items-center gap-3">
-                                <Avatar className="h-8 w-8"><AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback></Avatar>
-                                <span className="text-[10px] font-bold uppercase truncate max-w-[100px]">{member.name}</span>
-                             </div>
+                          <div key={uid} onClick={() => toggleParticipant(uid)} className={cn("p-3 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between", isSelected ? "bg-primary/10 border-primary" : "bg-secondary/5 border-transparent")}>
+                             <div className="flex items-center gap-3"><Avatar className="h-8 w-8"><AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback></Avatar><span className="text-[10px] font-bold uppercase truncate">{member.name}</span></div>
                              {isSelected && <Check className="w-4 h-4 text-primary" />}
                           </div>
                        );
                     })}
                  </div>
               </div>
+           </div>
 
-              <div className="space-y-2 pt-6 border-t border-border/10">
-                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Registry Notes (Private)</Label>
-                 <Textarea value={form.internalNotes} onChange={e => setForm({...form, internalNotes: e.target.value})} className="min-h-[120px] rounded-3xl" placeholder="Strategic discovery details strictly for team eyes..." />
+           <DialogFooter className="pt-8 border-t border-border/20 shrink-0 gap-3">
+              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
+              <Button onClick={() => handleSave(false)} disabled={isProcessing === 'save' || !form.title} className="flex-1 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs">
+                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                 Stabilize Meeting
+              </Button>
+           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* --- FOLLOW-UP VIEWPORT DIALOG --- */}
+      <Dialog open={isFollowUpOpen} onOpenChange={setIsFollowUpOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 h-[80vh] flex flex-col shadow-3xl">
+           <DialogHeader className="text-center space-y-4 shrink-0">
+              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                 <FileEdit className="w-10 h-10 text-primary" />
+              </div>
+              <DialogTitle className="text-3xl font-black uppercase">Follow-up Protocol</DialogTitle>
+              <DialogDescription className="text-lg font-medium text-center">Stabilize meeting results and next steps.</DialogDescription>
+           </DialogHeader>
+
+           <div className="flex-1 py-8 space-y-8 overflow-y-auto custom-scrollbar pr-4">
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Registry Outcome (Status)</Label>
+                 <Select value={followUpForm.status} onValueChange={(v: any) => setFollowUpForm({...followUpForm, status: v})}>
+                    <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/50"><SelectValue /></SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                       <SelectItem value="COMPLETED">COMPLETED (Node Stabilized)</SelectItem>
+                       <SelectItem value="NO_SHOW">NO-SHOW (Liaison Absent)</SelectItem>
+                       <SelectItem value="CANCELLED">CANCELLED (Terminated)</SelectItem>
+                    </SelectContent>
+                 </Select>
+              </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Internal Meeting Notes (Private)</Label>
+                 <Textarea value={followUpForm.meetingNotes} onChange={e => setFollowUpForm({...followUpForm, meetingNotes: e.target.value})} className="min-h-[150px] rounded-3xl" placeholder="Record technical discovery details..." />
+              </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Propagated Next Steps</Label>
+                 <Textarea value={followUpForm.nextSteps} onChange={e => setFollowUpForm({...followUpForm, nextSteps: e.target.value})} className="min-h-[100px] rounded-3xl" placeholder="Define subsequent mission objectives..." />
               </div>
            </div>
 
            <DialogFooter className="pt-8 border-t border-border/20 shrink-0 gap-3">
-              <Button variant="ghost" onClick={() => { setIsDialogOpen(false); resetForm(); }} className="rounded-xl h-12 px-8">Abort</Button>
-              <Button onClick={() => handleSave(false)} disabled={isProcessing === 'save' || !form.title} className="flex-1 shadow-3xl h-14 rounded-[1.5rem] bg-primary text-white font-black uppercase text-xs tracking-widest">
-                 {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                 Stabilize Appointment
+              <Button variant="ghost" onClick={() => setIsFollowUpOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
+              <div className="flex gap-4 flex-1">
+                 {followUpForm.status === 'COMPLETED' && !selectedAppointment?.convertedProjectId && (
+                    <Button variant="outline" onClick={() => handleOpenConvert(selectedAppointment)} className="h-12 px-8 rounded-xl font-black uppercase text-[10px] border-primary/20 text-primary">
+                       <Rocket className="w-4 h-4 mr-2" /> Convert to Mission
+                    </Button>
+                 )}
+                 <Button onClick={handleFollowUpSave} disabled={isProcessing === 'save_follow_up'} className="flex-1 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs">
+                    {isProcessing === 'save_follow_up' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                    Save Follow-up
+                 </Button>
+              </div>
+           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* --- MISSION CONVERSION DIALOG --- */}
+      <Dialog open={isConvertOpen} onOpenChange={setIsConvertOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 shadow-3xl">
+           <DialogHeader className="text-center space-y-4">
+              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
+                 <Rocket className="w-10 h-10 text-primary animate-pulse" />
+              </div>
+              <DialogTitle className="text-3xl font-black uppercase">Mission Conversion</DialogTitle>
+              <DialogDescription className="text-lg font-medium">Initialize a new production project from this discovery node.</DialogDescription>
+           </DialogHeader>
+
+           <div className="py-8 space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-10 bg-primary/5 rounded-[2rem] border border-primary/20">
+                 <div className="space-y-4">
+                    <Label className="text-[10px] font-black uppercase text-primary ml-1">Identity Mesh Resolution</Label>
+                    {convertForm.clientId ? (
+                      <div className="p-4 bg-background border border-primary/20 rounded-2xl flex items-center gap-3">
+                         <UserCheck className="w-5 h-5 text-green-500" />
+                         <span className="font-bold text-sm">Identity Resolved: {convertForm.companyName}</span>
+                      </div>
+                    ) : (
+                      <div className="p-4 bg-background border border-orange-500/20 rounded-2xl flex items-center gap-3">
+                         <UserPlus className="w-5 h-5 text-orange-500" />
+                         <span className="font-bold text-sm">New Identity Initialization Required</span>
+                      </div>
+                    )}
+                 </div>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase text-primary ml-1">Service Module</Label>
+                    <Select value={convertForm.serviceId} onValueChange={v => setConvertForm({...convertForm, serviceId: v})}>
+                       <SelectTrigger className="h-11 rounded-xl bg-background border-border/50"><SelectValue placeholder="Select Capability" /></SelectTrigger>
+                       <SelectContent className="rounded-xl">
+                          {services.map(s => <SelectItem key={s.id} value={s.id}>{s.title.toUpperCase()}</SelectItem>)}
+                       </SelectContent>
+                    </Select>
+                 </div>
+              </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Production Narrative</Label>
+                 <Textarea value={convertForm.description} onChange={e => setConvertForm({...convertForm, description: e.target.value})} className="min-h-[120px] rounded-3xl" />
+              </div>
+           </div>
+
+           <DialogFooter className="gap-3">
+              <Button variant="ghost" onClick={() => setIsConvertOpen(false)} className="rounded-xl h-12">Abort</Button>
+              <Button onClick={handleFinalizeConversion} disabled={isProcessing === 'convert' || !convertForm.serviceId} className="flex-1 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest">
+                 {isProcessing === 'convert' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
+                 Initialize Mission Hub
               </Button>
            </DialogFooter>
         </DialogContent>
@@ -575,9 +722,6 @@ function MonthGrid({ date, events, onSelect }: { date: Date, events: any[], onSe
                       <p className="text-[7px] font-bold opacity-60 uppercase mt-0.5">{format(ev.startTime.toDate ? ev.startTime.toDate() : new Date(ev.startTime), 'HH:mm')}</p>
                     </div>
                   ))}
-                  {dayEvents.length > 3 && (
-                    <p className="text-[8px] font-black uppercase text-muted-foreground text-center pt-1">+{dayEvents.length - 3} more</p>
-                  )}
                 </div>
               </div>
             );
@@ -587,9 +731,8 @@ function MonthGrid({ date, events, onSelect }: { date: Date, events: any[], onSe
   );
 }
 
-function AppointmentCard({ appointment: ev, staff, reminders, isProcessing, onRetry, onEdit, onStatus }: { appointment: any, staff: any[], reminders: any[], isProcessing: boolean, onRetry: () => void, onEdit: () => void, onStatus: (s: any) => void }) {
+function AppointmentCard({ appointment: ev, staff, reminders, isProcessing, onRetry, onEdit, onFollowUp, onStatus }: { appointment: any, staff: any[], reminders: any[], isProcessing: boolean, onRetry: () => void, onEdit: () => void, onFollowUp: () => void, onStatus: (s: any) => void }) {
   const start = ev.startTime.toDate ? ev.startTime.toDate() : new Date(ev.startTime);
-  const end = ev.endTime.toDate ? ev.endTime.toDate() : new Date(ev.endTime);
   const nStatus = ev.notificationStatus || {};
   const emailStatus = nStatus.email || { status: 'PENDING' };
 
@@ -608,82 +751,34 @@ function AppointmentCard({ appointment: ev, staff, reminders, isProcessing, onRe
              <div className="min-w-0">
                 <h4 className="text-xl font-black uppercase tracking-tight leading-none group-hover:text-primary transition-colors truncate">{ev.title}</h4>
                 <div className="flex flex-wrap items-center gap-4 mt-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                   <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5 text-primary" /> {ev.clientName}</span>
-                   {ev.location && <span className="flex items-center gap-1.5 truncate"><Globe className="w-3.5 h-3.5 text-accent" /> {ev.location}</span>}
+                   <span className="flex items-center gap-1.5 font-bold">{ev.clientName}</span>
+                   {ev.convertedProjectId && <Badge variant="success" className="text-[7px] font-black h-4">MISSION ACTIVE</Badge>}
                 </div>
              </div>
           </div>
        </div>
 
        <div className="flex items-center gap-8 shrink-0">
-          {/* Reminder Loop Visualization */}
-          <div className="flex gap-1.5">
-             {[24, 1].map(h => {
-                const rem = reminders.find(r => r.id === `REM_${ev.id}_${h}H`);
-                const isSent = rem?.status === 'COMPLETED';
-                const isCancelled = rem?.status === 'CANCELLED';
-                return (
-                   <div key={h} className="relative group/rem">
-                      <div className={cn(
-                        "w-7 h-7 rounded-lg flex items-center justify-center border transition-all",
-                        isSent ? "bg-green-500 text-white border-green-600" : 
-                        isCancelled ? "bg-secondary text-muted-foreground border-border opacity-30" :
-                        "bg-primary/5 text-primary border-primary/20"
-                      )}>
-                         <BellRing className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/rem:block z-50">
-                         <Badge variant="secondary" className="text-[7px] font-black uppercase whitespace-nowrap">{h}h Reminder: {rem?.status || 'Pending'}</Badge>
-                      </div>
-                   </div>
-                );
-             })}
-          </div>
-
-          {/* Dispatch Status Hub */}
-          <div className="flex flex-col items-end gap-1.5">
-             <div className="flex items-center gap-2">
-                <Badge variant={emailStatus.status === 'SENT' ? 'success' : emailStatus.status === 'FAILED' ? 'destructive' : 'outline'} className="text-[7px] font-black uppercase h-5">
-                   <Mail className="w-2.5 h-2.5 mr-1" />
-                   {emailStatus.status}
-                </Badge>
-                {emailStatus.status === 'FAILED' && (
-                  <Button variant="ghost" size="icon" onClick={onRetry} disabled={isProcessing} className="h-6 w-6 rounded-md hover:bg-primary/10 text-primary">
-                    {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCcw className="w-3.5 h-3" />}
-                  </Button>
-                )}
-             </div>
-             {emailStatus.lastError && <p className="text-[7px] text-destructive font-bold uppercase truncate max-w-[120px]">{emailStatus.lastError}</p>}
-          </div>
-
-          <div className="flex -space-x-3">
-             {ev.participantIds?.slice(0, 3).map((uid: string) => {
-               const member = staff.find(s => (s.uid || s.id) === uid);
-               return (
-                 <Avatar key={uid} className="h-8 w-8 border-2 border-background shadow-lg">
-                    <AvatarFallback className="text-[8px] font-black bg-primary/10 text-primary">{member?.name?.charAt(0)}</AvatarFallback>
-                 </Avatar>
-               );
-             })}
-          </div>
           <div className="flex items-center gap-3">
              <StatusIndicator status={ev.status} label={ev.status} />
-             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                   <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 border border-border/50 group-hover:bg-primary/5 transition-all">
-                      <MoreVertical className="w-4 h-4" />
-                   </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
-                   <DropdownMenuItem onClick={onEdit} className="rounded-xl gap-3 font-bold text-xs"><Edit3 className="w-4 h-4" /> Edit Meeting</DropdownMenuItem>
-                   <DropdownMenuSeparator className="bg-border/30" />
-                   <DropdownMenuItem onClick={() => onStatus('COMPLETED')} className="rounded-xl gap-3 font-bold text-xs text-primary"><CheckCircle2 className="w-4 h-4" /> Mark Completed</DropdownMenuItem>
-                   <DropdownMenuItem onClick={() => onStatus('CANCELLED')} className="rounded-xl gap-3 font-bold text-xs text-destructive"><Ban className="w-4 h-4" /> Cancel Session</DropdownMenuItem>
-                </DropdownMenuContent>
-             </DropdownMenu>
+             <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={onFollowUp} className="h-10 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest border-primary/20 text-primary">
+                  <ClipboardList className="w-3.5 h-3.5" /> Follow-up
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 border border-border/50"><MoreVertical className="w-4 h-4" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
+                    <DropdownMenuItem onClick={onEdit} className="rounded-xl gap-3 font-bold text-xs"><Edit3 className="w-4 h-4" /> Edit Meeting</DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-border/30" />
+                    <DropdownMenuItem onClick={onRetry} disabled={isProcessing} className="rounded-xl gap-3 font-bold text-xs"><RefreshCcw className="w-4 h-4" /> Resend Confirm</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => onStatus('CANCELLED')} className="rounded-xl gap-3 font-bold text-xs text-destructive"><Ban className="w-4 h-4" /> Cancel</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+             </div>
           </div>
        </div>
     </Card>
   );
 }
-
