@@ -1,4 +1,3 @@
-
 'use client';
 
 import { 
@@ -49,7 +48,8 @@ import {
   Video,
   X,
   Zap,
-  PlayCircle
+  PlayCircle,
+  Heart
 } from 'lucide-react';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
@@ -64,19 +64,18 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
-import { where, limit, orderBy } from 'firebase/firestore';
+import { where, limit, orderBy, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/core/firebase/client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
-import { updateHRParameters } from '@/app/actions/hr-management';
 import { propagateMediaToRemote, checkRemoteCapacity, propagateChunkToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import TeamPage from '@/app/team/page';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { cn } from '@/lib/utils';
 
 // Technical Constants for Chunked Mesh
 const MAX_VIDEO_SIZE = 100 * 1024 * 1024 * 1024; // 100GB Node Boundary
@@ -97,10 +96,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN Team Architect - LARGE SCALE PROPAGATION v2.0
+ * APN Team Architect - STABILIZED v2.1
  * 
- * Orchestrates team narrative and personnel mesh with support for 100GB resumable video uploads.
- * Features: Chunked Ingestion, Multi-stage Verification, and Persistent Discovery.
+ * High-fidelity command node for the corporate team discovery mesh.
+ * Resolved Heart ReferenceError by updating lucide-react imports.
  */
 export default function TeamArchitect() {
   const { toast } = useToast();
@@ -127,6 +126,7 @@ export default function TeamArchitect() {
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
+  // Registry Sync: Page Configuration
   const { data: configNodes, loading: loadingConfig } = useQueryMesh<any>(
     'managed_content',
     [where('category', '==', 'TEAM'), where('status', '==', 'published'), limit(1)]
@@ -225,9 +225,8 @@ export default function TeamArchitect() {
   const finalizeLargeUpload = async (uploadId: string, fileName: string) => {
     setVideoUploadState(prev => ({ ...prev, status: 'FINALIZING' }));
     
-    // Remote node usually handles assembly on the final chunk, 
-    // we resolve the final URL node here.
-    const configRes = await propagateMediaToRemote(new FormData(), 'TEAM'); // Trigger metadata resolution
+    // Trigger metadata resolution through the standard propagation flow
+    const configRes = await propagateMediaToRemote(new FormData(), 'TEAM'); 
     
     if (configRes.success && configRes.url) {
        setForm(f => ({ ...f, teamStoryVideo: configRes.url }));
