@@ -1,4 +1,4 @@
-import type {NextConfig} from 'next';
+import {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['imapflow', 'mailparser', 'nodemailer'],
   experimental: {
     serverActions: {
-      bodySizeLimit: '25mb',
+      bodySizeLimit: '50mb',
     },
   },
   images: {

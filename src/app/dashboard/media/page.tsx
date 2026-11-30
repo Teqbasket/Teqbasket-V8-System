@@ -36,7 +36,9 @@ import {
   FileText,
   AlertCircle,
   Terminal,
-  File as FileIconLucide
+  File as FileIconLucide,
+  Film,
+  Video
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -81,8 +83,8 @@ import { Label } from '@/components/ui/label';
 import { where, orderBy } from 'firebase/firestore';
 import { EmptyState } from '@/components/shared/empty-state';
 
-// Recalibrated for 20MB scale
-const MAX_FILE_SIZE = 20 * 1024 * 1024;
+// Recalibrated for 50MB scale
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 interface QueuedFile {
   id: string;
@@ -97,10 +99,9 @@ interface QueuedFile {
 }
 
 /**
- * APN Media Hub - STABILIZED v22.2
+ * APN Media Hub - STABILIZED v23.0
  * 
- * Technical asset management mesh. Max scale: 20MB.
- * FIXED: Renamed shadowed File icon to FileIconLucide to prevent global constructor collision.
+ * Technical asset management mesh. Supports Images, PDF, and MP4 (Max 50MB).
  */
 export default function MediaExplorer() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -194,7 +195,7 @@ export default function MediaExplorer() {
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       if (file.size > MAX_FILE_SIZE) {
-        toast({ variant: "destructive", title: "File too large", description: `${file.name} exceeds the 20MB technical boundary.` });
+        toast({ variant: "destructive", title: "Scale Violation", description: `${file.name} exceeds the 50MB technical boundary.` });
         continue;
       }
       const id = Math.random().toString(36).slice(2);
@@ -297,7 +298,7 @@ export default function MediaExplorer() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] font-headline uppercase">Media Hub</h1>
-          <p className="text-muted-foreground text-lg font-medium max-xl">Technical asset management mesh. Max scale: 20MB.</p>
+          <p className="text-muted-foreground text-lg font-medium max-xl">Technical asset management mesh. Support: Images, PDF, MP4 (Max 50MB).</p>
         </div>
         <div className="flex gap-4">
            <Button onClick={() => setIsFolderDialogOpen(true)} variant="outline" className="gap-2 h-14 px-6 rounded-2xl border-border/50"><FolderPlus className="w-5 h-5 text-primary" /> Create Folder</Button>
@@ -382,6 +383,10 @@ export default function MediaExplorer() {
                           <div className="relative w-full h-full transition-transform duration-700 group-hover:scale-110">
                             <Image src={asset.url} alt="" fill className="object-cover" unoptimized />
                           </div>
+                        ) : asset.mimeType?.startsWith('video/') ? (
+                          <div className="w-full h-full flex items-center justify-center bg-accent/5">
+                             <Film className="w-6 h-6 text-accent" />
+                          </div>
                         ) : (<div className="w-full h-full flex items-center justify-center bg-primary/5"><FileIconLucide className="w-5 h-5 text-primary/40" /></div>)}
                      </div>
                      <div className={cn("min-w-0 flex-1", viewMode === 'grid' ? "p-3 bg-secondary/5" : "")}><p className="text-[9px] font-black uppercase truncate group-hover:text-primary transition-colors">{asset.fileName}</p></div>
@@ -432,6 +437,14 @@ export default function MediaExplorer() {
                   onLoad={() => setIsPdfLoading(false)}
                 />
               </div>
+            ) : selectedAsset?.mimeType?.startsWith('video/') ? (
+               <div className="w-full h-full flex items-center justify-center bg-black rounded-2xl overflow-hidden shadow-2xl relative">
+                  <video 
+                     src={selectedAsset.url} 
+                     controls 
+                     className="max-w-full max-h-full"
+                  />
+               </div>
             ) : (
               <FileSearch className="w-32 h-32 text-primary/10" />
             )}
@@ -465,12 +478,12 @@ export default function MediaExplorer() {
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
         <DialogContent className="glass-card border-none rounded-[3rem] p-12 max-w-lg shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
           <DialogHeader className="text-center space-y-4"><div className="w-20 h-20 bg-primary/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-primary/20"><Upload className="w-10 h-10 text-primary" /></div><DialogTitle className="text-3xl font-black tracking-tight uppercase">Remote Intake</DialogTitle></DialogHeader>
-          <div className="py-8"><label className="group relative flex flex-col items-center justify-center w-full h-56 border-2 border-dashed border-border/50 rounded-[3rem] bg-secondary/5 hover:bg-secondary/10 hover:border-primary/30 transition-all cursor-pointer"><Plus className="w-10 h-10 text-muted-foreground mb-4 group-hover:scale-110 group-hover:text-primary transition-all duration-500" /><p className="text-xs font-black uppercase tracking-widest text-muted-foreground text-center px-6 leading-relaxed">Select Managed Resources<br/>(Max 20MB per node)</p><input type="file" className="hidden" multiple onChange={handleFileSelection} /></label></div>
+          <div className="py-8"><label className="group relative flex flex-col items-center justify-center w-full h-56 border-2 border-dashed border-border/50 rounded-[3rem] bg-secondary/5 hover:bg-secondary/10 hover:border-primary/30 transition-all cursor-pointer"><Plus className="w-10 h-10 text-muted-foreground mb-4 group-hover:scale-110 group-hover:text-primary transition-all duration-500" /><p className="text-xs font-black uppercase tracking-widest text-muted-foreground text-center px-6 leading-relaxed">Select Managed Resources<br/>(Max 50MB per node)</p><input type="file" className="hidden" multiple accept="image/*,application/pdf,video/mp4" onChange={handleFileSelection} /></label></div>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isFolderDialogOpen} onOpenChange={setIsFolderDialogOpen}>
-        <DialogContent className="glass-card border-none rounded-[2.5rem] p-10 max-w-sm shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
+        <DialogContent className="glass-card border-none rounded-[2.5rem] p-10 max-sm shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
           <DialogHeader className="text-center space-y-4"><div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto"><FolderPlus className="w-8 h-8 text-primary" /></div><DialogTitle className="text-2xl font-black uppercase">Initialize Folder</DialogTitle></DialogHeader>
           <div className="py-6 space-y-2"><Label className="text-[10px] font-black uppercase ml-1">Directory Name</Label><Input value={folderName} onChange={e => setFolderName(e.target.value)} placeholder="e.g. Production Assets" className="h-12 rounded-xl" autoFocus /></div>
           <DialogFooter className="gap-3"><Button variant="ghost" onClick={() => setIsFolderDialogOpen(false)} className="flex-1">Abort</Button><Button onClick={handleCreateFolder} disabled={isProcessing || !folderName.trim()} className="flex-1 shadow-2xl">{isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : "Stabilize Node"}</Button></DialogFooter>
