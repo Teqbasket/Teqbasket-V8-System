@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import { 
   Activity,
   AlertCircle,
@@ -143,7 +144,7 @@ import { retryEntitlementSyncAction } from '@/app/actions/license-ops';
 import { propagateMediaToRemote, verifyAndResolveAssetNode } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { stabilizeProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
+import { stabilizeProjectCase, stabilizeProjectCase as saveProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useQueryMesh, useFetchMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -713,7 +714,7 @@ export default function ProjectDetailNode() {
   const handleSaveCase = async () => {
     setIsProcessing('save_case');
     try {
-      const res = await stabilizeProjectCase(id, {
+      const res = await saveProjectCase(id, {
         ...caseForm,
         clientId: project.clientId
       });
@@ -735,7 +736,7 @@ export default function ProjectDetailNode() {
     if (!selectedCase) return;
     setIsProcessing('update_case');
     try {
-       const res = await stabilizeProjectCase(id, {
+       const res = await saveProjectCase(id, {
           ...selectedCase,
           status: newStatus,
           resolvedAt: newStatus === 'RESOLVED' ? new Date().toISOString() : selectedCase.resolvedAt
@@ -802,6 +803,15 @@ export default function ProjectDetailNode() {
 
         return { ...prev, authorizedPermissions: newMap };
      });
+  };
+
+  const [form, setForm] = useState<any>({ team: [] });
+
+  const resolveDateValue = (val: any) => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    return new Date(val);
   };
 
   if (projectLoading || !permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
@@ -977,7 +987,7 @@ export default function ProjectDetailNode() {
                         {(() => {
                            const nextTask = tasks.find(t => t.status !== 'DONE' && t.status !== 'APPROVED' && t.dueDate);
                            if (!nextTask) return <p className="text-xs font-bold text-muted-foreground italic">No upcoming terminii.</p>;
-                           const dueDate = resolveDate(nextTask.dueDate);
+                           const dueDate = resolveDateValue(nextTask.dueDate);
                            return (
                               <div className="space-y-3">
                                  <div className="p-4 bg-background/50 rounded-2xl border border-primary/20">
@@ -999,11 +1009,11 @@ export default function ProjectDetailNode() {
                         <div className="space-y-4">
                            <div className="flex justify-between items-center text-xs">
                               <span className="font-black uppercase text-muted-foreground opacity-60">Start</span>
-                              <span className="font-bold">{project.startDate ? format(resolveDate(project.startDate)!, 'MMM dd, yyyy') : 'Not set'}</span>
+                              <span className="font-bold">{project.startDate ? format(resolveDateValue(project.startDate)!, 'MMM dd, yyyy') : 'Not set'}</span>
                            </div>
                            <div className="flex justify-between items-center text-xs">
                               <span className="font-black uppercase text-muted-foreground opacity-60">Deadline</span>
-                              <span className="font-bold text-primary">{project.targetDate ? format(resolveDate(project.targetDate)!, 'MMM dd, yyyy') : 'Not set'}</span>
+                              <span className="font-bold text-primary">{project.targetDate ? format(resolveDateValue(project.targetDate)!, 'MMM dd, yyyy') : 'Not set'}</span>
                            </div>
                         </div>
                      </GlassCard>
@@ -1048,7 +1058,7 @@ export default function ProjectDetailNode() {
                                                 {log.action?.replace(/_/g, ' ')}
                                              </p>
                                              <span className="text-[8px] font-bold text-muted-foreground uppercase opacity-40 whitespace-nowrap">
-                                                {log.createdAt ? format(resolveDate(log.createdAt)!, 'HH:mm') : 'LIVE'}
+                                                {log.createdAt ? format(resolveDateValue(log.createdAt)!, 'HH:mm') : 'LIVE'}
                                              </span>
                                           </div>
                                           <p className="text-[10px] font-medium text-muted-foreground leading-tight mt-1 line-clamp-1 opacity-70">
@@ -1193,7 +1203,7 @@ export default function ProjectDetailNode() {
                                              </div>
                                           </td>
                                           <td className="p-6"><Badge variant="outline" className="text-[8px] font-black uppercase">{inc.paymentMethod}</Badge></td>
-                                          <td className="p-6 text-center text-[10px] font-bold text-muted-foreground uppercase">{inc.createdAt ? format(resolveDate(inc.createdAt)!, 'MMM dd, yyyy') : 'N/A'}</td>
+                                          <td className="p-6 text-center text-[10px] font-bold text-muted-foreground uppercase">{inc.createdAt ? format(resolveDateValue(inc.createdAt)!, 'MMM dd, yyyy') : 'N/A'}</td>
                                           <td className="p-6 text-right"><span className="font-black text-sm text-green-600">${inc.amount?.toLocaleString()}</span></td>
                                        </tr>
                                     ))}
@@ -1412,7 +1422,7 @@ export default function ProjectDetailNode() {
                            </div>
                            <div className="flex justify-between items-center text-xs">
                               <span className="font-bold opacity-60 uppercase tracking-widest text-[9px]">Stabilized Date</span>
-                              <span className="font-black text-foreground uppercase text-[10px]">{project.actualCompletionDate ? format(resolveDate(project.actualCompletionDate)!, 'MMM dd, yyyy') : 'IN PROGRESS'}</span>
+                              <span className="font-black text-foreground uppercase text-[10px]">{project.actualCompletionDate ? format(resolveDateValue(project.actualCompletionDate)!, 'MMM dd, yyyy') : 'IN PROGRESS'}</span>
                            </div>
                         </div>
                         <div className="pt-6 border-t border-border/20">
@@ -1567,7 +1577,7 @@ export default function ProjectDetailNode() {
                                           <div className="flex items-center gap-4 mt-3">
                                              <StatusIndicator status={c.status} label={c.status} />
                                              <Badge variant="outline" className="text-[8px] font-black uppercase">{c.type}</Badge>
-                                             <span className="text-[10px] font-black uppercase opacity-40">{format(resolveDate(c.createdAt)!, 'MMM dd, yyyy')}</span>
+                                             <span className="text-[10px] font-black uppercase opacity-40">{format(resolveDateValue(c.createdAt)!, 'MMM dd, yyyy')}</span>
                                           </div>
                                        </div>
                                     </div>
@@ -1596,7 +1606,7 @@ export default function ProjectDetailNode() {
                                        <div className="space-y-1">
                                           <p className="text-4xl font-black tracking-tighter text-primary group-hover:scale-105 transition-transform origin-left">V{v.versionNumber}</p>
                                           <div className="flex items-center gap-3 text-[10px] font-black uppercase text-muted-foreground opacity-60 tracking-widest">
-                                             <span>{format(resolveDate(v.capturedAt)!, 'MMMM dd, yyyy HH:mm')}</span>
+                                             <span>{format(resolveDateValue(v.capturedAt)!, 'MMMM dd, yyyy HH:mm')}</span>
                                              <span>•</span>
                                              <span>By {v.uploaderEmail}</span>
                                           </div>
@@ -1708,7 +1718,7 @@ export default function ProjectDetailNode() {
                                    <div className="flex-1 min-w-0">
                                       <div className="flex justify-between items-start gap-4 mb-2">
                                          <p className="text-[10px] font-black uppercase text-primary tracking-tight">{act.actorEmail}</p>
-                                         <span className="text-[8px] font-bold text-muted-foreground uppercase opacity-40">{format(resolveDate(act.timestamp)!, 'MMM dd, HH:mm:ss')}</span>
+                                         <span className="text-[8px] font-bold text-muted-foreground uppercase opacity-40">{format(resolveDateValue(act.timestamp)!, 'MMM dd, HH:mm:ss')}</span>
                                       </div>
                                       <p className="text-xs font-medium leading-relaxed text-foreground/80">{act.content}</p>
                                    </div>
@@ -1992,7 +2002,7 @@ export default function ProjectDetailNode() {
            </div>
            <DialogFooter className="pt-8 border-t border-border/20 shrink-0 gap-3">
               <Button variant="ghost" onClick={() => setIsVersionDialogOpen(false)} className="rounded-xl px-8 h-12">Abort</Button>
-              <Button onClick={handleSaveVersion} disabled={isProcessing === 'save_version' || !versionForm.versionNumber || (versionForm.artifactId === '' && !versionForm.artifactUrl)} className="flex-1 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
+              <Button onClick={handleSaveVersion} disabled={isProcessing === 'save_version' || !versionForm.versionNumber || (versionForm.artifactId === '' && !versionForm.artifactUrl)} className="flex-1 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest bg-primary text-white">
                  {isProcessing === 'save_version' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} Archive Snapshot
               </Button>
            </DialogFooter>
@@ -2039,7 +2049,7 @@ export default function ProjectDetailNode() {
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Active Status</Label>
-                         <Select value={taskForm.status} onValueChange={v => setTaskForm({...taskForm, status: v})}>
+                         <Select value={taskForm.status} onValueChange={v => setTaskForm({...v, status: v})}>
                             <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                             <SelectContent className="rounded-xl">
                                {TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
