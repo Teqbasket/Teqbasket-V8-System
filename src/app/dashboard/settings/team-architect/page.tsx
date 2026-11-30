@@ -18,7 +18,6 @@ import {
   ChevronRight,
   Eye,
   RefreshCcw,
-  RotateCcw,
   Monitor,
   Layout,
   Briefcase,
@@ -46,7 +45,9 @@ import {
   PlayCircle,
   Pause,
   Play,
-  Film
+  Film,
+  RotateCcw,
+  Link as LinkIcon
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -327,6 +328,24 @@ export default function TeamArchitect() {
 
                  <TabsContent value="video" className="space-y-10 mt-0 animate-fade-in-up">
                     <Card className="border-none glass-card p-10 space-y-10">
+                       <div className="space-y-4">
+                          <Label className="text-[10px] font-black uppercase text-primary ml-1">Remote Video URL</Label>
+                          <div className="relative group">
+                             <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40 group-focus-within:text-primary transition-colors" />
+                             <Input 
+                                placeholder="https://your-cdn.com/video.mp4" 
+                                value={form.teamStoryVideo || ''} 
+                                onChange={e => setForm({...form, teamStoryVideo: e.target.value})} 
+                                className="h-12 pl-12 rounded-xl bg-secondary/5 font-mono text-xs" 
+                             />
+                          </div>
+                          <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60 italic">
+                             Manually enter a technical endpoint or use the high-fidelity ingestion mesh below.
+                          </p>
+                       </div>
+
+                       <div className="h-px w-full bg-border/20" />
+
                        <div className="flex flex-col md:flex-row items-center gap-10">
                           <div className="relative group shrink-0">
                              <div className="w-48 h-32 rounded-[2rem] bg-slate-900 border-4 border-background flex items-center justify-center overflow-hidden shadow-2xl relative">
