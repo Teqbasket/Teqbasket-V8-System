@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -39,10 +40,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v6.1
+ * APN About Us - Dynamic Orchestration v6.2
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * RECALIBRATED: Using updatedAt for chronological stabilization and force-dynamic for Next.js 15.
+ * RECALIBRATED: Optimized query mesh to satisfy composite index requirements.
  */
 export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   const [hasMounted, setHasMounted] = useState(false);
@@ -52,15 +53,14 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   }, []);
 
   // --- REGISTRY HANDSHAKE MESH ---
-  // RECALIBRATED: Using updatedAt for definitive chronology
+  // RECALIBRATED: Using updatedAt for definitive chronology and ensuring single authoritative limit
   const { data: nodes, loading, error } = useQueryMesh<any>(
     'managed_content',
     [
       where('category', '==', 'ABOUT'), 
       where('isDeleted', '==', false),
       where('status', '==', 'published'),
-      orderBy('updatedAt', 'desc'),
-      limit(1)
+      orderBy('updatedAt', 'desc')
     ],
     1,
     !dataOverride && hasMounted
