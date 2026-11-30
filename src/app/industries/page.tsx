@@ -53,9 +53,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v27.0
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v27.1
  * 
  * High-fidelity viewport for sector-specific solutions. 
+ * ACCESSIBILITY HARDENED: Recalibrated hero text contrast for Light Mode stability.
  * MOBILE CUSTOMIZED: Optimized padding, icon scaling, and numbering for the 2-column mobile grid.
  * ACTION NODE RECALIBRATED: EXPLORE button unified to small scale across all viewports.
  */
@@ -182,7 +183,7 @@ export default function IndustriesPage() {
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 flex flex-col md:flex-row justify-between items-center gap-12">
             <div className="space-y-6 max-w-2xl animate-fade-in-up text-center lg:text-left">
               <p className="text-apn-cyan text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
-              <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase leading-[0.95] whitespace-pre-wrap font-headline">
+              <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-foreground dark:text-white uppercase leading-[0.95] whitespace-pre-wrap font-headline">
                 {hero.title?.split('\n').map((line: string, i: number, arr: any[]) => (
                   <React.Fragment key={i}>
                     {i === 0 ? line : <span className="text-apn-cyan">{line}</span>}
@@ -190,19 +191,19 @@ export default function IndustriesPage() {
                   </React.Fragment>
                 ))}
               </h1>
-              <p className="text-sm md:text-base text-white/70 font-medium leading-relaxed max-xl mx-auto lg:mx-0">
+              <p className="text-sm md:text-base text-muted-foreground dark:text-white/70 font-medium leading-relaxed max-xl mx-auto lg:mx-0">
                 {hero.subtitle}
               </p>
 
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 pt-6 border-t border-white/10">
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 pt-6 border-t border-border dark:border-white/10">
                  {subBar.map((item: any, i: number) => {
                    const Icon = ICON_MAP[item.icon] || Zap;
                    return (
                     <div key={i} className="flex items-center gap-2.5">
-                       <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
+                       <div className="w-8 h-8 rounded-lg bg-primary/5 dark:bg-white/5 border border-primary/10 dark:border-white/10 flex items-center justify-center">
                           <Icon className="w-4 h-4 text-apn-cyan" />
                        </div>
-                       <span className="text-[9px] font-black uppercase text-white/80 tracking-widest">{item.label}</span>
+                       <span className="text-[9px] font-black uppercase text-muted-foreground dark:text-white/80 tracking-widest">{item.label}</span>
                     </div>
                    );
                  })}
@@ -211,11 +212,11 @@ export default function IndustriesPage() {
 
             <div className="hidden lg:flex flex-col items-end gap-12 relative h-full">
                <div className="transform rotate-[-12deg] mb-12">
-                  <p className="font-headline italic text-4xl text-white/40 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
+                  <p className="font-headline italic text-4xl text-foreground/40 dark:text-white/40 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
                     {hero.handwritten}
                   </p>
                </div>
-               <div className="flex flex-col items-end gap-2 text-[9px] font-black uppercase tracking-[0.6em] text-white/20 select-none">
+               <div className="flex flex-col items-end gap-2 text-[9px] font-black uppercase tracking-[0.6em] text-foreground/20 dark:text-white/20 select-none">
                   <p>IDEAS</p><p>TECHNOLOGY</p><p>SOLUTIONS</p><p>GROWTH</p>
                </div>
             </div>
