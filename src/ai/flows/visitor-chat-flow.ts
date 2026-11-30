@@ -4,7 +4,6 @@
  * 
  * Orchestrates technical responses for public visitors using ONLY published APN content.
  * Features: Booking Flow Guidance, Registry Tool Calling, and Pricing Shield Protocol.
- * Updated: Wrapped in ai.defineFlow for formal Genkit orchestration.
  */
 
 import { ai } from '@/ai/genkit';
@@ -69,44 +68,50 @@ const searchPublicRegistry = ai.defineTool(
     })),
   },
   async (input) => {
-    if (!adminDb) return [];
+    try {
+      if (!adminDb) return [];
 
-    const allowedCategories = ['SERVICE', 'BLOG', 'FAQ', 'INDUSTRY', 'SYSTEM', 'SOLUTION'];
-    let baseQuery: any = adminDb.collection('managed_content')
-      .where('status', '==', 'published')
-      .where('isDeleted', '==', false);
+      const allowedCategories = ['SERVICE', 'BLOG', 'FAQ', 'INDUSTRY', 'SYSTEM', 'SOLUTION'];
+      let baseQuery: any = adminDb.collection('managed_content')
+        .where('status', '==', 'published')
+        .where('isDeleted', '==', false);
 
-    if (input.category !== 'ALL' && allowedCategories.includes(input.category)) {
-      baseQuery = baseQuery.where('category', '==', input.category);
-    } else {
-      baseQuery = baseQuery.where('category', 'in', allowedCategories);
+      if (input.category !== 'ALL' && allowedCategories.includes(input.category)) {
+        baseQuery = baseQuery.where('category', '==', input.category);
+      } else {
+        baseQuery = baseQuery.where('category', 'in', allowedCategories);
+      }
+
+      const snap = await baseQuery.limit(10).get();
+      
+      const keywords = input.query.toLowerCase().split(' ').filter(kw => kw.length > 2);
+      
+      return snap.docs
+        .map(doc => {
+          const d = doc.data();
+          const prefixMap: Record<string, string> = {
+            SERVICE: 'services', BLOG: 'blog', FAQ: 'faq', INDUSTRY: 'industries', 
+            SYSTEM: 'systems', SOLUTION: 'solutions'
+          };
+          const path = prefixMap[d.category] || 'custom';
+          return {
+            id: doc.id,
+            title: d.title || 'Untitled',
+            description: d.description || 'No technical summary resolved.',
+            category: d.category,
+            slug: d.slug,
+            url: `https://www.apnwebworks.ca/${path}/${d.slug}`
+          };
+        })
+        .filter(node => {
+          if (keywords.length === 0) return true;
+          const text = `${node.title} ${node.description}`.toLowerCase();
+          return keywords.some(kw => text.includes(kw));
+        });
+    } catch (error: any) {
+      console.warn('[AI TOOL] searchPublicRegistry anomaly:', error.message);
+      return [];
     }
-
-    const snap = await baseQuery.limit(10).get();
-    
-    const keywords = input.query.toLowerCase().split(' ');
-    
-    return snap.docs
-      .map(doc => {
-        const d = doc.data();
-        const prefixMap: Record<string, string> = {
-          SERVICE: 'services', BLOG: 'blog', FAQ: 'faq', INDUSTRY: 'industries', 
-          SYSTEM: 'systems', SOLUTION: 'solutions'
-        };
-        const path = prefixMap[d.category] || 'custom';
-        return {
-          id: doc.id,
-          title: d.title,
-          description: d.description,
-          category: d.category,
-          slug: d.slug,
-          url: `https://www.apnwebworks.ca/${path}/${d.slug}`
-        };
-      })
-      .filter(node => {
-        const text = `${node.title} ${node.description}`.toLowerCase();
-        return keywords.some(kw => text.includes(kw));
-      });
   }
 );
 
@@ -166,7 +171,7 @@ HISTORY:
 - {{role}}: {{content}}
 {{/each}}
 
-VISITOR INPUT: {{{userInput}}}`,
+VISITOR INPUT: {{userInput}}`,
 });
 
 const visitorChatFlow = ai.defineFlow(
@@ -177,7 +182,10 @@ const visitorChatFlow = ai.defineFlow(
   },
   async input => {
     const { output } = await visitorChatPrompt(input);
-    return output!;
+    if (!output) {
+      throw new Error('AI Mesh failed to generate a valid discovery output.');
+    }
+    return output;
   }
 );
 

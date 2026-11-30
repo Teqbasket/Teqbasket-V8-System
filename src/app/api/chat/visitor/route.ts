@@ -13,10 +13,17 @@ export async function POST(request: Request) {
     
     return NextResponse.json(result);
   } catch (error: any) {
-    console.error('[VISITOR CHAT API] Intelligence Handshake Failure:', error.message);
+    console.error('[VISITOR CHAT API] Intelligence Handshake Failure:', error);
+    
+    // Check for specific provider errors
+    const errorMessage = error.message || '';
+    if (errorMessage.includes('API key')) {
+       console.error('[VISITOR CHAT API] Provider Authentication Error: GOOGLE_GENAI_API_KEY invalid or missing.');
+    }
+
     return NextResponse.json({ 
-      response: "The communication mesh is currently undergoing stabilization. Please try again in a few moments.",
-      suggestedAction: 'NONE'
+      response: "The communication mesh is currently undergoing stabilization. Our technical orchestrators have been notified of the resolution gap.",
+      suggestedAction: 'TALK' // Force talk mode on failure to allow human handover
     }, { status: 500 });
   }
 }

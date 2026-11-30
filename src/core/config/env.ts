@@ -34,6 +34,7 @@ const serverEnvSchema = z.object({
   APN_LICENSE_PLATFORM_API_KEY: z.string().optional(),
   APN_LICENSE_PLATFORM_WEBHOOK_SECRET: z.string().optional(),
   CPANEL_REMOTE_API_KEY: z.string().optional(),
+  GOOGLE_GENAI_API_KEY: z.string().optional(),
   NEXT_PUBLIC_ROOT_DOMAIN: z.string().default('www.apnwebworks.ca'),
 });
 
@@ -65,6 +66,7 @@ const processEnv = {
   APN_LICENSE_PLATFORM_API_KEY: process.env.APN_LICENSE_PLATFORM_API_KEY,
   APN_LICENSE_PLATFORM_WEBHOOK_SECRET: process.env.APN_LICENSE_PLATFORM_WEBHOOK_SECRET,
   CPANEL_REMOTE_API_KEY: process.env.CPANEL_REMOTE_API_KEY,
+  GOOGLE_GENAI_API_KEY: process.env.GOOGLE_GENAI_API_KEY,
 };
 
 const clientResult = clientEnvSchema.safeParse(processEnv);
