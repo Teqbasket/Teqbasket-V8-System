@@ -36,15 +36,16 @@ import { useToast } from '@/hooks/use-toast';
 import { HERO_ANIMATIONS } from '@/lib/hero-animations-registry';
 import { updateHeroConfiguration } from '@/app/actions/hero-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { HeroSection } from '@/components/sections/hero';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import { where } from 'firebase/firestore';
 
 /**
- * APN Home Hero Architect - STABILIZED v1.2
+ * APN Home Hero Architect - STABILIZED v1.3
  * 
- * Fixed: Server Action serialization error by stripping non-plain Firestore objects before save.
+ * Synchronized default state with GLOBAL_TELEMETRY_ORB.
  */
 export default function HomeHeroArchitect() {
   const { toast } = useToast();
@@ -64,7 +65,7 @@ export default function HomeHeroArchitect() {
     primaryCtaLink: '',
     secondaryCtaText: '',
     secondaryCtaLink: '',
-    animationPreset: 'BRAND_VISUAL',
+    animationPreset: 'GLOBAL_TELEMETRY_ORB',
     animationSpeed: 1.0,
     animationScale: 1.0,
     customCanvasCode: '',
@@ -90,8 +91,6 @@ export default function HomeHeroArchitect() {
     setIsSaving(true);
     try {
       // TECHNICAL RESOLUTION: Only plain objects can be passed to Server Functions.
-      // We forensicially strip Firestore-specific nodes (Timestamps, IDs) before dispatch to prevent
-      // "Objects with toJSON methods are not supported" anomalies.
       const { id, updatedAt, createdAt, ...cleanData } = form;
       
       const result = await updateHeroConfiguration(cleanData);
@@ -123,6 +122,8 @@ export default function HomeHeroArchitect() {
     } catch (err: any) {
       setUploadProgress(prev => ({ ...prev, [field]: 0 }));
       toast({ variant: 'destructive', title: 'Upload Failed', description: err.message });
+    } finally {
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -266,7 +267,7 @@ export default function HomeHeroArchitect() {
                              </div>
                           </div>
                           {form.animationPreset === 'CUSTOM_CANVAS' && (
-                             <div className="space-y-4 animate-fade-in-up">
+                             <div className="space-y-4 animate-fade-in-up col-span-full">
                                 <Label className="text-[10px] font-black uppercase tracking-widest text-accent flex items-center gap-2"><Code className="w-4 h-4" /> Canvas Logic Node</Label>
                                 <div className="h-64 rounded-2xl overflow-hidden border-2 bg-slate-950">
                                    <Textarea 
@@ -286,7 +287,7 @@ export default function HomeHeroArchitect() {
                     <Card className="border-none glass-card p-10 space-y-10">
                        <div className="space-y-6">
                           <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> Visual Priority Node</h3>
-                          <p className="text-sm font-medium text-muted-foreground max-w-xl">If a static image is stabilized here, it will take priority over the neural animation mesh in the public viewport.</p>
+                          <p className="text-sm font-medium text-muted-foreground max-xl">If a static image is stabilized here, it will take priority over the neural animation mesh in the public viewport.</p>
                           
                           <div className="flex flex-col md:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[3rem] border border-border/50 group hover:border-primary/20 transition-all">
                              <div className="relative shrink-0">
@@ -298,7 +299,7 @@ export default function HomeHeroArchitect() {
                                    )}
                                    {uploadProgress['heroImage'] > 0 && (
                                       <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
-                                         <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                         <Loader2 className="w-4 h-4 animate-spin text-primary" />
                                          <span className="text-[8px] font-black">{uploadProgress['heroImage']}%</span>
                                       </div>
                                    )}

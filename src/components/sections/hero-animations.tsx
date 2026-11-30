@@ -1,18 +1,17 @@
 'use client';
 
 import React, { useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { BrandVisual } from './brand-visual';
 import type { HeroAnimationPreset } from '@/types/domain';
 
 /**
- * APN HIGH-FIDELITY CANVAS ENGINE v8.9 - ITEM FOCUS RECALIBRATION
+ * APN HIGH-FIDELITY CANVAS ENGINE v9.0 - ZERO-LATENCY MOUNT
  * 
- * Recalibrated to implement the "Item-Only" visual mesh.
- * Removed all internal background fills and atmospheric glows from individual drawing nodes.
- * Refined the Global Telemetry Orb to strictly match high-fidelity technical references.
- * FIXED: Missing drawLiquidBlob function resolution.
+ * Recalibrated to implement immediate projection without blank space.
+ * Removed AnimatePresence to prevent transition delay flicker.
+ * Optimized initial frame rendering.
  */
 
 interface HeroAnimationProps {
@@ -36,18 +35,7 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className, cus
 
   return (
     <div className={cn("relative w-full h-full flex items-center justify-center overflow-visible", className)}>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={preset}
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 1.1 }}
-          transition={{ duration: 0.8, ease: "circOut" }}
-          className="w-full h-full"
-        >
-          <TechnicalCanvasEngine preset={preset} speed={speed} intensity={intensity} customCode={customCode} />
-        </motion.div>
-      </AnimatePresence>
+       <TechnicalCanvasEngine preset={preset} speed={speed} intensity={intensity} customCode={customCode} />
     </div>
   );
 }
@@ -248,6 +236,7 @@ function TechnicalCanvasEngine({ preset, speed, intensity, customCode }: { prese
       frameRef.current = requestAnimationFrame(render);
     };
 
+    // Immediate first frame render
     render();
 
     return () => {
@@ -319,8 +308,6 @@ function drawTelemetryOrb(ctx: CanvasRenderingContext2D, w: number, h: number, t
   const r = 200 * intensity;
   ctx.save();
   
-  // NOTE: Atmosphere background glow removed to implement "Item-Focus" visual mesh.
-
   // High-Fidelity Vertical Lattice (Longitude)
   ctx.strokeStyle = `${COLORS.cyan}22`;
   ctx.lineWidth = 0.6;
@@ -407,7 +394,6 @@ function drawV8Engine(ctx: CanvasRenderingContext2D, w: number, h: number, t: nu
   ctx.save();
   const p = 1 + Math.sin(t * 8) * 0.08;
   const r = 140 * intensity * p;
-  // NOTE: Background glow removed for Item-Focus mesh
   for (let i = 0; i < 8; i++) {
     const curR = (100 + i * 30) * intensity;
     ctx.lineWidth = 3;

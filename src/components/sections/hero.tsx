@@ -11,11 +11,12 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 
 /**
- * APN Hero Section - DYNAMIC OVERRIDE v4.2
+ * APN Hero Section - DYNAMIC OVERRIDE v4.3
  * 
  * Synchronized with requested branding:
  * - Primary: "Get a Quote" -> /bookings/new
  * - Secondary: "Our Team" -> /team
+ * - Fallback: GLOBAL_TELEMETRY_ORB
  */
 interface HeroSectionProps {
   data?: any;
@@ -125,7 +126,7 @@ export function HeroSection({ data }: HeroSectionProps) {
                       </div>
                    ) : (
                       <HeroAnimation 
-                        preset={data?.animationPreset || 'BRAND_VISUAL'} 
+                        preset={data?.animationPreset || 'GLOBAL_TELEMETRY_ORB'} 
                         speed={data?.animationSpeed || 1}
                         intensity={data?.animationScale || 1}
                         customCode={data?.customCanvasCode}
