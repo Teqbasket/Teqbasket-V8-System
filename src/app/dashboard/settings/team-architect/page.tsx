@@ -44,7 +44,8 @@ import {
   Video,
   PlayCircle,
   Pause,
-  Play
+  Play,
+  Film
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -55,9 +56,19 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription, 
+  DialogFooter 
+} from '@/components/ui/dialog';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
-import { where, limit, orderBy, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/core/firebase/client';
+import { useUser } from '@/hooks/use-user';
+import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
 import { propagateMediaToRemote, checkRemoteCapacity, propagateChunkToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
@@ -66,6 +77,8 @@ import { cn } from '@/lib/utils';
 import TeamPage from '@/app/team/page';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
+import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/core/firebase/client';
 
 // Technical Constants for Chunked Mesh
 const MAX_VIDEO_SIZE = 100 * 1024 * 1024 * 1024; // 100GB Node Boundary
@@ -199,8 +212,8 @@ export default function TeamArchitect() {
         }
       } catch (err: any) {
         activeUploadRef.current = false;
-        setVideoUploadState(prev => ({ ...prev, status: 'ERROR', error: err.message }));
-        toast({ variant: 'destructive', title: 'Propagation Anomaly', description: 'Chunk handshake rejected (400). Retry available.' });
+        setVideoUploadState(prev => ({ ...prev, status: 'ERROR', error: 'Anomaly: Chunk Handshake Rejected (400)' }));
+        toast({ variant: 'destructive', title: 'Propagation Anomaly', description: 'Anomaly: Chunk Handshake Rejected (400)' });
         return;
       }
     }
@@ -210,11 +223,21 @@ export default function TeamArchitect() {
     setVideoUploadState(prev => ({ ...prev, status: 'FINALIZING' }));
     
     // Trigger metadata resolution through the standard propagation flow
-    // We send empty formData as the actual file is already on the server
     const configRes = await propagateMediaToRemote(new FormData(), 'TEAM'); 
     
     if (configRes.success && configRes.url) {
-       setForm(f => ({ ...f, teamStoryVideo: configRes.url }));
+       setForm((f: any) => ({ ...f, teamStoryVideo: configRes.url }));
+       
+       // Real-time Firestore sync
+       const targetId = form.id || teamNode?.id;
+       if (targetId && db) {
+          const docRef = doc(db, 'managed_content', targetId);
+          await updateDoc(docRef, {
+             'metadata.teamStoryVideo': configRes.url,
+             updatedAt: serverTimestamp()
+          });
+       }
+
        setVideoUploadState(prev => ({ ...prev, status: 'IDLE', progress: 100 }));
        toast({ title: 'Discovery Mesh Stabilized', description: 'New team story video is now live.' });
     }
@@ -267,7 +290,7 @@ export default function TeamArchitect() {
     } finally { setIsSaving(false); }
   };
 
-  if (loadingConfig && !teamNode) return <div className="p-24 flex justify-center"><Loader2 className="animate-spin text-primary" /></div>;
+  if (loadingConfig && !teamNode) return <div className="p-24 flex justify-center"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
   return (
     <div className="space-y-10 pb-32 animate-fade-in-up">
@@ -348,7 +371,7 @@ export default function TeamArchitect() {
                                </div>
                              )}
                              {videoUploadState.status === 'ERROR' && (
-                                <p className="text-[10px] font-bold text-destructive uppercase tracking-widest mt-2">Anomaly: {videoUploadState.error || 'Chunk Handshake Rejected (400)'}</p>
+                                <p className="text-[10px] font-bold text-destructive uppercase tracking-widest mt-2">Anomaly: {videoUploadState.error}</p>
                              )}
                           </div>
                        </div>
@@ -396,13 +419,4 @@ export default function TeamArchitect() {
       </div>
     </div>
   );
-}
-
-function useToast() {
-  const [toasts, setToasts] = useState<any[]>([]);
-  const toast = ({ title, description, variant }: any) => {
-    setToasts([...toasts, { title, description, variant }]);
-    console.log(`[TOAST] ${title}: ${description}`);
-  };
-  return { toast, toasts };
 }
