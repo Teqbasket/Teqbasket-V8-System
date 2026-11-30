@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Globe, 
   Plus, 
@@ -80,13 +80,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { where, orderBy } from 'firebase/firestore';
 
-/**
- * APN Website Monitor Hub - STABILIZED v2.5
- * 
- * Orchestrates clinical monitoring and asset stabilization.
- * RECALIBRATED: Deep telemetry projection including response codes and failure reasons.
- */
 export default function WebsiteMonitorHub() {
+  const [mounted, setMounted] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isRenewalDialogOpen, setIsRenewalDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
@@ -97,6 +92,10 @@ export default function WebsiteMonitorHub() {
   const { user } = useUser();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const isClient = profile?.roles?.includes('CLIENT');
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
@@ -109,9 +108,9 @@ export default function WebsiteMonitorHub() {
     return base;
   }, [user?.uid, isClient, permissionsLoaded]);
 
-  const { data: domains, loading: loadingDomains, error: queryError } = useQueryMesh<any>('domains', domainConstraints, 50, permissionsLoaded);
-  const { data: projects } = useFetchMesh<any>('projects', [], 100, permissionsLoaded);
-  const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && !isClient);
+  const { data: domains, loading: loadingDomains, error: queryError } = useQueryMesh<any>('domains', domainConstraints, 50, permissionsLoaded && mounted);
+  const { data: projects } = useFetchMesh<any>('projects', [], 100, permissionsLoaded && mounted);
+  const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember && mounted);
 
   const [form, setForm] = useState({
     domain: '', 
@@ -136,6 +135,7 @@ export default function WebsiteMonitorHub() {
   });
 
   const telemetry = useMemo(() => {
+    if (!mounted) return { healthy: 0, warning: 0, critical: 0, down: 0, total: 0 };
     const total = domains.length;
     const down = domains.filter(d => d.monitoringTelemetry?.status === 'DOWN').length;
     const critical = domains.filter(d => (d.monitoringTelemetry?.status === 'DEGRADED') || (d.monitoringTelemetry?.sslValid === false)).length;
@@ -152,7 +152,7 @@ export default function WebsiteMonitorHub() {
       down, 
       total 
     };
-  }, [domains]);
+  }, [domains, mounted]);
 
   const handleOpenDialog = (domain: any = null) => {
     if (domain) {
@@ -287,6 +287,15 @@ export default function WebsiteMonitorHub() {
     );
   };
 
+  if (!mounted) {
+    return (
+      <div className="flex flex-col items-center justify-center p-24 space-y-4 opacity-40">
+         <Loader2 className="w-12 h-12 animate-spin text-primary" />
+         <p className="text-[10px] font-black uppercase tracking-widest">Initializing...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-12 pb-32 animate-fade-in-up">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -302,7 +311,6 @@ export default function WebsiteMonitorHub() {
         )}
       </div>
 
-      {/* Global Telemetry Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
          <Card className="border-none glass-card p-8 border-l-4 border-primary">
             <Globe className="w-8 h-8 text-primary mb-6" />
@@ -360,7 +368,8 @@ export default function WebsiteMonitorHub() {
         <div className="grid grid-cols-1 gap-6">
           {filteredDomains.map((item: any, idx: number) => {
              const lastChecked = item.monitoringTelemetry?.lastChecked;
-             const isOverdue = item.expiryDate && isBefore(item.expiryDate.toDate ? item.expiryDate.toDate() : new Date(item.expiryDate), addMonths(new Date(), 1));
+             const expiry = item.expiryDate?.toDate ? item.expiryDate.toDate() : (item.expiryDate ? new Date(item.expiryDate) : null);
+             const isOverdue = expiry && isBefore(expiry, addMonths(new Date(), 1));
 
              return (
                <Card key={item.id} className="border-none glass-card group hover:bg-primary/[0.02] transition-all overflow-hidden border-l-4 border-primary shadow-xl">

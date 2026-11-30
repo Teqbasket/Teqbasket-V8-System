@@ -165,21 +165,7 @@ function MonthGrid({ date, events, onSelect }: { date: Date, events: any[], onSe
   );
 }
 
-function AppointmentCard({ 
-  appointment: ev, 
-  isProcessing, 
-  onRetry, 
-  onEdit, 
-  onFollowUp, 
-  onStatus 
-}: { 
-  appointment: any, 
-  isProcessing: boolean, 
-  onRetry: () => void, 
-  onEdit: () => void, 
-  onFollowUp: () => void, 
-  onStatus: (s: any) => void 
-}) {
+function AppointmentCard({ appointment: ev, staff, reminders, isProcessing, onRetry, onEdit, onFollowUp, onStatus }: { appointment: any, staff: any[], reminders: any[], isProcessing: boolean, onRetry: () => void, onEdit: () => void, onFollowUp: () => void, onStatus: (s: any) => void }) {
   const start = ev.startTime.toDate ? ev.startTime.toDate() : new Date(ev.startTime);
 
   return (
@@ -230,13 +216,14 @@ function AppointmentCard({
 }
 
 export default function TeamAppointmentsHub() {
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState<Date>(new Date(2025, 0, 1));
   const [activeView, setActiveView] = useState<CalendarView>('month');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
   const [isConvertOpen, setIsConvertOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [hasMounted, setHasMounted] = useState(false);
   
   const [conflicts, setConflicts] = useState<any[]>([]);
   const [showConflictWarning, setShowConflictWarning] = useState(false);
@@ -250,18 +237,23 @@ export default function TeamAppointmentsHub() {
   const canManage = hasPermission(APN_PERMISSIONS.APPOINTMENTS_MANAGE);
   const isAdmin = profile?.roles?.some((r: string) => ['SUPER_ADMIN', 'OWNER', 'ADMIN'].includes(r));
 
+  useEffect(() => {
+    setCurrentDate(new Date());
+    setHasMounted(true);
+  }, []);
+
   // REGISTRY HANDSHAKE: Resolve all internal appointments
   const { data: appointments, loading, error: queryError } = useQueryMesh<any>(
     'team_appointments',
     [where('isDeleted', '==', false), orderBy('startTime', 'asc')],
     200,
-    permissionsLoaded && isStaff
+    permissionsLoaded && isStaff && hasMounted
   );
 
-  const { data: staffMembers } = useFetchMesh<any>('staff_members', [where('isDeleted', '==', false)], 100);
-  const { data: clients } = useFetchMesh<any>('clients', [where('isDeleted', '==', false)], 500);
-  const { data: reminders } = useQueryMesh<any>('reminders', [where('isDeleted', '==', false)], 500);
-  const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE'), where('status', '==', 'published')], 100);
+  const { data: staffMembers } = useFetchMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, hasMounted);
+  const { data: clients } = useFetchMesh<any>('clients', [where('isDeleted', '==', false)], 500, hasMounted);
+  const { data: reminders } = useQueryMesh<any>('reminders', [where('isDeleted', '==', false)], 500, hasMounted);
+  const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE'), where('status', '==', 'published')], 100, hasMounted);
 
   const [form, setForm] = useState<any>({
     id: '',
@@ -270,7 +262,7 @@ export default function TeamAppointmentsHub() {
     clientName: '',
     clientEmail: '',
     clientPhone: '',
-    date: format(new Date(), 'yyyy-MM-dd'),
+    date: format(new Date(2025, 0, 1), 'yyyy-MM-dd'),
     startTime: '10:00',
     endTime: '11:00',
     timezone: 'America/Toronto',
@@ -515,8 +507,13 @@ export default function TeamAppointmentsHub() {
     );
   };
 
-  if (!isStaff && permissionsLoaded) {
-    return <EmptyState icon={Lock} title="Access Denied" description="Internal team mesh only." />;
+  if (!hasMounted) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Initializing...</p>
+      </div>
+    );
   }
 
   return (
@@ -602,6 +599,8 @@ export default function TeamAppointmentsHub() {
                         <AppointmentCard 
                            key={ev.id} 
                            appointment={ev} 
+                           staff={staffMembers} 
+                           reminders={reminders.filter(r => r.metadata?.appointmentId === ev.id)}
                            isProcessing={isProcessing === ev.id}
                            onRetry={() => handleRetryDispatch(ev.id)}
                            onEdit={() => handleEditNode(ev)}
@@ -623,13 +622,13 @@ export default function TeamAppointmentsHub() {
               </h3>
               {(() => {
                 const next = sortedEvents.find(e => e.status === 'SCHEDULED' && isAfter(resolveDate(e.startTime)!, new Date()));
-                if (!next) return <p className="text-xs font-bold text-muted-foreground opacity-60">No pending sessions.</p>;
+                if (!next) return <p className="text-xs font-bold text-muted-foreground italic">No pending sessions.</p>;
                 return (
                   <div className="space-y-4">
                     <div className="p-5 bg-primary/5 border border-primary/20 rounded-2xl animate-fade-in-up">
                        <p className="text-[10px] font-black uppercase text-primary mb-2">Technical Discovery</p>
                        <p className="font-bold text-sm leading-tight uppercase">{next.title}</p>
-                       <div className="flex items-center gap-2 mt-3 text-[10px] font-bold text-muted-foreground">
+                       <div className="flex items-center gap-2 mt-3 text-[9px] font-black uppercase text-muted-foreground">
                           <Clock className="w-3 h-3" />
                           {format(resolveDate(next.startTime)!, 'MMM dd, HH:mm')}
                        </div>
@@ -639,7 +638,7 @@ export default function TeamAppointmentsHub() {
               })()}
            </Card>
 
-           <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-6 shadow-inner">
+           <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 space-y-6 shadow-inner">
               <div className="flex items-center gap-4">
                  <ShieldCheck className="w-6 h-6 text-primary" />
                  <h4 className="text-sm font-black uppercase tracking-widest">Team Node</h4>
@@ -651,7 +650,6 @@ export default function TeamAppointmentsHub() {
         </aside>
       </div>
 
-      {/* --- APPOINTMENT ARCHITECT DIALOG --- */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 h-[90vh] flex flex-col shadow-3xl">
            <DialogHeader className="text-center space-y-4 shrink-0">
@@ -847,4 +845,3 @@ export default function TeamAppointmentsHub() {
     </div>
   );
 }
-

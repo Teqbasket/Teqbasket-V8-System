@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from "react";
@@ -24,12 +23,21 @@ interface ProjectHealthIndicatorProps {
 }
 
 export function ProjectHealthIndicator({ project, showExplanation = false, className }: ProjectHealthIndicatorProps) {
+  const [mounted, setMounted] = React.useState(false);
+  
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
   const { targetDate, progress, taskStats, team, status } = project;
 
   // --- TEMPORAL RESOLUTION MESH ---
   // Clinical handling of both Firestore Timestamps and serialized Date objects.
   const target = targetDate?.toDate ? targetDate.toDate() : (targetDate ? new Date(targetDate) : null);
-  const daysRemaining = target ? differenceInDays(target, new Date()) : null;
+  const now = new Date();
+  const daysRemaining = target ? differenceInDays(target, now) : null;
   
   const isOverdue = daysRemaining !== null && daysRemaining < 0 && status !== 'COMPLETED' && status !== 'PUBLISHED';
   
@@ -103,7 +111,7 @@ export function ProjectHealthIndicator({ project, showExplanation = false, class
           </div>
         </div>
         <Badge variant="outline" className="bg-background/50 text-[9px] px-4 py-1.5 border-border/50">
-          Sync: {new Date().toLocaleTimeString()}
+          Sync: {now.toLocaleTimeString()}
         </Badge>
       </div>
 

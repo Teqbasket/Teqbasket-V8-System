@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -8,7 +7,7 @@ import {
   Briefcase, 
   User, 
   AlertTriangle, 
-  History, 
+  History as HistoryIcon, 
   Edit3, 
   Search, 
   ChevronLeft, 
@@ -81,19 +80,13 @@ import {
 } from '@/components/ui/table';
 import { EmptyState } from '@/components/shared/empty-state';
 
-/**
- * APN Workforce Telemetry Hub - STABILIZED v5.0
- * 
- * Recalibrated to resolve index-aligned query anomalies and visual overlap in Missing Punches.
- * Injected Admin Diagnostic Panel for high-fidelity registry recovery.
- */
 export default function TimesheetHub() {
   const { user } = useUser();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
   
   const [hasMounted, setHasMounted] = useState(false);
-  const [selectedWeek, setSelectedWeek] = useState<Date>(new Date());
+  const [selectedWeek, setSelectedWeek] = useState<Date>(new Date(2025, 0, 1));
   
   const [isEditDialogOpen, setIsEditOpen] = useState(false);
   const [isSettleDialogOpen, setIsSettleOpen] = useState(false);
@@ -103,7 +96,6 @@ export default function TimesheetHub() {
   const [correction, setCorrection] = useState({ hours: '', reason: '' });
   const [reviewNote, setReviewNote] = useState('');
 
-  // SECURE HANDSHAKE: Ensure selected week is calibrated to Monday
   useEffect(() => {
     setSelectedWeek(startOfWeek(new Date(), { weekStartsOn: 1 }));
     setHasMounted(true);
@@ -119,7 +111,6 @@ export default function TimesheetHub() {
   const dateStr = useMemo(() => hasMounted ? format(new Date(), 'yyyy-MM-dd') : '', [hasMounted]);
   const weekStr = useMemo(() => format(weekStart, 'yyyy-MM-dd'), [weekStart]);
 
-  // CLINICAL QUERY: Index-aligned with isDeleted and date (DESC)
   const { data: entries, loading: loadingEntries, error: errorEntries } = useQueryMesh<any>('timeEntries', [
     where('date', '>=', weekStr),
     where('date', '<=', format(weekEnd, 'yyyy-MM-dd')),
@@ -287,7 +278,7 @@ export default function TimesheetHub() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <Loader2 className="animate-spin text-primary w-12 h-12" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Initializing Telemetry Mesh...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Initializing...</p>
       </div>
     );
   }
@@ -473,7 +464,6 @@ export default function TimesheetHub() {
                <Card className="border-none glass-card p-10 space-y-8 bg-destructive/[0.01]">
                   <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3 font-headline"><AlertTriangle className="w-5 h-5 text-destructive" /> Missing Punches</h3>
                   <div className="space-y-4">
-                    {/* Heuristic for missed punches: weekday, no attendance entry, not on leave */}
                     {days.filter(d => !isWeekend(d) && isBefore(d, startOfDay(new Date())) && !entries.some(e => e.userId === user?.uid && e.type === 'ATTENDANCE' && e.date === format(d, 'yyyy-MM-dd'))).map(d => (
                       <div key={d.toISOString()} className="p-5 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden group">
                          <div className="flex items-center gap-4 flex-1 min-w-0 relative z-10">
@@ -493,7 +483,7 @@ export default function TimesheetHub() {
 
          <div className="space-y-10">
             <Card className="border-none glass-card p-10 space-y-8">
-               <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><History className="w-5 h-5 text-primary" /> Forensic History</h3>
+               <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><HistoryIcon className="w-5 h-5 text-primary" /> Forensic History</h3>
                <div className="space-y-6">
                   {entries.filter(e => e.userId === user?.uid && e.isManual).slice(0, 5).map(e => (
                     <div key={e.id} className="flex gap-4 group">

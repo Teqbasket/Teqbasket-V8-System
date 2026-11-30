@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Calendar, 
   Plus, 
@@ -14,7 +14,7 @@ import {
   ChevronRight,
   MoreVertical,
   X,
-  History,
+  History as HistoryIcon,
   Target,
   Zap,
   RotateCcw,
@@ -78,17 +78,12 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { Shift, ShiftChangeRequest, ShiftChangeStatus } from '@/types/domain';
 
-/**
- * APN Shift Management Hub - STABILIZED v1.3
- * 
- * Resolved Build Error: Unexpected token div (JSX parsing mesh failure).
- * Corrected state setter references (setForm -> setShiftForm/setRequestForm).
- */
 export default function ShiftSchedulePage() {
   const { user } = useUser();
   const { toast } = useToast();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   
+  const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState('my-schedule');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isRequestOpen, setIsRequestOpen] = useState(false);
@@ -100,21 +95,25 @@ export default function ShiftSchedulePage() {
   
   const isManager = hasPermission(APN_PERMISSIONS.SHIFTS_MANAGE);
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // REGISTRY SYNC MESH
   const shiftConstraints = useMemo(() => {
     if (!user) return [where('isDeleted', '==', true)];
     return isManager ? [where('isDeleted', '==', false)] : [where('staffId', '==', user.uid), where('isDeleted', '==', false)];
   }, [user?.uid, isManager]);
 
-  const { data: shifts, loading: loadingShifts } = useQueryMesh<any>('shifts', shiftConstraints, 100, permissionsLoaded);
-  const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, isManager);
-  const { data: requests, loading: loadingRequests } = useQueryMesh<any>('shift_change_requests', [], 50, isManager);
+  const { data: shifts, loading: loadingShifts } = useQueryMesh<any>('shifts', shiftConstraints, 100, permissionsLoaded && mounted);
+  const { data: staff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, isManager && mounted);
+  const { data: requests, loading: loadingRequests } = useQueryMesh<any>('shift_change_requests', [], 50, isManager && mounted);
 
   // Forms
   const [shiftForm, setShiftForm] = useState<any>({
-    staffId: '', staffName: '', date: format(new Date(), 'yyyy-MM-dd'),
+    staffId: '', staffName: '', date: format(new Date(2025, 0, 1), 'yyyy-MM-dd'),
     startTime: '09:00', endTime: '17:00', breakMinutes: 30,
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timezone: 'UTC',
     location: 'Remote', department: 'General', role: 'Personnel',
     notes: '', isRecurring: false
   });
@@ -128,6 +127,16 @@ export default function ShiftSchedulePage() {
   });
 
   const [reviewNote, setReviewNote] = useState('');
+
+  useEffect(() => {
+    if (mounted) {
+      setShiftForm(prev => ({
+        ...prev,
+        date: format(new Date(), 'yyyy-MM-dd'),
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+      }));
+    }
+  }, [mounted]);
 
   const handleCreateShift = async () => {
     if (!user) return;
@@ -199,18 +208,17 @@ export default function ShiftSchedulePage() {
     setIsDialogOpen(true);
   };
 
-  if (loadingShifts) {
+  if (!mounted) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
         <Loader2 className="animate-spin text-primary w-12 h-12" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Syncing Temporal Mesh...</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Initializing...</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-12 pb-32 animate-fade-in-up">
-      {/* 1. Header Command Ribbon */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">Shift Schedule</h1>
@@ -312,7 +320,7 @@ export default function ShiftSchedulePage() {
         {isManager && (
           <TabsContent value="requests" className="animate-fade-in-up">
              {requests.length === 0 ? (
-               <EmptyState icon={History} title="Queue Quiescent" description="No pending shift change requests resolved." />
+               <EmptyState icon={HistoryIcon} title="Queue Quiescent" description="No pending shift change requests resolved." />
              ) : (
                <div className="space-y-4">
                   {requests.map((req: ShiftChangeRequest) => (
@@ -345,7 +353,6 @@ export default function ShiftSchedulePage() {
         )}
       </Tabs>
 
-      {/* 2. Shift Initiation Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12 shadow-2xl">
           <DialogHeader className="space-y-4 text-center">
@@ -414,7 +421,6 @@ export default function ShiftSchedulePage() {
         </DialogContent>
       </Dialog>
 
-      {/* 3. Change Request Dialog */}
       <Dialog open={isRequestOpen} onOpenChange={setIsRequestOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12 shadow-3xl">
           <DialogHeader className="space-y-4 text-center">
@@ -445,7 +451,6 @@ export default function ShiftSchedulePage() {
         </DialogContent>
       </Dialog>
 
-      {/* 4. Adjudication Dialog */}
       <Dialog open={isAdjudicateOpen} onOpenChange={setIsAdjudicateOpen}>
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-3xl">
            <DialogHeader className="space-y-4 text-center">

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -20,7 +19,7 @@ import {
   Timer,
   MessageSquare,
   ClipboardCheck,
-  History,
+  History as HistoryIcon,
   TriangleAlert,
   DollarSign as MoneyIcon,
   ArrowDownRight,
@@ -101,7 +100,7 @@ function ActivityPanel({ userId, isStaff }: { userId: string; isStaff: boolean }
   if (logs.length === 0) {
     return (
       <div className="py-12 text-center space-y-4 opacity-40">
-        <History className="w-10 h-10 mx-auto" />
+        <HistoryIcon className="w-10 h-10 mx-auto" />
         <p className="text-xs font-black uppercase tracking-widest">No activity yet</p>
       </div>
     );
@@ -523,6 +522,11 @@ export default function DashboardHub() {
   const { user, loading: userLoading } = useUser();
   const { toast } = useToast();
   const [isSyncing, setIsSyncing] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
@@ -535,17 +539,17 @@ export default function DashboardHub() {
     return base;
   }, [isStaffMember, user?.email, profile]);
 
-  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded && !!profile);
-  const { data: notifications, loading: loadingNotifs } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10, permissionsLoaded);
+  const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded && !!profile && mounted);
+  const { data: notifications, loading: loadingNotifs } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10, permissionsLoaded && mounted);
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd'))
-  ], 10, permissionsLoaded);
+  ], 10, permissionsLoaded && mounted);
 
-  const { data: staff } = useFetchMesh<any>('staff_members', [], 50, isStaffMember);
-  const { data: income } = useFetchMesh<any>('income', [], 50, isStaffMember);
-  const { data: expenses } = useFetchMesh<any>('expenses', [], 50, isStaffMember);
-  const { data: clientInvoices } = useFetchMesh<any>('invoices', !isStaffMember ? [where('clientEmail', '==', user?.email || '')] : [], 10, !!user);
+  const { data: staff } = useFetchMesh<any>('staff_members', [], 50, isStaffMember && mounted);
+  const { data: income } = useFetchMesh<any>('income', [], 50, isStaffMember && mounted);
+  const { data: expenses } = useFetchMesh<any>('expenses', [], 50, isStaffMember && mounted);
+  const { data: clientInvoices } = useFetchMesh<any>('invoices', !isStaffMember ? [where('clientEmail', '==', user?.email || '')] : [], 10, !!user && mounted);
 
   const handleSyncDeadlines = async () => {
     if (!user) return;
@@ -558,7 +562,7 @@ export default function DashboardHub() {
     }
   };
 
-  const isLoading = userLoading || !permissionsLoaded || !profile || loadingProjects || loadingNotifs;
+  const isLoading = userLoading || !permissionsLoaded || !profile || loadingProjects || loadingNotifs || !mounted;
 
   if (isLoading) {
     return (
