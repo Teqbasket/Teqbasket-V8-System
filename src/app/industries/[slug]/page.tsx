@@ -25,7 +25,7 @@ import { format } from 'date-fns';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industry Detail Node - STABILIZED v18.0
+ * APN Industry Detail Node - STABILIZED v19.0
  * 
  * Clinical public viewport for strategic sector specifications.
  * HARDENED: Refined Firestore discovery query to prevent cross-category slug collisions.
@@ -101,8 +101,8 @@ export default async function IndustryDetailPage({ params }: PageProps) {
   return (
     <PublicLayoutShell>
       <div className="min-h-screen flex flex-col">
-        {/* HERO SECTION WITH DYNAMIC BACKGROUND */}
-        <section className="relative pt-40 pb-12 overflow-hidden bg-[#051426]">
+        {/* HERO SECTION - RECALIBRATED SPACING & TYPOGRAPHY */}
+        <section className="relative pt-32 pb-12 overflow-hidden bg-[#051426]">
           <PageBackground config={industry.metadata?.backgroundConfig} />
           
           <div className="max-w-7xl mx-auto px-6 w-full space-y-8 text-center md:text-left relative z-10">
@@ -133,11 +133,11 @@ export default async function IndustryDetailPage({ params }: PageProps) {
                    <Briefcase className="w-4 h-4" /> Sector Vertical Mesh
                 </div>
                 
-                <h1 className="text-5xl md:text-8xl font-black tracking-tighter text-white uppercase leading-[0.85] font-headline">
+                <h1 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tighter text-white uppercase leading-[0.95] font-headline max-w-5xl">
                   {industry.title}
                 </h1>
                 
-                <p className="text-lg md:text-2xl text-white/80 max-w-4xl font-medium leading-relaxed tracking-tight">
+                <p className="text-base md:text-xl text-white/80 max-w-4xl font-medium leading-relaxed tracking-tight">
                   {industry.description}
                 </p>
 
@@ -150,30 +150,36 @@ export default async function IndustryDetailPage({ params }: PageProps) {
           </div>
         </section>
 
-        <main className="flex-1 w-full max-w-5xl mx-auto px-6 pb-32 mt-12">
-          <div className="bg-white/60 dark:bg-black/20 backdrop-blur-3xl rounded-[2.5rem] border border-border/40 shadow-xl relative transition-all duration-700 hover:shadow-primary/5 p-8 md:p-12 lg:p-16 h-auto">
+        {/* INTEGRATED CONTENT REGISTRY - FULL WIDTH MESH */}
+        <main className="flex-1 w-full max-w-7xl mx-auto px-6 pb-32 mt-12">
+          <div className="relative transition-all duration-700 h-auto">
             <style dangerouslySetInnerHTML={{ __html: `
-              .industry-content h1, .industry-content h2, .industry-content h3 { color: #082A52; margin-top: 1.5em; margin-bottom: 0.5em; font-weight: 800; line-height: 1.2; }
-              .dark .industry-content h1, .dark .industry-content h2, .dark .industry-content h3 { color: #38bdf8; }
-              .industry-content p { margin-bottom: 1.25em; }
-              .industry-content ul, .industry-content ol { margin-bottom: 1.25em; padding-left: 1.25rem; }
-              .industry-content li { margin-bottom: 0.5em; }
-              .industry-content img { max-width: 100%; border-radius: 1.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin: 1.5em 0; }
+              .industry-content h1, .industry-content h2, .industry-content h3 { color: #082A52; margin-top: 2em; margin-bottom: 0.75em; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: -0.01em; }
+              .dark .industry-content h1, .dark .industry-content h2, .dark .industry-content h3 { color: #ffffff; }
+              .industry-content h2 { font-size: 2.25rem; }
+              .industry-content h3 { font-size: 1.75rem; }
+              .industry-content p { margin-bottom: 1.5em; line-height: 1.8; color: hsl(var(--muted-foreground)); }
+              .dark .industry-content p { color: #94a3b8; }
+              .industry-content ul, .industry-content ol { margin-bottom: 1.5em; padding-left: 1.5rem; list-style-type: square; }
+              .industry-content li { margin-bottom: 0.75em; font-weight: 500; }
+              .industry-content img { max-width: 100%; border-radius: 2.5rem; box-shadow: 0 20px 50px rgba(0,0,0,0.08); margin: 2.5em 0; border: 1px solid rgba(0,0,0,0.05); }
               ${industry.body.css || ''}
             `}} />
             
             <div 
-              className="industry-content text-[15px] leading-relaxed text-muted-foreground font-medium"
+              className="industry-content text-lg leading-relaxed font-medium"
               dangerouslySetInnerHTML={{ __html: industry.body.html || '' }} 
             />
             
-            <div className="absolute bottom-6 right-8 flex items-center gap-3 px-5 py-2 bg-background/90 dark:bg-black/80 backdrop-blur-2xl rounded-2xl border border-border/50 shadow-2xl opacity-60 hover:opacity-100 transition-opacity pointer-events-none">
-               <Lock className="w-4 h-4 text-primary" />
-               <span className="text-[9px] font-black uppercase tracking-[0.3em] text-foreground">Secure Vertical Propagation</span>
+            <div className="mt-20 flex justify-end">
+               <div className="inline-flex items-center gap-3 px-6 py-2.5 bg-background/90 dark:bg-black/80 backdrop-blur-2xl rounded-2xl border border-border/50 shadow-2xl opacity-60 hover:opacity-100 transition-opacity">
+                  <Lock className="w-4 h-4 text-primary" />
+                  <span className="text-[9px] font-black uppercase tracking-[0.3em] text-foreground">Secure Vertical Propagation</span>
+               </div>
             </div>
           </div>
 
-          <div className="mt-20 text-center space-y-8">
+          <div className="mt-24 text-center space-y-8">
             <div className="flex items-center justify-center gap-8 opacity-20">
                <div className="h-px w-24 bg-foreground" />
                <Cpu className="w-6 h-6" />
