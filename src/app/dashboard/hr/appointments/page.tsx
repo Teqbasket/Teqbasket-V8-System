@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -105,6 +104,130 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { where, orderBy } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
+
+// =========================================================================
+// TYPES & HELPER COMPONENTS
+// =========================================================================
+
+type CalendarView = 'month' | 'agenda';
+
+function MonthGrid({ date, events, onSelect }: { date: Date, events: any[], onSelect: (ev: any) => void }) {
+  const monthStart = startOfMonth(date);
+  const monthEnd = endOfMonth(monthStart);
+  const startDate = startOfWeek(monthStart, { weekStartsOn: 1 });
+  const endDate = endOfWeek(monthEnd, { weekStartsOn: 1 });
+  const calendarDays = eachDayOfInterval({ start: startDate, end: endDate });
+
+  return (
+    <div className="flex flex-col">
+       <div className="grid grid-cols-7 border-b border-border/30 bg-secondary/5">
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
+            <div key={d} className="p-4 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground text-center">{d}</div>
+          ))}
+       </div>
+       <div className="grid grid-cols-7">
+          {calendarDays.map((day) => {
+            const dayEvents = events.filter(e => isSameDay(new Date(e.startTime.toDate ? e.startTime.toDate() : e.startTime), day));
+            const isCurrentMonth = isSameMonth(day, monthStart);
+            
+            return (
+              <div 
+                key={day.toISOString()} 
+                className={cn(
+                  "min-h-[140px] p-2 border-r border-b border-border/20 transition-all hover:bg-primary/[0.02] flex flex-col gap-1",
+                  !isCurrentMonth && "opacity-20 bg-secondary/5 grayscale",
+                  isToday(day) && "bg-primary/[0.03]"
+                )}
+              >
+                <div className="flex justify-between items-start mb-1">
+                  <span className={cn(
+                    "text-[10px] font-black h-6 w-6 flex items-center justify-center rounded-lg",
+                    isToday(day) ? "bg-primary text-white shadow-lg" : "text-muted-foreground"
+                  )}>{format(day, 'd')}</span>
+                </div>
+                <div className="space-y-1">
+                  {dayEvents.slice(0, 3).map(ev => (
+                    <div key={ev.id} onClick={() => onSelect(ev)} className="p-2 rounded-lg bg-primary/10 border-l-4 border-primary shadow-sm cursor-pointer hover:bg-primary/20 transition-all">
+                      <p className="text-[8px] font-black uppercase tracking-tighter truncate leading-none">{ev.title}</p>
+                      <p className="text-[7px] font-bold opacity-60 uppercase mt-0.5">{format(ev.startTime.toDate ? ev.startTime.toDate() : new Date(ev.startTime), 'HH:mm')}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+       </div>
+    </div>
+  );
+}
+
+function AppointmentCard({ 
+  appointment: ev, 
+  isProcessing, 
+  onRetry, 
+  onEdit, 
+  onFollowUp, 
+  onStatus 
+}: { 
+  appointment: any, 
+  isProcessing: boolean, 
+  onRetry: () => void, 
+  onEdit: () => void, 
+  onFollowUp: () => void, 
+  onStatus: (s: any) => void 
+}) {
+  const start = ev.startTime.toDate ? ev.startTime.toDate() : new Date(ev.startTime);
+
+  return (
+    <Card className="border-none glass-card p-6 flex flex-col md:flex-row items-center justify-between gap-8 group hover:border-primary/30 transition-all duration-500">
+       <div className="flex items-center gap-8 flex-1 min-w-0">
+          <div className="text-center min-w-[80px]">
+             <p className="text-lg font-black text-primary uppercase leading-none">{format(start, 'MMM dd')}</p>
+             <p className="text-[10px] font-bold text-muted-foreground uppercase mt-1">{format(start, 'HH:mm')}</p>
+          </div>
+          <div className="w-px h-12 bg-border/40 hidden md:block" />
+          <div className="flex items-center gap-6 flex-1 min-w-0">
+             <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:scale-110 transition-transform shadow-inner shrink-0">
+                <TargetIcon className="w-6 h-6 text-primary" />
+             </div>
+             <div className="min-w-0">
+                <h4 className="text-xl font-black uppercase tracking-tight leading-none group-hover:text-primary transition-colors truncate">{ev.title}</h4>
+                <div className="flex flex-wrap items-center gap-4 mt-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                   <span className="flex items-center gap-1.5 font-bold">{ev.clientName}</span>
+                   {ev.convertedProjectId && <Badge variant="success" className="text-[7px] font-black h-4">MISSION ACTIVE</Badge>}
+                </div>
+             </div>
+          </div>
+       </div>
+
+       <div className="flex items-center gap-8 shrink-0">
+          <div className="flex items-center gap-3">
+             <StatusIndicator status={ev.status} label={ev.status} />
+             <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={onFollowUp} className="h-10 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest border-primary/20 text-primary">
+                  <ClipboardList className="w-3.5 h-3.5" /> Follow-up
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 border border-border/50"><MoreVertical className="w-4 h-4" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
+                    <DropdownMenuItem onClick={onEdit} className="rounded-xl gap-3 font-bold text-xs"><Edit3 className="w-4 h-4" /> Edit Meeting</DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-border/30" />
+                    <DropdownMenuItem onClick={onRetry} disabled={isProcessing} className="rounded-xl gap-3 font-bold text-xs"><RefreshCcw className="w-4 h-4" /> Resend Confirm</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => onStatus('CANCELLED')} className="rounded-xl gap-3 font-bold text-xs text-destructive"><Ban className="w-4 h-4" /> Cancel</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+             </div>
+          </div>
+       </div>
+    </Card>
+  );
+}
+
+// =========================================================================
+// MAIN COMPONENT
+// =========================================================================
 
 export default function TeamAppointmentsHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -488,8 +611,6 @@ export default function TeamAppointmentsHub() {
                         <AppointmentCard 
                            key={ev.id} 
                            appointment={ev} 
-                           staff={staffMembers} 
-                           reminders={reminders.filter(r => r.metadata?.appointmentId === ev.id)}
                            isProcessing={isProcessing === ev.id}
                            onRetry={() => handleRetryDispatch(ev.id)}
                            onEdit={() => handleEditNode(ev)}
@@ -546,7 +667,7 @@ export default function TeamAppointmentsHub() {
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                  <TargetIcon className="w-10 h-10 text-primary" />
               </div>
-              <DialogTitle className="text-3xl font-black uppercase">{selectedAppointment ? 'Modify Hub' : 'Appointment Architect'}</DialogTitle>
+              <DialogTitle className="text-3xl font-black uppercase tracking-tight">{selectedAppointment ? 'Modify Hub' : 'Appointment Architect'}</DialogTitle>
            </DialogHeader>
 
            <div className="flex-1 py-8 space-y-12 overflow-y-auto custom-scrollbar pr-4">
