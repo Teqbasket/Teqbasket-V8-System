@@ -90,10 +90,10 @@ import { useUser } from '@/hooks/use-user';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Booking Wizard - STABILIZED v9.5
+ * APN Booking Wizard - STABILIZED v10.0
  * 
  * Technical Discovery Protocol for mission initiation.
- * FIXED: Resolved ReferenceError by injecting the missing ICON_MAP registry.
+ * UPDATED: Integrated Monthly/Yearly billing cycle selector in Step 03.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -104,7 +104,7 @@ const ICON_MAP: Record<string, any> = {
   Rocket, ShieldAlert, Puzzle, FileSearch2, UserCheck
 };
 
-const STORAGE_KEY = 'apn_booking_draft_v5';
+const STORAGE_KEY = 'apn_booking_draft_v6';
 
 interface BookingWizardProps {
   initialPackageId?: string;
@@ -148,6 +148,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   const [form, setForm] = useState<any>({
     name: '', email: '', company: '', phone: '',
     serviceId: '', packageId: initialPackageId || '',
+    billingCycle: 'monthly',
     selectedAddOnIds: [] as string[],
     existingWebsite: '', brandingStatus: 'ready', logo: '',
     requirements: '', budget: '', timeline: 'normal',
@@ -323,7 +324,12 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
   };
 
   const financialSummary = useMemo(() => {
-    const base = parseFloat(selectedPackage?.metadata?.basePrice?.toString() || '0') || 0;
+    // Resolve base price based on selected billing cycle
+    const priceNode = form.billingCycle === 'monthly' 
+      ? (selectedPackage?.metadata?.monthlyPrice || selectedPackage?.metadata?.basePrice) 
+      : (selectedPackage?.metadata?.yearlyPrice || 'Custom');
+
+    const base = priceNode === 'Custom' ? 0 : parseFloat(priceNode?.toString() || '0') || 0;
     
     const addOnsTotal = selectedAddOns.reduce((acc, curr) => {
        const override = selectedPackage?.metadata?.addOnPriceOverrides?.[curr.id];
@@ -337,8 +343,8 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     const total = subtotal + tax;
     const deposit = Math.min(500, total); 
 
-    return { base, addOnsTotal, subtotal, tax, total, deposit };
-  }, [selectedPackage, selectedAddOns]);
+    return { base, addOnsTotal, subtotal, tax, total, deposit, isCustom: priceNode === 'Custom' };
+  }, [selectedPackage, selectedAddOns, form.billingCycle]);
 
   const STEP_TITLES = [
     { label: 'Identity', icon: User, desc: 'Personnel mapping' },
@@ -452,7 +458,30 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         )}
 
         {step === 3 && (
-          <div className="space-y-8 animate-fade-in-up">
+          <div className="space-y-10 animate-fade-in-up">
+            {/* Billing Cycle Selector - Synchronized with Pricing Page */}
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="space-y-1 text-center md:text-left">
+                <h3 className="text-xl font-black uppercase tracking-tight">Investment Tier</h3>
+                <p className="text-xs font-medium text-muted-foreground">Select the technical scale that aligns with your objectives.</p>
+              </div>
+              <div className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 flex items-center gap-1.5 shadow-inner">
+                <button 
+                  onClick={() => setForm({...form, billingCycle: 'monthly'})} 
+                  className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", form.billingCycle === 'monthly' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/50")}
+                >
+                  Monthly
+                </button>
+                <button 
+                  onClick={() => setForm({...form, billingCycle: 'yearly'})} 
+                  className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", form.billingCycle === 'yearly' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/50")}
+                >
+                  Yearly
+                </button>
+                <Badge variant="success" className="ml-4 text-[7px] font-black py-1 px-3">Save up to 20%</Badge>
+              </div>
+            </div>
+
             {loadingPackages ? (
               <div className="flex flex-col items-center justify-center py-24 gap-4 opacity-40">
                 <Loader2 className="w-12 h-12 animate-spin text-primary" />
@@ -460,27 +489,33 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {packages.map((p: any) => (
-                  <button 
-                    key={p.id}
-                    onClick={() => setForm({...form, packageId: p.id})}
-                    className={cn(
-                      "p-8 rounded-[2.5rem] border-2 transition-all duration-700 flex flex-col text-left group relative",
-                      form.packageId === p.id 
-                        ? "bg-primary text-primary-foreground border-primary shadow-3xl scale-[1.03] z-10" 
-                        : "bg-secondary/10 border-transparent hover:border-primary/20 shadow-xl"
-                    )}
-                  >
-                    <div className="space-y-1 mb-8">
-                        <h4 className="font-black text-2xl tracking-tighter uppercase">{p.title}</h4>
-                        <Badge variant={form.packageId === p.id ? 'secondary' : 'default'} className="font-black px-3 py-1">
-                          ${p.metadata?.basePrice || 'Custom'}
-                        </Badge>
-                    </div>
-                    <p className={cn("text-[10px] font-medium leading-relaxed opacity-70", form.packageId === p.id ? "text-white" : "")}>{p.description}</p>
-                    {form.packageId === p.id && <CheckCircle2 className="absolute top-6 right-6 w-6 h-6 text-white" />}
-                  </button>
-                ))}
+                {packages.map((p: any) => {
+                  const priceNode = form.billingCycle === 'monthly' 
+                    ? (p.metadata?.monthlyPrice || p.metadata?.basePrice) 
+                    : (p.metadata?.yearlyPrice || 'Custom');
+
+                  return (
+                    <button 
+                      key={p.id}
+                      onClick={() => setForm({...form, packageId: p.id})}
+                      className={cn(
+                        "p-8 rounded-[2.5rem] border-2 transition-all duration-700 flex flex-col text-left group relative",
+                        form.packageId === p.id 
+                          ? "bg-primary text-primary-foreground border-primary shadow-3xl scale-[1.03] z-10" 
+                          : "bg-secondary/10 border-transparent hover:border-primary/20 shadow-xl"
+                      )}
+                    >
+                      <div className="space-y-1 mb-8">
+                          <h4 className="font-black text-2xl tracking-tighter uppercase">{p.title}</h4>
+                          <Badge variant={form.packageId === p.id ? 'secondary' : 'default'} className="font-black px-3 py-1">
+                            {priceNode !== 'Custom' && '$'}{priceNode}
+                          </Badge>
+                      </div>
+                      <p className={cn("text-[10px] font-medium leading-relaxed opacity-70", form.packageId === p.id ? "text-white" : "")}>{p.description}</p>
+                      {form.packageId === p.id && <CheckCircle2 className="absolute top-6 right-6 w-6 h-6 text-white" />}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -728,7 +763,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                               e.stopPropagation();
                               setForm((prev: any) => ({ ...prev, fileUrls: prev.fileUrls.filter((_: any, i: number) => i !== idx) }));
                             }}
-                            className="p-2 text-destructive hover:bg-destructive/10 rounded-xl"
+                            className="p-1 text-destructive hover:bg-destructive/10 rounded-xl"
                            >
                               <X className="w-4 h-4" />
                            </button>
@@ -766,7 +801,10 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                            </h4>
                            <div className="space-y-2">
                               <p className="text-lg font-black leading-none uppercase">{selectedService?.title || 'Custom'}</p>
-                              <p className="text-xs font-bold text-muted-foreground">{selectedPackage?.title} Tier</p>
+                              <div className="flex items-center gap-2">
+                                 <p className="text-xs font-bold text-muted-foreground">{selectedPackage?.title} Tier</p>
+                                 <Badge variant="outline" className="text-[7px] font-black uppercase border-primary/30 text-primary">{form.billingCycle}</Badge>
+                              </div>
                               <p className="text-[10px] font-black text-primary uppercase mt-2">Mode: {selectedPackage?.metadata?.pricingMode || 'AUTO'}</p>
                            </div>
                         </Card>
@@ -829,8 +867,8 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                          <h4 className="text-xl font-black uppercase tracking-[0.25em] border-b border-white/20 pb-4">Capital Ledger</h4>
                          <div className="space-y-3">
                             <div className="flex justify-between items-center text-[10px] font-bold opacity-60 uppercase tracking-widest">
-                               <span>Tier Base</span>
-                               <span>{selectedCurrency} {financialSummary.base.toLocaleString()}</span>
+                               <span>Tier Base ({form.billingCycle})</span>
+                               <span>{selectedCurrency} {financialSummary.isCustom ? 'Custom' : financialSummary.base.toLocaleString()}</span>
                             </div>
                             <div className="flex justify-between items-center text-[10px] font-bold opacity-60 uppercase tracking-widest">
                                <span>Enhancements</span>
@@ -843,7 +881,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                             <div className="h-px w-full bg-white/20 my-4" />
                             <div className="flex justify-between items-end">
                                <span className="text-xs font-black uppercase tracking-widest">Total Investment</span>
-                               <span className="text-4xl font-black tracking-tighter leading-none">{selectedCurrency} {financialSummary.total.toLocaleString()}</span>
+                               <span className="text-4xl font-black tracking-tighter leading-none">{selectedCurrency} {financialSummary.isCustom ? 'Custom' : financialSummary.total.toLocaleString()}</span>
                             </div>
                          </div>
                          <div className="pt-6 border-t border-white/20">
