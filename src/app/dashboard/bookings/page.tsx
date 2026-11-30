@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -80,10 +81,10 @@ import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking
 const STATUS_OPTIONS = ['ALL', 'DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'QUOTED', 'ACCEPTED', 'REJECTED', 'CONVERTED'];
 
 /**
- * APN Administrative Intake Registry - STABILIZED v7.2
+ * APN Administrative Intake Registry - STABILIZED v7.3
  * 
  * High-fidelity command node for mission-critical service requests.
- * FIXED: Renamed File to FileIcon to prevent global constructor collision.
+ * UPDATED: Recalibrated capital metrics to prioritize resolved add-on prices from the registry.
  */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -178,13 +179,24 @@ export default function AdminBookingRegistry() {
   const financialMetrics = useMemo(() => {
     if (!selectedBooking) return { subtotal: 0, tax: 0, total: 0 };
     
-    // Attempt to resolve subtotal from add-ons if not explicitly saved
-    const basePrice = selectedBooking.metadata?.basePrice || 0;
-    const addOnsTotal = selectedAddOnNodes.reduce((acc, curr) => {
-      return acc + (parseFloat(curr.metadata?.basePrice?.toString() || '0') || 0);
-    }, 0);
+    // 1. Resolve Package Base Node
+    const basePrice = parseFloat(selectedBooking.metadata?.basePrice?.toString() || '0') || 0;
     
-    const subtotal = parseFloat(basePrice) + addOnsTotal;
+    // 2. Resolve Enhancements (Prioritize stabilized record, fallback to live registry/overrides)
+    let addOnsTotal = 0;
+    
+    if (selectedBooking.resolvedAddOns?.length > 0) {
+       addOnsTotal = selectedBooking.resolvedAddOns.reduce((acc: number, curr: any) => acc + (curr.stabilizedPrice || 0), 0);
+    } else {
+       // Legacy/Fallback resolution if archive is missing
+       addOnsTotal = selectedAddOnNodes.reduce((acc, curr) => {
+         // Check if the specific package being booked had an override for this addon
+         // This is a complex lookup so we prefer the 'resolvedAddOns' record saved at intake
+         return acc + (parseFloat(curr.metadata?.basePrice?.toString() || '0') || 0);
+       }, 0);
+    }
+    
+    const subtotal = basePrice + addOnsTotal;
     const tax = subtotal * 0.13;
     const total = subtotal + tax;
     
@@ -398,15 +410,20 @@ export default function AdminBookingRegistry() {
                          <PlusCircle className="w-4 h-4" /> Enhancement Mesh (Add-Ons)
                       </h4>
                       <div className="grid grid-cols-1 gap-3">
-                         {selectedAddOnNodes.length > 0 ? selectedAddOnNodes.map(addon => (
-                           <div key={addon.id} className="p-4 bg-background border border-border/50 rounded-xl flex justify-between items-center group hover:border-primary/20 transition-all">
-                              <div className="flex items-center gap-3">
-                                 <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary"><BadgeCheck className="w-4 h-4" /></div>
-                                 <span className="text-xs font-bold uppercase">{addon.title}</span>
-                              </div>
-                              <span className="text-[10px] font-black text-primary">${addon.metadata?.basePrice || '0'}</span>
-                           </div>
-                         )) : (
+                         {selectedAddOnNodes.length > 0 ? selectedAddOnNodes.map(addon => {
+                           const resolvedRecord = selectedBooking?.resolvedAddOns?.find((r: any) => r.id === addon.id);
+                           const displayPrice = resolvedRecord?.stabilizedPrice || addon.metadata?.basePrice || '---';
+                           
+                           return (
+                             <div key={addon.id} className="p-4 bg-background border border-border/50 rounded-xl flex justify-between items-center group hover:border-primary/20 transition-all">
+                                <div className="flex items-center gap-3">
+                                   <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary"><BadgeCheck className="w-4 h-4" /></div>
+                                   <span className="text-xs font-bold uppercase">{addon.title}</span>
+                                </div>
+                                <span className="text-[10px] font-black text-primary">${displayPrice}</span>
+                             </div>
+                           );
+                         }) : (
                            <p className="p-6 text-center text-[10px] font-black uppercase text-muted-foreground border-2 border-dashed border-border/30 rounded-2xl">No enhancements selected.</p>
                          )}
                       </div>
@@ -481,7 +498,7 @@ export default function AdminBookingRegistry() {
                 <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-2">
                    <Target className="w-4 h-4" /> Technical Discovery Brief
                 </h4>
-                <div className="text-sm font-medium text-muted-foreground leading-relaxed bg-secondary/5 p-10 rounded-[2.5rem] border border-border/40 shadow-inner italic">
+                <div className="text-sm font-medium text-muted-foreground leading-relaxed font-medium bg-secondary/5 p-10 rounded-[2.5rem] border border-border/40 shadow-inner italic">
                    {selectedBooking?.requirements || "No tactical narrative established for this mission node."}
                 </div>
              </div>
@@ -506,7 +523,7 @@ export default function AdminBookingRegistry() {
                          {selectedBooking?.fileUrls?.length > 0 ? selectedBooking.fileUrls.map((file: any, idx: number) => (
                            <div key={idx} className="p-4 bg-background border border-border/50 rounded-2xl flex items-center justify-between group hover:border-primary/20 transition-all shadow-sm">
                               <div className="flex items-center gap-4 min-w-0">
-                                 <div className="w-9 h-9 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10">
+                                 <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10">
                                     <FileIcon className="w-4.5 h-4.5 text-primary opacity-60" />
                                  </div>
                                  <div className="min-w-0">

@@ -84,12 +84,10 @@ import images from '@/app/lib/placeholder-images.json';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.2
+ * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.3
  * 
  * Clinical viewport for strategic investment nodes.
- * Synchronized with 'PACKAGE_CATEGORY' and 'PACKAGES' registries.
- * Hardened with diagnostic reporting for Administrators.
- * UPDATED: Integrated Yearly Feature Mesh resolution and redesigned category selector.
+ * Synchronized with 'PACKAGE_CATEGORY', 'PACKAGES', and 'ADDON' registries.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -133,11 +131,22 @@ export default function PricingPage() {
     ]
   );
 
-  // 2. Registry Handshake: Packages (PUBLISHED ONLY)
+  // 2. Registry Handshake: Packages
   const { data: packages, loading: loadingPackages, error: errorPackages } = useQueryMesh<any>(
     'managed_content',
     [
       where('category', '==', 'PACKAGES'),
+      where('isDeleted', '==', false),
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
+    ]
+  );
+
+  // 3. Registry Handshake: Add-Ons (DYNAMIC SYNC)
+  const { data: dynamicAddOns, loading: loadingAddOns } = useQueryMesh<any>(
+    'managed_content',
+    [
+      where('category', '==', 'ADDON'),
       where('isDeleted', '==', false),
       where('status', '==', 'published'),
       orderBy('displayOrder', 'asc')
@@ -158,14 +167,17 @@ export default function PricingPage() {
     { label: 'Dedicated Support', icon: 'Headset' }
   ];
 
-  const addOns = config?.pricingAddOns || [
-    { label: 'Extra Pages', price: '$20 /page', icon: 'FileText' },
-    { label: 'Content Writing', price: '$50 /page', icon: 'Edit3' },
-    { label: 'SEO Optimization', price: '$199 /project', icon: 'Target' },
-    { label: 'Logo Design', price: '$299', icon: 'Palette' },
-    { label: 'Maintenance Plan', price: '$49 /month', icon: 'History' },
-    { label: 'Speed Optimization', price: '$149', icon: 'Zap' }
+  // Fallback Add-Ons Mesh if registry is quiescent
+  const fallbackAddOns = [
+    { title: 'Extra Pages', description: 'Scale your mesh.', metadata: { basePrice: 20 }, icon: 'FileText' },
+    { title: 'Content Writing', description: 'Bespoke narratives.', metadata: { basePrice: 50 }, icon: 'Edit3' },
+    { title: 'SEO Optimization', description: 'Discovery focus.', metadata: { basePrice: 199 }, icon: 'Target' },
+    { title: 'Logo Design', description: 'Identity node.', metadata: { basePrice: 299 }, icon: 'Palette' }
   ];
+
+  const displayAddOns = useMemo(() => {
+    return dynamicAddOns.length > 0 ? dynamicAddOns : fallbackAddOns;
+  }, [dynamicAddOns]);
 
   const filteredPackages = useMemo(() => {
     if (activeCategory === 'all') return packages;
@@ -198,7 +210,7 @@ export default function PricingPage() {
            <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
            <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
         </div>
-        <div className="flex flex-wrap gap-4">
+        <div className="flex gap-4">
            {indexUrl && (
              <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
                 <ExternalLink className="w-4 h-4" /> Create Required Index
@@ -230,7 +242,6 @@ export default function PricingPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: HIGH-FIDELITY HERO - DYNAMIC BACKGROUND */}
         <section className="relative h-[380px] md:h-[450px] flex items-center overflow-hidden">
           <PageBackground config={config?.backgroundConfig} />
           
@@ -245,7 +256,7 @@ export default function PricingPage() {
                    </React.Fragment>
                 ))}
               </h1>
-              <p className="text-sm font-medium text-muted-foreground max-xl leading-relaxed opacity-90">
+              <p className="text-sm font-medium text-muted-foreground dark:text-white/70 font-medium leading-relaxed max-xl leading-relaxed opacity-90 px-2 md:px-0">
                 {hero.subtitle}
               </p>
 
@@ -284,7 +295,6 @@ export default function PricingPage() {
           </div>
         </section>
 
-        {/* PHASE 2: REDESIGNED CATEGORY SELECTION MESH */}
         <section className="py-10 bg-background border-b border-border/30">
            <div className="max-w-7xl mx-auto px-6 space-y-8">
               <div className="text-center md:text-left space-y-1">
@@ -292,7 +302,6 @@ export default function PricingPage() {
                  <p className="text-sm font-medium text-muted-foreground">Select a service category to view specialized technical tiers.</p>
               </div>
 
-              {/* TECHNICAL REGISTRY RIBBON */}
               <div className="flex overflow-x-auto no-scrollbar gap-3 p-2 bg-secondary/30 rounded-[2.5rem] border border-border/40 backdrop-blur-sm w-fit max-w-full mx-auto lg:mx-0" role="tablist">
                  <button 
                     onClick={() => { setActiveCategory('all'); setSelectedPackageId(null); }}
@@ -343,20 +352,15 @@ export default function PricingPage() {
            </div>
         </section>
 
-        {/* PHASE 3: DYNAMIC PRICING GRID */}
         <section className="py-12 px-6">
-           <div className="max-w-7xl mx-auto">
+           <div className="max-w-7xl auto">
               {anyError ? (
                 <div className="py-24 text-center space-y-6">
                   <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
                   <div className="space-y-2">
                     <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
-                    <p className="text-xs font-medium text-muted-foreground">The capital mesh for packages could not be established.</p>
                   </div>
                   {renderDiagnosticPanel(anyError)}
-                  <Button variant="outline" className="mt-6 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive" onClick={() => window.location.reload()}>
-                    <RotateCcw className="w-4 h-4" /> Retry Handshake
-                  </Button>
                 </div>
               ) : filteredPackages.length === 0 ? (
                 <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
@@ -368,17 +372,9 @@ export default function PricingPage() {
                   {filteredPackages.map((pkg: any, i: number) => {
                     const meta = pkg.metadata || {};
                     const isPopular = meta.isPopular;
-                    
-                    // Capital Resolution
                     const price = billingCycle === 'monthly' ? (meta.monthlyPrice || meta.basePrice) : (meta.yearlyPrice || 'Custom');
-                    const discount = billingCycle === 'monthly' ? meta.monthlyDiscount : meta.yearlyDiscount;
-                    
                     const Icon = ICON_MAP[pkg.icon] || Briefcase;
-
-                    // Feature Resolution Mesh: Select Yearly features if available and active
-                    const activeFeatures = billingCycle === 'yearly' && meta.yearlyFeatures && meta.yearlyFeatures.length > 0
-                      ? meta.yearlyFeatures
-                      : (meta.features || []);
+                    const activeFeatures = billingCycle === 'yearly' && meta.yearlyFeatures?.length > 0 ? meta.yearlyFeatures : (meta.features || []);
 
                     return (
                       <Card key={pkg.id} className={cn(
@@ -408,11 +404,6 @@ export default function PricingPage() {
                                     </span>
                                   )}
                               </div>
-                              {discount > 0 && (
-                                <p className={cn("text-[9px] font-black uppercase mt-1", isPopular ? "text-apn-lime" : "text-green-600")}>
-                                  Incl. {discount}% Seasonal Saver
-                                </p>
-                              )}
                             </div>
 
                             <div className="space-y-4 flex-1">
@@ -444,29 +435,6 @@ export default function PricingPage() {
            </div>
         </section>
 
-        {/* PHASE 4: TRUST NODES */}
-        <section className="py-6 px-6">
-           <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                { label: 'Free Consultation', desc: "Let's discuss your needs", icon: UserCheck2 },
-                { label: 'On-Time Delivery', desc: "We value your time", icon: Clock },
-                { label: 'Ongoing Support', desc: "We're always here", icon: Headset },
-                { label: 'Scalable Solutions', desc: "Grow without limits", icon: Settings2 }
-              ].map((item, i) => (
-                <div key={i} className="flex items-center gap-4 p-5 bg-secondary/5 rounded-[2rem] border border-border/50 group hover:border-primary/20 transition-all">
-                   <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/20 shrink-0 group-hover:scale-110 transition-transform">
-                      <item.icon className="w-5 h-5 text-primary" />
-                   </div>
-                   <div className="min-w-0">
-                      <p className="text-[10px] font-black uppercase leading-tight truncate">{item.label}</p>
-                      <p className="text-[8px] font-bold text-muted-foreground uppercase mt-0.5 truncate">{item.desc}</p>
-                   </div>
-                </div>
-              ))}
-           </div>
-        </section>
-
-        {/* PHASE 5: COMPARISON & ADD-ONS MESH */}
         <section className="py-12 px-6">
            <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10">
               <div className="lg:col-span-8">
@@ -475,9 +443,6 @@ export default function PricingPage() {
                        <div className="relative aspect-video w-full md:w-56 rounded-2xl overflow-hidden border border-border/50 shadow-2xl">
                           <Image src={images['about-office'].url} alt="" fill className="object-cover" unoptimized />
                           <div className="absolute inset-0 bg-primary/20" />
-                          <div className="absolute inset-0 flex items-center justify-center p-4">
-                             <p className="text-xl font-black text-white italic text-center leading-none">Built for <br />What's Next</p>
-                       </div>
                        </div>
                        <div className="space-y-1 text-center md:text-left">
                           <h3 className="text-3xl font-black uppercase tracking-tight">Compare Plans</h3>
@@ -485,9 +450,6 @@ export default function PricingPage() {
                        </div>
                     </div>
                     <div className="flex-1 overflow-x-auto custom-scrollbar">
-                       {comparePackages.length === 0 ? (
-                         <div className="p-24 text-center opacity-40 uppercase font-black text-xs">Comparison registry node quiescent</div>
-                       ) : (
                         <Table>
                           <TableHeader>
                              <TableRow className="hover:bg-transparent bg-background/40">
@@ -521,7 +483,6 @@ export default function PricingPage() {
                              ))}
                           </TableBody>
                         </Table>
-                       )}
                     </div>
                  </Card>
               </div>
@@ -535,7 +496,9 @@ export default function PricingPage() {
                     </div>
 
                     <div className="space-y-3 flex-1">
-                       {addOns.map((add: any, i: number) => {
+                       {loadingAddOns ? (
+                          <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+                       ) : displayAddOns.map((add: any, i: number) => {
                          const Icon = ICON_MAP[add.icon] || Zap;
                          return (
                           <div key={i} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all group">
@@ -543,9 +506,9 @@ export default function PricingPage() {
                                 <div className="w-9 h-9 rounded-xl bg-background flex items-center justify-center border border-border/50 group-hover:border-primary/20 shadow-sm">
                                     <Icon className="w-4 h-4 text-primary opacity-60 group-hover:opacity-100 transition-opacity" />
                                 </div>
-                                <span className="text-[10px] font-black uppercase tracking-widest">{add.label}</span>
+                                <span className="text-[10px] font-black uppercase tracking-widest">{add.title}</span>
                               </div>
-                              <span className="text-xs font-black text-primary/80">{add.price}</span>
+                              <span className="text-xs font-black text-primary/80">${add.metadata?.basePrice || '---'}</span>
                           </div>
                          );
                        })}
@@ -562,20 +525,6 @@ export default function PricingPage() {
               </div>
            </div>
         </section>
-
-        {/* PHASE 6: PARTNER MESH */}
-        <div className="py-12 border-t border-border/20">
-           <div className="max-w-7xl mx-auto px-6 space-y-10">
-              <p className="text-[9px] font-black uppercase tracking-[0.4em] text-center text-muted-foreground opacity-60">Trusted by Businesses Across Industries</p>
-              <div className="flex flex-wrap justify-center gap-12 md:gap-20 opacity-40 grayscale group hover:grayscale-0 hover:opacity-100 transition-all duration-700 items-center">
-                 {['maddela', 'sunsea', 'princess', 'ganesha', 'jj'].map(p => (
-                   <div key={p} className="relative w-24 h-12">
-                      <Image src={images[`partner-${p}` as keyof typeof images].url} alt="" fill className="object-contain" unoptimized />
-                   </div>
-                 ))}
-              </div>
-           </div>
-        </div>
 
         <div className="py-12 text-center opacity-30 select-none border-t border-border/20">
            <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />

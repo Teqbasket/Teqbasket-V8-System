@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -18,10 +19,10 @@ import * as admin from 'firebase-admin';
 import { format } from 'date-fns';
 
 /**
- * APN Booking Management - STABILIZED v9.0
+ * APN Booking Management - STABILIZED v9.1
  * 
  * Orchestrates the clinical intake of project missions with branded notifications.
- * UPDATED: Enforced mandatory legal consent validation and audit logging.
+ * UPDATED: Forensic resolution of Add-On price overrides during stabilization.
  */
 
 export async function saveBookingRequest(data: any, actorUid?: string) {
@@ -44,10 +45,10 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
     const displayId = generateAPNId('BKG', serial);
 
     // 3. Validate Price & Service Identity
-    let depositAmount = 500; 
     let confirmedCurrency = 'USD';
     let packageName = 'Custom Architecture';
     let pkgData: any = null;
+    let basePriceResolved = 0;
 
     if (data.packageId) {
       const pkgDoc = await adminDb.collection('managed_content').doc(data.packageId).get();
@@ -60,11 +61,37 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
           data.selectedCurrency || 'USD'
         );
 
-        // Cap deposit at 500 or the total package price if lower
-        depositAmount = Math.min(500, resolved.amount);
+        basePriceResolved = resolved.amount;
         confirmedCurrency = resolved.currency;
       }
     }
+
+    // --- ADD-ON CAPITAL RESOLUTION ---
+    let addOnsTotal = 0;
+    const resolvedAddOns: any[] = [];
+
+    if (data.selectedAddOnIds && data.selectedAddOnIds.length > 0) {
+       // Batch fetch all selected addon registry nodes
+       const addOnSnap = await adminDb.collection('managed_content')
+         .where(admin.firestore.FieldPath.documentId(), 'in', data.selectedAddOnIds)
+         .get();
+       
+       addOnSnap.docs.forEach(doc => {
+          const addonData = doc.data();
+          const override = pkgData?.metadata?.addOnPriceOverrides?.[doc.id];
+          const price = override ? parseFloat(override.toString()) : (parseFloat(addonData.metadata?.basePrice?.toString() || '0') || 0);
+          
+          addOnsTotal += price;
+          resolvedAddOns.push({
+             id: doc.id,
+             title: addonData.title,
+             stabilizedPrice: price
+          });
+       });
+    }
+
+    const totalProjectValue = basePriceResolved + addOnsTotal;
+    const depositAmount = Math.min(500, totalProjectValue); 
 
     const bookingPayload = {
       ...data,
@@ -72,8 +99,10 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
       packageName,
       status: data.status || 'SUBMITTED',
       paymentStatus: data.advancePayment ? 'pending' : 'none',
-      authoritativeAmount: depositAmount,
+      authoritativeAmount: depositAmount, // The amount for Stripe
       authoritativeCurrency: confirmedCurrency,
+      authoritativeTotal: totalProjectValue, // Dynamic Total
+      resolvedAddOns, // Archived for forensic ledger
       legalConsent: {
         ...data.consent,
         stabilizedAt: timestamp,
@@ -188,7 +217,7 @@ export async function saveBookingRequest(data: any, actorUid?: string) {
       resource: 'bookings',
       resourceId: docRef.id,
       status: 'success',
-      metadata: { displayId, packageName, amount: depositAmount, consent: data.consent }
+      metadata: { displayId, packageName, totalValue: totalProjectValue, deposit: depositAmount }
     });
 
     return { success: true, id: docRef.id, displayId, checkoutUrl };
@@ -255,7 +284,7 @@ export async function acceptBookingMission(bookingId: string) {
       serviceId: booking.serviceId || '',
       status: 'PLANNING',
       budget: parseFloat(booking.budget) || 0,
-      cost: booking.authoritativeAmount || 0,
+      cost: booking.authoritativeTotal || 0, // Transfer full agreed value
       onboardingChecklist: {
         business_info: 'COMPLETED',
         branding_assets: booking.brandingStatus === 'ready' ? 'COMPLETED' : 'PENDING',
