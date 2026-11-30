@@ -53,10 +53,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v27.2
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v27.4
  * 
  * High-fidelity viewport for sector-specific solutions. 
- * FIXED: Resolved ReferenceError by quoting non-variable keys in ICON_MAP.
+ * HARDENED: Resolved ReferenceError by adding missing Firestore imports.
  * MOBILE CUSTOMIZED: Optimized padding and 2-column mobile grid.
  */
 
@@ -98,7 +98,8 @@ export default function IndustriesPage() {
     [
       where('category', '==', 'INDUSTRY'),
       where('isDeleted', '==', false),
-      where('status', '==', 'published')
+      where('status', '==', 'published'),
+      orderBy('displayOrder', 'asc')
     ]
   );
 
@@ -117,12 +118,10 @@ export default function IndustriesPage() {
   ];
 
   const filteredIndustries = useMemo(() => {
-    return [...industries]
-      .filter(n => 
-        n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        n.description.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-      .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+    return industries.filter(n => 
+      n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      n.description.toLowerCase().includes(searchQuery.toLowerCase())
+    );
   }, [industries, searchQuery]);
 
   const renderDiagnosticPanel = (error: any) => {
@@ -145,7 +144,7 @@ export default function IndustriesPage() {
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
            
-           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+           <div className="p-4 bg-background/5 rounded-xl border border-border/10">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
               <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{error.message}</p>
            </div>

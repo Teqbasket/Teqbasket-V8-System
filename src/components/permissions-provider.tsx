@@ -7,10 +7,11 @@ import { db } from '@/core/firebase/client';
 import { doc, onSnapshot } from 'firebase/firestore';
 
 /**
- * APN Permissions Provider
+ * APN Permissions Provider - STABILIZED v2.0
  * 
  * Centralizes the identity node synchronization to prevent redundant Firestore listeners.
  * Orchestrates a single authoritative stream for the user profile and RBAC mesh.
+ * HARDENED: Excised self-referential property access to prevent render-time anomalies.
  */
 
 interface PermissionsContextType {
@@ -30,42 +31,43 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // 1. Identity Gate: Handle unauthenticated or disconnected states
     if (!user || !db) {
-      if (!user) {
-        setProfile(null);
-        setLoading(false);
-      }
+      setProfile(null);
+      setLoading(false);
       return;
     }
 
     setLoading(true);
     let isMounted = true;
     
-    // Establishing Single Authoritative Identity Listener
+    // 2. Establishing Single Authoritative Identity Listener
     const unsubscribe = onSnapshot(doc(db, 'users', user.uid), 
       (snap) => {
         if (!isMounted) return;
         if (snap.exists()) {
           setProfile(snap.data());
-          setLoading(false);
         } else {
           setProfile(null);
-          setLoading(false); 
         }
+        setLoading(false);
       },
       (err) => {
         if (!isMounted) return;
         console.error('[PERMISSIONS PROVIDER] Identity Mesh Sync Failure:', err.message);
+        setProfile(null);
         setLoading(false);
       }
     );
 
     return () => {
       isMounted = false;
-      try {
-        unsubscribe();
-      } catch (e) {
-        // Guarded cleanup for b815 failures
+      if (unsubscribe) {
+        try {
+          unsubscribe();
+        } catch (e) {
+          // ignore ca9 assertions
+        }
       }
     };
   }, [user]);
@@ -74,8 +76,8 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
     if (!profile) return [];
     
     const perms = new Set<string>();
-    const roles = ((profile.roles || []) as string[]).map(r => r.toUpperCase());
-    const overrides = (profile.permissions || []) as string[];
+    const roles = (Array.isArray(profile.roles) ? profile.roles : []).map((r: string) => r.toUpperCase());
+    const overrides = (Array.isArray(profile.permissions) ? profile.permissions : []) as string[];
     
     // Master Authority Override
     if (roles.includes('SUPER_ADMIN') || roles.includes('OWNER') || roles.includes('ADMIN')) {
@@ -107,19 +109,16 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
     permissions,
     hasPermission,
     hasAnyPermission,
-    isLoaded: !loading, // Synchronized for both guest and authenticated identities
+    isLoaded: !loading,
     loading
   };
 
   return (
-    <PermissionsProvider.Provider value={value}>
+    <PermissionsContext.Provider value={value}>
       {children}
-    </PermissionsProvider.Provider>
+    </PermissionsContext.Provider>
   );
 }
-
-// Support for legacy React Context provider pattern
-PermissionsProvider.Provider = PermissionsContext.Provider;
 
 export function usePermissions() {
   const context = useContext(PermissionsContext);

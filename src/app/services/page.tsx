@@ -54,11 +54,11 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Services Hub - DYNAMIC REGISTRY SYNC v4.1
+ * APN Services Hub - DYNAMIC REGISTRY SYNC v4.3
  * 
  * High-fidelity clinical viewport synchronized with the CMS services-configuration
  * and published service nodes. Implements real-time category filtering.
- * FIXED: Resolved ReferenceError by quoting non-variable keys in ICON_MAP.
+ * HARDENED: Resolved ReferenceError by adding missing Firestore imports.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -100,17 +100,19 @@ export default function ServicesPage() {
     [
       where('category', '==', 'SERVICE_CATEGORY'), 
       where('status', '==', 'published'),
-      where('isDeleted', '==', false)
+      where('isDeleted', '==', false),
+      orderBy('displayOrder', 'asc')
     ]
   );
 
   // 2. Registry Handshake: Services (Resilient Query)
-  const { data: rawServices, loading: loadingServices, error: queryError } = useQueryMesh<any>(
+  const { data: sortedServices, loading: loadingServices, error: queryError } = useQueryMesh<any>(
     'managed_content',
     [
       where('category', '==', 'SERVICE'), 
       where('status', '==', 'published'),
-      where('isDeleted', '==', false)
+      where('isDeleted', '==', false),
+      orderBy('displayOrder', 'asc')
     ]
   );
 
@@ -128,24 +130,15 @@ export default function ServicesPage() {
     { label: 'Satisfaction', value: '98%', icon: 'ShieldCheck' }
   ];
 
-  // Technical Node: Resilient Sequencing
-  const sortedCategories = useMemo(() => {
-    return [...rawCategories].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-  }, [rawCategories]);
-
-  const sortedServices = useMemo(() => {
-    return [...rawServices].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-  }, [rawServices]);
-
   const SIDEBAR_ITEMS = useMemo(() => {
      const base = [{ label: 'All Services', icon: LayoutGrid, id: 'all' }];
-     const mapped = sortedCategories.map(c => ({ 
+     const mapped = rawCategories.map((c: any) => ({ 
        label: c.title, 
        icon: ICON_MAP[c.icon] || Target, 
        id: c.id 
      }));
      return [...base, ...mapped];
-  }, [sortedCategories]);
+  }, [rawCategories]);
 
   const filteredServices = useMemo(() => {
     if (activeCategoryId === 'all') return sortedServices;
@@ -184,7 +177,7 @@ export default function ServicesPage() {
 
   const loading = loadingConfig || loadingServices || loadingCategories;
 
-  if (loading && rawServices.length === 0) {
+  if (loading && sortedServices.length === 0) {
     return (
       <PublicLayoutShell>
         <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
