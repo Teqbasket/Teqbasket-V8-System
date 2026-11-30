@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
@@ -41,16 +40,28 @@ import {
   Globe,
   Settings2,
   RefreshCcw,
-  Save,
-  ShieldAlert,
-  ArrowRight,
-  ShieldCheck,
-  Filter,
-  Calendar,
-  Eye,
-  EyeOff,
-  Download,
-  File as FileIcon
+  Box,
+  Tags,
+  LayoutTemplate,
+  Monitor,
+  AlertCircle,
+  Target,
+  FileEdit,
+  Binary,
+  Sparkles,
+  Paintbrush,
+  BadgeCheck,
+  Trophy,
+  HeartPulse,
+  ListTodo,
+  HelpCircle,
+  MessageSquare,
+  Radio,
+  Timer,
+  PlusCircle,
+  CalendarCheck,
+  File as FileIcon,
+  Download
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -91,8 +102,10 @@ import type { EmailMessage, EmailFolder } from '@/types/domain';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Mail Center - SECURITY & SESSION HARDENED v6.0
+ * APN Mail Center - SECURITY & SESSION HARDENED v6.1
+ * 
  * Orchestrates technical communications with real-time zero-trust authorization monitoring.
+ * FIXED: Added File as FileIcon to lucide imports to resolve usage in reading pane.
  */
 
 const FOLDERS: { id: EmailFolder; label: string; icon: any }[] = [
@@ -100,7 +113,7 @@ const FOLDERS: { id: EmailFolder; label: string; icon: any }[] = [
   { id: 'SENT', label: 'Sent', icon: Send },
   { id: 'DRAFTS', label: 'Drafts', icon: FileText },
   { id: 'ARCHIVE', label: 'Archive', icon: Archive },
-  { id: 'SPAM', label: 'Spam', icon: ShieldAlert },
+  { id: 'SPAM', label: 'Spam', icon: AlertCircle },
   { id: 'TRASH', label: 'Trash', icon: Trash2 },
 ];
 

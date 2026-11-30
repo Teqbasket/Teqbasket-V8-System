@@ -52,7 +52,7 @@ import {
   Binary,
   ImageIcon,
   X,
-  File,
+  File as FileIcon,
   Rocket,
   ShieldAlert,
   Puzzle,
@@ -99,10 +99,10 @@ interface BookingWizardProps {
 }
 
 /**
- * APN Project Initiation Wizard - AUDIT STABILIZED v8.4
+ * APN Project Initiation Wizard - AUDIT STABILIZED v8.5
  * 
  * Clinical 8-step orchestration mesh for high-fidelity project intake.
- * Fixed: ReferenceError for ExternalLink icon node.
+ * FIXED: Renamed shadowed File icon to FileIcon to prevent global constructor collision.
  */
 export function BookingWizard({ initialPackageId, isModal = false, onClose }: BookingWizardProps) {
   const [step, setStep] = useState(1);
@@ -356,12 +356,6 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
     { label: 'Artifacts', icon: LinkIcon, desc: 'References' },
     { label: 'Audit', icon: Eye, desc: 'Review' }
   ];
-
-  const ICON_MAP: Record<string, any> = {
-    Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
-    Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
-    MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase, Headset, Lock, Box, PlusCircle, Info
-  };
 
   return (
     <div className={cn("flex flex-col h-full", isModal ? "" : "max-w-5xl mx-auto space-y-12")}>
@@ -744,7 +738,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                       {form.fileUrls.map((file: any, idx: number) => (
                         <div key={idx} className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-2xl animate-fade-in-up">
                            <div className="flex items-center gap-3 min-w-0">
-                              <File className="w-5 h-5 text-primary shrink-0" />
+                              <FileIcon className="w-5 h-5 text-primary shrink-0" />
                               <p className="text-[10px] font-bold truncate">{file.name}</p>
                            </div>
                            <button 
@@ -842,7 +836,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                            <div className="space-y-2">
                               {form.fileUrls?.length > 0 ? form.fileUrls.map((file: any, i: number) => (
                                 <div key={i} className="flex items-center gap-2 text-[9px] font-bold truncate">
-                                   <File className="w-3 h-3 text-primary opacity-40" />
+                                   <FileIcon className="w-3 h-3 text-primary opacity-40" />
                                    <span className="truncate">{file.name}</span>
                                 </div>
                               )) : <p className="text-[10px] italic opacity-40 font-bold">No binary artifacts.</p>}

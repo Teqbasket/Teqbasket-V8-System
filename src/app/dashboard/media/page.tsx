@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useRef, useMemo, useEffect } from 'react';
@@ -10,7 +9,7 @@ import {
   Plus, 
   Grid, 
   List, 
-  File as FileIcon, 
+  FileIcon, 
   Trash2, 
   Edit3, 
   ChevronRight,
@@ -36,7 +35,8 @@ import {
   ExternalLink,
   FileText,
   AlertCircle,
-  Terminal
+  Terminal,
+  File as FileIconLucide
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -97,9 +97,10 @@ interface QueuedFile {
 }
 
 /**
- * APN Media Hub - STABILIZED v22.1
+ * APN Media Hub - STABILIZED v22.2
  * 
  * Technical asset management mesh. Max scale: 20MB.
+ * FIXED: Renamed shadowed File icon to FileIconLucide to prevent global constructor collision.
  */
 export default function MediaExplorer() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -381,7 +382,7 @@ export default function MediaExplorer() {
                           <div className="relative w-full h-full transition-transform duration-700 group-hover:scale-110">
                             <Image src={asset.url} alt="" fill className="object-cover" unoptimized />
                           </div>
-                        ) : (<div className="w-full h-full flex items-center justify-center bg-primary/5"><FileIcon className="w-5 h-5 text-primary/40" /></div>)}
+                        ) : (<div className="w-full h-full flex items-center justify-center bg-primary/5"><FileIconLucide className="w-5 h-5 text-primary/40" /></div>)}
                      </div>
                      <div className={cn("min-w-0 flex-1", viewMode === 'grid' ? "p-3 bg-secondary/5" : "")}><p className="text-[9px] font-black uppercase truncate group-hover:text-primary transition-colors">{asset.fileName}</p></div>
                   </div>

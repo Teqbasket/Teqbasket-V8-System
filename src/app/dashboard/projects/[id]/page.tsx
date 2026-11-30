@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -35,7 +34,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  File as FileIcon,
+  FileIcon,
   FileCheck2,
   FileEdit,
   FileSearch2,
@@ -99,7 +98,8 @@ import {
   Zap,
   Gavel,
   History as HistoryIcon,
-  Tag
+  Tag,
+  File as FileIconLucide
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -213,8 +213,9 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Detail Node - STABILIZED v14.1
+ * APN Project Detail Node - STABILIZED v14.2
  * Orchestrates project lifecycles with authoritative partner linking and legal gates.
+ * FIXED: Cleaned up duplicated lucide-react imports and correctly aliased File icon.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -1817,7 +1818,7 @@ export default function ProjectDetailNode() {
                        </div>
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label>
-                          <Select value={caseForm.priority} onValueChange={v => setCaseForm({...caseForm, priority: v})}>
+                          <Select value={caseForm.priority} onValueChange={v => setCaseForm({...form, priority: v})}>
                              <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                              <SelectContent className="rounded-xl">
                                 {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
@@ -1896,7 +1897,7 @@ export default function ProjectDetailNode() {
            </div>
            <DialogFooter className="pt-8 border-t border-border/20 shrink-0 gap-3">
               <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
-              <Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title} className="flex-1 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
+              <Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title} className="flex-1 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest bg-primary text-white">
                  {isProcessing === 'save_case' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} 
                  {selectedCase ? 'Synchronize Registry' : 'Initialize Case'}
               </Button>
@@ -1967,7 +1968,7 @@ export default function ProjectDetailNode() {
                             </div>
                           )}
                           <div className="w-12 h-12 rounded-xl bg-background border border-border/50 flex items-center justify-center mx-auto shadow-inner group-hover:scale-110 transition-transform duration-500">
-                             <FileIcon className="w-6 h-6 text-muted-foreground opacity-40" />
+                             <FileIconLucide className="w-6 h-6 text-muted-foreground opacity-40" />
                           </div>
                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Initialize Propagation (Max 20MB)</p>
                           <input type="file" ref={versionArtifactInputRef} className="hidden" onChange={handleVersionArtifactUpload} />
@@ -2156,4 +2157,3 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
-

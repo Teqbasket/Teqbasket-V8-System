@@ -109,7 +109,7 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Desk - REAL-TIME SYNC v4.0
+ * APN Project Desk - REAL-TIME SYNC v4.1
  * 
  * High-fidelity command node for production mission management.
  * FIXED: Renamed File to FileIcon to resolve global constructor conflict.
@@ -502,7 +502,7 @@ export default function ProjectDesk() {
 
       {/* Initiation Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12 h-[90vh] flex flex-col">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-12 h-[90vh] flex flex-col">
           <DialogHeader className="space-y-4 shrink-0">
             <DialogTitle className="text-3xl font-black tracking-tight uppercase">Initialize Mission</DialogTitle>
             <DialogDescription className="text-lg font-medium text-muted-foreground">Stabilize a new project node in the production mesh.</DialogDescription>

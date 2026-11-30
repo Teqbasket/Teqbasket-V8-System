@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -15,7 +14,7 @@ import {
   FileText,
   ImageIcon,
   FileCheck,
-  File as FileIcon
+  File as FileIconLucide
 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -33,8 +32,10 @@ import { optimizeImageToWebP } from '@/lib/image-optimization';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Identity Verification Page - STABILIZED v1.5
+ * APN Identity Verification Page - STABILIZED v1.6
+ * 
  * Confirm your identity to access sensitive information and project nodes.
+ * FIXED: Renamed shadowed File icon to FileIconLucide to prevent global constructor collision.
  */
 export default function IdentityVerificationPage() {
   const { user } = useUser();
