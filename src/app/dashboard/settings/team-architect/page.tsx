@@ -18,6 +18,7 @@ import {
   ChevronRight,
   Eye,
   RefreshCcw,
+  RotateCcw,
   Monitor,
   Layout,
   Briefcase,
@@ -421,4 +422,3 @@ export default function TeamArchitect() {
     </div>
   );
 }
-
