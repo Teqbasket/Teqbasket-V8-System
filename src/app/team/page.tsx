@@ -1,9 +1,10 @@
+
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Linkedin, 
   Mail, 
@@ -29,7 +30,11 @@ import {
   Terminal,
   ExternalLink,
   Copy,
-  RotateCcw
+  RotateCcw,
+  X,
+  Volume2,
+  VolumeX,
+  AlertTriangle
 } from 'lucide-react';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
@@ -48,13 +53,18 @@ import { FoundersSection } from '@/components/sections/founders';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Team Registry - DYNAMIC v11.0
- * Synchronized with filtered leadership data.
+ * APN Team Registry - DYNAMIC v12.0
+ * 
+ * Synchronized with filtered leadership data and Team Story Video mesh.
+ * IMPLEMENTED: Full-screen video player with clinical controls.
  */
-export default function TeamPage() {
+export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+
+  const [isVideoOpen, setIsVideoOpen] = useState(false);
+  const [videoError, setVideoError] = useState(false);
 
   // --- REGISTRY SYNC MESH ---
   const { data: configNodes, loading: loadingConfig } = useQueryMesh<any>(
@@ -80,7 +90,7 @@ export default function TeamPage() {
   }, [rawStaff]);
 
   const node = configNodes[0];
-  const config = node?.metadata || {};
+  const config = dataOverride || node?.metadata || {};
 
   const hero = config.teamHero || {
     badge: "OUR PEOPLE. OUR STRENGTH.",
@@ -114,6 +124,19 @@ export default function TeamPage() {
 
   const ICON_MAP: Record<string, any> = {
     Users, ShieldCheck, Heart, TrendingUp, Lightbulb, Scale, Target, Briefcase, Mail, Globe, Linkedin
+  };
+
+  const handleOpenVideo = () => {
+    if (!config.teamStoryVideo) {
+      toast({ 
+        variant: "destructive", 
+        title: "Registry Gap", 
+        description: "The Team Story video node has not been clinically stabilized yet." 
+      });
+      return;
+    }
+    setVideoError(false);
+    setIsVideoOpen(true);
   };
 
   const renderDiagnosticPanel = (err: any) => {
@@ -150,200 +173,266 @@ export default function TeamPage() {
     );
   };
 
-  if (loadingConfig || (loadingStaff && !queryError)) {
-    return (
-      <PublicLayoutShell>
-        <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
-           <Loader2 className="w-12 h-12 text-primary animate-spin" />
-           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Team Registry...</p>
+  const pageContent = (
+    <main className="flex flex-col bg-background">
+      <section className="relative min-h-[450px] md:h-[550px] flex items-center overflow-hidden">
+        <PageBackground config={config.backgroundConfig} />
+        <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-24 pb-10">
+          <div className="lg:col-span-7 space-y-6 animate-fade-in-up text-center lg:text-left">
+            <p className="text-apn-lime text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
+            <h1 className="text-4xl md:text-5xl lg:text-7xl font-black uppercase tracking-tighter leading-[1.0] md:leading-[0.95] font-headline text-foreground">
+               {hero.title?.split('\n').map((line: string, i: number, arr: any[]) => (
+                 <React.Fragment key={i}>
+                   <span className={cn(i === arr.length - 1 ? "text-gradient drop-shadow-[0_0_20px_rgba(var(--apn-cyan),0.2)]" : "text-foreground")}>
+                     {line}
+                   </span>
+                   {i < arr.length - 1 && <br className="hidden md:block" />}
+                 </React.Fragment>
+               ))}
+            </h1>
+            <p className="text-sm md:text-base text-muted-foreground font-medium max-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0">
+              {hero.subtitle}
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 md:gap-6 pt-4 md:pt-2">
+              <Link href="/bookings/new" className="w-full sm:w-auto">
+                 <button className="w-full sm:w-auto px-8 md:px-12 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-4 shadow-[0_20px_50px_rgba(var(--apn-navy),0.4)] hover:-translate-y-1.5 transition-all duration-500 group relative overflow-hidden">
+                    <div className="absolute inset-0 bg-white/15 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out" />
+                    <SendHorizontal className="w-4 h-4 md:w-5 md:h-5 relative z-10 group-hover:translate-x-1.5 transition-transform" />
+                    <span className="relative z-10">Join Our Team</span>
+                 </button>
+              </Link>
+              <button 
+                onClick={handleOpenVideo}
+                className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 md:px-10 h-14 bg-background/20 dark:bg-white/5 backdrop-blur-md rounded-full border border-border/40 text-foreground dark:text-white hover:bg-secondary/40 transition-all font-black uppercase text-[10px] tracking-widest"
+              >
+                 <div className="w-8 h-8 rounded-full border border-border/40 flex items-center justify-center">
+                    <Play className="w-3 h-3 fill-current ml-0.5" />
+                 </div>
+                 <span>Our Team Story</span>
+              </button>
+            </div>
+          </div>
+          <div className="lg:col-span-5 relative hidden lg:flex flex-col items-center justify-center">
+             <div className="relative transform rotate-[-12deg] mb-12">
+                <p className="font-headline italic text-4xl text-foreground/80 dark:text-white/80 opacity-60 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
+                  {hero.handwritten}
+                </p>
+             </div>
+             <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-end gap-2 text-[9px] font-black uppercase tracking-[0.6em] text-foreground/20 dark:text-white/20 select-none">
+                <p>IDEAS</p><p>PEOPLE</p><p>TECHNOLOGY</p><p>GROWTH</p>
+             </div>
+          </div>
         </div>
-      </PublicLayoutShell>
-    );
-  }
+      </section>
+
+      <section className="py-12 px-6">
+        <div className="max-w-7xl mx-auto space-y-12">
+           <div className="text-center space-y-2">
+              <div className="flex items-center justify-center gap-4">
+                 <div className="h-[2px] w-8 bg-primary/20" />
+                 <h2 className="text-3xl font-black tracking-tight uppercase">Our Founders</h2>
+                 <div className="h-[2px] w-8 bg-primary/20" />
+              </div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">The visionaries behind APN WebWorks</p>
+           </div>
+
+           {queryError ? (
+              <div className="py-12 text-center space-y-6">
+                <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+                <div className="space-y-2">
+                  <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+                  <p className="text-xs font-medium text-muted-foreground">The technical discovery mesh for team members could not be established.</p>
+                </div>
+                {renderDiagnosticPanel(queryError)}
+                <Button variant="outline" className="mt-6 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive" onClick={() => window.location.reload()}>
+                  <RotateCcw className="w-4 h-4" /> Retry Handshake
+                </Button>
+              </div>
+           ) : (
+              <FoundersSection data={founders} />
+           )}
+        </div>
+      </section>
+
+      <section className="py-12 px-6 bg-secondary/5 border-y border-border/30">
+        <div className="max-w-7xl mx-auto space-y-10">
+           <div className="text-center space-y-2">
+              <div className="flex items-center justify-center gap-4">
+                 <div className="h-[2px] w-8 bg-primary/20" />
+                 <h2 className="text-2xl font-black tracking-tight uppercase">Our Core Team</h2>
+                 <div className="h-[2px] w-8 bg-primary/20" />
+              </div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">A talented team making it all happen</p>
+           </div>
+           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5">
+            {coreTeam.map((member: any, i: number) => (
+              <div key={i} className="space-y-4 group text-center bg-card/40 p-4 rounded-3xl border border-border/40 shadow-lg hover:border-primary/20 transition-all duration-500">
+                <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner bg-secondary/10">
+                    <Avatar className="h-full w-full rounded-none">
+                      <AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
+                      <AvatarFallback className="text-2xl font-black bg-primary/5 text-primary/40">{member.name?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                </div>
+                <div className="space-y-1">
+                    <p className="text-xs font-black tracking-tight truncate uppercase">{member.name}</p>
+                    <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-none">{member.designation}</p>
+                </div>
+                <div className="flex justify-center gap-2 pt-1 border-t border-border/10">
+                    {member.socialMesh?.linkedin?.url && (
+                      <Link href={member.socialMesh.linkedin.url} target="_blank" className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary transition-all"><Linkedin className="w-3.5 h-3.5" /></Link>
+                    )}
+                    <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:border-primary transition-all"><Mail className="w-3.5 h-3.5" /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <BlockRegistryMesh page="TEAM" className="py-4" />
+
+      <section className="py-10 px-6">
+         <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-8">
+            {stats.map((stat: any, i: number) => {
+              const Icon = ICON_MAP[stat.icon] || Users;
+              return (
+                <div key={i} className="flex items-center gap-4 group justify-center sm:justify-start">
+                   <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border group-hover:scale-110 transition-transform shadow-inner shrink-0 bg-primary/5 border-white/10")}>
+                      <Icon className={cn("w-6 h-6 text-primary")} />
+                   </div>
+                   <div>
+                      <p className="text-2xl font-black tracking-tighter text-foreground leading-none">{stat.value}</p>
+                      <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mt-1 opacity-60 leading-none">{stat.label}</p>
+                   </div>
+                </div>
+              );
+            })}
+         </div>
+      </section>
+
+      <section className="py-16 px-6">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+           <div className="relative group">
+              <div className="relative aspect-[16/10] rounded-[3rem] overflow-hidden shadow-3xl border border-border/40">
+                 <Image src={culture.image || images['team-culture'].url} alt="" fill className="object-cover transition-transform duration-1000 group-hover:scale-105" unoptimized />
+                 <div className="absolute inset-0 bg-black/40" />
+                 <div className="absolute inset-0 flex items-center justify-center p-8">
+                    <p className="text-3xl md:text-5xl font-black text-white italic tracking-tighter leading-tight uppercase font-headline -rotate-3 text-center">
+                       Good Ideas <br /> Great <br /> <span className="text-apn-lime">People</span>
+                    </p>
+                 </div>
+              </div>
+           </div>
+           <div className="space-y-10">
+              <div className="space-y-4">
+                 <div className="flex items-center gap-4">
+                    <h2 className="text-3xl font-black tracking-tighter uppercase leading-none">{culture.title}</h2>
+                    <div className="h-px w-12 bg-primary/30" />
+                 </div>
+                 <p className="text-sm font-medium text-muted-foreground">{culture.subtitle}</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                 {culture.values?.map((val: any, i: number) => {
+                   const Icon = ICON_MAP[val.icon] || Users;
+                   return (
+                     <div key={i} className="flex gap-4 group">
+                        <div className={cn("w-11 h-11 rounded-2xl bg-secondary/30 flex items-center justify-center border border-border/40 shrink-0 transition-all group-hover:bg-background group-hover:shadow-xl", val.color || "text-primary")}>
+                           <Icon className="w-5 h-5" />
+                        </div>
+                        <div className="space-y-1">
+                           <h4 className="font-black text-xs uppercase tracking-tight">{val.title}</h4>
+                           <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">{val.desc}</p>
+                        </div>
+                     </div>
+                   );
+                 })}
+              </div>
+           </div>
+        </div>
+      </section>
+
+      {/* --- CINEMA MESH OVERLAY --- */}
+      <AnimatePresence>
+        {isVideoOpen && config.teamStoryVideo && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[300] bg-black/95 backdrop-blur-2xl flex flex-col p-6 md:p-12 overflow-hidden"
+          >
+             <header className="flex justify-between items-center w-full max-w-7xl mx-auto mb-8 shrink-0">
+                <div className="flex items-center gap-4">
+                   <div className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center border border-white/20">
+                      <Film className="w-6 h-6 text-white" />
+                   </div>
+                   <div className="space-y-1">
+                      <h3 className="text-white font-black uppercase text-sm tracking-widest leading-none">Our Team Story</h3>
+                      <p className="text-white/40 font-bold uppercase text-[8px] tracking-[0.3em]">Cinematic Registry View</p>
+                   </div>
+                </div>
+                <button 
+                  onClick={() => setIsVideoOpen(false)}
+                  className="w-12 h-12 rounded-2xl bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center transition-all group active:scale-95"
+                >
+                   <X className="w-6 h-6 text-white group-hover:scale-110 transition-transform" />
+                </button>
+             </header>
+
+             <main className="flex-1 flex items-center justify-center relative w-full max-w-7xl mx-auto overflow-hidden">
+                <div className="relative w-full aspect-video rounded-[3rem] overflow-hidden shadow-[0_0_100px_rgba(0,0,0,0.5)] border-4 border-white/5 bg-slate-900 group">
+                   {!videoError ? (
+                      <video 
+                        src={normalizeStorageUrl(config.teamStoryVideo)} 
+                        autoPlay 
+                        controls 
+                        className="w-full h-full object-contain"
+                        onError={() => setVideoError(true)}
+                      >
+                         <p className="text-white">Your browser does not support high-fidelity video protocols.</p>
+                      </video>
+                   ) : (
+                     <div className="flex flex-col items-center justify-center h-full p-12 text-center space-y-6">
+                        <div className="w-20 h-20 bg-destructive/10 rounded-3xl flex items-center justify-center border border-destructive/20 shadow-inner">
+                           <AlertTriangle className="w-10 h-10 text-destructive" />
+                        </div>
+                        <div className="space-y-2">
+                           <h4 className="text-2xl font-black text-white uppercase tracking-tight">Stream Resolution Error</h4>
+                           <p className="text-white/60 text-sm max-w-md mx-auto leading-relaxed">
+                              The technical discovery node for this video could not be initialized. Registry path may be restricted or corrupted.
+                           </p>
+                        </div>
+                        <Button variant="outline" onClick={() => setVideoError(false)} className="rounded-xl border-white/20 text-white hover:bg-white/10">
+                           <RefreshCcw className="w-4 h-4 mr-2" /> Retry Handshake
+                        </Button>
+                     </div>
+                   )}
+                </div>
+             </main>
+
+             <footer className="w-full max-w-7xl mx-auto mt-8 flex justify-center opacity-40 select-none shrink-0">
+                <div className="flex items-center gap-3">
+                   <ShieldCheck className="w-4 h-4 text-white" />
+                   <span className="text-[9px] font-black uppercase text-white tracking-[0.5em]">APN-CINEMA-MESH • SECURE PROPAGATION</span>
+                </div>
+             </footer>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="py-16 text-center opacity-30 select-none border-t border-border/20">
+         <ShieldCheck className="w-8 h-8 text-primary mx-auto mb-6" />
+         <p className="text-[10px] font-black uppercase tracking-[0.6em]">
+           APN-TEAM-STABILIZED • GLOBAL BUSINESS OS MESH
+         </p>
+      </div>
+    </main>
+  );
+
+  if (dataOverride) return pageContent;
 
   return (
     <PublicLayoutShell>
-      <main className="flex flex-col bg-background">
-        <section className="relative min-h-[450px] md:h-[550px] flex items-center overflow-hidden">
-          <PageBackground config={config.backgroundConfig} />
-          <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-24 pb-10">
-            <div className="lg:col-span-7 space-y-6 animate-fade-in-up text-center lg:text-left">
-              <p className="text-apn-lime text-[10px] font-black uppercase tracking-[0.4em]">{hero.badge}</p>
-              <h1 className="text-4xl md:text-5xl lg:text-7xl font-black uppercase tracking-tighter leading-[1.0] md:leading-[0.95] font-headline text-foreground">
-                 {hero.title?.split('\n').map((line: string, i: number, arr: any[]) => (
-                   <React.Fragment key={i}>
-                     <span className={cn(i === arr.length - 1 ? "text-gradient drop-shadow-[0_0_20px_rgba(var(--apn-cyan),0.2)]" : "text-foreground")}>
-                       {line}
-                     </span>
-                     {i < arr.length - 1 && <br className="hidden md:block" />}
-                   </React.Fragment>
-                 ))}
-              </h1>
-              <p className="text-sm md:text-base text-muted-foreground font-medium max-xl mx-auto lg:mx-0 leading-relaxed tracking-tight opacity-90 px-2 md:px-0">
-                {hero.subtitle}
-              </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 md:gap-6 pt-4 md:pt-2">
-                <Link href="/bookings/new" className="w-full sm:w-auto">
-                   <button className="w-full sm:w-auto px-8 md:px-12 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-4 shadow-[0_20px_50px_rgba(var(--apn-navy),0.4)] hover:-translate-y-1.5 transition-all duration-500 group relative overflow-hidden">
-                      <div className="absolute inset-0 bg-white/15 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out" />
-                      <SendHorizontal className="w-4 h-4 md:w-5 md:h-5 relative z-10 group-hover:translate-x-1.5 transition-transform" />
-                      <span className="relative z-10">Join Our Team</span>
-                   </button>
-                </Link>
-                <button className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 md:px-10 h-14 bg-background/20 dark:bg-white/5 backdrop-blur-md rounded-full border border-border/40 text-foreground dark:text-white hover:bg-secondary/40 transition-all font-black uppercase text-[10px] tracking-widest">
-                   <div className="w-8 h-8 rounded-full border border-border/40 flex items-center justify-center">
-                      <Play className="w-3 h-3 fill-current ml-0.5" />
-                   </div>
-                   <span>Our Team Story</span>
-                </button>
-              </div>
-            </div>
-            <div className="lg:col-span-5 relative hidden lg:flex flex-col items-center justify-center">
-               <div className="relative transform rotate-[-12deg] mb-12">
-                  <p className="font-headline italic text-4xl text-foreground/80 dark:text-white/80 opacity-60 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
-                    {hero.handwritten}
-                  </p>
-               </div>
-               <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-end gap-2 text-[9px] font-black uppercase tracking-[0.6em] text-foreground/20 dark:text-white/20 select-none">
-                  <p>IDEAS</p><p>PEOPLE</p><p>TECHNOLOGY</p><p>GROWTH</p>
-               </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-12 px-6">
-          <div className="max-w-7xl mx-auto space-y-12">
-             <div className="text-center space-y-2">
-                <div className="flex items-center justify-center gap-4">
-                   <div className="h-[2px] w-8 bg-primary/20" />
-                   <h2 className="text-3xl font-black tracking-tight uppercase">Our Founders</h2>
-                   <div className="h-[2px] w-8 bg-primary/20" />
-                </div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">The visionaries behind APN WebWorks</p>
-             </div>
-
-             {queryError ? (
-                <div className="py-12 text-center space-y-6">
-                  <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
-                  <div className="space-y-2">
-                    <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
-                    <p className="text-xs font-medium text-muted-foreground">The technical discovery mesh for team members could not be established.</p>
-                  </div>
-                  {renderDiagnosticPanel(queryError)}
-                  <Button variant="outline" className="mt-6 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive" onClick={() => window.location.reload()}>
-                    <RotateCcw className="w-4 h-4" /> Retry Handshake
-                  </Button>
-                </div>
-             ) : (
-                <FoundersSection data={founders} />
-             )}
-          </div>
-        </section>
-
-        <section className="py-12 px-6 bg-secondary/5 border-y border-border/30">
-          <div className="max-w-7xl mx-auto space-y-10">
-             <div className="text-center space-y-2">
-                <div className="flex items-center justify-center gap-4">
-                   <div className="h-[2px] w-8 bg-primary/20" />
-                   <h2 className="text-2xl font-black tracking-tight uppercase">Our Core Team</h2>
-                   <div className="h-[2px] w-8 bg-primary/20" />
-                </div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">A talented team making it all happen</p>
-             </div>
-             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5">
-              {coreTeam.map((member: any, i: number) => (
-                <div key={i} className="space-y-4 group text-center bg-card/40 p-4 rounded-3xl border border-border/40 shadow-lg hover:border-primary/20 transition-all duration-500">
-                  <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner bg-secondary/10">
-                      <Avatar className="h-full w-full rounded-none">
-                        <AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
-                        <AvatarFallback className="text-2xl font-black bg-primary/5 text-primary/40">{member.name?.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                  </div>
-                  <div className="space-y-1">
-                      <p className="text-xs font-black tracking-tight truncate uppercase">{member.name}</p>
-                      <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-none">{member.designation}</p>
-                  </div>
-                  <div className="flex justify-center gap-2 pt-1 border-t border-border/10">
-                      {member.socialMesh?.linkedin?.url && (
-                        <Link href={member.socialMesh.linkedin.url} target="_blank" className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary transition-all"><Linkedin className="w-3.5 h-3.5" /></Link>
-                      )}
-                      <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:border-primary transition-all"><Mail className="w-3.5 h-3.5" /></button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <BlockRegistryMesh page="TEAM" className="py-4" />
-
-        <section className="py-10 px-6">
-           <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-8">
-              {stats.map((stat: any, i: number) => {
-                const Icon = ICON_MAP[stat.icon] || Users;
-                return (
-                  <div key={i} className="flex items-center gap-4 group justify-center sm:justify-start">
-                     <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border group-hover:scale-110 transition-transform shadow-inner shrink-0 bg-primary/5 border-white/10")}>
-                        <Icon className={cn("w-6 h-6 text-primary")} />
-                     </div>
-                     <div>
-                        <p className="text-2xl font-black tracking-tighter text-foreground leading-none">{stat.value}</p>
-                        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mt-1 opacity-60 leading-none">{stat.label}</p>
-                     </div>
-                  </div>
-                );
-              })}
-           </div>
-        </section>
-
-        <section className="py-16 px-6">
-          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-             <div className="relative group">
-                <div className="relative aspect-[16/10] rounded-[3rem] overflow-hidden shadow-3xl border border-border/40">
-                   <Image src={culture.image || images['team-culture'].url} alt="" fill className="object-cover transition-transform duration-1000 group-hover:scale-105" unoptimized />
-                   <div className="absolute inset-0 bg-black/40" />
-                   <div className="absolute inset-0 flex items-center justify-center p-8">
-                      <p className="text-3xl md:text-5xl font-black text-white italic tracking-tighter leading-tight uppercase font-headline -rotate-3 text-center">
-                         Good Ideas <br /> Great <br /> <span className="text-apn-lime">People</span>
-                      </p>
-                   </div>
-                </div>
-             </div>
-             <div className="space-y-10">
-                <div className="space-y-4">
-                   <div className="flex items-center gap-4">
-                      <h2 className="text-3xl font-black tracking-tighter uppercase leading-none">{culture.title}</h2>
-                      <div className="h-px w-12 bg-primary/30" />
-                   </div>
-                   <p className="text-sm font-medium text-muted-foreground">{culture.subtitle}</p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                   {culture.values?.map((val: any, i: number) => {
-                     const Icon = ICON_MAP[val.icon] || Users;
-                     return (
-                       <div key={i} className="flex gap-4 group">
-                          <div className={cn("w-11 h-11 rounded-2xl bg-secondary/30 flex items-center justify-center border border-border/40 shrink-0 transition-all group-hover:bg-background group-hover:shadow-xl", val.color || "text-primary")}>
-                             <Icon className="w-5 h-5" />
-                          </div>
-                          <div className="space-y-1">
-                             <h4 className="font-black text-xs uppercase tracking-tight">{val.title}</h4>
-                             <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">{val.desc}</p>
-                          </div>
-                       </div>
-                     );
-                   })}
-                </div>
-             </div>
-          </div>
-        </section>
-
-        <div className="py-16 text-center opacity-30 select-none border-t border-border/20">
-           <ShieldCheck className="w-8 h-8 text-primary mx-auto mb-6" />
-           <p className="text-[10px] font-black uppercase tracking-[0.6em]">
-             APN-TEAM-STABILIZED • GLOBAL BUSINESS OS MESH
-           </p>
-        </div>
-      </main>
+      {pageContent}
     </PublicLayoutShell>
   );
 }

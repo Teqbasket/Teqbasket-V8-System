@@ -1,3 +1,4 @@
+
 'use client';
 
 import { 
@@ -102,9 +103,11 @@ import {
   X,
   XCircle,
   Zap,
-  ZapOff
+  ZapOff,
+  Video,
+  Film
 } from 'lucide-react';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -124,7 +127,7 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -132,6 +135,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
 import { updateHRParameters } from '@/app/actions/hr-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import { where, limit } from 'firebase/firestore';
@@ -163,11 +167,11 @@ const SOCIAL_ICONS: Record<string, any> = {
 };
 
 /**
- * APN Team Architect - STABILIZED v1.2
+ * APN Team Architect - STABILIZED v1.3
  * 
  * High-fidelity command node for the corporate team discovery mesh.
  * Orchestrates page narrative, culture atmosphere, and personnel profiles.
- * FIXED: ReferenceError for Type icon.
+ * UPDATED: Injected Team Story Video orchestration layer.
  */
 export default function TeamArchitect() {
   const { toast } = useToast();
@@ -179,6 +183,10 @@ export default function TeamArchitect() {
   const [isProcessingMember, setIsProcessingMember] = useState(false);
   const [isMemberDialogOpen, setIsMemberDialogOpen] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const bgInputRef = useRef<HTMLInputElement>(null);
+  const memberPhotoInputRef = useRef<HTMLInputElement>(null);
   
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
@@ -211,7 +219,8 @@ export default function TeamArchitect() {
       imageUrl: '',
       showDots: true,
       overlayOpacity: 0.4
-    }
+    },
+    teamStoryVideo: ''
   });
 
   const [selectedMember, setSelectedMember] = useState<any>(null);
@@ -243,15 +252,24 @@ export default function TeamArchitect() {
     if (!user || !canManage) return;
     setIsSaving(true);
     try {
+      const metadata = {
+        teamHero: form.teamHero,
+        teamStats: form.teamStats,
+        teamCulture: form.teamCulture,
+        backgroundConfig: form.backgroundConfig,
+        teamStoryVideo: form.teamStoryVideo
+      };
+
       const result = await stabilizeManagedNode({
-        id: form.id,
+        id: form.id || teamNode?.id,
         title: 'Team Page Configuration',
         category: 'TEAM',
         status: 'published',
-        metadata: { ...form }
+        metadata
       });
       if (result.success) {
         toast({ title: "Registry Stabilized", description: "Team page architecture updated." });
+        if (!form.id) setForm((prev: any) => ({ ...prev, id: result.id }));
       }
     } finally {
       setIsSaving(false);
@@ -267,14 +285,16 @@ export default function TeamArchitect() {
     formData.append('file', file);
 
     try {
-      const result = await propagateMediaToRemote(formData, 'BRANDING');
+      const isVideo = file.type.startsWith('video/');
+      const result = await propagateMediaToRemote(formData, isVideo ? 'MEDIA' : 'BRANDING');
+      
       if (result.success && result.url) {
-        const keys = path.split('.');
-        if (keys.length === 1) {
-          setForm((prev: any) => ({ ...prev, [path]: result.url }));
-        } else if (keys[0] === 'member') {
+        if (path === 'teamStoryVideo') {
+          setForm((prev: any) => ({ ...prev, teamStoryVideo: result.url }));
+        } else if (path === 'member.photoURL') {
           setMemberForm(prev => ({ ...prev, photoURL: result.url }));
         } else {
+          const keys = path.split('.');
           setForm((prev: any) => {
             const next = { ...prev };
             let current = next;
@@ -289,6 +309,7 @@ export default function TeamArchitect() {
       }
     } finally {
       setUploadProgress(prev => ({ ...prev, [path]: 0 }));
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -412,6 +433,64 @@ export default function TeamArchitect() {
                              <Textarea value={form.teamHero.subtitle} onChange={e => setForm({...form, teamHero: {...form.teamHero, subtitle: e.target.value}})} />
                           </div>
                        </div>
+
+                       <div className="pt-10 border-t border-border/20 space-y-6">
+                          <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                             <Video className="w-4 h-4" /> Team Story Protocol (Video)
+                          </h4>
+                          <div className="flex flex-col md:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50">
+                             <div className="relative group/video shrink-0">
+                                <div className="w-40 h-24 rounded-2xl bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
+                                   {form.teamStoryVideo ? (
+                                      <div className="w-full h-full relative bg-slate-900 flex items-center justify-center">
+                                         <Film className="w-8 h-8 text-primary/40" />
+                                         <div className="absolute inset-0 flex items-center justify-center">
+                                            <div className="p-2 rounded-full bg-primary/20 backdrop-blur-sm border border-primary/40">
+                                               <Play className="w-3 h-3 text-primary fill-current" />
+                                            </div>
+                                         </div>
+                                      </div>
+                                   ) : (
+                                      <Video className="w-8 h-8 text-muted-foreground/20" />
+                                   )}
+                                   {uploadProgress['teamStoryVideo'] > 0 && (
+                                      <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2 z-20">
+                                         <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                         <span className="text-[8px] font-black">{Math.round(uploadProgress['teamStoryVideo'])}%</span>
+                                      </div>
+                                   )}
+                                </div>
+                                <button 
+                                   type="button"
+                                   onClick={() => videoInputRef.current?.click()} 
+                                   className="absolute -bottom-2 -right-2 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
+                                >
+                                   <Upload className="w-4 h-4" />
+                                </button>
+                                <input ref={videoInputRef} type="file" className="hidden" accept="video/*" onChange={e => handleAssetUpload(e, 'teamStoryVideo')} />
+                             </div>
+                             <div className="flex-1 space-y-2 text-center md:text-left">
+                                <p className="text-sm font-black uppercase">Story Narrative Video</p>
+                                <p className="text-[10px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider opacity-60">
+                                   High-fidelity narrative node for the "Our Team Story" interaction. Max 20MB.
+                                </p>
+                                {form.teamStoryVideo && (
+                                   <div className="flex items-center gap-3 pt-2">
+                                      <Badge variant="outline" className="text-[7px] font-mono opacity-60 truncate max-w-[150px]">
+                                         {form.teamStoryVideo.split('/').pop()}
+                                      </Badge>
+                                      <button 
+                                         type="button"
+                                         onClick={() => setForm(f => ({...f, teamStoryVideo: ''}))}
+                                         className="text-[8px] font-black uppercase text-destructive hover:underline"
+                                      >
+                                         Purge
+                                      </button>
+                                   </div>
+                                )}
+                             </div>
+                          </div>
+                       </div>
                     </Card>
                  </TabsContent>
 
@@ -445,7 +524,7 @@ export default function TeamArchitect() {
                                </div>
                                <div className="space-y-2">
                                   <Label className="text-[8px] font-black uppercase opacity-40">Label</Label>
-                                  <Input value={stat.label} onChange={e => { const s = [...form.teamStats]; s[idx].label = e.target.value; setForm({...form, teamStats: s}); }} className="h-10" />
+                                  <Input value={stat.label} onChange={e => { const s = [...form.teamStats]; s[idx].label = e.target.value; setForm({...form, aboutStats: s}); }} className="h-10" />
                                </div>
                                <button onClick={() => setForm({...form, teamStats: form.teamStats.filter((_: any, i: number) => i !== idx)})} className="absolute top-2 right-2 p-1 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><X className="w-3.5 h-3.5" /></button>
                             </div>
@@ -507,7 +586,7 @@ export default function TeamArchitect() {
                           <h4 className="text-[11px] font-black uppercase tracking-widest text-primary">Atmospheric Visual</h4>
                           <div className="flex flex-col md:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50">
                              <div className="relative shrink-0">
-                                <div className="w-32 h-20 rounded-2xl bg-background border border-border/50 overflow-hidden shrink-0">
+                                <div className="w-32 h-20 rounded-2xl bg-background border-border/50 overflow-hidden shrink-0">
                                    {form.teamCulture.image && <img src={form.teamCulture.image} className="w-full h-full object-cover" />}
                                 </div>
                                 <Button variant="outline" size="sm" onClick={() => document.getElementById('culture-upload')?.click()} className="absolute -bottom-2 -right-2 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 transition-all z-30">
@@ -571,12 +650,12 @@ export default function TeamArchitect() {
                  <h3 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-3">
                     <Eye className="w-4 h-4" /> Live Projection
                  </h3>
-                 <StatusIndicator status="success" label="Active Sync" showDot />
+                 <StatusIndicator status={hasPermission(APN_PERMISSIONS.CMS_MANAGE) ? "success" : "pending"} label="Active Sync" showDot />
               </div>
 
               <div className="p-1 rounded-[3.5rem] bg-secondary/10 border-2 border-border/30 overflow-hidden shadow-3xl">
                  <div className="bg-background rounded-[3.4rem] overflow-hidden scale-[0.45] origin-top h-[1200px] -mb-[650px] pointer-events-none select-none">
-                    <TeamPage />
+                    <TeamPage dataOverride={form} />
                  </div>
               </div>
 
