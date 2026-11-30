@@ -76,6 +76,7 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import TeamPage from '@/app/team/page';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
 
 // Technical Constants for Chunked Mesh
 const MAX_VIDEO_SIZE = 100 * 1024 * 1024 * 1024; // 100GB Node Boundary
@@ -96,10 +97,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN Team Architect - STABILIZED v2.1
+ * APN Team Architect - STABILIZED v2.2
  * 
  * High-fidelity command node for the corporate team discovery mesh.
- * Resolved Heart ReferenceError by updating lucide-react imports.
+ * FIXED: ReferenceError for 'cn' utility.
  */
 export default function TeamArchitect() {
   const { toast } = useToast();
@@ -315,7 +316,7 @@ export default function TeamArchitect() {
                     </Card>
                  </TabsContent>
 
-                 <TabsContent value="video" className="space-y-8 animate-fade-in-up">
+                 <TabsContent value="video" className="space-y-10 mt-0 animate-fade-in-up">
                     <Card className="border-none glass-card p-10 space-y-10">
                        <div className="flex flex-col md:flex-row items-center gap-10">
                           <div className="relative group shrink-0">
