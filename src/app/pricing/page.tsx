@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import { 
   Check, 
   ChevronRight, 
+  ChevronLeft,
   Zap, 
   ShieldCheck, 
   Loader2, 
@@ -19,7 +20,6 @@ import {
   Smartphone,
   Globe,
   Settings,
-  Settings2,
   Cpu,
   Layers,
   Search,
@@ -84,10 +84,11 @@ import images from '@/app/lib/placeholder-images.json';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.3
+ * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.4
  * 
  * Clinical viewport for strategic investment nodes.
  * Synchronized with 'PACKAGE_CATEGORY', 'PACKAGES', and 'ADDON' registries.
+ * UPDATED: Injected horizontal scroll hint and peeking animation for mobile categories.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -302,34 +303,57 @@ export default function PricingPage() {
                  <p className="text-sm font-medium text-muted-foreground">Select a service category to view specialized technical tiers.</p>
               </div>
 
-              <div className="flex overflow-x-auto no-scrollbar gap-3 p-2 bg-secondary/30 rounded-[2.5rem] border border-border/40 backdrop-blur-sm w-fit max-w-full mx-auto lg:mx-0" role="tablist">
-                 <button 
-                    onClick={() => { setActiveCategory('all'); setSelectedPackageId(null); }}
-                    className={cn(
-                      "px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-500 flex items-center gap-2 shrink-0 border-2",
-                      activeCategory === 'all' 
-                        ? "bg-primary text-white border-primary shadow-[0_10px_25px_rgba(var(--primary),0.2)] scale-105" 
-                        : "bg-transparent border-transparent text-muted-foreground hover:bg-primary/5 hover:text-primary"
-                    )}
+              <div className="space-y-4">
+                {/* Mobile Scroll Hint Node */}
+                <div className="flex lg:hidden items-center justify-center gap-3 text-[8px] font-black uppercase tracking-[0.3em] text-primary/40 animate-pulse">
+                  <ChevronLeft className="w-2.5 h-2.5" />
+                  <span>Swipe to explore categories</span>
+                  <ChevronRight className="w-2.5 h-2.5" />
+                </div>
+
+                <div className="relative group mx-auto lg:mx-0">
+                  <motion.div 
+                    initial={{ x: 40, opacity: 0 }}
+                    whileInView={{ x: 0, opacity: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ 
+                      type: "spring", 
+                      stiffness: 60, 
+                      damping: 20, 
+                      delay: 0.3 
+                    }}
+                    className="flex overflow-x-auto no-scrollbar gap-3 p-2 bg-secondary/30 rounded-[2.5rem] border border-border/40 backdrop-blur-sm w-fit max-w-full mx-auto lg:mx-0 snap-x snap-proximity" 
+                    role="tablist"
                   >
-                    <LayoutGrid className="w-4 h-4" />
-                    All Solutions
-                  </button>
-                 {categories.map((cat: any) => (
                     <button 
-                      key={cat.id}
-                      onClick={() => { setActiveCategory(cat.id); setSelectedPackageId(null); }}
+                      onClick={() => { setActiveCategory('all'); setSelectedPackageId(null); }}
                       className={cn(
-                        "px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-500 flex items-center gap-2 shrink-0 border-2",
-                        activeCategory === cat.id 
+                        "snap-center px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-500 flex items-center gap-2 shrink-0 border-2",
+                        activeCategory === 'all' 
                           ? "bg-primary text-white border-primary shadow-[0_10px_25px_rgba(var(--primary),0.2)] scale-105" 
                           : "bg-transparent border-transparent text-muted-foreground hover:bg-primary/5 hover:text-primary"
                       )}
                     >
-                       {React.createElement(ICON_MAP[cat.icon] || Target, { className: "w-4 h-4" })}
-                       {cat.title}
+                      <LayoutGrid className="w-4 h-4" />
+                      All Solutions
                     </button>
-                 ))}
+                    {categories.map((cat: any) => (
+                      <button 
+                        key={cat.id}
+                        onClick={() => { setActiveCategory(cat.id); setSelectedPackageId(null); }}
+                        className={cn(
+                          "snap-center px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-500 flex items-center gap-2 shrink-0 border-2",
+                          activeCategory === cat.id 
+                            ? "bg-primary text-white border-primary shadow-[0_10px_25px_rgba(var(--primary),0.2)] scale-105" 
+                            : "bg-transparent border-transparent text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                        )}
+                      >
+                         {React.createElement(ICON_MAP[cat.icon] || Target, { className: "w-4 h-4" })}
+                         {cat.title}
+                      </button>
+                    ))}
+                  </motion.div>
+                </div>
               </div>
 
               <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-6">
