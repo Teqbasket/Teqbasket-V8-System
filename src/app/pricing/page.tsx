@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -58,7 +57,8 @@ import {
   LayoutGrid,
   RotateCcw,
   Copy,
-  ExternalLink
+  ExternalLink,
+  FileSearch2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
@@ -84,11 +84,11 @@ import images from '@/app/lib/placeholder-images.json';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.5
+ * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.6
  * 
  * Clinical viewport for strategic investment nodes.
  * Synchronized with 'PACKAGE_CATEGORY', 'PACKAGES', and 'ADDON' registries.
- * HARDENED: Comparison mesh now stays in sync with category and cycle.
+ * FIXED: Resolved ReferenceError for FileSearch2.
  */
 
 const ICON_MAP: Record<string, any> = {
