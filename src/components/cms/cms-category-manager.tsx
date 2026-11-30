@@ -53,7 +53,7 @@ import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { stabilizeManagedNode, purgeManagedNode } from '@/app/actions/cms-management';
+import { stabilizeManagedNode, purgeManagedNode, restoreManagedNode } from '@/app/actions/cms-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -136,6 +136,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   const [activeFormTab, setActiveFormTab] = useState('general');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<ManagedContentNode | null>(null);
+  const [showTrash, setShowTrash] = useState(false);
 
   const [uploadProgressMesh, setUploadProgressMesh] = useState<Record<string, number>>({});
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
@@ -183,9 +184,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
   const constraints = useMemo(() => [
     where('category', '==', activeTab === 'HERO' ? 'SYSTEM' : activeTab),
-    where('isDeleted', '==', false),
+    where('isDeleted', '==', showTrash),
     orderBy('displayOrder', 'asc')
-  ], [activeTab]);
+  ], [activeTab, showTrash]);
 
   const { data: catNodes, loading: loadingNodes, error: queryError } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   
@@ -292,11 +293,19 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
   };
 
   const handlePurge = async (id: string) => {
-    if (!confirm('Permanent removal?')) return;
+    if (!confirm('Execute soft delete? Node can be recovered from the Trash mesh.')) return;
     setIsProcessing(id);
     try {
       const res = await purgeManagedNode(id);
-      if (res.success) toast({ title: "Node Purged" });
+      if (res.success) toast({ title: "Node Moved to Trash" });
+    } finally { setIsProcessing(null); }
+  };
+
+  const handleRestore = async (id: string) => {
+    setIsProcessing(id);
+    try {
+      const res = await restoreManagedNode(id);
+      if (res.success) toast({ title: "Node Restored to Registry" });
     } finally { setIsProcessing(null); }
   };
 
@@ -505,11 +514,17 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             {(activeTab as string).replace(/_/g, ' ')}
           </h1>
         </div>
-        {!(activeTab as string).includes('_PAGE') && (
-          <Button onClick={() => openNodeDialog()} className="h-14 px-10 rounded-[2rem] shadow-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-2">
-            <Plus className="w-5 h-5" /> Initialize Node
-          </Button>
-        )}
+        <div className="flex gap-4">
+           <div className="flex items-center gap-3 bg-secondary/20 px-4 py-2 rounded-2xl border border-border/50">
+              <Label htmlFor="trash-toggle" className="text-[10px] font-black uppercase tracking-widest opacity-60">Show Trash</Label>
+              <Switch id="trash-toggle" checked={showTrash} onCheckedChange={setShowTrash} />
+           </div>
+           {!(activeTab as string).includes('_PAGE') && !showTrash && (
+             <Button onClick={() => openNodeDialog()} className="h-14 px-10 rounded-[2rem] shadow-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-2">
+               <Plus className="w-5 h-5" /> Initialize Node
+             </Button>
+           )}
+        </div>
       </div>
 
       <div className="relative w-full max-w-lg mb-8">
@@ -541,11 +556,19 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                       <TableCell><StatusIndicator status={n.status} label={n.status} /></TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                           <Link href={`/dashboard/cms/editor/${n.id}`}>
-                              <Button variant="ghost" size="icon" className="rounded-xl" title="Open Architect Editor"><Terminal className="w-4 h-4" /></Button>
-                           </Link>
-                           <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button>
-                           <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl" disabled={isProcessing === n.id}>{isProcessing === n.id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}</Button>
+                           {!showTrash ? (
+                             <>
+                                <Link href={`/dashboard/cms/editor/${n.id}`}>
+                                   <Button variant="ghost" size="icon" className="rounded-xl" title="Open Architect Editor"><Terminal className="w-4 h-4" /></Button>
+                                </Link>
+                                <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl" disabled={isProcessing === n.id}>{isProcessing === n.id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}</Button>
+                             </>
+                           ) : (
+                             <Button variant="outline" size="sm" onClick={() => handleRestore(n.id)} disabled={isProcessing === n.id} className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest text-green-600 border-green-500/20 hover:bg-green-500/5">
+                                {isProcessing === n.id ? <Loader2 className="animate-spin w-3.5 h-3.5" /> : <Undo2 className="w-3.5 h-3.5" />} Restore
+                             </Button>
+                           )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -558,7 +581,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh]">
+        <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col h-[90vh]">
           <header className="p-8 border-b border-border/30 bg-secondary/5 flex justify-between items-center shrink-0">
             <div className="space-y-1"><Badge variant="outline" className="uppercase font-black text-primary border-primary/20">{(form.category as string)}</Badge><DialogTitle className="text-3xl font-black uppercase">{form.title || 'New Node'}</DialogTitle></div>
             <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)}><X className="w-6 h-6" /></Button>

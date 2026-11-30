@@ -53,18 +53,33 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v27.1
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v27.2
  * 
  * High-fidelity viewport for sector-specific solutions. 
- * ACCESSIBILITY HARDENED: Recalibrated hero text contrast for Light Mode stability.
- * MOBILE CUSTOMIZED: Optimized padding, icon scaling, and numbering for the 2-column mobile grid.
- * ACTION NODE RECALIBRATED: EXPLORE button unified to small scale across all viewports.
+ * FIXED: Resolved ReferenceError by quoting non-variable keys in ICON_MAP.
+ * MOBILE CUSTOMIZED: Optimized padding and 2-column mobile grid.
  */
 
 const ICON_MAP: Record<string, any> = {
-  HeartPulse, Scale, Home, ShoppingCart, HardHat, Factory, Truck, Utensils, 
-  GraduationCap, Flower2, Landmark, Droplets, Zap, Briefcase, Building2, 
-  Stethoscope, Hammer, Healthcare: Stethoscope, Medical: HeartPulse
+  HeartPulse, 
+  Scale, 
+  Home, 
+  ShoppingCart, 
+  HardHat, 
+  Factory, 
+  Truck, 
+  Utensils, 
+  GraduationCap, 
+  Flower2, 
+  Landmark, 
+  Droplets, 
+  Zap, 
+  Briefcase, 
+  Building2, 
+  Stethoscope, 
+  Hammer, 
+  'Healthcare': Stethoscope, 
+  'Medical': HeartPulse
 };
 
 export default function IndustriesPage() {
@@ -92,7 +107,7 @@ export default function IndustriesPage() {
     title: "Industry-Focused \nDigital Solutions",
     subtitle: "Every industry has unique challenges. We deliver tailored web, app and ERP solutions to help you grow, operate efficiently and stay ahead.",
     handwritten: "Different Industries Stronger Together",
-    bgImage: "https://picsum.photos/seed/cityscape/1920/1080"
+    bgImage: ""
   };
 
   const subBar = config?.industriesSubBar || [
@@ -161,7 +176,9 @@ export default function IndustriesPage() {
     );
   };
 
-  if ((loadingConfig || loadingIndustries) && industries.length === 0) {
+  const isLoading = loadingConfig || loadingIndustries;
+
+  if (isLoading && industries.length === 0) {
     return (
       <PublicLayoutShell>
         <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
@@ -330,7 +347,7 @@ export default function IndustriesPage() {
                               <GlassCard className="p-0 md:p-0 overflow-hidden group h-auto flex flex-col items-stretch bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] shadow-xl w-full">
                                 
                                 {/* Image Port: Edge-to-Edge Visual Mesh */}
-                                <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary/10 shrink-0">
+                                <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10">
                                     {node.image ? (
                                       <Image 
                                         src={node.image} 
@@ -341,7 +358,7 @@ export default function IndustriesPage() {
                                       />
                                     ) : (
                                       <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
-                                         <IconComp className="w-12 h-12 w-10 h-10" />
+                                         <IconComp className="w-10 h-10" />
                                       </div>
                                     )}
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />

@@ -12,10 +12,10 @@ import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel - STABILIZED v2.0
+ * APN CMS Orchestration Kernel - STABILIZED v3.0
  * Handles privileged publication and lifecycle management for public assets.
- * Hardened with authoritative path revalidation for legal and discovery nodes.
- * RECALIBRATED: Root-level revalidation added for maximum mesh consistency.
+ * 
+ * UPDATED: Implemented restoreManagedNode and hardened revalidation mesh.
  */
 
 export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
@@ -61,7 +61,9 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     };
 
     // Ensure status is valid and lowercase
-    payload.status = (data.status || 'draft').toLowerCase();
+    if (data.status) {
+      payload.status = (data.status || 'draft').toLowerCase();
+    }
 
     if (isNew) {
       const serial = Math.floor(Math.random() * 1000000);
@@ -73,15 +75,16 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     }
 
     // --- CACHE INVALIDATION MESH ---
-    // Recalibrated to clear the entire public mesh for maximum consistency
     revalidatePath('/', 'layout');
-    revalidatePath('/about');
-    revalidatePath('/legal', 'layout');
-    revalidatePath('/legal/[slug]', 'page');
+    revalidatePath('/services');
+    revalidatePath('/industries');
+    revalidatePath('/portfolio');
+    revalidatePath('/blog');
+    
     if (data.slug) {
-      revalidatePath(`/legal/${data.slug}`);
       revalidatePath(`/services/${data.slug}`);
       revalidatePath(`/industries/${data.slug}`);
+      revalidatePath(`/blog/${data.slug}`);
     }
 
     await logAuditEvent({
@@ -147,10 +150,6 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
     });
 
     revalidatePath('/', 'layout');
-    revalidatePath('/about');
-    revalidatePath('/legal', 'layout');
-    revalidatePath('/legal/[slug]', 'page');
-    if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
 
     return { success: true, versionId: versionDoc.id };
   } catch (error: any) {
@@ -186,10 +185,6 @@ export async function rollbackNode(nodeId: string, versionId: string) {
     });
 
     revalidatePath('/', 'layout');
-    revalidatePath('/about');
-    revalidatePath('/legal', 'layout');
-    revalidatePath('/legal/[slug]', 'page');
-    if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
 
     await logAuditEvent({
       actorUid: adminUid,
@@ -240,10 +235,8 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
     });
 
     revalidatePath('/', 'layout');
-    revalidatePath('/about');
-    revalidatePath('/legal', 'layout');
-    revalidatePath('/legal/[slug]', 'page');
-    if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
+    revalidatePath('/services');
+    revalidatePath('/industries');
 
     await logAuditEvent({
       actorUid: adminUid,
@@ -271,26 +264,53 @@ export async function purgeManagedNode(id: string) {
 
     if (!adminDb) throw new Error('Database connection unavailable.');
 
-    const nodeRef = adminDb.collection('managed_content').doc(id);
-    const nodeDoc = await nodeRef.get();
-    if (!nodeDoc.exists) throw new Error('Node not found.');
-    const nodeData = nodeDoc.data()!;
-
-    await nodeRef.update({
+    await adminDb.collection('managed_content').doc(id).update({
       isDeleted: true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
     revalidatePath('/', 'layout');
-    revalidatePath('/about');
-    revalidatePath('/legal', 'layout');
-    revalidatePath('/legal/[slug]', 'page');
-    if (nodeData.slug) revalidatePath(`/legal/${nodeData.slug}`);
+    revalidatePath('/services');
+    revalidatePath('/industries');
 
     await logAuditEvent({
       actorUid: adminUid,
       actorEmail: 'cms-admin',
       action: 'CMS_NODE_PURGE',
+      resource: 'managed_content',
+      resourceId: id,
+      status: 'success'
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function restoreManagedNode(id: string) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    if (!adminDb) throw new Error('Database connection unavailable.');
+
+    await adminDb.collection('managed_content').doc(id).update({
+      isDeleted: false,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    revalidatePath('/', 'layout');
+    revalidatePath('/services');
+    revalidatePath('/industries');
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: 'cms-admin',
+      action: 'CMS_NODE_RESTORE',
       resource: 'managed_content',
       resourceId: id,
       status: 'success'

@@ -33,47 +33,85 @@ import {
   MonitorCheck,
   ArrowUpRight,
   Send,
-  HelpCircle
+  HelpCircle,
+  AlertCircle,
+  Terminal,
+  ExternalLink,
+  Copy,
+  RotateCcw
 } from 'lucide-react';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import images from '@/app/lib/placeholder-images.json';
 import { PageBackground } from '@/components/shared/page-background';
+import { usePermissions } from '@/hooks/use-permissions';
+import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Services Hub - DYNAMIC REGISTRY SYNC v3.1
+ * APN Services Hub - DYNAMIC REGISTRY SYNC v4.1
  * 
  * High-fidelity clinical viewport synchronized with the CMS services-configuration
  * and published service nodes. Implements real-time category filtering.
- * UPDATED: Implemented resilient client-side sorting to prevent document exclusion.
+ * FIXED: Resolved ReferenceError by quoting non-variable keys in ICON_MAP.
  */
 
 const ICON_MAP: Record<string, any> = {
-  Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
-  Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
-  MessageSquare, FileText, Zap, Target, Headset, Box, Lightbulb: Zap
+  Globe, 
+  Smartphone, 
+  BarChart3, 
+  Monitor, 
+  LayoutGrid, 
+  Cloud, 
+  ShoppingCart, 
+  Palette, 
+  Search, 
+  RefreshCcw, 
+  ShieldCheck, 
+  Megaphone, 
+  Cpu, 
+  Layers, 
+  MessageSquare, 
+  FileText, 
+  Zap, 
+  Target, 
+  Headset, 
+  Box, 
+  'Lightbulb': Zap
 };
 
 export default function ServicesPage() {
   const [activeCategoryId, setActiveCategoryId] = useState('all');
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { toast } = useToast();
+  
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'services-configuration');
   
   // 1. Registry Handshake: Categories (Resilient Query)
   const { data: rawCategories, loading: loadingCategories } = useQueryMesh<any>(
     'managed_content',
-    [where('category', '==', 'SERVICE_CATEGORY'), where('status', '==', 'published')]
+    [
+      where('category', '==', 'SERVICE_CATEGORY'), 
+      where('status', '==', 'published'),
+      where('isDeleted', '==', false)
+    ]
   );
 
   // 2. Registry Handshake: Services (Resilient Query)
-  const { data: rawServices, loading: loadingServices } = useQueryMesh<any>(
+  const { data: rawServices, loading: loadingServices, error: queryError } = useQueryMesh<any>(
     'managed_content',
-    [where('category', '==', 'SERVICE'), where('status', '==', 'published')]
+    [
+      where('category', '==', 'SERVICE'), 
+      where('status', '==', 'published'),
+      where('isDeleted', '==', false)
+    ]
   );
 
   const hero = config || {
@@ -114,6 +152,36 @@ export default function ServicesPage() {
     return sortedServices.filter(s => s.metadata?.serviceCategoryId === activeCategoryId);
   }, [sortedServices, activeCategoryId]);
 
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
+           <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+           <p className="text-xs font-mono text-destructive leading-relaxed font-mono whitespace-pre-wrap">{msg}</p>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   const loading = loadingConfig || loadingServices || loadingCategories;
 
   if (loading && rawServices.length === 0) {
@@ -131,9 +199,9 @@ export default function ServicesPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: COMPACT HIGH-FIDELITY HERO - DYNAMIC BACKGROUND */}
+        {/* PHASE 1: HERO */}
         <section className="relative min-h-[450px] lg:h-[620px] flex items-center overflow-hidden">
-          <PageBackground config={config?.backgroundConfig} />
+          <PageBackground config={hero.backgroundConfig} />
           
           <div className="max-w-7xl mx-auto w-full px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-24 pb-10">
             <div className="lg:col-span-7 space-y-5 animate-fade-in-up text-center lg:text-left">
@@ -150,7 +218,6 @@ export default function ServicesPage() {
                 {hero.subtitle}
               </p>
 
-              {/* HERO STATS GRID */}
               <div className="grid grid-cols-3 gap-6 pt-6 border-t border-border/10 max-w-2xl">
                  {stats.map((stat: any, i: number) => {
                    const Icon = ICON_MAP[stat.icon] || Box;
@@ -241,53 +308,68 @@ export default function ServicesPage() {
                     </Card>
                  </aside>
 
-                 <div className="flex-1 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 md:gap-8">
-                    {filteredServices.length === 0 ? (
-                      <div className="col-span-full py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
+                 <div className="flex-1">
+                    {queryError ? (
+                      <div className="py-24 text-center space-y-6">
+                        <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+                        <div className="space-y-2">
+                          <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
+                        </div>
+                        {renderDiagnosticPanel(queryError)}
+                        <Button variant="outline" className="mt-6 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive" onClick={() => window.location.reload()}>
+                          <RotateCcw className="w-4 h-4" /> Retry Handshake
+                        </Button>
+                      </div>
+                    ) : filteredServices.length === 0 ? (
+                      <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
                          <HelpCircle className="w-12 h-12 mx-auto mb-4" />
                          <p className="text-xs font-black uppercase tracking-widest">No services resolved for this segment</p>
                       </div>
-                    ) : filteredServices.map((node: any, idx: number) => {
-                      const IconComp = ICON_MAP[node.icon || 'Zap'] || Zap;
-                      return (
-                        <motion.div
-                          key={node.id}
-                          initial={{ opacity: 0, y: 20 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          transition={{ delay: idx * 0.05, duration: 0.6 }}
-                          viewport={{ once: true }}
-                        >
-                          <Link href={`/services/${node.slug}`}>
-                            <Card className="group p-0 overflow-hidden flex flex-col h-full bg-card/60 border-border/40 shadow-xl hover:shadow-primary/5 hover:-translate-y-2 transition-all duration-700 rounded-[2.5rem] cursor-pointer">
-                                <div className="relative aspect-[16/10] w-full overflow-hidden bg-secondary/50">
-                                  {node.image ? (
-                                    <Image src={node.image} alt={node.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized />
-                                  ) : (
-                                    <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5"><IconComp className="w-12 h-12" /></div>
-                                  )}
-                                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-                                </div>
-                                <div className="p-8 space-y-6 flex-1 flex flex-col">
-                                  <div className="space-y-2">
-                                      <p className="text-primary text-[8px] font-black uppercase tracking-[0.2em]">{rawCategories.find((c: any) => c.id === node.metadata?.serviceCategoryId)?.title || 'TECHNICAL'}</p>
-                                      <h3 className="text-xl font-black tracking-tight leading-tight uppercase font-headline">{node.title}</h3>
-                                      <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2">{node.description}</p>
-                                  </div>
-                                  <div className="pt-6 mt-auto border-t border-border/10 flex items-center justify-between">
-                                      <div>
-                                        <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest mb-1 opacity-60">STARTING AT</p>
-                                        <p className="text-lg font-black leading-none">${node.metadata?.basePrice || 'Custom'}</p>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 md:gap-8">
+                        {filteredServices.map((node: any, idx: number) => {
+                          const IconComp = ICON_MAP[node.icon || 'Zap'] || Zap;
+                          return (
+                            <motion.div
+                              key={node.id}
+                              initial={{ opacity: 0, y: 20 }}
+                              whileInView={{ opacity: 1, y: 0 }}
+                              transition={{ delay: idx * 0.05, duration: 0.6 }}
+                              viewport={{ once: true }}
+                            >
+                              <Link href={`/services/${node.slug}`}>
+                                <Card className="group p-0 overflow-hidden flex flex-col h-full bg-card/60 border-border/40 shadow-xl hover:shadow-primary/5 hover:-translate-y-2 transition-all duration-700 rounded-[2.5rem] cursor-pointer">
+                                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-secondary/50">
+                                      {node.image ? (
+                                        <Image src={node.image} alt={node.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" unoptimized />
+                                      ) : (
+                                        <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5"><IconComp className="w-12 h-12" /></div>
+                                      )}
+                                      <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+                                    </div>
+                                    <div className="p-8 space-y-6 flex-1 flex flex-col">
+                                      <div className="space-y-2">
+                                          <p className="text-primary text-[8px] font-black uppercase tracking-[0.2em]">{rawCategories.find((c: any) => c.id === node.metadata?.serviceCategoryId)?.title || 'TECHNICAL'}</p>
+                                          <h3 className="text-xl font-black tracking-tight leading-tight uppercase font-headline">{node.title}</h3>
+                                          <p className="text-[11px] font-medium text-muted-foreground leading-relaxed line-clamp-2">{node.description}</p>
                                       </div>
-                                      <div className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2 hover:gap-3 transition-all">
-                                        Learn More <ChevronRight className="w-3.5 h-3.5" />
+                                      <div className="pt-6 mt-auto border-t border-border/10 flex items-center justify-between">
+                                          <div>
+                                            <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest mb-1 opacity-60">STARTING AT</p>
+                                            <p className="text-lg font-black leading-none">${node.metadata?.basePrice || 'Custom'}</p>
+                                          </div>
+                                          <div className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2 hover:gap-3 transition-all">
+                                            Learn More <ChevronRight className="w-3.5 h-3.5" />
+                                          </div>
                                       </div>
-                                  </div>
-                                </div>
-                            </Card>
-                          </Link>
-                        </motion.div>
-                      );
-                    })}
+                                    </div>
+                                </Card>
+                              </Link>
+                            </motion.div>
+                          );
+                        })}
+                      </div>
+                    )}
                  </div>
               </div>
            </div>
