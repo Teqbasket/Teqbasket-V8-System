@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -12,10 +13,10 @@ import * as admin from 'firebase-admin';
 import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types/domain';
 
 /**
- * APN CMS Orchestration Kernel - STABILIZED v3.0
+ * APN CMS Orchestration Kernel - STABILIZED v4.0
  * Handles privileged publication and lifecycle management for public assets.
  * 
- * UPDATED: Implemented restoreManagedNode and hardened revalidation mesh.
+ * UPDATED: Enforced slug auto-generation safety logic and hardened revalidation mesh.
  */
 
 export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
@@ -28,20 +29,27 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
 
     if (!adminDb) throw new Error('Registry Gateway Offline: Database connection unavailable.');
 
-    // --- TECHNICAL VALIDATION MESH ---
+    // --- SLUG STABILIZATION MESH ---
+    // Enforce slug generation if missing to ensure canonical reachability.
+    let slug = data.slug?.trim() || '';
+    if (!slug && data.title) {
+      slug = data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    }
     
+    if (!slug) throw new Error('Technical Discovery Error: A valid slug node is required for registry stabilization.');
+
     // 1. DUPLICATE PREVENTION: Enforce unique slugs within the same category
-    if (data.slug && data.category) {
+    if (data.category) {
       const duplicateQuery = await adminDb.collection('managed_content')
         .where('category', '==', data.category)
-        .where('slug', '==', data.slug)
+        .where('slug', '==', slug)
         .where('isDeleted', '==', false)
         .limit(2)
         .get();
 
       const isDuplicate = duplicateQuery.docs.some(doc => doc.id !== data.id);
       if (isDuplicate) {
-        throw new Error(`Registry Collision: Slug "${data.slug}" is already stabilized within the ${data.category} mesh.`);
+        throw new Error(`Registry Collision: Slug "${slug}" is already stabilized within the ${data.category} mesh.`);
       }
     }
 
@@ -54,6 +62,7 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     
     const payload: any = {
       ...data,
+      slug,
       id: docId,
       updatedAt: timestamp,
       isDeleted: false,
@@ -81,11 +90,9 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     revalidatePath('/portfolio');
     revalidatePath('/blog');
     
-    if (data.slug) {
-      revalidatePath(`/services/${data.slug}`);
-      revalidatePath(`/industries/${data.slug}`);
-      revalidatePath(`/blog/${data.slug}`);
-    }
+    revalidatePath(`/services/${slug}`);
+    revalidatePath(`/industries/${slug}`);
+    revalidatePath(`/blog/${slug}`);
 
     await logAuditEvent({
       actorUid: adminUid,
@@ -94,7 +101,7 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
       resource: collectionName,
       resourceId: docId,
       status: 'success',
-      metadata: { category: data.category, slug: data.slug, nodeStatus: payload.status }
+      metadata: { category: data.category, slug, nodeStatus: payload.status }
     });
 
     return { success: true, id: docId };

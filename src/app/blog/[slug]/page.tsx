@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { 
@@ -28,9 +29,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { BlogCommentsPanel } from '@/components/blog/blog-comments-panel';
 
 /**
- * APN Blog Detail Node - COMMUNITY INTEGRATED v28.0
+ * APN Blog Detail Node - COMMUNITY INTEGRATED v29.0
  * 
  * High-fidelity article viewport with side-panel community mesh.
+ * HARDENED: Refined Firestore discovery query to prevent cross-category slug collisions.
  */
 
 interface PageProps {
@@ -45,20 +47,18 @@ async function getBlogPost(slug: string): Promise<ManagedContentNode | null> {
   try {
     const snap = await adminDb.collection('managed_content')
       .where('slug', '==', decodedSlug)
-      .limit(5) 
+      .where('category', '==', 'BLOG')
+      .where('status', '==', 'published')
+      .where('isDeleted', '==', false)
+      .limit(1)
       .get();
 
     if (snap.empty) return null;
     
-    const doc = snap.docs.find(d => {
-      const node = d.data() as ManagedContentNode;
-      return node.category === 'BLOG' && node.status === 'published' && !node.isDeleted;
-    });
-
-    if (!doc) return null;
-
+    const doc = snap.docs[0];
     return { id: doc.id, ...doc.data() } as ManagedContentNode;
   } catch (error: any) {
+    console.error('[BLOG REGISTRY] Node resolution failure:', error);
     return null;
   }
 }

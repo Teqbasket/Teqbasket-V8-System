@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { 
@@ -24,10 +25,10 @@ import { format } from 'date-fns';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industry Detail Node - COMPACT ORCHESTRATION v17.0
+ * APN Industry Detail Node - STABILIZED v18.0
  * 
  * Clinical public viewport for strategic sector specifications.
- * Recalibrated for auto-growing height and compact narrative mesh.
+ * HARDENED: Refined Firestore discovery query to prevent cross-category slug collisions.
  */
 
 interface PageProps {
@@ -37,9 +38,13 @@ interface PageProps {
 async function getIndustryData(slug: string) {
   if (!adminDb) return { industry: null, config: null };
   
+  const decodedSlug = decodeURIComponent(slug);
+
   const [nodeSnap, configDoc] = await Promise.all([
     adminDb.collection('managed_content')
-      .where('slug', '==', slug)
+      .where('slug', '==', decodedSlug)
+      .where('category', '==', 'INDUSTRY')
+      .where('status', '==', 'published')
       .where('isDeleted', '==', false)
       .limit(1)
       .get(),
@@ -50,10 +55,6 @@ async function getIndustryData(slug: string) {
   
   const doc = nodeSnap.docs[0];
   const data = doc.data() as ManagedContentNode;
-
-  if (data.category !== 'INDUSTRY' || data.status !== 'published') {
-    return { industry: null, config: null };
-  }
 
   return { 
     industry: { id: doc.id, ...data }, 

@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { 
@@ -26,10 +27,10 @@ import { PageBackground } from '@/components/shared/page-background';
 import { ServiceShareHub } from '@/components/services/service-share-hub';
 
 /**
- * APN Service Detail Node - INTEGRATED ARCHITECTURE v18.6
+ * APN Service Detail Node - INTEGRATED ARCHITECTURE v19.0
  * 
  * Clinical public viewport for technical specifications.
- * Orchestrates seamless integration of admin-entered HTML/CSS and digital sharing.
+ * HARDENED: Refined Firestore discovery query to prevent cross-category slug collisions.
  */
 
 interface PageProps {
@@ -39,9 +40,13 @@ interface PageProps {
 async function getServiceData(slug: string) {
   if (!adminDb) return { service: null, config: null };
   
+  const decodedSlug = decodeURIComponent(slug);
+
   const [nodeSnap, configDoc] = await Promise.all([
     adminDb.collection('managed_content')
-      .where('slug', '==', slug)
+      .where('slug', '==', decodedSlug)
+      .where('category', '==', 'SERVICE')
+      .where('status', '==', 'published')
       .where('isDeleted', '==', false)
       .limit(1)
       .get(),
@@ -52,10 +57,6 @@ async function getServiceData(slug: string) {
   
   const doc = nodeSnap.docs[0];
   const data = doc.data() as ManagedContentNode;
-
-  if (data.category !== 'SERVICE' || data.status !== 'published') {
-    return { service: null, config: null };
-  }
 
   return { 
     service: { id: doc.id, ...data }, 

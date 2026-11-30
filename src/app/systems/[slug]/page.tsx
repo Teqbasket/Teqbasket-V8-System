@@ -19,7 +19,9 @@ import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
 /**
- * APN System Detail Node - RESILIENT RESOLUTION v16.0
+ * APN System Detail Node - STABILIZED v17.0
+ * 
+ * HARDENED: Refined Firestore discovery query to prevent cross-category slug collisions.
  */
 
 interface PageProps {
@@ -29,18 +31,19 @@ interface PageProps {
 async function getSystemData(slug: string): Promise<ManagedContentNode | null> {
   if (!adminDb) return null;
   
+  const decodedSlug = decodeURIComponent(slug);
+
   const snap = await adminDb.collection('managed_content')
-    .where('slug', '==', slug)
+    .where('slug', '==', decodedSlug)
+    .where('category', '==', 'SYSTEM')
+    .where('status', '==', 'published')
     .where('isDeleted', '==', false)
     .limit(1)
     .get();
 
   if (snap.empty) return null;
   
-  const data = snap.docs[0].data() as ManagedContentNode;
-  if (data.category !== 'SYSTEM' || data.status !== 'published') return null;
-
-  return { id: snap.docs[0].id, ...data };
+  return { id: snap.docs[0].id, ...(snap.docs[0].data() as ManagedContentNode) };
 }
 
 export default async function SystemDetailPage({ params }: PageProps) {
