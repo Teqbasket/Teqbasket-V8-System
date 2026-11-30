@@ -89,7 +89,7 @@ import { PageBackground } from '@/components/shared/page-background';
  * Clinical viewport for strategic investment nodes.
  * Synchronized with 'PACKAGE_CATEGORY' and 'PACKAGES' registries.
  * Hardened with diagnostic reporting for Administrators.
- * UPDATED: Integrated Yearly Feature Mesh resolution.
+ * UPDATED: Integrated Yearly Feature Mesh resolution and redesigned category selector.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -245,7 +245,7 @@ export default function PricingPage() {
                    </React.Fragment>
                 ))}
               </h1>
-              <p className="text-sm font-medium text-muted-foreground max-w-xl leading-relaxed opacity-90">
+              <p className="text-sm font-medium text-muted-foreground max-xl leading-relaxed opacity-90">
                 {hero.subtitle}
               </p>
 
@@ -284,45 +284,49 @@ export default function PricingPage() {
           </div>
         </section>
 
-        {/* PHASE 2: CATEGORY SELECTION MESH */}
+        {/* PHASE 2: REDESIGNED CATEGORY SELECTION MESH */}
         <section className="py-10 bg-background border-b border-border/30">
-           <div className="max-w-7xl mx-auto px-6 space-y-10">
+           <div className="max-w-7xl mx-auto px-6 space-y-8">
               <div className="text-center md:text-left space-y-1">
-                 <h2 className="text-2xl font-black tracking-tight uppercase">Choose a Category</h2>
-                 <p className="text-sm font-medium text-muted-foreground">Select a service category to view pricing plans.</p>
+                 <h2 className="text-2xl font-black tracking-tight uppercase">Plan Discovery</h2>
+                 <p className="text-sm font-medium text-muted-foreground">Select a service category to view specialized technical tiers.</p>
               </div>
 
-              <div className="flex flex-wrap gap-4 justify-center md:justify-start">
+              {/* TECHNICAL REGISTRY RIBBON */}
+              <div className="flex overflow-x-auto no-scrollbar gap-3 p-2 bg-secondary/30 rounded-[2.5rem] border border-border/40 backdrop-blur-sm w-fit max-w-full mx-auto lg:mx-0" role="tablist">
                  <button 
-                    onClick={() => setActiveCategory('all')}
+                    onClick={() => { setActiveCategory('all'); setSelectedPackageId(null); }}
                     className={cn(
-                      "px-6 h-12 rounded-xl flex items-center gap-3 transition-all duration-300 font-bold text-xs border-2",
-                      activeCategory === 'all' ? "bg-background border-primary text-primary shadow-lg" : "bg-secondary/10 border-transparent hover:border-primary/20 text-muted-foreground"
+                      "px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-500 flex items-center gap-2 shrink-0 border-2",
+                      activeCategory === 'all' 
+                        ? "bg-primary text-white border-primary shadow-[0_10px_25px_rgba(var(--primary),0.2)] scale-105" 
+                        : "bg-transparent border-transparent text-muted-foreground hover:bg-primary/5 hover:text-primary"
                     )}
                   >
                     <LayoutGrid className="w-4 h-4" />
                     All Solutions
                   </button>
                  {categories.map((cat: any) => (
-                   <div key={cat.id} className="relative group">
-                      <button 
-                        onClick={() => setActiveCategory(cat.id)}
-                        className={cn(
-                          "px-6 h-12 rounded-xl flex items-center gap-3 transition-all duration-300 font-bold text-xs border-2",
-                          activeCategory === cat.id ? "bg-background border-primary text-primary shadow-lg" : "bg-secondary/10 border-transparent hover:border-primary/20 text-muted-foreground"
-                        )}
-                      >
-                         {React.createElement(ICON_MAP[cat.icon] || Target, { className: "w-4 h-4" })}
-                         {cat.title}
-                      </button>
-                   </div>
+                    <button 
+                      key={cat.id}
+                      onClick={() => { setActiveCategory(cat.id); setSelectedPackageId(null); }}
+                      className={cn(
+                        "px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-500 flex items-center gap-2 shrink-0 border-2",
+                        activeCategory === cat.id 
+                          ? "bg-primary text-white border-primary shadow-[0_10px_25px_rgba(var(--primary),0.2)] scale-105" 
+                          : "bg-transparent border-transparent text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                      )}
+                    >
+                       {React.createElement(ICON_MAP[cat.icon] || Target, { className: "w-4 h-4" })}
+                       {cat.title}
+                    </button>
                  ))}
               </div>
 
-              <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-10">
-                 <div className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 flex items-center gap-1.5">
-                    <button onClick={() => setBillingCycle('monthly')} className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", billingCycle === 'monthly' ? "bg-primary text-white shadow-xl" : "text-muted-foreground hover:bg-secondary/50")}>Monthly</button>
-                    <button onClick={() => setBillingCycle('yearly')} className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", billingCycle === 'yearly' ? "bg-primary text-white shadow-xl" : "text-muted-foreground hover:bg-secondary/50")}>Yearly</button>
+              <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-6">
+                 <div className="bg-secondary/30 p-1.5 rounded-2xl border border-border/50 flex items-center gap-1.5 shadow-inner">
+                    <button onClick={() => setBillingCycle('monthly')} className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", billingCycle === 'monthly' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/50")}>Monthly</button>
+                    <button onClick={() => setBillingCycle('yearly')} className={cn("px-8 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", billingCycle === 'yearly' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/50")}>Yearly</button>
                     <Badge variant="success" className="ml-4 text-[7px] font-black py-1 px-3">Save up to 20%</Badge>
                  </div>
 
@@ -584,6 +588,11 @@ export default function PricingPage() {
         onOpenChange={setIsModalOpen} 
         packageId={selectedPackageId || undefined} 
       />
+
+      <style jsx global>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
     </PublicLayoutShell>
   );
 }
