@@ -1,4 +1,3 @@
-
 {
   "indexes": [
     {
@@ -374,6 +373,15 @@
       "fields": [
         { "fieldPath": "isDeleted", "order": "ASCENDING" },
         { "fieldPath": "startTime", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "team_appointments",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "isDeleted", "order": "ASCENDING" },
+        { "fieldPath": "participantIds", "order": "ARRAY_CONTAINS" }
       ]
     }
   ],
