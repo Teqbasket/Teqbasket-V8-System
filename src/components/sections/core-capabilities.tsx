@@ -38,18 +38,24 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
 /**
- * APN Core Capabilities Mesh - REDESIGNED v6.0
+ * APN Core Capabilities Mesh - RECALIBRATED v7.0
  * 
- * Redesigned to match high-fidelity 5-column grid visual reference.
+ * Redesigned for compact high-fidelity discovery.
  * Features:
- * - 5 cards per row on desktop, 2 on mobile.
- * - Alternating brand-aligned top borders (Green/Yellow).
- * - Smooth scroll reveal animations.
- * - Desktop-only hover reveal for descriptions.
+ * - 5-column grid (Desktop) / 2-column grid (Mobile).
+ * - Shorter card geometry with modest rounding.
+ * - Persistent snippet logic.
+ * - Advanced Tooltip mesh for full narrative reveal on desktop.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -69,7 +75,7 @@ const containerVariants = {
 };
 
 const cardVariants = {
-  hidden: { opacity: 0, y: 30 },
+  hidden: { opacity: 0, y: 20 },
   visible: { 
     opacity: 1, 
     y: 0,
@@ -92,7 +98,7 @@ export function CoreCapabilities() {
   const { data: services, loading, error } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     serviceConstraints,
-    10 // Increased limit to match 5x2 visual potential
+    10 
   );
 
   const renderDiagnosticPanel = (err: any) => {
@@ -111,7 +117,7 @@ export function CoreCapabilities() {
            <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
            <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
         </div>
-        <div className="flex flex-wrap gap-4 pt-2">
+        <div className="flex gap-4">
            {indexUrl && (
              <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
                 <ExternalLink className="w-4 h-4" /> Create Required Index
@@ -126,10 +132,10 @@ export function CoreCapabilities() {
   };
 
   return (
-    <section className="py-24 relative overflow-hidden bg-background" id="solutions">
+    <section className="py-20 relative overflow-hidden bg-background" id="solutions">
       <div className="max-w-7xl mx-auto px-6">
         
-        <div className="text-center space-y-4 mb-20 animate-fade-in-up">
+        <div className="text-center space-y-4 mb-16 animate-fade-in-up">
            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none font-headline text-gradient">
               Our Solutions: What we do
            </h2>
@@ -149,64 +155,81 @@ export function CoreCapabilities() {
             {renderDiagnosticPanel(error)}
           </div>
         ) : services.length === 0 ? (
-          <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
+          <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[2rem] opacity-40">
              <Zap className="w-12 h-12 mx-auto mb-4" />
              <p className="text-xs font-black uppercase tracking-widest text-foreground">No services found in the current registry node.</p>
           </div>
         ) : (
-          <motion.div 
-            className="grid grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6"
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-          >
-            {services.map((item, idx) => {
-              const IconComp = ICON_MAP[item.icon || 'Zap'] || Zap;
-              // Alternate top border colors based on brand (Green/Yellow)
-              const borderColorClass = idx % 2 === 0 ? "border-t-[hsl(var(--apn-lime))]" : "border-t-[hsl(var(--apn-yellow))]";
-              
-              return (
-                <motion.div
-                  key={item.id}
-                  variants={cardVariants}
-                  className="h-full"
-                >
-                  <Link href={`/services/${item.slug}`} className="block h-full group">
-                    <div className={cn(
-                      "relative h-full p-6 bg-card border border-border/40 border-t-4 rounded-xl flex flex-col items-start text-left gap-4 transition-all duration-500",
-                      borderColorClass,
-                      "hover:shadow-2xl hover:-translate-y-1 shadow-lg dark:shadow-none"
-                    )}>
-                      {/* Icon Node */}
-                      <div className="p-3 bg-secondary/10 rounded-xl group-hover:bg-primary/5 transition-colors">
-                        <IconComp className="w-8 h-8 text-primary stroke-[1.5]" />
-                      </div>
+          <TooltipProvider delayDuration={200}>
+            <motion.div 
+              className="grid grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6"
+              variants={containerVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-100px" }}
+            >
+              {services.map((item, idx) => {
+                const IconComp = ICON_MAP[item.icon || 'Zap'] || Zap;
+                // Alternate top border colors based on brand (Green/Yellow)
+                const borderColorClass = idx % 2 === 0 ? "border-t-[hsl(var(--apn-lime))]" : "border-t-[hsl(var(--apn-yellow))]";
+                
+                return (
+                  <motion.div
+                    key={item.id}
+                    variants={cardVariants}
+                    className="h-full"
+                  >
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Link href={`/services/${item.slug}`} className="block h-full group">
+                          <div className={cn(
+                            "relative h-full p-5 bg-card border border-border/40 border-t-4 rounded-2xl flex flex-col items-start text-left gap-4 transition-all duration-500",
+                            borderColorClass,
+                            "hover:shadow-2xl hover:-translate-y-1 shadow-lg dark:shadow-none"
+                          )}>
+                            {/* Icon Node */}
+                            <div className="p-3 bg-secondary/10 rounded-xl group-hover:bg-primary/5 transition-colors shrink-0">
+                              <IconComp className="w-7 h-7 text-primary stroke-[1.5]" />
+                            </div>
 
-                      <div className="space-y-3 flex-1 overflow-hidden">
-                        <h3 className="text-sm md:text-base font-black uppercase tracking-tight text-foreground leading-tight font-headline group-hover:text-primary transition-colors">
-                          {item.title}
-                        </h3>
-                        
-                        {/* Description Mesh: Mobile always visible, Desktop reveal on hover */}
-                        <div className="relative">
-                          <p className="text-[10px] md:text-xs font-medium text-muted-foreground leading-relaxed md:opacity-0 md:group-hover:opacity-100 transition-all duration-500 md:translate-y-2 md:group-hover:translate-y-0">
-                            {item.description}
-                          </p>
-                        </div>
-                      </div>
+                            <div className="space-y-2 flex-1 overflow-hidden">
+                              <h3 className="text-xs md:text-sm font-black uppercase tracking-tight text-foreground leading-tight font-headline group-hover:text-primary transition-colors">
+                                {item.title}
+                              </h3>
+                              
+                              {/* Persistent Snippet */}
+                              <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-80">
+                                {item.description}
+                              </p>
+                            </div>
 
-                      <div className="mt-auto w-full pt-4 border-t border-border/10">
-                        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary">
-                          Learn more <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                            <div className="mt-auto w-full pt-3 border-t border-border/10">
+                              <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-primary">
+                                DISCOVER <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
+                              </div>
+                            </div>
+                          </div>
+                        </Link>
+                      </TooltipTrigger>
+                      <TooltipContent 
+                        side="top" 
+                        sideOffset={10}
+                        className="hidden lg:block max-w-[280px] p-5 bg-apn-navy text-white rounded-2xl border-none shadow-3xl animate-in fade-in zoom-in duration-300 z-[100]"
+                      >
+                        <div className="space-y-2">
+                           <div className="flex items-center gap-2 mb-2">
+                              <Zap className="w-3 h-3 text-apn-lime" />
+                              <span className="text-[9px] font-black uppercase tracking-widest text-apn-cyan">Technical Brief</span>
+                           </div>
+                           <p className="text-[11px] font-bold leading-relaxed">{item.description}</p>
                         </div>
-                      </div>
-                    </div>
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </motion.div>
+                      </TooltipContent>
+                    </Tooltip>
+                  </motion.div>
+                );
+              })}
+            </motion.div>
+          </TooltipProvider>
         )}
       </div>
     </section>
