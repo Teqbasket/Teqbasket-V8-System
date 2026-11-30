@@ -1,5 +1,5 @@
 /**
- * APN Media Utilities - STABILIZED v1.7
+ * APN Media Utilities - STABILIZED v1.8
  * 
  * Shared logic for URL construction and normalization across the ecosystem.
  * Hardened to resolve "Unauthorized Retrieval Protocol Rejected" anomalies.
@@ -37,28 +37,28 @@ export function constructRemoteUrl(base: string, path: string): string {
 }
 
 /**
- * Normalizes an image URL to bypass file.php and use direct paths for public assets.
- * Forensicially converts legacy Firestore records to the stabilized direct endpoint mesh.
- * RECALIBRATED: Trust authoritative registry paths. 
- * Supports absolute URLs, data URIs, and legacy file.php protocol.
+ * Normalizes an image or video URL to ensure absolute endpoint reachability.
+ * Forensicially converts legacy Firestore records or relative paths to the stabilized mesh.
+ * RECALIBRATED: Prioritizes protocol-prefixed URLs and handles file.php legacy logic.
  */
 export function normalizeStorageUrl(url: string | null | undefined): string {
   if (!url || typeof url !== 'string') return '';
-  if (url.startsWith('blob:') || url.startsWith('data:') || url.startsWith('http')) return url;
   
   const cleanUrl = url.trim();
   
-  // 1. Logic Node: Old file.php format detected
+  // 1. Logic Node: Already Absolute
+  if (cleanUrl.startsWith('blob:') || cleanUrl.startsWith('data:') || cleanUrl.startsWith('http')) {
+    return cleanUrl;
+  }
+  
+  // 2. Logic Node: Legacy file.php protocol detected
   if (cleanUrl.includes('file.php?file=')) {
     try {
       const urlObj = new URL(cleanUrl);
       const filename = urlObj.searchParams.get('file');
       if (filename) {
-        // Deriving base from URL: everything before /file.php
         const base = cleanUrl.split('/file.php')[0];
         const cleanBase = base.replace(/\/+$/, '');
-        
-        // Technical Handshake: Use the exact path provided in the query string.
         return `${cleanBase}/${filename.replace(/^\/+/, '')}`;
       }
     } catch (e) {
@@ -66,5 +66,7 @@ export function normalizeStorageUrl(url: string | null | undefined): string {
     }
   }
   
+  // 3. Fallback: If it's a relative path but we're on the client, try to return it
+  // This usually suggests an incorrect registry entry that needs fixing in the uploader.
   return cleanUrl;
 }

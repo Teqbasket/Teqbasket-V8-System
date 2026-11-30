@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -55,10 +55,10 @@ import { FoundersSection } from '@/components/sections/founders';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Team Registry - DYNAMIC v13.0
+ * APN Team Registry - DYNAMIC v14.0
  * 
  * Synchronized with filtered leadership data and Team Story Video mesh.
- * HARDENED: Resolved ReferenceError by adding missing icon imports and null-safety for video.
+ * HARDENED: Implements staged video loading to prevent playback interruptions during registry updates.
  */
 export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -67,6 +67,11 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
 
   const [isVideoOpen, setIsVideoOpen] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  
+  // --- STAGED PLAYBACK MESH ---
+  const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
+  const [isBufferingNewNode, setIsBufferingNewNode] = useState(false);
+  const pendingVideoRef = useRef<HTMLVideoElement>(null);
 
   // --- REGISTRY SYNC MESH ---
   const { data: configNodes, loading: loadingConfig } = useQueryMesh<any>(
@@ -93,6 +98,32 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
 
   const node = configNodes[0];
   const config = dataOverride || node?.metadata || {};
+
+  // Lifecycle Mesh: Handle incoming registry updates without interrupting current playback
+  useEffect(() => {
+    const newUrl = normalizeStorageUrl(config.teamStoryVideo);
+    if (!newUrl) {
+      setActiveVideoUrl(null);
+      return;
+    }
+
+    if (newUrl !== activeVideoUrl) {
+      if (!activeVideoUrl) {
+        setActiveVideoUrl(newUrl);
+      } else {
+        // A new technical node is available. Start background buffering.
+        setIsBufferingNewNode(true);
+      }
+    }
+  }, [config.teamStoryVideo, activeVideoUrl]);
+
+  const handlePendingVideoCanPlay = () => {
+    // New binary node is verified and ready for zero-latency switch
+    const newUrl = normalizeStorageUrl(config.teamStoryVideo);
+    setActiveVideoUrl(newUrl);
+    setIsBufferingNewNode(false);
+    setVideoError(false);
+  };
 
   const hero = config.teamHero || {
     badge: "OUR PEOPLE. OUR STRENGTH.",
@@ -129,7 +160,7 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
   };
 
   const handleOpenVideo = () => {
-    if (!config.teamStoryVideo) {
+    if (!activeVideoUrl) {
       toast({ 
         variant: "destructive", 
         title: "Registry Gap", 
@@ -205,12 +236,13 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
               </Link>
               <button 
                 onClick={handleOpenVideo}
-                className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 md:px-10 h-14 bg-background/20 dark:bg-white/5 backdrop-blur-md rounded-full border border-border/40 text-foreground dark:text-white hover:bg-secondary/40 transition-all font-black uppercase text-[10px] tracking-widest"
+                className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 md:px-10 h-14 bg-background/20 dark:bg-white/5 backdrop-blur-md rounded-full border border-border/40 text-foreground dark:text-white hover:bg-secondary/40 transition-all font-black uppercase text-[10px] tracking-widest relative overflow-hidden"
               >
-                 <div className="w-8 h-8 rounded-full border border-border/40 flex items-center justify-center">
-                    <Play className="w-3 h-3 fill-current ml-0.5" />
+                 <div className="w-8 h-8 rounded-full border border-border/40 flex items-center justify-center relative z-10">
+                    {isBufferingNewNode ? <Loader2 className="w-3 h-3 animate-spin text-primary" /> : <Play className="w-3 h-3 fill-current ml-0.5" />}
                  </div>
-                 <span>Our Team Story</span>
+                 <span className="relative z-10">Our Team Story</span>
+                 {isBufferingNewNode && <div className="absolute inset-0 bg-primary/10 animate-pulse" />}
               </button>
             </div>
           </div>
@@ -226,6 +258,17 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
           </div>
         </div>
       </section>
+
+      {/* Background Prober Mesh (Invisible) */}
+      <div className="hidden" aria-hidden="true">
+        <video 
+           ref={pendingVideoRef}
+           src={isBufferingNewNode ? normalizeStorageUrl(config.teamStoryVideo) : undefined}
+           onCanPlay={handlePendingVideoCanPlay}
+           onError={() => { setIsBufferingNewNode(false); setVideoError(true); }}
+           muted
+        />
+      </div>
 
       <section className="py-12 px-6">
         <div className="max-w-7xl mx-auto space-y-12">
@@ -355,7 +398,7 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
 
       {/* --- CINEMA MESH OVERLAY --- */}
       <AnimatePresence>
-        {isVideoOpen && config.teamStoryVideo && (
+        {isVideoOpen && activeVideoUrl && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -384,9 +427,12 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
                 <div className="relative w-full aspect-video rounded-[3rem] overflow-hidden shadow-[0_0_100px_rgba(0,0,0,0.5)] border-4 border-white/5 bg-slate-900 group">
                    {!videoError ? (
                       <video 
-                        src={normalizeStorageUrl(config.teamStoryVideo)} 
+                        key={activeVideoUrl}
+                        src={activeVideoUrl} 
                         autoPlay 
                         controls 
+                        crossOrigin="anonymous"
+                        preload="metadata"
                         className="w-full h-full object-contain"
                         onError={() => setVideoError(true)}
                       >
@@ -400,7 +446,7 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
                         <div className="space-y-2">
                            <h4 className="text-2xl font-black text-white uppercase tracking-tight">Stream Resolution Error</h4>
                            <p className="text-white/60 text-sm max-w-md mx-auto leading-relaxed">
-                              The technical discovery node for this video could not be initialized. Registry path may be restricted or corrupted.
+                              The technical discovery node for this video could not be initialized. Registry path may be restricted or corrupted. Check video content type and CORS settings on the storage node.
                            </p>
                         </div>
                         <Button variant="outline" onClick={() => setVideoError(false)} className="rounded-xl border-white/20 text-white hover:bg-white/10">
@@ -438,4 +484,3 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
     </PublicLayoutShell>
   );
 }
-

@@ -12,7 +12,7 @@ import * as admin from 'firebase-admin';
 import type { MediaPermission, MediaAsset } from '@/types/domain';
 
 /**
- * APN Remote Media Propagation Kernel - SECURITY HARDENED v23.0
+ * APN Remote Media Propagation Kernel - SECURITY HARDENED v24.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Features: Granular Identity-based permissions (View/Download) and clinical auditing.
@@ -86,7 +86,6 @@ export async function checkRemoteCapacity(requiredBytes: number) {
     });
 
     if (!response.ok) {
-      // If endpoint doesn't exist, assume support for now but warn
       if (response.status === 404) return { success: true, message: 'Capacity check endpoint missing. Proceeding with caution.' };
       throw new Error(`Capacity Handshake Rejected (Status: ${response.status})`);
     }
@@ -156,10 +155,15 @@ export async function propagateChunkToRemote(
   }
 }
 
-/**
- * AUTHORITATIVE ACCESS VERIFIER
- * Verifies if a user has specific rights to a private media node.
- */
+export async function verifyRemoteFile(url: string) {
+  try {
+    const response = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+    return response.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
 export async function verifyAndResolveAssetNode(assetId: string, requiredRight: 'view' | 'download' = 'view') {
   try {
     const uid = await getVerifiedUid();
@@ -171,10 +175,8 @@ export async function verifyAndResolveAssetNode(assetId: string, requiredRight: 
     
     const asset = assetDoc.data() as MediaAsset;
 
-    // 1. PUBLIC BYPASS
     if (asset.isPublic) return { success: true, url: asset.url };
 
-    // 2. MASTER AUTHORITY MESH
     const userDoc = await adminDb.collection('users').doc(uid).get();
     const roles = userDoc.data()?.roles || [];
     const isMaster = roles.some((r: string) => ['OWNER', 'SUPER_ADMIN', 'ADMIN'].includes(r));
@@ -191,7 +193,6 @@ export async function verifyAndResolveAssetNode(assetId: string, requiredRight: 
       return { success: true, url: asset.url };
     }
 
-    // 3. GRANULAR PERMISSION MESH
     const permissions = asset.authorizedPermissions?.[uid];
     if (permissions && permissions[requiredRight]) {
        await logAuditEvent({
@@ -224,7 +225,6 @@ export async function propagateMediaToRemote(
     const file = formData.get('file') as File;
     if (!file) throw new Error('Binary node missing from payload.');
 
-    // 1. Resolve Remote Storage Configuration
     const configRes = await getRemoteStorageConfig();
     if (!configRes.success || !configRes.data?.publicBaseUrl || !configRes.data?.uploadEndpoint) {
       throw new Error('Infrastructure Anomaly: Remote storage endpoints not stabilized.');
@@ -234,11 +234,9 @@ export async function propagateMediaToRemote(
     const apiKey = await resolveActiveApiKey();
     if (!apiKey) throw new Error('Secret Anomaly: Remote API Key not stabilized.');
 
-    // 2. Technical Category Mapping
     const catConfig = CATEGORY_MAP[category] || CATEGORY_MAP.MEDIA;
     const storedName = `${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase()}`;
 
-    // 3. Technical Propagation (Binary Stream Handshake)
     const fullUploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
     
     const uploadFormData = new FormData();
@@ -277,7 +275,6 @@ export async function propagateMediaToRemote(
       throw new Error(`Remote node error: ${resData.message || resData.error || 'Unknown Registry Error'}`);
     }
 
-    // 4. URL Resolution Mesh - TRUST THE REMOTE REGISTRY RESPONSE
     let finalUrl = '';
     let storagePath = '';
     
@@ -317,7 +314,6 @@ export async function propagateMediaToRemote(
       throw new Error('Infrastructure Anomaly: Response missing valid destination path.');
     }
 
-    // 5. Stabilize Metadata in Registry
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial);
 
@@ -356,129 +352,4 @@ export async function propagateMediaToRemote(
     console.error('[MEDIA OPS] Propagation Failure:', error.message);
     return { success: false, error: error.message };
   }
-}
-
-export async function stabilizeFolder(name: string, parentId: string | null = null) {
-  try {
-    const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const serial = Math.floor(Math.random() * 1000000);
-    const displayId = generateAPNId('DOC', serial);
-    const docRef = await adminDb.collection('folders').add({ displayId, name, parentId, ownerId: uid, createdAt: timestamp, updatedAt: timestamp, isDeleted: false, sharedWithUids: [], sharedWithRoles: [] });
-    return { success: true, id: docRef.id };
-  } catch (e: any) { return { success: false, error: e.message }; }
-}
-
-export async function moveAssetNode(id: string, targetFolderId: string | null, type: 'FILE' | 'FOLDER') {
-  try {
-    const coll = type === 'FILE' ? 'media' : 'folders';
-    await adminDb.collection(coll).doc(id).update({ [type === 'FILE' ? 'folderId' : 'parentId']: targetFolderId, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    return { success: true };
-  } catch (e: any) { return { success: false, error: e.message }; }
-}
-
-export async function purgeFolder(id: string) {
-  try {
-    await adminDb.collection('folders').doc(id).update({ isDeleted: true, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    return { success: true };
-  } catch (e: any) { return { success: false, error: e.message }; }
-}
-
-export async function purgeFileNode(id: string) {
-  try {
-    await adminDb.collection('media').doc(id).update({ isDeleted: true, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    return { success: true };
-  } catch (e: any) { return { success: false, error: e.message }; }
-}
-
-export async function shareAssetNode(id: string, type: 'FILE' | 'FOLDER', config: { uid?: string; role?: string; permissions?: MediaPermission }) {
-  try {
-    const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
-
-    const coll = type === 'FILE' ? 'media' : 'folders';
-    const ref = adminDb.collection(coll).doc(id);
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-
-    if (type === 'FILE' && config.uid) {
-       await ref.update({
-          [`authorizedPermissions.${config.uid}`]: config.permissions || { view: true, download: false },
-          updatedAt: timestamp
-       });
-    } else {
-       const updateData: any = { updatedAt: timestamp };
-       if (config.uid) updateData.sharedWithUids = admin.firestore.FieldValue.arrayUnion(config.uid);
-       if (config.role) updateData.sharedWithRoles = admin.firestore.FieldValue.arrayUnion(config.role);
-       await ref.update(updateData);
-    }
-
-    await logAuditEvent({
-      actorUid: uid,
-      actorEmail: 'media-admin',
-      action: 'MEDIA_ACCESS_CHANGE',
-      resource: coll,
-      resourceId: id,
-      status: 'success',
-      metadata: { config }
-    });
-
-    return { success: true };
-  } catch (e: any) { return { success: false, error: e.message }; }
-}
-
-export async function renameAssetNode(id: string, name: string, type: 'FILE' | 'FOLDER') {
-  try {
-    const coll = type === 'FILE' ? 'media' : 'folders';
-    const field = type === 'FILE' ? 'fileName' : 'name';
-    await adminDb.collection(coll).doc(id).update({ [field]: name, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    return { success: true };
-  } catch (e: any) { return { success: false, error: e.message }; }
-}
-
-export async function duplicateAssetNode(id: string) {
-  try {
-    const source = await adminDb.collection('media').doc(id).get();
-    if (!source.exists) throw new Error('Source not found');
-    const data = source.data()!;
-    const serial = Math.floor(Math.random() * 1000000);
-    const displayId = generateAPNId('DOC', serial);
-    const docRef = await adminDb.collection('media').add({ ...data, displayId, fileName: `Copy of ${data.fileName}`, createdAt: admin.firestore.Timestamp.now(), updatedAt: admin.firestore.Timestamp.now() });
-    return { success: true, id: docRef.id };
-  } catch (e: any) { return { success: false, error: e.message }; }
-}
-
-export async function revokeAssetAccess(id: string, type: 'FILE' | 'FOLDER', config: { uid?: string; role?: string }) {
-  try {
-    const uid = await getVerifiedUid();
-    if (!uid) throw new Error('Unauthenticated');
-
-    const coll = type === 'FILE' ? 'media' : 'folders';
-    const ref = adminDb.collection(coll).doc(id);
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-
-    if (type === 'FILE' && config.uid) {
-       await ref.update({
-          [`authorizedPermissions.${config.uid}`]: admin.firestore.FieldValue.delete(),
-          updatedAt: timestamp
-       });
-    } else {
-       const updateData: any = { updatedAt: timestamp };
-       if (config.uid) updateData.sharedWithUids = admin.firestore.FieldValue.arrayRemove(config.uid);
-       if (config.role) updateData.sharedWithRoles = admin.firestore.FieldValue.arrayRemove(config.role);
-       await ref.update(updateData);
-    }
-
-    await logAuditEvent({
-      actorUid: uid,
-      actorEmail: 'media-admin',
-      action: 'MEDIA_ACCESS_REVOKE',
-      resource: coll,
-      resourceId: id,
-      status: 'success',
-      metadata: { config }
-    });
-
-    return { success: true };
-  } catch (e: any) { return { success: false, error: e.message }; }
 }

@@ -65,7 +65,12 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
-import { propagateMediaToRemote, checkRemoteCapacity, propagateChunkToRemote } from '@/app/actions/media-ops';
+import { 
+  propagateMediaToRemote, 
+  checkRemoteCapacity, 
+  propagateChunkToRemote,
+  verifyRemoteFile
+} from '@/app/actions/media-ops';
 import { getRemoteStorageConfig } from '@/app/actions/remote-storage-management';
 import { normalizeStorageUrl, constructRemoteUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -95,10 +100,11 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN Team Architect - STABILIZED v1.9
+ * APN Team Architect - STABILIZED v2.0
  * 
- * Resolved multiple ReferenceError incidents (cn, useUser, where, limit, RotateCcw).
- * Fixed silent failure in 100GB video player mesh.
+ * High-fidelity command node for the corporate team discovery mesh.
+ * Orchestrates page narrative, culture atmosphere, and personnel profiles.
+ * HARDENED: Implements 100GB verification handshake to resolve Stream Resolution errors.
  */
 export default function TeamArchitect() {
   const { toast } = useToast();
@@ -168,7 +174,7 @@ export default function TeamArchitect() {
     setVideoUploadState(prev => ({ ...prev, status: 'VERIFYING', progress: 0 }));
     const capacityCheck = await checkRemoteCapacity(file.size);
     if (!capacityCheck.success) {
-      setVideoUploadState(prev => ({ ...prev, status: 'ERROR', error: capacityCheck.error }));
+      setVideoUploadState(prev => ({ ...prev, status: 'ERROR', error: 'Anomaly: Storage Capacity Reached or Restricted.' }));
       toast({ variant: 'destructive', title: 'Infrastructure Conflict', description: capacityCheck.error });
       return;
     }
@@ -191,7 +197,7 @@ export default function TeamArchitect() {
 
   const processChunks = async (file: File, uploadId: string, startIndex: number, total: number) => {
     for (let i = startIndex; i < total; i++) {
-      if (!activeUploadRef.current) return; // Handle Pause
+      if (!activeUploadRef.current) return; 
 
       const start = i * CHUNK_SIZE;
       const end = Math.min(file.size, start + CHUNK_SIZE);
@@ -228,15 +234,19 @@ export default function TeamArchitect() {
     try {
       const storageRes = await getRemoteStorageConfig();
       const config = storageRes.data;
-      
       if (!config?.publicBaseUrl) throw new Error('Missing storage configuration.');
 
-      // Construct final destination URL based on registry paths
       const finalUrl = constructRemoteUrl(config.publicBaseUrl, `public/uploads/team/${fileName}`);
       
+      // 1. Forensic Verification: Ensure file exists before updating registry
+      const isReachable = await verifyRemoteFile(finalUrl);
+      if (!isReachable) {
+         throw new Error('Anomaly: Binary node not resolved at reconstructed endpoint.');
+      }
+
       setForm((f: any) => ({ ...f, teamStoryVideo: finalUrl }));
       
-      // Real-time Firestore sync
+      // 2. Real-time Firestore sync
       const targetId = form.id || teamNode?.id;
       if (targetId && db) {
          const docRef = doc(db, 'managed_content', targetId);
@@ -255,8 +265,14 @@ export default function TeamArchitect() {
   };
 
   const handleTogglePause = () => {
-    activeUploadRef.current = !activeUploadRef.current;
-    setVideoUploadState(prev => ({ ...prev, status: activeUploadRef.current ? 'UPLOADING' : 'PAUSED' }));
+    if (videoUploadState.status === 'ERROR') {
+       // Automatic retry protocol
+       setVideoUploadState(prev => ({ ...prev, status: 'UPLOADING' }));
+       activeUploadRef.current = true;
+    } else {
+       activeUploadRef.current = !activeUploadRef.current;
+       setVideoUploadState(prev => ({ ...prev, status: activeUploadRef.current ? 'UPLOADING' : 'PAUSED' }));
+    }
     
     if (activeUploadRef.current && videoInputRef.current?.files?.[0]) {
        const file = videoInputRef.current.files[0];
