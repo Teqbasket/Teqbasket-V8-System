@@ -47,7 +47,10 @@ import {
   ClipboardList,
   BadgeCheck,
   UserCheck,
-  Rocket
+  Rocket,
+  Terminal,
+  Copy,
+  RotateCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -106,9 +109,9 @@ import { where, orderBy } from 'firebase/firestore';
 type CalendarView = 'month' | 'agenda';
 
 /**
- * APN Team Appointments Hub - STABILIZED v5.2
+ * APN Team Appointments Hub - STABILIZED v5.3
  * 
- * Fixed: ReferenceError for Rocket icon.
+ * Recalibrated to show diagnostics when indexing anomalies occur.
  */
 export default function TeamAppointmentsHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -131,7 +134,7 @@ export default function TeamAppointmentsHub() {
   const isAdmin = profile?.roles?.some((r: string) => ['SUPER_ADMIN', 'OWNER', 'ADMIN'].includes(r));
 
   // REGISTRY HANDSHAKE: Resolve all internal appointments
-  const { data: appointments, loading } = useQueryMesh<any>(
+  const { data: appointments, loading, error: queryError } = useQueryMesh<any>(
     'team_appointments',
     [where('isDeleted', '==', false), orderBy('startTime', 'asc')],
     200,
@@ -358,6 +361,43 @@ export default function TeamAppointmentsHub() {
     });
   }, [filteredAppointments]);
 
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaff) return null;
+    
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   if (!isStaff && permissionsLoaded) {
     return <EmptyState icon={Lock} title="Access Denied" description="Internal team mesh only." />;
   }
@@ -422,7 +462,28 @@ export default function TeamAppointmentsHub() {
             </header>
 
             <CardContent className="p-0">
-               {activeView === 'month' ? (
+               {queryError ? (
+                 <div className="py-24 text-center space-y-8 animate-fade-in-up">
+                    <div className="w-20 h-20 bg-destructive/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-destructive/20 shadow-xl">
+                      <AlertCircle className="w-10 h-10 text-destructive" />
+                    </div>
+                    <div className="space-y-2">
+                      <h2 className="text-2xl font-black uppercase tracking-tight">Registry Handshake Failed</h2>
+                      <p className="text-muted-foreground font-medium max-w-md mx-auto leading-relaxed">
+                        The technical discovery mesh for appointments could not be established. 
+                        This node encountered an infrastructure anomaly or missing registry index.
+                      </p>
+                    </div>
+                    {renderDiagnosticPanel(queryError)}
+                    <Button 
+                      variant="outline" 
+                      onClick={() => window.location.reload()} 
+                      className="rounded-full px-12 h-14 gap-3 font-black uppercase text-xs tracking-widest border-border hover:bg-secondary/5 transition-all shadow-2xl"
+                    >
+                      <RotateCcw className="w-4 h-4" /> Retry Handshake
+                    </Button>
+                 </div>
+               ) : activeView === 'month' ? (
                  <MonthGrid date={currentDate} events={sortedEvents} onSelect={handleEditNode} />
                ) : (
                  <div className="p-10 space-y-6">
