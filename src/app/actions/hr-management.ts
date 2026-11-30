@@ -10,7 +10,7 @@ import * as admin from 'firebase-admin';
 import type { HREmployeeProfile, SocialMesh, StaffProfile } from '@/types/domain';
 
 /**
- * APN HR Orchestration Kernel - PRIVACY HARDENED v15.3
+ * APN HR Orchestration Kernel - PRIVACY HARDENED v16.0
  * 
  * Orchestrates clinical synchronization across database layers:
  * 1. hr_employees: Authoritative Private Ledger (Master).
@@ -97,8 +97,9 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
  * MASTER SYNCHRONIZATION NODE
  * Updates HR, Staff, and User collections atomically.
  * ENFORCEMENT: Strictly isolates private contact/capital data from the staff_members collection.
+ * UPDATED: Injected isPublic and displayOrder synchronization for Team CMS.
  */
-export async function updateHRParameters(targetUid: string, data: Partial<HREmployeeProfile> & { category?: string }) {
+export async function updateHRParameters(targetUid: string, data: Partial<HREmployeeProfile> & { category?: string; isPublic?: boolean; displayOrder?: number }) {
   try {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
@@ -131,7 +132,10 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
 
     // A. Update Private Master (hr_employees)
     const hrUpdate: any = { ...data };
-    if (hrUpdate.category) delete hrUpdate.category; // category is for staff_members only
+    // Remove CMS-only fields before updating HR private ledger
+    if (hrUpdate.category) delete hrUpdate.category; 
+    if (hrUpdate.isPublic !== undefined) delete hrUpdate.isPublic;
+    if (hrUpdate.displayOrder !== undefined) delete hrUpdate.displayOrder;
 
     batch.set(adminDb.collection('hr_employees').doc(targetUid), {
       ...hrUpdate,
@@ -149,6 +153,8 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     if (data.bio !== undefined) publicUpdate.bio = data.bio;
     if (data.isActive !== undefined) publicUpdate.status = data.isActive ? 'active' : 'offline';
     if (data.category) publicUpdate.category = data.category as any;
+    if (data.isPublic !== undefined) publicUpdate.isPublic = data.isPublic;
+    if (data.displayOrder !== undefined) publicUpdate.displayOrder = data.displayOrder;
 
     // --- SOCIAL MESH PRIVACY FILTER ---
     if (data.socialMesh) {
