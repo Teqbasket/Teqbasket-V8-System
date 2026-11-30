@@ -4,7 +4,7 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Check, 
   ChevronRight, 
@@ -84,11 +84,11 @@ import images from '@/app/lib/placeholder-images.json';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.4
+ * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.5
  * 
  * Clinical viewport for strategic investment nodes.
  * Synchronized with 'PACKAGE_CATEGORY', 'PACKAGES', and 'ADDON' registries.
- * UPDATED: Injected horizontal scroll hint and peeking animation for mobile categories.
+ * HARDENED: Comparison mesh now stays in sync with category and cycle.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -143,7 +143,7 @@ export default function PricingPage() {
     ]
   );
 
-  // 3. Registry Handshake: Add-Ons (DYNAMIC SYNC)
+  // 3. Registry Handshake: Add-Ons
   const { data: dynamicAddOns, loading: loadingAddOns } = useQueryMesh<any>(
     'managed_content',
     [
@@ -168,18 +168,6 @@ export default function PricingPage() {
     { label: 'Dedicated Support', icon: 'Headset' }
   ];
 
-  // Fallback Add-Ons Mesh if registry is quiescent
-  const fallbackAddOns = [
-    { title: 'Extra Pages', description: 'Scale your mesh.', metadata: { basePrice: 20 }, icon: 'FileText' },
-    { title: 'Content Writing', description: 'Bespoke narratives.', metadata: { basePrice: 50 }, icon: 'Edit3' },
-    { title: 'SEO Optimization', description: 'Discovery focus.', metadata: { basePrice: 199 }, icon: 'Target' },
-    { title: 'Logo Design', description: 'Identity node.', metadata: { basePrice: 299 }, icon: 'Palette' }
-  ];
-
-  const displayAddOns = useMemo(() => {
-    return dynamicAddOns.length > 0 ? dynamicAddOns : fallbackAddOns;
-  }, [dynamicAddOns]);
-
   const filteredPackages = useMemo(() => {
     if (activeCategory === 'all') return packages;
     return packages.filter((pkg: any) => 
@@ -188,8 +176,8 @@ export default function PricingPage() {
   }, [packages, activeCategory]);
 
   const comparePackages = useMemo(() => {
-    return packages.filter((pkg: any) => pkg.metadata?.showInComparison === true).slice(0, 4);
-  }, [packages]);
+    return filteredPackages.filter((pkg: any) => pkg.metadata?.showInComparison === true).slice(0, 4);
+  }, [filteredPackages]);
 
   const handleSelect = (id: string) => {
     setSelectedPackageId(id);
@@ -304,7 +292,6 @@ export default function PricingPage() {
               </div>
 
               <div className="space-y-4">
-                {/* Mobile Scroll Hint Node */}
                 <div className="flex lg:hidden items-center justify-center gap-3 text-[8px] font-black uppercase tracking-[0.3em] text-primary/40 animate-pulse">
                   <ChevronLeft className="w-2.5 h-2.5" />
                   <span>Swipe to explore categories</span>
@@ -316,12 +303,7 @@ export default function PricingPage() {
                     initial={{ x: 40, opacity: 0 }}
                     whileInView={{ x: 0, opacity: 1 }}
                     viewport={{ once: true }}
-                    transition={{ 
-                      type: "spring", 
-                      stiffness: 60, 
-                      damping: 20, 
-                      delay: 0.3 
-                    }}
+                    transition={{ type: "spring", stiffness: 60, damping: 20, delay: 0.3 }}
                     className="flex overflow-x-auto no-scrollbar gap-3 p-2 bg-secondary/30 rounded-[2.5rem] border border-border/40 backdrop-blur-sm w-fit max-w-full mx-auto lg:mx-0 snap-x snap-proximity" 
                     role="tablist"
                   >
@@ -473,40 +455,54 @@ export default function PricingPage() {
                           <p className="text-sm font-medium text-muted-foreground">Select the best technical engineering tier for your operational goals.</p>
                        </div>
                     </div>
-                    <div className="flex-1 overflow-x-auto custom-scrollbar">
-                        <Table>
-                          <TableHeader>
-                             <TableRow className="hover:bg-transparent bg-background/40">
-                                <TableHead className="w-[240px] pl-10">Features</TableHead>
-                                {comparePackages.map((pkg: any) => (
-                                   <TableHead key={pkg.id} className="text-center uppercase font-black text-[9px] text-primary">{pkg.title}</TableHead>
-                                ))}
-                             </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                             {COMPARISON_FEATURES.map((feat, i) => (
-                               <TableRow key={i} className="group transition-all">
-                                  <TableCell className="pl-10 text-[10px] font-bold uppercase tracking-widest text-foreground/80">{feat.label}</TableCell>
-                                  {comparePackages.map((pkg: any, j: number) => {
-                                    const val = pkg.metadata?.comparisonMetrics?.[feat.key];
-                                    return (
-                                      <TableCell key={`${i}-${j}`} className="text-center">
-                                        {feat.type === 'boolean' ? (
-                                          val === true ? (
-                                            <CheckCircle2 className="w-4 h-4 text-green-500 mx-auto" />
+                    <div className="flex-1 overflow-x-auto custom-scrollbar snap-x snap-proximity">
+                        {loadingPackages ? (
+                          <div className="p-20 text-center flex flex-col items-center justify-center gap-4">
+                             <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Registry...</p>
+                          </div>
+                        ) : comparePackages.length === 0 ? (
+                          <div className="p-20 text-center space-y-4 opacity-40">
+                             <FileSearch2 className="w-12 h-12 mx-auto" />
+                             <p className="text-sm font-black uppercase tracking-widest">No comparison nodes resolved for this category.</p>
+                          </div>
+                        ) : (
+                          <Table className="min-w-[800px]">
+                            <TableHeader>
+                               <TableRow className="hover:bg-transparent bg-background/40">
+                                  <TableHead className="w-[240px] pl-10 border-r">Features</TableHead>
+                                  {comparePackages.map((pkg: any) => (
+                                     <TableHead key={pkg.id} className="text-center uppercase font-black text-[10px] text-primary snap-center min-w-[150px]">
+                                        {pkg.title}
+                                     </TableHead>
+                                  ))}
+                               </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                               {COMPARISON_FEATURES.map((feat, i) => (
+                                 <TableRow key={i} className="group transition-all">
+                                    <TableCell className="pl-10 text-[10px] font-bold uppercase tracking-widest text-foreground/80 border-r bg-secondary/5">{feat.label}</TableCell>
+                                    {comparePackages.map((pkg: any, j: number) => {
+                                      const val = pkg.metadata?.comparisonMetrics?.[feat.key];
+                                      return (
+                                        <TableCell key={`${i}-${j}`} className="text-center snap-center">
+                                          {feat.type === 'boolean' ? (
+                                            val === true ? (
+                                              <CheckCircle2 className="w-5 h-5 text-green-500 mx-auto" />
+                                            ) : (
+                                              <span className="text-muted-foreground/30 font-black">—</span>
+                                            )
                                           ) : (
-                                            <span className="text-muted-foreground/30 font-black">—</span>
-                                          )
-                                        ) : (
-                                          <span className="text-[10px] font-black uppercase text-primary">{val || '—'}</span>
-                                        )}
-                                      </TableCell>
-                                    );
-                                  })}
-                                </TableRow>
-                             ))}
-                          </TableBody>
-                        </Table>
+                                            <span className="text-[10px] font-black uppercase text-primary">{val || '—'}</span>
+                                          )}
+                                        </TableCell>
+                                      );
+                                    })}
+                                  </TableRow>
+                               ))}
+                            </TableBody>
+                          </Table>
+                        )}
                     </div>
                  </Card>
               </div>
@@ -522,7 +518,9 @@ export default function PricingPage() {
                     <div className="space-y-3 flex-1">
                        {loadingAddOns ? (
                           <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
-                       ) : displayAddOns.map((add: any, i: number) => {
+                       ) : dynamicAddOns.length === 0 ? (
+                          <p className="p-10 text-center text-xs font-black uppercase text-muted-foreground border-2 border-dashed rounded-2xl opacity-40">No enhancements found.</p>
+                       ) : dynamicAddOns.map((add: any, i: number) => {
                          const Icon = ICON_MAP[add.icon] || Zap;
                          return (
                           <div key={i} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all group">
