@@ -15,7 +15,7 @@ import type { ManagedContentNode, ContentPayload, ContentVersion } from '@/types
  * APN CMS Orchestration Kernel - STABILIZED v2.0
  * Handles privileged publication and lifecycle management for public assets.
  * Hardened with authoritative path revalidation for legal and discovery nodes.
- * RECALIBRATED: LEGAL category bypasses its own readiness check to prevent logical deadlock.
+ * RECALIBRATED: Root-level revalidation added for maximum mesh consistency.
  */
 
 export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
@@ -73,6 +73,8 @@ export async function stabilizeManagedNode(data: Partial<ManagedContentNode>) {
     }
 
     // --- CACHE INVALIDATION MESH ---
+    // Recalibrated to clear the entire public mesh for maximum consistency
+    revalidatePath('/', 'layout');
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
     revalidatePath('/legal/[slug]', 'page');
@@ -144,6 +146,7 @@ export async function saveContentVersion(nodeId: string, body: ContentPayload, n
       version: admin.firestore.FieldValue.increment(1)
     });
 
+    revalidatePath('/', 'layout');
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
     revalidatePath('/legal/[slug]', 'page');
@@ -182,6 +185,7 @@ export async function rollbackNode(nodeId: string, versionId: string) {
       version: admin.firestore.FieldValue.increment(1)
     });
 
+    revalidatePath('/', 'layout');
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
     revalidatePath('/legal/[slug]', 'page');
@@ -219,7 +223,6 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
     const nodeData = nodeDoc.data()!;
 
     // COMPLIANCE SENTINEL: Enforce legal baseline for non-legal categories
-    // RECALIBRATED: LEGAL category can bypass its own readiness check to prevent deadlock.
     if (isPublic && nodeData.category !== 'LEGAL') {
       const { ready, missing } = await verifyLegalReadiness();
       if (!ready) {
@@ -236,6 +239,7 @@ export async function publishManagedNode(id: string, isPublic: boolean) {
       updatedAt: timestamp
     });
 
+    revalidatePath('/', 'layout');
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
     revalidatePath('/legal/[slug]', 'page');
@@ -277,6 +281,7 @@ export async function purgeManagedNode(id: string) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
+    revalidatePath('/', 'layout');
     revalidatePath('/about');
     revalidatePath('/legal', 'layout');
     revalidatePath('/legal/[slug]', 'page');

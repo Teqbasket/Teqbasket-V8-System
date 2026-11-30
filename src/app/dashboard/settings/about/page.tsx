@@ -67,10 +67,10 @@ const ICON_OPTIONS = [
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
 /**
- * APN About Architect - REAL-TIME REGISTRY SYNC v7.0
+ * APN About Architect - REAL-TIME REGISTRY SYNC v7.1
  * 
  * High-fidelity command node for the About page discovery mesh.
- * Hardened for absolute persistence and real-time synchronization.
+ * RECALIBRATED: Shifted to updatedAt-based discovery for improved consistency.
  */
 export default function AboutArchitect() {
   const { toast } = useToast();
@@ -91,13 +91,14 @@ export default function AboutArchitect() {
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
   // Synchronize with the latest ABOUT node using the real-time query mesh
+  // RECALIBRATED: Using updatedAt for definitive chronology
   const { data: nodes, loading: loadingRegistry } = useQueryMesh<any>(
     'managed_content',
     [
       where('category', '==', 'ABOUT'), 
       where('isDeleted', '==', false),
       where('status', '==', 'published'),
-      orderBy('createdAt', 'desc'),
+      orderBy('updatedAt', 'desc'),
       limit(1)
     ]
   );
@@ -311,7 +312,7 @@ export default function AboutArchitect() {
             Calibrate the corporate narrative and organizational telemetry in real-time.
           </p>
         </div>
-        <Button onClick={handleSave} disabled={isSaving || isUploading} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
+        <Button onClick={handleSave} disabled={isSaving || isUploading || loadingRegistry} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
           {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
           Stabilize Registry
         </Button>
@@ -549,7 +550,7 @@ export default function AboutArchitect() {
                  <h3 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-3">
                     <Eye className="w-4 h-4" /> Live Projection
                  </h3>
-                 <StatusIndicator status="success" label="Active Sync" showDot />
+                 <StatusIndicator status={hasLoaded ? "success" : "pending"} label={hasLoaded ? "Active Sync" : "Connecting..."} showDot />
               </div>
 
               <div className="p-1 rounded-[3.5rem] bg-secondary/10 border-2 border-border/30 overflow-hidden shadow-3xl">

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Play, 
@@ -15,7 +15,8 @@ import {
   ShieldCheck,
   Zap,
   ChevronRight,
-  Loader2
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -28,31 +29,40 @@ import images from '@/app/lib/placeholder-images.json';
 import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 import { PageBackground } from '@/components/shared/page-background';
 import { normalizeStorageUrl } from '@/lib/media-utils';
+import { Button } from '@/components/ui/button';
+
+export const dynamic = 'force-dynamic';
 
 const ICON_MAP: Record<string, any> = {
   Briefcase, Users, Trophy, ShieldCheck, Target, Eye, Heart, Zap, Globe
 };
 
 /**
- * APN About Us - Dynamic Orchestration v6.0
+ * APN About Us - Dynamic Orchestration v6.1
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * Hardened with authoritative visual node resolution and index-aligned queries.
+ * RECALIBRATED: Using updatedAt for chronological stabilization and force-dynamic for Next.js 15.
  */
 export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
   // --- REGISTRY HANDSHAKE MESH ---
-  // Updated to include 'status' to match composite index: category + isDeleted + status + createdAt
-  const { data: nodes, loading } = useQueryMesh<any>(
+  // RECALIBRATED: Using updatedAt for definitive chronology
+  const { data: nodes, loading, error } = useQueryMesh<any>(
     'managed_content',
     [
       where('category', '==', 'ABOUT'), 
       where('isDeleted', '==', false),
       where('status', '==', 'published'),
-      orderBy('createdAt', 'desc'),
+      orderBy('updatedAt', 'desc'),
       limit(1)
     ],
     1,
-    !dataOverride 
+    !dataOverride && hasMounted
   );
 
   const aboutNode = nodes[0];
@@ -119,12 +129,38 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
     { name: 'Docker', img: images['tech-docker'] },
   ];
 
-  if (loading && !dataOverride && nodes.length === 0) {
+  if ((loading || !hasMounted) && !dataOverride && nodes.length === 0) {
     return (
       <PublicLayoutShell>
         <div className="min-h-screen flex flex-col items-center justify-center space-y-4">
            <Loader2 className="w-12 h-12 text-primary animate-spin" />
            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing About Mesh...</p>
+        </div>
+      </PublicLayoutShell>
+    );
+  }
+
+  if (error && !dataOverride) {
+    return (
+      <PublicLayoutShell>
+        <div className="min-h-screen flex flex-col items-center justify-center p-12 text-center space-y-8 animate-fade-in-up">
+           <div className="w-20 h-20 bg-destructive/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-destructive/20 shadow-xl">
+             <AlertCircle className="w-10 h-10 text-destructive" />
+           </div>
+           <div className="space-y-2">
+             <h2 className="text-2xl font-black uppercase tracking-tight">Registry Handshake Failed</h2>
+             <p className="text-muted-foreground font-medium max-w-md mx-auto leading-relaxed">
+               The technical discovery mesh for the About page could not be established. 
+               This node encountered an infrastructure anomaly or missing registry index.
+             </p>
+           </div>
+           <Button 
+             variant="outline" 
+             onClick={() => window.location.reload()} 
+             className="rounded-full px-12 h-14 gap-3 font-black uppercase text-xs tracking-widest border-border hover:bg-secondary/5 transition-all shadow-2xl"
+           >
+             <RefreshCcw className="w-4 h-4" /> Retry Handshake
+           </Button>
         </div>
       </PublicLayoutShell>
     );
