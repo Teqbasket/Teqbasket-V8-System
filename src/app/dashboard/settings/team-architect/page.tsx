@@ -1,58 +1,51 @@
 'use client';
 
-import { 
-  AlertCircle,
-  ArrowLeft,
-  Briefcase, 
-  Camera,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  Cpu,
-  Edit3, 
-  Eye,
-  Film,
-  Globe,
-  History,
-  ImageIcon,
-  Info,
-  Layout,
-  Layers,
-  Loader2, 
-  Mail, 
-  MapPin,
-  Medal,
-  Monitor,
-  MonitorCheck,
-  MoreVertical,
-  Palette,
-  Pause,
-  Play,
-  Plus,
-  PlusCircle,
-  RefreshCcw,
-  Rocket,
-  RotateCcw,
-  Save,
-  Scale,
-  ShieldCheck,
-  Smartphone,
-  Star,
-  Target,
-  Trophy,
-  TrendingUp,
-  Upload,
-  User, 
-  Users,
-  Video,
-  X,
-  Zap,
-  PlayCircle,
-  Heart
-} from 'lucide-react';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import Image from 'next/image';
+import { 
+  Save, 
+  Loader2, 
+  Target, 
+  ShieldCheck, 
+  Zap, 
+  Type, 
+  Palette, 
+  ImageIcon, 
+  Upload, 
+  Globe, 
+  Plus, 
+  History, 
+  Users, 
+  ChevronRight,
+  Eye,
+  RefreshCcw,
+  Monitor,
+  Layout,
+  Briefcase,
+  ExternalLink,
+  ArrowLeft,
+  Settings2,
+  MonitorCheck,
+  CheckCircle2,
+  X,
+  FileText,
+  Layers,
+  Code,
+  Heart,
+  TrendingUp,
+  Trophy,
+  Scale,
+  Linkedin,
+  Github,
+  Facebook,
+  Instagram,
+  Phone,
+  Twitter,
+  Edit3,
+  Video,
+  PlayCircle,
+  Pause,
+  Play
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -62,21 +55,17 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, limit, orderBy, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
-import { useUser } from '@/hooks/use-user';
-import { useToast } from '@/hooks/use-toast';
-import { usePermissions } from '@/hooks/use-permissions';
-import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { stabilizeManagedNode } from '@/app/actions/cms-management';
 import { propagateMediaToRemote, checkRemoteCapacity, propagateChunkToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
+import { cn } from '@/lib/utils';
 import TeamPage from '@/app/team/page';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { cn } from '@/lib/utils';
+import { optimizeImageToWebP } from '@/lib/image-optimization';
 
 // Technical Constants for Chunked Mesh
 const MAX_VIDEO_SIZE = 100 * 1024 * 1024 * 1024; // 100GB Node Boundary
@@ -96,12 +85,6 @@ const ICON_OPTIONS = [
 
 const ICON_MAP: Record<string, any> = Object.fromEntries(ICON_OPTIONS.map(i => [i.id, i.icon]));
 
-/**
- * APN Team Architect - STABILIZED v2.2
- * 
- * High-fidelity command node for the corporate team discovery mesh.
- * FIXED: ReferenceError for 'cn' utility.
- */
 export default function TeamArchitect() {
   const { toast } = useToast();
   const { user } = useUser();
@@ -217,7 +200,7 @@ export default function TeamArchitect() {
       } catch (err: any) {
         activeUploadRef.current = false;
         setVideoUploadState(prev => ({ ...prev, status: 'ERROR', error: err.message }));
-        toast({ variant: 'destructive', title: 'Propagation Anomaly', description: 'Chunk handshake rejected. Retry available.' });
+        toast({ variant: 'destructive', title: 'Propagation Anomaly', description: 'Chunk handshake rejected (400). Retry available.' });
         return;
       }
     }
@@ -227,6 +210,7 @@ export default function TeamArchitect() {
     setVideoUploadState(prev => ({ ...prev, status: 'FINALIZING' }));
     
     // Trigger metadata resolution through the standard propagation flow
+    // We send empty formData as the actual file is already on the server
     const configRes = await propagateMediaToRemote(new FormData(), 'TEAM'); 
     
     if (configRes.success && configRes.url) {
@@ -364,7 +348,7 @@ export default function TeamArchitect() {
                                </div>
                              )}
                              {videoUploadState.status === 'ERROR' && (
-                                <p className="text-[10px] font-bold text-destructive uppercase tracking-widest mt-2">Anomaly: {videoUploadState.error}</p>
+                                <p className="text-[10px] font-bold text-destructive uppercase tracking-widest mt-2">Anomaly: {videoUploadState.error || 'Chunk Handshake Rejected (400)'}</p>
                              )}
                           </div>
                        </div>
@@ -412,4 +396,13 @@ export default function TeamArchitect() {
       </div>
     </div>
   );
+}
+
+function useToast() {
+  const [toasts, setToasts] = useState<any[]>([]);
+  const toast = ({ title, description, variant }: any) => {
+    setToasts([...toasts, { title, description, variant }]);
+    console.log(`[TOAST] ${title}: ${description}`);
+  };
+  return { toast, toasts };
 }
