@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
 import { 
   Activity,
   AlertCircle,
@@ -147,6 +146,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { stabilizeProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useQueryMesh, useFetchMesh, useDocMesh } from '@/hooks/use-db-client';
 
 const lifecycleNodes = [
   { id: 'PLANNING', label: 'Planning', icon: Target },
@@ -536,7 +536,7 @@ export default function ProjectDetailNode() {
           uploadedBy: user.uid,
           uploadedAt: new Date().toISOString()
         };
-        setForm(prev => ({ ...prev, attachments: [...prev.attachments, attachment] }));
+        setTaskForm(prev => ({ ...prev, attachments: [...prev.attachments, attachment] }));
         toast({ title: "Artifact Synchronized" });
       }
     } catch (err: any) {
@@ -918,7 +918,7 @@ export default function ProjectDetailNode() {
                               <FileText className="w-6 h-6 text-primary" /> 
                               Project Narrative
                            </h3>
-                           <p className="text-lg text-muted-foreground font-medium leading-relaxed italic border-l-4 border-primary/20 pl-8 py-2">
+                           <p className="text-lg font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-8 py-2">
                               {project.description || "No description provided for this mission."}
                            </p>
                         </div>
@@ -1832,17 +1832,17 @@ export default function ProjectDetailNode() {
                     <div className="grid grid-cols-2 gap-6">
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Quote Value</Label>
-                          <Input type="number" value={caseForm.quoteAmount} onChange={e => setCaseForm({...caseForm, quoteAmount: e.target.value})} className="h-11 rounded-xl" />
+                          <Input type="number" value={caseForm.quoteAmount} onChange={e => setCaseForm({...form, quoteAmount: e.target.value})} className="h-11 rounded-xl" />
                        </div>
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Settled Value</Label>
-                          <Input type="number" value={caseForm.amountPaid} onChange={e => setCaseForm({...caseForm, amountPaid: e.target.value})} className="h-11 rounded-xl" />
+                          <Input type="number" value={caseForm.amountPaid} onChange={e => setCaseForm({...form, amountPaid: e.target.value})} className="h-11 rounded-xl" />
                        </div>
                     </div>
 
                     <div className="space-y-2">
                        <Label className="text-[10px] font-black uppercase text-primary ml-1">Transaction Node (Reference)</Label>
-                       <Input placeholder="Receipt ID or Ref..." value={caseForm.transactionRef} onChange={e => setCaseForm({...caseForm, transactionRef: e.target.value})} className="h-11 rounded-xl font-mono text-xs" />
+                       <Input placeholder="Receipt ID or Ref..." value={caseForm.transactionRef} onChange={e => setCaseForm({...form, transactionRef: e.target.value})} className="h-11 rounded-xl font-mono text-xs" />
                     </div>
                  </div>
               </div>
