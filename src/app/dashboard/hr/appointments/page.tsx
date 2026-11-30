@@ -18,7 +18,7 @@ import {
   Plus,
   X,
   MoreVertical,
-  History,
+  History as HistoryIcon,
   Info,
   ExternalLink,
   Target as TargetIcon,
@@ -65,7 +65,15 @@ import {
   DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
@@ -104,10 +112,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { where, orderBy } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-
-// =========================================================================
-// TYPES & HELPER COMPONENTS
-// =========================================================================
 
 type CalendarView = 'month' | 'agenda';
 
@@ -224,10 +228,6 @@ function AppointmentCard({
     </Card>
   );
 }
-
-// =========================================================================
-// MAIN COMPONENT
-// =========================================================================
 
 export default function TeamAppointmentsHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -508,7 +508,7 @@ export default function TeamAppointmentsHub() {
              </Button>
            )}
            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
-              <Copy className="w-4 h-4" /> Copy Error Details
+              <HistoryIcon className="w-4 h-4" /> Copy Error Details
            </Button>
         </div>
       </div>
@@ -517,15 +517,6 @@ export default function TeamAppointmentsHub() {
 
   if (!isStaff && permissionsLoaded) {
     return <EmptyState icon={Lock} title="Access Denied" description="Internal team mesh only." />;
-  }
-
-  if (loading || !permissionsLoaded) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Appointments Registry...</p>
-      </div>
-    );
   }
 
   return (
@@ -573,7 +564,7 @@ export default function TeamAppointmentsHub() {
                   </div>
                   <div className="flex bg-background/50 p-1 rounded-xl border border-border/50">
                      <button onClick={() => setActiveView('month')} className={cn("px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all", activeView === 'month' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><LayoutGrid className="w-4 h-4" /></button>
-                     <button onClick={() => setActiveView('agenda')} className={cn("px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all", activeView === 'agenda' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><History className="w-4 h-4" /></button>
+                     <button onClick={() => setActiveView('agenda')} className={cn("px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all", activeView === 'agenda' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/10")}><HistoryIcon className="w-4 h-4" /></button>
                   </div>
                </div>
             </header>
@@ -856,3 +847,4 @@ export default function TeamAppointmentsHub() {
     </div>
   );
 }
+
