@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
@@ -48,7 +49,8 @@ import {
   Calendar,
   Eye,
   EyeOff,
-  Download
+  Download,
+  File as FileIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -815,7 +817,7 @@ function MailCenterContent() {
                     Propagate
                   </Button>
                   <Button variant="outline" onClick={() => handleSaveDraft()} disabled={isDraftSaving} className="h-12 px-6 rounded-2xl gap-2 font-black uppercase text-[10px] border-border/50">
-                    {isDraftSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                    {isDraftSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3 h-3" />}
                     Draft
                   </Button>
                 </div>

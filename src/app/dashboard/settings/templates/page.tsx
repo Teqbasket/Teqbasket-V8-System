@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -35,7 +36,7 @@ import {
   ShieldCheck,
   Target,
   RotateCcw,
-  ShieldX
+  ShieldAlert
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -242,7 +243,7 @@ export default function TemplateManager() {
   if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary" /></div>;
 
   if (!canManage) {
-    return <EmptyState icon={ShieldX} title="Access Denied" description="Your identity node lacks permission to manage Newsletter Blueprints." />;
+    return <EmptyState icon={ShieldAlert} title="Access Denied" description="Your identity node lacks permission to manage Newsletter Blueprints." />;
   }
 
   return (
@@ -420,7 +421,7 @@ export default function TemplateManager() {
                       </div>
                    </div>
                 </div>
-             </CardContent>
+             </div>
            </Card>
         </div>
       </div>

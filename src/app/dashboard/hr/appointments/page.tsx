@@ -105,10 +105,7 @@ import { where, orderBy } from 'firebase/firestore';
 type CalendarView = 'month' | 'agenda';
 
 /**
- * APN Internal Team Calendar - FOLLOW-UP ENABLED v5.0
- * 
- * Orchestrates technical discovery meetings and internal synchronization nodes.
- * Features: Follow-up Documentation, Mission Conversion, and Automated Reminders.
+ * APN Team Appointments Hub - STABILIZED v5.1
  */
 export default function TeamAppointmentsHub() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -734,7 +731,6 @@ function MonthGrid({ date, events, onSelect }: { date: Date, events: any[], onSe
 function AppointmentCard({ appointment: ev, staff, reminders, isProcessing, onRetry, onEdit, onFollowUp, onStatus }: { appointment: any, staff: any[], reminders: any[], isProcessing: boolean, onRetry: () => void, onEdit: () => void, onFollowUp: () => void, onStatus: (s: any) => void }) {
   const start = ev.startTime.toDate ? ev.startTime.toDate() : new Date(ev.startTime);
   const nStatus = ev.notificationStatus || {};
-  const emailStatus = nStatus.email || { status: 'PENDING' };
 
   return (
     <Card className="border-none glass-card p-6 flex flex-col md:flex-row items-center justify-between gap-8 group hover:border-primary/30 transition-all duration-500">

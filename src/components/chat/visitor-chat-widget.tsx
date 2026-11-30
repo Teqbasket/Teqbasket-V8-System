@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
@@ -27,7 +28,8 @@ import {
   Archive,
   Star,
   BellRing,
-  LogOut
+  LogOut,
+  File as FileIcon
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';

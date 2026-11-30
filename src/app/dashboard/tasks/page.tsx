@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -34,7 +35,7 @@ import {
   PlusCircle,
   Paperclip,
   Upload,
-  File,
+  File as FileIcon,
   ImageIcon,
   TriangleAlert,
   Edit3,
@@ -90,7 +91,6 @@ import { useUser } from '@/hooks/use-user';
  * 
  * Clinical 360-degree viewport for all production mission tasks.
  * Orchestrates centralized creation, editing, and workload telemetry.
- * FIXED: ReferenceError for missing icons in the import mesh.
  */
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'APPROVED', 'DONE'];
@@ -139,7 +139,7 @@ export default function GlobalTaskRegistry() {
 
   const { data: tasks, loading: loadingTasks, error: errorTasks } = useQueryMesh<any>('tasks', taskConstraints, 200, permissionsLoaded);
   const { data: projects, loading: loadingProjects } = useFetchMesh<any>('projects', [], 100, permissionsLoaded);
-  const { data: staff, loading: loadingStaff } = useFetchMesh<any>('staff_members', [], 100, isStaffMember);
+  const { data: staff } = useFetchMesh<any>('staff_members', [], 100, isStaffMember);
 
   const [form, setForm] = useState({
     title: '',
@@ -406,11 +406,7 @@ export default function GlobalTaskRegistry() {
            {renderDiagnosticPanel(errorTasks)}
         </div>
       ) : filteredTasks.length === 0 ? (
-        <EmptyState 
-          icon={ClipboardList} 
-          title="No Tasks Resolved" 
-          description="The current parameters do not match any technical nodes in the registry."
-        />
+        <EmptyState icon={ClipboardList} title="No Tasks Resolved" description="The current parameters do not match any technical nodes in the registry." />
       ) : (
         <Card className="border-none glass-card overflow-hidden shadow-2xl">
           <div className="overflow-x-auto custom-scrollbar">
@@ -652,7 +648,7 @@ export default function GlobalTaskRegistry() {
                         {form.attachments.map((file, idx) => (
                           <div key={idx} className="flex items-center justify-between p-3 bg-primary/5 rounded-xl border border-primary/10 animate-fade-in-up">
                               <div className="flex items-center gap-3 truncate">
-                                <File className="w-4 h-4 text-primary opacity-40" />
+                                <FileIcon className="w-4 h-4 text-primary opacity-40" />
                                 <span className="text-[10px] font-bold truncate">{file.fileName}</span>
                               </div>
                               <button onClick={() => setForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="text-destructive hover:bg-destructive/10 p-1 rounded-lg">

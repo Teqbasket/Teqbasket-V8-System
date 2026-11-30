@@ -1,9 +1,9 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   ShieldCheck, 
-  FileCheck, 
   Camera, 
   AlertCircle, 
   CheckCircle2, 
@@ -14,6 +14,7 @@ import {
   X,
   FileText,
   ImageIcon,
+  FileCheck,
   File as FileIcon
 } from 'lucide-react';
 import Image from 'next/image';
@@ -34,7 +35,6 @@ import { cn } from '@/lib/utils';
 /**
  * APN Identity Verification Page - STABILIZED v1.5
  * Confirm your identity to access sensitive information and project nodes.
- * FIXED: Renamed File to FileIcon to resolve global constructor conflict.
  */
 export default function IdentityVerificationPage() {
   const { user } = useUser();

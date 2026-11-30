@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -124,7 +125,6 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { GlassCard } from '@/components/shared/glass';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { cn } from '@/lib/utils';
 import { format, isBefore, startOfToday } from 'date-fns';
@@ -215,7 +215,6 @@ const PROJECT_STATUSES = [
 /**
  * APN Project Detail Node - STABILIZED v14.1
  * Orchestrates project lifecycles with authoritative partner linking and legal gates.
- * FIXED: Renamed File icon import to FileIcon to resolve global constructor conflict.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -306,17 +305,6 @@ export default function ProjectDetailNode() {
   
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
   const canSeeFinance = hasPermission(APN_PERMISSIONS.FINANCE_READ);
-
-  const resolveDate = (val: any): Date | null => {
-    if (!val) return null;
-    if (typeof val.toDate === 'function') return val.toDate();
-    if (val instanceof Date) return val;
-    if (val && typeof val === 'object' && val._seconds !== undefined) {
-      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
-    }
-    const d = new Date(val);
-    return isNaN(d.getTime()) ? null : d;
-  };
 
   const tasksConstraints = useMemo(() => {
     if (!user || !permissionsLoaded || !profile || !id) return [where('isDeleted', '==', true)];
@@ -536,7 +524,7 @@ export default function ProjectDetailNode() {
         toast({ variant: "destructive", title: "Error", description: result.error });
       }
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(null);
     }
   };
 
@@ -1901,7 +1889,7 @@ export default function ProjectDetailNode() {
                     </div>
                     <div className="space-y-6">
                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Contact / Appointment Details</Label><Input placeholder="e.g. Teams Call Scheduled March 24" value={caseForm.contactDetails} onChange={e => setCaseForm({...caseForm, contactDetails: e.target.value})} className="h-11 rounded-xl" /></div>
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Ledger Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...form, internalNotes: e.target.value})} className="min-h-[80px] rounded-2xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Ledger Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...caseForm, internalNotes: e.target.value})} className="min-h-[80px] rounded-2xl" /></div>
                     </div>
                  </div>
               </div>
@@ -1991,7 +1979,9 @@ export default function ProjectDetailNode() {
                                 <ShieldCheck className="w-4 h-4 text-primary" />
                                 <span className="text-[10px] font-black uppercase opacity-60 truncate max-w-[200px]">{versionForm.artifactUrl.split('/').pop()}</span>
                              </div>
-                             <Button variant="ghost" size="icon" onClick={() => setVersionForm(f => ({...f, artifactId: '', artifactUrl: ''}))} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button>
+                             <button onClick={() => setVersionForm(f => ({...f, artifactId: '', artifactUrl: ''}))} className="p-1 text-destructive hover:bg-destructive/10 rounded-lg">
+                                <X className="w-4 h-4" />
+                             </button>
                           </div>
                        )}
                     </div>
@@ -2033,7 +2023,7 @@ export default function ProjectDetailNode() {
            </DialogFooter>
         </DialogContent>
       </Dialog>
-
+      
       {/* Task Initiation Dialog */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
@@ -2166,3 +2156,4 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
+

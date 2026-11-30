@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -65,7 +66,6 @@ import { Switch } from '@/components/ui/switch';
  * APN Comment Management Hub - STABILIZED v22.2
  * 
  * Clinical viewport for orchestrating the corporate community mesh.
- * FIXED: Resolved icon reference error (ShieldX -> ShieldAlert).
  */
 export default function CommentManagementHub() {
   const { user } = useUser();
@@ -206,7 +206,7 @@ export default function CommentManagementHub() {
   };
 
   const renderDiagnosticPanel = (err: any) => {
-    if (!err) return null;
+    if (!err || !isStaffMember) return null;
     const msg = err.message || '';
     const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
     const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
@@ -414,7 +414,7 @@ export default function CommentManagementHub() {
                                    </div>
                                    
                                    {comment.teamReply && (
-                                     <div className="ml-8 p-5 rounded-2xl bg-primary/5 border border-primary/10 relative mt-4 shadow-sm animate-fade-in-up">
+                                     <div className="ml-8 p-4 rounded-2xl bg-primary/5 border border-primary/10 relative mt-4 shadow-sm animate-fade-in-up">
                                         <div className="flex items-center gap-2 mb-2">
                                            <ShieldCheck className="w-3.5 h-3.5 text-primary" />
                                            <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Official Response</span>

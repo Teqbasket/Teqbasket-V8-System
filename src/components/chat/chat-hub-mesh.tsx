@@ -16,7 +16,7 @@ import {
   X, 
   Pin, 
   Reply, 
-  File, 
+  File as FileIcon, 
   Download, 
   SearchCode, 
   ShieldCheck, 
@@ -59,7 +59,7 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
+  DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -105,7 +105,6 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
  * APN Chat Hub Mesh - MISSION COMMAND v6.1
  * 
  * Features: Concurrent Acceptance, REASSIGNMENT, and MISSION TRANSFER.
- * STABILIZED: Resolved naming collision with StatusIndicator.
  */
 
 interface ChatHubMeshProps {
@@ -552,7 +551,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                             <div className={cn("p-3 md:p-4 rounded-2xl text-sm font-medium leading-relaxed shadow-lg", isMe ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-card border border-border/50 rounded-tl-none")}>
                               {msg.type === 'file' ? (
                                 <div className="flex items-center gap-4 p-2 bg-black/5 rounded-2xl">
-                                   <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center"><File className="w-5 h-5" /></div>
+                                   <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center"><FileIcon className="w-5 h-5" /></div>
                                    <p className="text-xs font-bold truncate">{msg.fileName || 'Technical Artifact'}</p>
                                    <Button variant="ghost" size="icon" onClick={() => window.open(msg.fileUrl)} className="h-8 w-8"><Download className="w-4 h-4" /></Button>
                                 </div>

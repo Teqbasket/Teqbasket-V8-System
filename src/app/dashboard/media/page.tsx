@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useRef, useMemo, useEffect } from 'react';
@@ -99,7 +100,6 @@ interface QueuedFile {
  * APN Media Hub - STABILIZED v22.1
  * 
  * Technical asset management mesh. Max scale: 20MB.
- * FIXED: Renamed File icon import to FileIcon to resolve global constructor conflict.
  */
 export default function MediaExplorer() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -377,7 +377,11 @@ export default function MediaExplorer() {
                 {filteredFiles.map(asset => (
                   <div key={asset.id} onClick={() => { setSelectedAsset(asset); setIsPdfLoading(true); setIsDetailsOpen(true); }} className={cn("group cursor-pointer rounded-2xl transition-all border border-transparent hover:border-primary/20", viewMode === 'grid' ? "aspect-square flex flex-col overflow-hidden bg-background shadow-xl hover:scale-105" : "flex items-center gap-4 px-4 py-2 hover:bg-secondary/10")}>
                      <div className={cn("relative shrink-0 overflow-hidden bg-secondary/20", viewMode === 'grid' ? "w-full aspect-square" : "w-10 h-10 rounded-lg")}>
-                        {asset.mimeType?.startsWith('image/') ? (<Image src={asset.url} alt="" fill className="object-cover group-hover:scale-110 transition-transform duration-700" unoptimized />) : (<div className="w-full h-full flex items-center justify-center bg-primary/5"><FileIcon className="w-5 h-5 text-primary/40" /></div>)}
+                        {asset.mimeType?.startsWith('image/') ? (
+                          <div className="relative w-full h-full transition-transform duration-700 group-hover:scale-110">
+                            <Image src={asset.url} alt="" fill className="object-cover" unoptimized />
+                          </div>
+                        ) : (<div className="w-full h-full flex items-center justify-center bg-primary/5"><FileIcon className="w-5 h-5 text-primary/40" /></div>)}
                      </div>
                      <div className={cn("min-w-0 flex-1", viewMode === 'grid' ? "p-3 bg-secondary/5" : "")}><p className="text-[9px] font-black uppercase truncate group-hover:text-primary transition-colors">{asset.fileName}</p></div>
                   </div>
