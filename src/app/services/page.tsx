@@ -55,10 +55,11 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Services Hub - ARCHITECTURAL UPDATE v5.0
+ * APN Services Hub - ARCHITECTURAL UPDATE v5.1
  * 
  * High-fidelity clinical viewport optimized for zero-latency discovery.
- * Redesigned category mesh and recalibrated hero spacing.
+ * STABILIZED: Fixed sidebar overlap and implemented internal scroll registry.
+ * HARDENED: Recalibrated hero spacing and category mesh.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -265,51 +266,53 @@ export default function ServicesPage() {
 
               <div className="flex flex-col lg:flex-row gap-10">
                  
-                 {/* REDESIGNED SIDEBAR: Category Registry Mesh */}
-                 <aside className="w-full lg:w-72 space-y-8 shrink-0">
-                    <Card className="p-3 border-border/50 bg-white/50 dark:bg-secondary/10 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] overflow-hidden sticky top-24">
-                       <div className="space-y-1.5">
-                          {SIDEBAR_ITEMS.map((item) => (
-                            <button 
-                              key={item.id} 
-                              onClick={() => setActiveCategoryId(item.id)}
-                              className={cn(
-                                "w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl text-left transition-all duration-500 group relative border-2",
-                                activeCategoryId === item.id 
-                                  ? "bg-primary text-primary-foreground border-primary shadow-[0_10px_20px_rgba(var(--primary),0.2)] scale-[1.02] z-10" 
-                                  : "bg-transparent border-transparent text-muted-foreground hover:bg-primary/5 hover:border-primary/10 hover:text-primary"
-                              )}
-                            >
-                               <item.icon className={cn(
-                                 "w-4.5 h-4.5 transition-all duration-500", 
-                                 activeCategoryId === item.id ? "text-white" : "text-primary group-hover:scale-110"
-                               )} />
-                               <span className="text-[10px] font-black uppercase tracking-[0.15em]">{item.label}</span>
-                               {activeCategoryId === item.id && (
-                                  <div className="ml-auto">
-                                     <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                                  </div>
-                               )}
-                            </button>
-                          ))}
-                       </div>
-                    </Card>
+                 {/* REDESIGNED SIDEBAR: Category Registry Mesh with Sticky Stabilization */}
+                 <aside className="w-full lg:w-72 shrink-0">
+                    <div className="lg:sticky lg:top-24 space-y-6">
+                      <Card className="p-3 border-border/50 bg-white/50 dark:bg-secondary/10 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] overflow-hidden">
+                         <div className="space-y-1.5 max-h-[calc(100vh-400px)] overflow-y-auto custom-scrollbar p-1">
+                            {SIDEBAR_ITEMS.map((item) => (
+                              <button 
+                                key={item.id} 
+                                onClick={() => setActiveCategoryId(item.id)}
+                                className={cn(
+                                  "w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl text-left transition-all duration-500 group relative border-2",
+                                  activeCategoryId === item.id 
+                                    ? "bg-primary text-primary-foreground border-primary shadow-[0_10px_20px_rgba(var(--primary),0.2)] scale-[1.02] z-10" 
+                                    : "bg-transparent border-transparent text-muted-foreground hover:bg-primary/5 hover:border-primary/10 hover:text-primary"
+                                )}
+                              >
+                                 <item.icon className={cn(
+                                   "w-4.5 h-4.5 transition-all duration-500", 
+                                   activeCategoryId === item.id ? "text-white" : "text-primary group-hover:scale-110"
+                                 )} />
+                                 <span className="text-[10px] font-black uppercase tracking-[0.15em]">{item.label}</span>
+                                 {activeCategoryId === item.id && (
+                                    <div className="ml-auto">
+                                       <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                    </div>
+                                 )}
+                              </button>
+                            ))}
+                         </div>
+                      </Card>
 
-                    <Card className="p-8 border-none bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-6 text-center shadow-inner relative overflow-hidden">
-                       <div className="absolute top-0 right-0 p-4 opacity-5 rotate-12"><MessageSquare className="w-16 h-16" /></div>
-                       <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-2">
-                          <MessageSquare className="w-6 h-6 text-primary" />
-                       </div>
-                       <div className="space-y-2 relative z-10">
-                          <h4 className="text-sm font-black uppercase tracking-tight">Need Help?</h4>
-                          <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">Talk to our experts to find the right solution.</p>
-                       </div>
-                       <Link href="/bookings/new" className="block relative z-10">
-                          <button className="w-full h-11 bg-primary text-white rounded-xl font-black uppercase text-[9px] tracking-widest gap-2 flex items-center justify-center shadow-lg hover:bg-apn-cyan transition-all group">
-                             Start Consultation <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1" />
-                          </button>
-                       </Link>
-                    </Card>
+                      <Card className="p-8 border-none bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-6 text-center shadow-inner relative overflow-hidden shrink-0">
+                         <div className="absolute top-0 right-0 p-4 opacity-5 rotate-12"><MessageSquare className="w-16 h-16" /></div>
+                         <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                            <MessageSquare className="w-6 h-6 text-primary" />
+                         </div>
+                         <div className="space-y-2 relative z-10">
+                            <h4 className="text-sm font-black uppercase tracking-tight">Need Help?</h4>
+                            <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">Talk to our experts to find the right solution.</p>
+                         </div>
+                         <Link href="/bookings/new" className="block relative z-10">
+                            <button className="w-full h-11 bg-primary text-white rounded-xl font-black uppercase text-[9px] tracking-widest gap-2 flex items-center justify-center shadow-lg hover:bg-apn-cyan transition-all group">
+                               Start Consultation <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1" />
+                            </button>
+                         </Link>
+                      </Card>
+                    </div>
                  </aside>
 
                  {/* Services Discovery Grid */}
