@@ -16,6 +16,24 @@
     "url": "https://picsum.photos/seed/apn3/800/600",
     "hint": "professional team collaborating"
   },
+  "logo-primary": {
+    "url": "https://picsum.photos/seed/apnlogo/600/150",
+    "w": 600,
+    "h": 150,
+    "hint": "minimalist professional corporate logo navy"
+  },
+  "logo-dark": {
+    "url": "https://picsum.photos/seed/apnlogodark/600/150",
+    "w": 600,
+    "h": 150,
+    "hint": "minimalist professional corporate logo white"
+  },
+  "logo-icon": {
+    "url": "https://picsum.photos/seed/apnicon/200/200",
+    "w": 200,
+    "h": 200,
+    "hint": "modern tech icon logo"
+  },
   "partner-ganesha": {
     "url": "https://picsum.photos/seed/p1/200/80",
     "w": 200,

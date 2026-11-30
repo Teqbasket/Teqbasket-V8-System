@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb, adminAuth } from '@/core/firebase/admin';
@@ -11,22 +12,17 @@ import { getInviteLink } from '@/lib/portal-urls';
 import { getLegalFooterHtml } from '@/lib/legal-mesh';
 import * as admin from 'firebase-admin';
 import crypto from 'crypto';
+import images from '@/app/lib/placeholder-images.json';
 
 /**
- * User Management Actions - BRAND HARDENED v14.0
- * Handles team invitations, commenter registration, and account settings.
- * UPDATED: Precise status management for staff approval flow.
+ * User Management Actions - BRAND HARDENED v15.0
+ * UPDATED: Injected mandatory Branding Registry initialization during bootstrap.
  */
 
-/**
- * Technical Mission: Commenter Registration
- * Initializes a restricted identity node with COMMENT_USER role.
- */
 export async function registerCommenter(data: { email: string; name: string; password: string }) {
   try {
     if (!adminDb || !adminAuth) throw new Error('Registry gateway offline.');
 
-    // 1. Create Identity Node in Auth Registry
     const authUser = await adminAuth.createUser({
       email: data.email,
       displayName: data.name,
@@ -34,15 +30,11 @@ export async function registerCommenter(data: { email: string; name: string; pas
     });
     
     const uid = authUser.uid;
-
-    // 2. Set Restricted Custom Claims
     await adminAuth.setCustomUserClaims(uid, { role: 'COMMENT_USER' });
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // 3. Stabilize Identity Node (users)
-    // SECURITY: Strictly limited to COMMENT_USER role.
     batch.set(adminDb.collection('users').doc(uid), {
       uid,
       email: data.email.toLowerCase().trim(),
@@ -52,12 +44,11 @@ export async function registerCommenter(data: { email: string; name: string; pas
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
-      emailVerified: false // Enforces verification mesh
+      emailVerified: false 
     });
 
     await batch.commit();
 
-    // 4. Forensic Audit
     await logAuditEvent({
       actorUid: uid,
       actorEmail: data.email,
@@ -84,9 +75,6 @@ async function getActorEmail(uid: string) {
   }
 }
 
-/**
- * Verifies an invitation token and returns serialized data.
- */
 export async function verifyInviteToken(token: string) {
   try {
     if (!adminDb) return { valid: false, error: 'Auth system offline.' };
@@ -97,7 +85,6 @@ export async function verifyInviteToken(token: string) {
     if (data.isDeleted) return { valid: false, error: 'Token node has been purged.' };
     if (data.status !== 'pending') return { valid: false, error: 'Token already used.' };
     
-    // Resolve Expiry Node
     const expiresAt = data.expiresAt instanceof admin.firestore.Timestamp 
       ? data.expiresAt.toDate() 
       : new Date(data.expiresAt);
@@ -161,6 +148,24 @@ export async function bootstrapFirstAdmin(data: { email: string; name: string; p
       createdAt: timestamp, updatedAt: timestamp, isDeleted: false,
     }, { merge: true });
 
+    // --- MANDATORY BRANDING INITIALIZATION ---
+    // Enforces the "Actual Logo" availability from the first processus cycle.
+    const brandingRef = adminDb.collection('managed_content').doc('branding-configuration');
+    batch.set(brandingRef, {
+      brandName: 'APN WebWorks',
+      shortName: 'APN',
+      logoPrimary: images['logo-primary'].url,
+      logoDark: images['logo-dark'].url,
+      compactIcon: images['logo-icon'].url,
+      socialImage: images['logo-primary'].url,
+      tagline: 'High-Performance Business Systems',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      category: 'SYSTEM',
+      status: 'published',
+      isDeleted: false
+    }, { merge: true });
+
     await batch.commit();
 
     await stabilizeHREmployeeProfile(uid, {
@@ -217,13 +222,13 @@ export async function inviteTeamMember(adminUid: string, data: { email: string; 
 
     const brandingDoc = await adminDb.collection('managed_content').doc('branding-configuration').get();
     const branding = brandingDoc.data();
-    const logoUrl = branding?.logoPrimary || null;
+    const logoUrl = branding?.logoPrimary || images['logo-primary'].url;
 
     const emailHtml = `
       <div style="background-color: #F8FAFC; padding: 40px; font-family: sans-serif;">
         <div style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 24px; overflow: hidden; border: 1px solid #E2E8F0;">
           <div style="background-color: #082A52; padding: 32px; text-align: center;">
-            ${logoUrl ? `<img src="${logoUrl}" height="40" alt="APN" style="max-height: 40px; width: auto;" />` : '<h1 style="color: #FFFFFF; margin: 0; font-size: 24px;">APN Business OS</h1>'}
+            <img src="${logoUrl}" height="40" alt="APN" style="max-height: 40px; width: auto;" />
           </div>
           <div style="padding: 40px;">
             <p style="color: #0DAFBE; font-size: 12px; font-weight: 900; text-transform: uppercase;">Team Invitation</p>
@@ -263,7 +268,6 @@ export async function finalizeOnboarding(token: string, password: string) {
     if (!inviteDoc.exists) throw new Error('Invalid token.');
     const inviteData = inviteDoc.data()!;
     
-    // ENFORCEMENT: Check if user already exists
     let uid: string;
     try {
       const existing = await adminAuth.getUserByEmail(inviteData.email);
@@ -274,7 +278,7 @@ export async function finalizeOnboarding(token: string, password: string) {
         email: inviteData.email,
         displayName: inviteData.name,
         password: password,
-        emailVerified: false // Forces email verification handshake
+        emailVerified: false 
       });
       uid = authUser.uid;
     }
@@ -287,8 +291,6 @@ export async function finalizeOnboarding(token: string, password: string) {
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const batch = adminDb.batch();
 
-    // STABILIZE STATE
-    // SEPARATION: Clients are auto-approved upon invite usage, Staff require manual executive activation.
     batch.set(adminDb.collection('users').doc(uid), {
       uid, 
       email: inviteData.email, 
@@ -354,7 +356,6 @@ export async function approveStaffMember(adminUid: string, targetUid: string) {
     const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.USERS_UPDATE);
     if (!isAuthorized) throw new Error('Unauthorized privilege level for identity activation.');
 
-    // CLINICAL VALIDATION: Ensure user exists and is verified
     const userRef = adminDb.collection('users').doc(targetUid);
     const userDoc = await userRef.get();
     if (!userDoc.exists) throw new Error('Identity node not resolved.');
@@ -402,7 +403,6 @@ export async function updateUserRoles(adminUid: string, targetUid: string, roles
 
     await adminDb.collection('users').doc(targetUid).update({ roles: normalizedRoles });
     
-    // Check if staff member exists before updating
     const staffDoc = await adminDb.collection('staff_members').doc(targetUid).get();
     if (staffDoc.exists) {
       await adminDb.collection('staff_members').doc(targetUid).update({ roles: normalizedRoles });

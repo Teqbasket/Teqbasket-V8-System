@@ -7,18 +7,20 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import * as admin from 'firebase-admin';
 import { getVerifiedUid } from '@/core/security/server-auth';
+import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Branding Hub
+ * APN Branding Hub - STABILIZED v4.0
+ * Recalibrated with high-fidelity default identity nodes.
  */
 
 const defaultBranding = {
   brandName: 'APN WebWorks',
   shortName: 'APN',
-  logoPrimary: '',
-  logoDark: '',
-  compactIcon: '',
-  socialImage: '',
+  logoPrimary: images['logo-primary'].url,
+  logoDark: images['logo-dark'].url,
+  compactIcon: images['logo-icon'].url,
+  socialImage: images['logo-primary'].url,
   tagline: 'High-Performance Business Systems'
 };
 
