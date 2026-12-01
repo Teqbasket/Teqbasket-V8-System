@@ -11,7 +11,7 @@ import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Tools Section - ARCHITECTURAL ORBIT v3.0
+ * APN Tools Section - ARCHITECTURAL ORBIT v4.0
  * 
  * Orchestrates a centered compact orbit mesh for the technical stack.
  * Features:
@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
  * - Dynamic data cycling for registries exceeding capacity (10 nodes).
  * - Pause/Resume operational controls.
  * - Static grid fallback for reduced-motion users.
+ * HARDENED: Minimized padding and shadow nodes for clinical aesthetic.
  */
 export function ToolsSection() {
   const { theme } = useTheme();
@@ -26,6 +27,15 @@ export function ToolsSection() {
   
   const [isPaused, setIsPaused] = useState(false);
   const [cycleIndex, setCycleIndex] = useState(0);
+  const [windowWidth, setWindowWidth] = useState(1200);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setWindowWidth(window.innerWidth);
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // 1. Registry Handshake: Tech Stack
   const { data: technologies, loading: loadingTech } = useQueryMesh<any>(
@@ -48,8 +58,13 @@ export function ToolsSection() {
   const centerLogo = customCenterLogo || brandLogoUrl;
 
   // 3. Orbital Mesh Geometry
-  const radius = 110; 
-  const maxVisibleNodes = 10; // Optimal capacity for 320px width without overlap
+  const radius = useMemo(() => {
+     if (windowWidth < 400) return 85; // Ultra-compact for 320px
+     if (windowWidth < 768) return 100;
+     return 110; // Default
+  }, [windowWidth]);
+
+  const maxVisibleNodes = 10; 
 
   // Technical Cycle Logic: Shift data window if registry > capacity
   useEffect(() => {
@@ -57,15 +72,15 @@ export function ToolsSection() {
     
     const interval = setInterval(() => {
       setCycleIndex(prev => (prev + 1) % technologies.length);
-    }, 5000); // Shift data mesh every 5 seconds
+    }, 5000); 
 
     return () => clearInterval(interval);
   }, [technologies.length, isPaused, shouldReduceMotion]);
 
   const displayItems = useMemo(() => {
+    if (technologies.length === 0) return [];
     if (technologies.length <= maxVisibleNodes) return technologies;
     
-    // Create a wrapping window of tools
     const items = [];
     for (let i = 0; i < maxVisibleNodes; i++) {
       items.push(technologies[(cycleIndex + i) % technologies.length]);
@@ -73,7 +88,7 @@ export function ToolsSection() {
     return items;
   }, [technologies, cycleIndex]);
 
-  if (loadingTech) {
+  if (loadingTech && technologies.length === 0) {
     return (
       <div className="py-24 flex flex-col items-center gap-4 opacity-40">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
@@ -81,6 +96,8 @@ export function ToolsSection() {
       </div>
     );
   }
+
+  if (technologies.length === 0) return null;
 
   // --- REDUCED MOTION VIEWPORT ---
   if (shouldReduceMotion) {
@@ -158,18 +175,18 @@ export function ToolsSection() {
                  >
                     {/* Counter-rotation Node: Keeps Labels Upright */}
                     <motion.div 
-                      className="flex flex-col items-center text-center gap-1.5"
+                      className="flex flex-col items-center text-center gap-1"
                       animate={{ rotate: isPaused ? 0 : -360 }}
                       transition={{ duration: orbitSpeed, repeat: Infinity, ease: "linear" }}
                     >
-                       <div className="p-0.5 bg-background overflow-hidden flex items-center justify-center">
+                       <div className="p-0.5 bg-background overflow-hidden flex items-center justify-center border-none">
                           {item.image ? (
                             <Image 
                               src={normalizeStorageUrl(item.image)} 
                               alt={item.title} 
                               width={28} 
                               height={28} 
-                              className="object-contain opacity-80"
+                              className="object-contain"
                               unoptimized
                             />
                           ) : (
@@ -178,7 +195,7 @@ export function ToolsSection() {
                             </div>
                           )}
                        </div>
-                       <span className="text-[7px] font-black uppercase text-foreground/70 tracking-tighter whitespace-nowrap bg-background/80 px-1 backdrop-blur-sm rounded">
+                       <span className="text-[7px] font-black uppercase text-foreground/80 tracking-tighter whitespace-nowrap px-1 rounded truncate max-w-[80px]">
                           {item.title}
                        </span>
                     </motion.div>
@@ -188,21 +205,21 @@ export function ToolsSection() {
            </motion.div>
 
            {/* Control Node: Pause/Resume */}
-           <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 z-40">
+           <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 z-40">
               <button 
                 onClick={() => setIsPaused(!isPaused)}
-                className="p-2 rounded-full bg-secondary/50 hover:bg-primary hover:text-white transition-all border border-border/50 shadow-xl group pointer-events-auto"
+                className="p-2 rounded-full bg-secondary/50 hover:bg-primary hover:text-white transition-all border border-border/50 shadow-lg group pointer-events-auto"
                 aria-label={isPaused ? "Resume Orbit" : "Pause Orbit"}
               >
-                {isPaused ? <Play className="w-3 h-3 fill-current" /> : <Pause className="w-3 h-3 fill-current" />}
+                {isPaused ? <Play className="w-2.5 h-2.5 fill-current" /> : <Pause className="w-2.5 h-2.5 fill-current" />}
               </button>
            </div>
         </div>
 
         {/* Security Terminus */}
-        <div className="mt-16 flex items-center justify-center gap-2 opacity-20 select-none">
-           <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-           <span className="text-[8px] font-black uppercase tracking-[0.5em]">APN-TECH-REGISTRY-V8 • STABILIZED MESH</span>
+        <div className="mt-20 flex items-center justify-center gap-2 opacity-20 select-none">
+           <ShieldCheck className="w-3 h-3 text-primary" />
+           <span className="text-[7px] font-black uppercase tracking-[0.5em]">APN-TECH-REGISTRY-V8 • STABILIZED MESH</span>
         </div>
       </div>
     </section>

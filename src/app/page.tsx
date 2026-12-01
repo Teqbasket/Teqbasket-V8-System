@@ -18,6 +18,7 @@ import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 /**
  * APN Home Page - High-Fidelity Entry Node
  * Orchestrates technical discovery sections in a unified production mesh.
+ * RECALIBRATED: Moved ToolsSection immediately below Our Solutions.
  */
 export default function Home() {
   const { data: heroData } = useDocMesh<any>('managed_content', 'hero-configuration');
@@ -32,24 +33,24 @@ export default function Home() {
           {/* PHASE 2: STATS */}
           <StatsBar />
 
-          {/* PHASE 3: SERVICES */}
+          {/* PHASE 3: SERVICES (Our Solutions) */}
           <CoreCapabilities />
+
+          {/* PHASE 4: TOOLS WE USE - RELOCATED IMMEDIATELY BELOW SOLUTIONS */}
+          <ToolsSection />
 
           {/* DYNAMIC REGISTRY PROJECTION: HOME MESH */}
           <BlockRegistryMesh page="HOME" className="py-4" />
 
-          {/* PHASE 4: INDUSTRIES */}
+          {/* PHASE 5: INDUSTRIES */}
           <div className="pt-2">
             <div className="max-w-7xl mx-auto px-6 mb-8">
               <IndustriesShowcase />
             </div>
           </div>
 
-          {/* PHASE 5: PROJECT SETUP */}
+          {/* PHASE 6: PROJECT SETUP (WHAT WE NEED TO GET STARTED) */}
           <RequirementsShowcase />
-
-          {/* PHASE 6: TOOLS WE USE - RELOCATED & ENHANCED */}
-          <ToolsSection />
 
           {/* PHASE 7: PARTNERS */}
           <div className="-mt-16 md:-mt-24 z-20">

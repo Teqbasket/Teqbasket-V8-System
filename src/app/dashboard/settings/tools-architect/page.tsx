@@ -21,7 +21,8 @@ import {
   Code,
   LayoutGrid,
   Search,
-  X
+  X,
+  PlusCircle
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -43,13 +44,13 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { ToolsSection } from '@/components/sections/tools-section';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Tools Architect - HIGH-FIDELITY CMS v1.1
+ * APN Tools Architect - HIGH-FIDELITY CMS v1.2
  * 
  * Clinical viewport for orchestrating the "Tools We Use" section.
  * Supports orbit speed, center logo, and granular tool registry management.
- * Synchronized with the updated kinetic orbit logic.
  */
 export default function ToolsArchitectPage() {
   const router = useRouter();
@@ -122,7 +123,6 @@ export default function ToolsArchitectPage() {
       const result = await propagateMediaToRemote(formData, 'BRANDING');
       if (result.success && result.url) {
         if (toolId) {
-          // Update specific tool node in registry
           const tool = technologies.find(t => t.id === toolId);
           if (tool) {
             await stabilizeManagedNode({
@@ -132,7 +132,6 @@ export default function ToolsArchitectPage() {
             toast({ title: "Tool Visual Stabilized" });
           }
         } else {
-          // Update section-level center logo
           setForm(prev => ({ ...prev, [field]: result.url }));
           toast({ title: "Center Logo Synchronized" });
         }
@@ -204,7 +203,7 @@ export default function ToolsArchitectPage() {
            <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">Tools Architect</h1>
            <p className="text-muted-foreground text-lg font-medium max-xl">Orchestrate the technical orbit mesh and tool registry.</p>
         </div>
-        <Button onClick={handleSaveConfig} disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl">
+        <Button onClick={handleSaveConfig} disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl bg-primary text-white">
           {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
           Stabilize Section
         </Button>
@@ -382,6 +381,7 @@ function AssetBox({ label, desc, icon: Icon, value, progress, onUpload }: any) {
           )}
         </div>
         <button 
+          type="button"
           onClick={onUpload}
           className="absolute -bottom-2 -right-2 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all z-30"
         >
