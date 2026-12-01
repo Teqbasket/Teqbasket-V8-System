@@ -51,6 +51,7 @@ import {
   Layers,
   Layout,
   LayoutGrid,
+  Lightbulb,
   Lock,
   Loader2, 
   Mail, 
@@ -204,11 +205,17 @@ const ICON_MAP: Record<string, any> = {
   Smartphone: Smartphone
 };
 
+const PROJECT_STATUSES = [
+  'PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 
+  'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'PUBLISHED',
+  'ARCHIVED', 'ON_HOLD', 'CANCELLED'
+];
+
 /**
- * APN Project Command Center - STABILIZED v7.5
+ * APN Project Command Center - STABILIZED v7.6
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
- * FIXED: Encountered two children with the same key. Using document ID for registry items.
+ * FIXED: ReferenceError for Lightbulb and ensured unique React keys.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -300,6 +307,15 @@ export default function ProjectDetailNode() {
         toast({ title: "Task Initialized" }); 
         setIsTaskDialogOpen(false); 
       }
+    } finally { setIsProcessing(false); }
+  };
+
+  const handlePurge = async (projId: string) => {
+    if (!confirm('ARCHIVE PROJECT REGISTRY?')) return;
+    setIsProcessing('purge');
+    try {
+       await updateDoc(doc(db!, 'projects', projId), { isDeleted: true });
+       router.push('/dashboard/projects');
     } finally { setIsProcessing(false); }
   };
 
@@ -957,3 +973,4 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
+
