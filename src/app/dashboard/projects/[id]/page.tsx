@@ -98,7 +98,8 @@ import {
   Gavel,
   File as FileIconLucide,
   Home,
-  Stethoscope
+  Stethoscope,
+  Trash2
 } from 'lucide-react';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp, where } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
@@ -131,7 +132,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
-import { GlassCard } from '@/components/shared/glass';
+import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { cn } from '@/lib/utils';
 import { format, isBefore, startOfToday } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
@@ -219,7 +220,7 @@ export default function ProjectDetailNode() {
   const { triggerSound } = useAudio();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
 
-  // --- TEMPORAL RESOLUTION KERNEL ---
+  // --- TEMPORAL RESOLUTION KERNEL (STABILIZED AT TOP) ---
   const resolveDate = (val: any): Date | null => {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
@@ -689,7 +690,7 @@ export default function ProjectDetailNode() {
     } finally { setIsProcessing(false); }
   };
 
-  const toggleShowcaseTechnology = (techId: string) => {
+  const toggleTechnology = (techId: string) => {
     setShowcaseForm(prev => {
       const current = prev.technologies || [];
       const updated = current.includes(techId) 
@@ -1363,7 +1364,7 @@ export default function ProjectDetailNode() {
                     <div className="grid grid-cols-2 gap-6">
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Type / Category</Label>
-                          <Select value={caseForm.type} onValueChange={v => setCaseForm({...caseForm, type: v})}>
+                          <Select value={caseForm.type} onValueChange={v => setCaseForm({...form, type: v})}>
                              <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                              <SelectContent className="rounded-xl">
                                 {CASE_TYPE_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
@@ -1372,7 +1373,7 @@ export default function ProjectDetailNode() {
                        </div>
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label>
-                          <Select value={caseForm.priority} onValueChange={v => setCaseForm({...caseForm, priority: v})}>
+                          <Select value={caseForm.priority} onValueChange={v => setCaseForm({...form, priority: v})}>
                              <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                              <SelectContent className="rounded-xl">
                                 {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
@@ -1380,7 +1381,7 @@ export default function ProjectDetailNode() {
                           </Select>
                        </div>
                     </div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
                  </div>
 
                  <div className="space-y-8">
@@ -1388,7 +1389,7 @@ export default function ProjectDetailNode() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Billing Protocol</Label>
-                          <Select value={caseForm.billingType} onValueChange={v => setCaseForm({...caseForm, billingType: v})}>
+                          <Select value={caseForm.billingType} onValueChange={v => setCaseForm({...form, billingType: v})}>
                              <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                              <SelectContent className="rounded-xl">
                                 {CASE_BILLING_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
@@ -1397,7 +1398,7 @@ export default function ProjectDetailNode() {
                        </div>
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Payment Lifecycle</Label>
-                          <Select value={caseForm.paymentStatus} onValueChange={v => setCaseForm({...caseForm, paymentStatus: v})}>
+                          <Select value={caseForm.paymentStatus} onValueChange={v => setCaseForm({...form, paymentStatus: v})}>
                              <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                              <SelectContent className="rounded-xl">
                                 {CASE_PAYMENT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -1409,11 +1410,11 @@ export default function ProjectDetailNode() {
                     <div className="grid grid-cols-2 gap-6">
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Quote Value</Label>
-                          <Input type="number" value={caseForm.quoteAmount} onChange={e => setCaseForm({...caseForm, quoteAmount: e.target.value})} className="h-11 rounded-xl" />
+                          <Input type="number" value={caseForm.quoteAmount} onChange={e => setCaseForm({...form, quoteAmount: e.target.value})} className="h-11 rounded-xl" />
                        </div>
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Settled Value</Label>
-                          <Input type="number" value={caseForm.amountPaid} onChange={e => setCaseForm({...caseForm, amountPaid: e.target.value})} className="h-11 rounded-xl" />
+                          <Input type="number" value={caseForm.amountPaid} onChange={e => setCaseForm({...form, amountPaid: e.target.value})} className="h-11 rounded-xl" />
                        </div>
                     </div>
                  </div>
@@ -1438,8 +1439,8 @@ export default function ProjectDetailNode() {
                        </div>
                     </div>
                     <div className="space-y-6">
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Contact Details</Label><Input placeholder="e.g. Call Scheduled March 24" value={caseForm.contactDetails} onChange={e => setCaseForm({...caseForm, contactDetails: e.target.value})} className="h-11 rounded-xl" /></div>
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Ledger Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...caseForm, internalNotes: e.target.value})} className="min-h-[80px] rounded-2xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Contact Details</Label><Input placeholder="e.g. Call Scheduled March 24" value={caseForm.contactDetails} onChange={e => setCaseForm({...form, contactDetails: e.target.value})} className="h-11 rounded-xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Ledger Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...form, internalNotes: e.target.value})} className="min-h-[80px] rounded-2xl" /></div>
                     </div>
                  </div>
               </div>
@@ -1702,4 +1703,3 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
-
