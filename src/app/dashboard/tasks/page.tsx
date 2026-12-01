@@ -229,7 +229,8 @@ export default function GlobalTaskRegistry() {
     formData.append('file', file);
     
     try {
-      const result = await propagateMediaToRemote(formData);
+      // SECURE: Propagate using MEDIA category
+      const result = await propagateMediaToRemote(formData, 'MEDIA');
       if (result.success && result.url) {
         const attachment = {
           id: Math.random().toString(36).slice(2),
@@ -400,26 +401,26 @@ export default function GlobalTaskRegistry() {
       ) : (
         <Card className="border-none glass-card overflow-hidden shadow-2xl">
           <div className="overflow-x-auto custom-scrollbar">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="pl-8">Task Node / ID</TableHead>
-                  <TableHead>Production Mission</TableHead>
-                  <TableHead>Personnel Mesh</TableHead>
-                  <TableHead className="text-center">Temporal Terminus</TableHead>
-                  <TableHead className="text-center">Intensity (Hours)</TableHead>
-                  <TableHead>Status</TableHead>
+            <table className="w-full text-left">
+              <thead className="bg-secondary/5 border-b border-border/30">
+                <tr>
+                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground pl-8">Task Node / ID</th>
+                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Production Mission</th>
+                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Personnel Mesh</th>
+                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Temporal Terminus</th>
+                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Intensity (Hours)</th>
+                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
                   <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground pr-8">Actions</th>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/20">
                 {filteredTasks.map((task) => {
                   const projectNode = projects.find(p => p.id === task.projectId);
                   const isOverdue = task.dueDate && isBefore(new Date(task.dueDate), startOfToday()) && !['DONE', 'APPROVED'].includes(task.status);
                   
                   return (
-                    <TableRow key={task.id} className="group hover:bg-primary/[0.02] transition-all">
-                      <TableCell className="pl-8">
+                    <tr key={task.id} className="group hover:bg-primary/[0.02] transition-all">
+                      <td className="p-6 pl-8">
                         <div className="flex items-center gap-4">
                            <div className={cn(
                              "w-10 h-10 rounded-xl flex items-center justify-center border transition-all duration-500",
@@ -432,8 +433,8 @@ export default function GlobalTaskRegistry() {
                               <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest mt-1">{task.displayId}</p>
                            </div>
                         </div>
-                      </TableCell>
-                      <TableCell>
+                      </td>
+                      <td className="p-6">
                          {projectNode ? (
                            <Link href={`/dashboard/projects/${projectNode.id}`}>
                              <Badge variant="outline" className="bg-background/50 border-border/50 text-[8px] font-black uppercase hover:border-primary transition-all">
@@ -443,8 +444,8 @@ export default function GlobalTaskRegistry() {
                          ) : (
                            <span className="text-[10px] font-black text-muted-foreground opacity-30 uppercase">Standalone</span>
                          )}
-                      </TableCell>
-                      <TableCell>
+                      </td>
+                      <td className="p-6">
                          <div className="flex -space-x-2 overflow-hidden">
                             {task.assignees?.map((uid: string) => {
                                const member = staff.find(s => s.uid === uid || s.id === uid);
@@ -455,29 +456,29 @@ export default function GlobalTaskRegistry() {
                                );
                             })}
                          </div>
-                      </TableCell>
-                      <TableCell className="text-center">
+                      </td>
+                      <td className="p-6 text-center">
                          <div className={cn("space-y-0.5", isOverdue ? "text-destructive" : "text-muted-foreground")}>
                             <p className="text-[10px] font-black uppercase">
                                {task.dueDate ? format(new Date(task.dueDate), 'MMM dd') : '---'}
                             </p>
                             {isOverdue && <p className="text-[7px] font-black uppercase tracking-tighter animate-pulse">Terminus Reached</p>}
                          </div>
-                      </TableCell>
-                      <TableCell className="text-center">
+                      </td>
+                      <td className="p-6 text-center">
                          <div className="space-y-0.5">
                             <p className="text-[11px] font-black text-foreground/80">{task.trackedHours?.toFixed(1) || '0.0'}h / {task.estimatedHours || '0'}h</p>
                             <div className="w-16 h-1 bg-secondary/20 rounded-full overflow-hidden mx-auto mt-1">
                                <div className="h-full bg-primary" style={{ width: `${Math.min(100, (task.trackedHours / (task.estimatedHours || 1)) * 100)}%` }} />
                             </div>
                          </div>
-                      </TableCell>
-                      <TableCell>
+                      </td>
+                      <td className="p-6">
                          <div className="flex flex-col gap-1">
                             <StatusIndicator status={task.status} label={task.status} />
                             <p className="text-[7px] font-black uppercase tracking-widest opacity-40 ml-1">{task.reviewState || 'PENDING'}</p>
                          </div>
-                      </TableCell>
+                      </td>
                       <td className="p-6 text-right pr-8">
                          <div className="flex justify-end gap-2">
                            {isStaffMember && (
@@ -492,11 +493,11 @@ export default function GlobalTaskRegistry() {
                            </Link>
                          </div>
                       </td>
-                    </TableRow>
+                    </tr>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
           </div>
         </Card>
       )}
@@ -693,23 +694,4 @@ export default function GlobalTaskRegistry() {
       </div>
     </div>
   );
-}
-
-function Table({ children }: { children: React.ReactNode }) {
-  return <table className="w-full text-left">{children}</table>;
-}
-function TableHeader({ children }: { children: React.ReactNode }) {
-  return <thead className="bg-secondary/5 border-b border-border/30">{children}</thead>;
-}
-function TableBody({ children }: { children: React.ReactNode }) {
-  return <tbody className="divide-y divide-border/20">{children}</tbody>;
-}
-function TableRow({ children, className }: { children: React.ReactNode, className?: string }) {
-  return <tr className={cn("group", className)}>{children}</tr>;
-}
-function TableHead({ children, className }: { children: React.ReactNode, className?: string }) {
-  return <th className={cn("p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground", className)}>{children}</th>;
-}
-function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
-  return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
