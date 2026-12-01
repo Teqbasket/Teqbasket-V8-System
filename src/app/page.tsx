@@ -7,6 +7,7 @@ import { HeroSection } from '@/components/sections/hero';
 import { CoreCapabilities } from '@/components/sections/core-capabilities';
 import { StatsBar } from '@/components/sections/stats-bar';
 import { ToolsMarquee } from '@/components/sections/tools-marquee';
+import { ToolsSection } from '@/components/sections/tools-section';
 import { IndustriesShowcase } from '@/components/sections/industries-showcase';
 import { RequirementsShowcase } from '@/components/sections/requirements-showcase';
 import { PartnerMarquee } from '@/components/sections/partner-marquee';
@@ -31,26 +32,24 @@ export default function Home() {
           {/* PHASE 2: STATS */}
           <StatsBar />
 
-          {/* PHASE 3: TOOLS WE USE */}
-          <div className="z-20 relative">
-            <ToolsMarquee />
-          </div>
-
-          {/* PHASE 4: SERVICES */}
+          {/* PHASE 3: SERVICES */}
           <CoreCapabilities />
 
           {/* DYNAMIC REGISTRY PROJECTION: HOME MESH */}
           <BlockRegistryMesh page="HOME" className="py-4" />
 
-          {/* PHASE 5: INDUSTRIES */}
+          {/* PHASE 4: INDUSTRIES */}
           <div className="pt-2">
             <div className="max-w-7xl mx-auto px-6 mb-8">
               <IndustriesShowcase />
             </div>
           </div>
 
-          {/* PHASE 6: PROJECT SETUP */}
+          {/* PHASE 5: PROJECT SETUP */}
           <RequirementsShowcase />
+
+          {/* PHASE 6: TOOLS WE USE - RELOCATED & ENHANCED */}
+          <ToolsSection />
 
           {/* PHASE 7: PARTNERS */}
           <div className="-mt-16 md:-mt-24 z-20">
