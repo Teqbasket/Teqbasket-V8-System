@@ -5,12 +5,13 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
+import images from '@/app/lib/placeholder-images.json';
 
 /**
  * APN Test Mesh Bootstrap Action
  * 
- * Orchestrates exactly 3 test records for 8 categories.
- * Categories are marked as "published" to ensure they show up in CMS selectors.
+ * Orchestrates technical discovery nodes for 8 categories.
+ * UPDATED: Injected 5 stable initial tools for the Orbit Mesh.
  */
 
 const TEST_CONFIG = {
@@ -53,6 +54,13 @@ const TEST_CONFIG = {
     { title: 'TEST — Domain Handshake', onboardingKey: 'infrastructure', status: 'published', metadata: { onboardingKey: 'infrastructure', instructionalNarrative: 'Please provide registrar access nodes.', isMandatory: true } },
     { title: 'TEST — Brand Assets', onboardingKey: 'branding_assets', status: 'published', metadata: { onboardingKey: 'branding_assets', instructionalNarrative: 'Provide vector-based logo artifacts.', isMandatory: true } },
     { title: 'TEST — Security Credentials', onboardingKey: 'required_access', status: 'published', metadata: { onboardingKey: 'required_access', instructionalNarrative: 'Establish technical secret mesh.', isMandatory: true } },
+  ],
+  TECHNOLOGY: [
+    { title: 'Node.js', image: images['tech-nodejs'].url, displayOrder: 1, status: 'published' },
+    { title: 'Vercel', image: images['tech-vercel'].url, displayOrder: 2, status: 'published' },
+    { title: 'AWS', image: images['tech-aws'].url, displayOrder: 3, status: 'published' },
+    { title: 'Namecheap', image: 'https://picsum.photos/seed/namecheap/100/100', displayOrder: 4, status: 'published' },
+    { title: 'Python', image: 'https://picsum.photos/seed/python/100/100', displayOrder: 5, status: 'published' },
   ]
 };
 
@@ -67,7 +75,10 @@ export async function bootstrapTestMesh(adminUid: string) {
     const batch = adminDb.batch();
 
     const createRecord = (category: string, data: any) => {
-      const ref = adminDb.collection('managed_content').doc();
+      // Use deterministic ID for initial tools to prevent duplication
+      const docId = category === 'TECHNOLOGY' ? `tech_${data.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}` : undefined;
+      const ref = docId ? adminDb.collection('managed_content').doc(docId) : adminDb.collection('managed_content').doc();
+      
       const serial = Math.floor(Math.random() * 1000000);
       const displayId = generateAPNId('DOC', serial);
       const slug = data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -87,7 +98,7 @@ export async function bootstrapTestMesh(adminUid: string) {
         seo: { title: data.title, description: data.description || '', robotsIndex: true, keywords: [] },
         body: { html: '<h1>' + data.title + '</h1><p>Technical discovery node initialized via bootstrap.</p>', css: '' },
         version: 1
-      });
+      }, { merge: true });
     };
 
     // Iterate Mesh
@@ -97,7 +108,7 @@ export async function bootstrapTestMesh(adminUid: string) {
 
     await batch.commit();
 
-    return { success: true, count: 24 };
+    return { success: true, count: 29 };
   } catch (error: any) {
     console.error('[SEED] Bootstrap Failure:', error.message);
     return { success: false, error: error.message };
