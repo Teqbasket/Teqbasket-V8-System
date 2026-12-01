@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -183,13 +182,6 @@ import {
   Tooltip as ChartTooltip
 } from 'recharts';
 import { usePresence } from '@/hooks/use-presence';
-
-/**
- * APN Project Hub - MISSION CONTROL v17.0
- * 
- * High-fidelity command center featuring 15 synchronized registry tabs.
- * Hardened for absolute data consistency and role-based isolation.
- */
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'APPROVED', 'DONE'];
 const TASK_PRIORITY_OPTIONS = [
@@ -765,7 +757,7 @@ export default function ProjectDetailNode() {
            </Card>
         </TabsContent>
 
-        {/* --- 03. TASKS --- (WORKING) */}
+        {/* --- 03. TASKS --- */}
         <TabsContent value="tasks" className="animate-fade-in-up mt-0 space-y-6">
            <div className="flex justify-between items-center">
               <h3 className="text-2xl font-black uppercase">Mission Tasks</h3>
@@ -844,7 +836,7 @@ export default function ProjectDetailNode() {
            </Card>
         </TabsContent>
 
-        {/* --- 06. CASES --- (WORKING) */}
+        {/* --- 06. CASES --- */}
         <TabsContent value="cases" className="animate-fade-in-up mt-0 space-y-6">
            <div className="flex justify-between items-center">
               <h3 className="text-2xl font-black uppercase">Project Cases</h3>
@@ -856,7 +848,7 @@ export default function ProjectDetailNode() {
                  <Card key={c.id} onClick={() => { setSelectedCase(c); setIsCaseDetailOpen(true); }} className="border-none glass-card p-6 cursor-pointer hover:bg-primary/[0.02] transition-all">
                     <div className="flex items-center justify-between">
                        <div className="flex items-center gap-6">
-                          <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10"><Target className="w-5 h-5 text-primary" /></div>
+                          <div className={cn("w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10"><Target className="w-5 h-5 text-primary" /></div>
                           <div><p className="font-bold text-sm uppercase">{c.title}</p><div className="flex items-center gap-3 mt-1"><StatusIndicator status={c.status} label={c.status} className="h-5 text-[7px]" /><Badge variant="outline" className="text-[7px]">{c.type}</Badge></div></div>
                        </div>
                        <ChevronRight className="w-4 h-4 opacity-20" />
@@ -1239,7 +1231,7 @@ export default function ProjectDetailNode() {
           </header>
           <div className="flex-1 py-8 px-10 space-y-8 overflow-y-auto custom-scrollbar">
              <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Technical Brief</Label><Textarea value={taskForm.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
+             <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Technical Brief</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
           </div>
           <DialogFooter className="p-8 bg-secondary/5 border-t"><Button onClick={handleCreateTask} disabled={isProcessing === 'save_task'} className="px-12 h-14 rounded-3xl bg-primary text-white font-black uppercase text-xs">Stabilize Node</Button></DialogFooter>
         </DialogContent>

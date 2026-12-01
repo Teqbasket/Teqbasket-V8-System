@@ -131,7 +131,7 @@ export default function GlobalTaskRegistry() {
 
   const { data: tasks, loading: loadingTasks, error: errorTasks } = useQueryMesh<any>('tasks', taskConstraints, 200, permissionsLoaded);
   const { data: projects, loading: loadingProjects } = useFetchMesh<any>('projects', [], 100, permissionsLoaded);
-  const { data: staff } = useFetchMesh<any>('staff_members', [], 100, isStaffMember);
+  const { data: staff, loading: loadingStaff } = useFetchMesh<any>('staff_members', [], 100, isStaffMember);
 
   const [form, setForm] = useState({
     title: '',
@@ -220,8 +220,8 @@ export default function GlobalTaskRegistry() {
     }
   };
 
-  const handleAttachmentUpload = async ( Leeds: React.ChangeEvent<HTMLInputElement>) => {
-    const file = Leeds.target.files?.[0];
+  const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     if (!file || !user) return;
     
     setUploadProgress(1);
@@ -277,7 +277,7 @@ export default function GlobalTaskRegistry() {
            <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
         </div>
         <div className="p-4 bg-background/5 rounded-xl border border-border/50">
-           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
+           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
         </div>
         <div className="flex gap-4">
            {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
