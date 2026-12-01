@@ -185,13 +185,31 @@ import {
 } from 'recharts';
 import { usePresence } from '@/hooks/use-presence';
 
+const ICON_MAP: Record<string, any> = {
+  Web: Layers,
+  Dashboard: LayoutGrid,
+  Management: Settings,
+  Technical: Zap,
+  Security: ShieldCheck,
+  Data: Cpu,
+  Development: Terminal,
+  Zap: Zap,
+  Briefcase: Briefcase,
+  FileText: FileText,
+  Target: Target,
+  CheckCircle2: CheckCircle2,
+  Lightbulb: Lightbulb,
+  Globe: Globe,
+  Monitor: Monitor,
+  Smartphone: Smartphone
+};
+
 /**
- * APN Project Command Center - HIGH-FIDELITY OVERVIEW v7.0
+ * APN Project Command Center - STABILIZED v7.5
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
- * Features 20+ technical summary nodes forensicially synchronized with the registry.
+ * FIXED: Encountered two children with the same key. Using document ID for registry items.
  */
-
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
@@ -214,8 +232,7 @@ export default function ProjectDetailNode() {
   };
 
   const resolveDateValue = (val: any) => {
-    const d = resolveDate(val);
-    return d;
+    return resolveDate(val);
   };
 
   const [activeTab, setActiveTab] = useState('overview');
@@ -329,7 +346,7 @@ export default function ProjectDetailNode() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
            <div>
               <h1 className="text-4xl font-black tracking-tighter text-gradient uppercase font-headline">{project.title}</h1>
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-60">Mission Control Hub</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Mission Control Hub</p>
            </div>
            <div className="flex items-center gap-3">
               <Button variant="outline" className="rounded-xl gap-2 font-black uppercase text-[10px] h-11 border-border/50">
@@ -350,7 +367,7 @@ export default function ProjectDetailNode() {
                        <Link href={`/dashboard/projects/${id}/report`}><FileText className="w-4 h-4" /> Completion Report</Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator className="bg-border/30" />
-                    <DropdownMenuItem className="rounded-xl gap-3 font-bold text-xs text-destructive"><Trash2 className="w-4 h-4" /> Archive Registry</DropdownMenuItem>
+                    <DropdownMenuItem className="rounded-xl gap-3 font-bold text-xs text-destructive" onClick={() => handlePurge(project.id)}><Trash2 className="w-4 h-4" /> Archive Registry</DropdownMenuItem>
                  </DropdownMenuContent>
               </DropdownMenu>
            </div>
@@ -362,41 +379,41 @@ export default function ProjectDetailNode() {
         <CardContent className="p-6">
            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6 items-center">
               <div className="space-y-1.5">
-                 <Label className="text-[8px] font-black opacity-40">Entity</Label>
+                 <Label className="text-[8px] font-black opacity-40 uppercase">Entity</Label>
                  <div className="flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-primary" />
                     <p className="text-xs font-bold truncate">{client?.company || project.clientName}</p>
                  </div>
               </div>
               <div className="space-y-1.5">
-                 <Label className="text-[8px] font-black opacity-40">Status</Label>
+                 <Label className="text-[8px] font-black opacity-40 uppercase">Status</Label>
                  <StatusIndicator status={project.status} label={project.status} className="h-6" />
               </div>
               <div className="space-y-1.5">
-                 <Label className="text-[8px] font-black opacity-40">Priority</Label>
+                 <Label className="text-[8px] font-black opacity-40 uppercase">Priority</Label>
                  <Badge variant={project.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="h-6 font-black text-[9px] px-3">{project.priority}</Badge>
               </div>
               <div className="space-y-1.5">
-                 <Label className="text-[8px] font-black opacity-40">Progress</Label>
+                 <Label className="text-[8px] font-black opacity-40 uppercase">Progress</Label>
                  <div className="flex flex-col gap-1">
                     <p className="text-xs font-black leading-none">{calculatedProgress}%</p>
                     <Progress value={calculatedProgress} className="h-1" />
                  </div>
               </div>
               <div className="space-y-1.5">
-                 <Label className="text-[8px] font-black opacity-40">Terminus</Label>
+                 <Label className="text-[8px] font-black opacity-40 uppercase">Terminus</Label>
                  <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-primary" />
                     <p className="text-xs font-bold">{project.targetDate ? format(resolveDate(project.targetDate)!, 'MMM dd, yyyy') : 'TBD'}</p>
                  </div>
               </div>
               <div className="space-y-1.5 col-span-2">
-                 <Label className="text-[8px] font-black opacity-40">Assigned Team</Label>
+                 <Label className="text-[8px] font-black opacity-40 uppercase">Assigned Team</Label>
                  <div className="flex items-center gap-3">
                     <div className="flex -space-x-2">
                        {projectMembers.slice(0, 4).map((member: any) => (
                          <Avatar key={member.id} className="h-8 w-8 border-2 border-background shadow-lg">
-                            <AvatarImage src={member.photoURL} />
+                            <AvatarImage src={normalizeStorageUrl(member.photoURL)} />
                             <AvatarFallback className="text-[7px] font-bold bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback>
                          </Avatar>
                        ))}
@@ -438,11 +455,8 @@ export default function ProjectDetailNode() {
            ))}
         </TabsList>
 
-        {/* --- OVERVIEW COMMAND DASHBOARD --- */}
         <TabsContent value="overview" className="animate-fade-in-up mt-0 space-y-8">
            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-              
-              {/* Left Column: Integrity & Progress */}
               <div className="lg:col-span-4 space-y-8">
                  <GlassCard className="p-8 h-full flex flex-col justify-center items-center text-center space-y-6">
                     <h3 className="text-xl font-black uppercase tracking-tight">Mission Progress</h3>
@@ -467,7 +481,6 @@ export default function ProjectDetailNode() {
                     </div>
                  </GlassCard>
 
-                 {/* Readiness Checklist Summary */}
                  <Card className="border-none glass-card p-8 space-y-6">
                     <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
                        <CheckCircle2 className="w-4 h-4" /> Activation Readiness
@@ -477,7 +490,7 @@ export default function ProjectDetailNode() {
                           const key = req.metadata?.onboardingKey;
                           const isDone = project.onboardingChecklist?.[key] === 'COMPLETED';
                           return (
-                            <div key={key} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-transparent">
+                            <div key={req.id} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-transparent">
                                <span className="text-[10px] font-bold uppercase truncate pr-4">{req.title}</span>
                                {isDone ? <CheckCircle2 className="w-3.5 h-3.5 text-green-500" /> : <Clock className="w-3.5 h-3.5 text-muted-foreground/30" />}
                             </div>
@@ -487,16 +500,14 @@ export default function ProjectDetailNode() {
                  </Card>
               </div>
 
-              {/* Center Column: Production & Timeline */}
               <div className="lg:col-span-5 space-y-8">
                  <Card className="border-none glass-card p-10 h-full flex flex-col">
                     <div className="flex justify-between items-center mb-8">
                        <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><ClipboardCheck className="w-6 h-6 text-primary" /> Upcoming Milestones</h3>
-                       <Button variant="ghost" onClick={() => setActiveTab('timeline')} className="text-[10px] font-black text-primary uppercase gap-2">Full Timeline <ArrowRight className="w-4 h-4" /></Button>
+                       <Button variant="ghost" onClick={() => setActiveTab('timeline')} className="text-[10px] font-black text-primary uppercase gap-2">View Timeline <ArrowRight className="w-4 h-4" /></Button>
                     </div>
                     
                     <div className="space-y-6 flex-1">
-                       {/* Overdue Alert Mesh */}
                        {tasks.some(t => t.dueDate && isBefore(new Date(t.dueDate), startOfToday()) && t.status !== 'DONE') && (
                          <div className="p-5 bg-destructive/5 rounded-2xl border-2 border-destructive/20 flex gap-4 animate-pulse">
                             <AlertCircle className="w-6 h-6 text-destructive shrink-0" />
@@ -543,9 +554,7 @@ export default function ProjectDetailNode() {
                  </Card>
               </div>
 
-              {/* Right Column: Identity, Finance & DevOps */}
               <div className="lg:col-span-3 space-y-8">
-                 {/* Finance Mesh (Gated) */}
                  {hasPermission(APN_PERMISSIONS.FINANCE_READ) ? (
                    <Card className="border-none glass-card p-8 space-y-6">
                       <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
@@ -576,7 +585,6 @@ export default function ProjectDetailNode() {
                    </Card>
                  )}
 
-                 {/* Infrastructure Telemetry */}
                  <Card className="border-none glass-card p-8 space-y-6">
                     <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
                        <Globe className="w-4 h-4" /> DevOps Health
@@ -598,7 +606,6 @@ export default function ProjectDetailNode() {
                     )}
                  </Card>
 
-                 {/* Artifact Registry Node */}
                  <Card className="border-none glass-card p-8 space-y-6">
                     <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
                        <FileText className="w-4 h-4" /> Artifact Registry
@@ -725,7 +732,7 @@ export default function ProjectDetailNode() {
                     {aggregatedDocs.length === 0 ? <TableRow><TableCell colSpan={4} className="text-center p-20 opacity-40 uppercase font-black text-xs">No artifacts resolved</TableCell></TableRow> : 
                      aggregatedDocs.map((doc: any) => (
                        <TableRow key={doc.id} className="group hover:bg-secondary/5 transition-all">
-                          <TableCell><div className="flex items-center gap-4"><div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/20"><FileText className="w-5 h-5 text-primary" /></div><div><p className="font-bold text-sm truncate max-w-xs">{doc.title}</p><p className="text-[9px] font-mono opacity-40 uppercase">{doc.displayId}</p></div></div></TableCell>
+                          <TableCell><div className="flex items-center gap-4"><div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/20"><FileText className="w-5 h-5 text-primary" /></div><div><p className="font-bold text-sm truncate max-w-xs">{doc.title}</p><p className="text-[9px] font-mono opacity-60 uppercase">{doc.displayId}</p></div></div></TableCell>
                           <TableCell><Badge variant="outline" className="text-[8px] font-black uppercase">{doc.category}</Badge></TableCell>
                           <TableCell className="text-[10px] font-bold text-muted-foreground uppercase">{doc.date ? format(doc.date, 'MMM dd, yyyy') : 'Recently'}</TableCell>
                           <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => window.open(doc.url, '_blank')} className="rounded-xl"><Download className="w-4 h-4" /></Button></TableCell>

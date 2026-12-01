@@ -370,7 +370,7 @@ export default function OnboardingHub() {
                <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
                <div className="space-y-2"><p className="text-sm font-black uppercase tracking-widest text-destructive">Discovery Mesh Failure</p></div>
                {renderDiagnosticPanel(projectError)}
-               <Button variant="outline" className="rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs" onClick={() => window.location.reload()}><RotateCcw className="w-4 h-4" /> Retry Handshake</Button>
+               <Button variant="outline" className="rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}><RotateCcw className="w-4 h-4" /> Retry Handshake</Button>
              </div>
            ) : filteredProjects.length === 0 ? (
              <EmptyState icon={ClipboardList} title="Registry Quiescent" description="No projects resolved in the discovery phase." />
