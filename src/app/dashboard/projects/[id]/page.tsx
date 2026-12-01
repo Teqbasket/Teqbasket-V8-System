@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -118,6 +117,13 @@ import {
   DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -212,6 +218,26 @@ export default function ProjectDetailNode() {
   const { toast } = useToast();
   const { triggerSound } = useAudio();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+
+  // --- TEMPORAL RESOLUTION KERNEL ---
+  const resolveDate = (val: any): Date | null => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    if (val && typeof val === 'object' && val._seconds !== undefined) {
+      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
+  };
+
+  const resolveDateValue = (val: any) => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    return new Date(val);
+  };
+
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
@@ -285,25 +311,6 @@ export default function ProjectDetailNode() {
   });
   
   const [newCaseActivity, setNewCaseActivity] = useState('');
-
-  // --- TEMPORAL RESOLUTION KERNEL ---
-  const resolveDate = (val: any): Date | null => {
-    if (!val) return null;
-    if (typeof val.toDate === 'function') return val.toDate();
-    if (val instanceof Date) return val;
-    if (val && typeof val === 'object' && val._seconds !== undefined) {
-      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
-    }
-    const d = new Date(val);
-    return isNaN(d.getTime()) ? null : d;
-  };
-
-  const resolveDateValue = (val: any) => {
-    if (!val) return null;
-    if (typeof val.toDate === 'function') return val.toDate();
-    if (val instanceof Date) return val;
-    return new Date(val);
-  };
 
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
@@ -1015,7 +1022,7 @@ export default function ProjectDetailNode() {
                          )}>
                             <div className="flex justify-between items-start">
                                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", m.status === 'COMPLETED' ? "bg-green-500 text-white" : "bg-background border border-border/50 text-muted-foreground")}>
-                                  {m.status === 'COMPLETED' ? <Check className="w-5 h-5" /> : <div className="w-4 h-4 rounded-full border-2 border-muted-foreground/30" />}
+                                  {m.status === 'COMPLETED' ? <CheckCircle2 className="w-5 h-5" /> : <div className="w-4 h-4 rounded-full border-2 border-muted-foreground/30" />}
                                </div>
                             </div>
                             <div className="space-y-1">
@@ -1118,7 +1125,7 @@ export default function ProjectDetailNode() {
                        </div>
                        <div className="pt-6 border-t border-border/20 grid grid-cols-2 gap-4">
                           <div><p className="text-[8px] font-black uppercase opacity-40">Status</p><StatusIndicator status={project.status} label={project.status} /></div>
-                          <div><p className="text-[8px] font-black uppercase opacity-40">Priority</p><Badge variant="outline" className="text-[8px] font-black uppercase border-destructive/20 text-destructive">{project.priority}</Badge></div>
+                          <div><p className="text-[8px] font-black uppercase opacity-40">Priority</p><Badge variant={project.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="text-[8px] font-black uppercase border-destructive/20 text-destructive">{project.priority}</Badge></div>
                        </div>
                     </div>
                  </Card>
@@ -1139,7 +1146,7 @@ export default function ProjectDetailNode() {
               <Card key={task.id} onClick={() => { setSelectedTask(task); setIsTaskDetailOpen(true); }} className="border-none glass-card group cursor-pointer hover:bg-primary/[0.02] transition-all">
                   <CardContent className="p-8 flex items-center justify-between">
                     <div className="flex items-center gap-6 flex-1 min-w-0">
-                        <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border", task.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/5 border-primary/20 text-primary")}>
+                        <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border", task.status === 'APPROVED' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/5 border-primary/10 text-primary")}>
                           {task.status === 'APPROVED' ? <CheckCircle2 className="w-6 h-6" /> : <Zap className="w-6 h-6" />}
                         </div>
                         <div className="min-w-0">
@@ -1195,7 +1202,7 @@ export default function ProjectDetailNode() {
                                "w-12 h-12 rounded-2xl flex items-center justify-center border transition-transform",
                                c.status === 'RESOLVED' ? "bg-green-500/10 border-green-500/20 text-green-600" : 
                                c.priority === 'CRITICAL' ? "bg-destructive/10 border-destructive/20 text-destructive" :
-                               "bg-primary/5 border-primary/20 text-primary group-hover:scale-110"
+                               "bg-primary/5 border-primary/10 text-primary group-hover:scale-110"
                             )}>
                                <Target className="w-6 h-6" />
                             </div>
@@ -1585,7 +1592,7 @@ export default function ProjectDetailNode() {
                    <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><FileText className="w-4 h-4" /> Technical Blueprint</h3>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Task Title</Label>
-                      <Input placeholder="e.g. Logic Mesh Refinement" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 rounded-xl font-bold" />
+                      <Input placeholder="e.g. Logic Mesh Refinement" value={taskForm.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 rounded-xl font-bold" />
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Description</Label>
