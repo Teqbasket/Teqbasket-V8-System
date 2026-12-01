@@ -5,7 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { 
   Activity,
   AlertCircle,
-  ArrowLeft, 
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   AtSign,
   BadgeCheck,
@@ -34,9 +35,11 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  File as FileIcon,
   FileCheck2,
+  FileCode,
   FileEdit,
-  FileSearch2,
+  FileSearch,
   FileText,
   Filter,
   Globe,
@@ -85,6 +88,7 @@ import {
   ThumbsDown,
   ThumbsUp,
   Timer,
+  Trash2,
   TrendingDown,
   TrendingUp,
   TriangleAlert,
@@ -96,10 +100,7 @@ import {
   XCircle,
   Zap,
   Gavel,
-  File as FileIconLucide,
-  Home,
-  Stethoscope,
-  Trash2
+  Stethoscope
 } from 'lucide-react';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp, where } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
@@ -154,7 +155,7 @@ import { retryEntitlementSyncAction } from '@/app/actions/license-ops';
 import { propagateMediaToRemote, verifyAndResolveAssetNode } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { stabilizeProjectCase, stabilizeProjectCase as saveProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
+import { stabilizeProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
 import Link from 'next/link';
 import { useQueryMesh, useFetchMesh, useDocMesh } from '@/hooks/use-db-client';
 import { 
@@ -220,7 +221,7 @@ export default function ProjectDetailNode() {
   const { triggerSound } = useAudio();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
 
-  // --- TEMPORAL RESOLUTION KERNEL (STABILIZED AT TOP) ---
+  // --- TEMPORAL RESOLUTION KERNEL ---
   const resolveDate = (val: any): Date | null => {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
@@ -519,12 +520,18 @@ export default function ProjectDetailNode() {
     if (!user || !taskForm.projectId) return;
     setIsProcessing('save_task');
     try {
-      const result = await createTaskNode({ 
-        ...taskForm, 
-        estimatedHours: parseFloat(taskForm.estimatedHours) || 0,
-        projectTitle: project?.title || 'Unknown',
-        clientName: client?.company || 'Unknown'
-      });
+      const projectNode = projects.find(p => p.id === form.projectId);
+      const payload = {
+        ...form,
+        projectId: form.projectId,
+        clientId: projectNode?.clientId || form.clientId,
+        projectTitle: projectNode?.title || 'Unknown',
+        clientName: projectNode?.clientName || 'Unknown',
+        estimatedHours: parseFloat(form.estimatedHours) || 0
+      };
+
+      const result = await createTaskNode(payload);
+
       if (result.success) {
         toast({ title: "Task Initialized", description: "Technical mission node stabilized." });
         setIsTaskDialogOpen(false);
@@ -541,8 +548,8 @@ export default function ProjectDetailNode() {
     }
   };
 
-  const handleAttachmentUpload = async (Leeds: React.ChangeEvent<HTMLInputElement>) => {
-    const file = Leeds.target.files?.[0];
+  const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     if (!file || !user) return;
     
     setUploadProgress(1);
@@ -738,7 +745,7 @@ export default function ProjectDetailNode() {
   const handleSaveCase = async () => {
     setIsProcessing('save_case');
     try {
-      const res = await saveProjectCase(id, {
+      const res = await stabilizeProjectCase(id, {
         ...caseForm,
         clientId: project.clientId
       });
@@ -760,7 +767,7 @@ export default function ProjectDetailNode() {
     if (!selectedCase) return;
     setIsProcessing('update_case');
     try {
-       const res = await saveProjectCase(id, {
+       const res = await stabilizeProjectCase(id, {
           ...selectedCase,
           status: newStatus,
           resolvedAt: newStatus === 'RESOLVED' ? new Date().toISOString() : selectedCase.resolvedAt
@@ -1093,7 +1100,7 @@ export default function ProjectDetailNode() {
                             </div>
                             <div className="min-w-0 flex-1">
                                <div className="flex justify-between items-start gap-4">
-                                  <p className="text-[11px] font-black uppercase text-foreground leading-tight">{log.action?.replace(/_/g, ' ')}</p>
+                                  <p className="text-11px font-black uppercase text-foreground leading-tight">{log.action?.replace(/_/g, ' ')}</p>
                                   <span className="text-[8px] font-bold text-muted-foreground uppercase opacity-40">{format(resolveDateValue(log.createdAt)!, 'MMM dd, HH:mm')}</span>
                                </div>
                                <p className="text-[10px] font-medium text-muted-foreground mt-1 truncate">By {log.actorEmail}</p>
@@ -1516,7 +1523,7 @@ export default function ProjectDetailNode() {
                             </div>
                           )}
                           <div className="w-12 h-12 rounded-xl bg-background border border-border/50 flex items-center justify-center mx-auto shadow-inner group-hover:scale-110 transition-transform duration-500">
-                             <FileIconLucide className="w-6 h-6 text-muted-foreground opacity-40" />
+                             <FileIcon className="w-6 h-6 text-muted-foreground opacity-40" />
                           </div>
                           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Initialize Propagation (Max 20MB)</p>
                           <input type="file" ref={versionArtifactInputRef} className="hidden" onChange={handleVersionArtifactUpload} />
