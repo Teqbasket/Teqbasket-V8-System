@@ -13,6 +13,39 @@ import { getVerifiedUid } from '@/core/security/server-auth';
  * Orchestrates the technical settings for the Tools Orbit mesh,
  * including the central identity node and rotation velocity.
  */
+export async function getToolsConfiguration() {
+  try {
+    const doc = await adminDb.collection('managed_content').doc('tools-configuration').get();
+    if (!doc.exists) {
+      return {
+        success: true,
+        data: {
+          orbitSpeed: 50,
+          centerLogoUrl: ''
+        }
+      };
+    }
+    
+    const rawData = doc.data()!;
+    const serializedData = Object.entries(rawData).reduce((acc, [key, value]) => {
+      if (value instanceof admin.firestore.Timestamp) {
+        acc[key] = value.toDate().toISOString();
+      } else {
+        acc[key] = value;
+      }
+      return acc;
+    }, {} as any);
+
+    return { 
+      success: true, 
+      data: serializedData
+    };
+  } catch (error: any) {
+    console.error('[TOOLS CONFIG] Load Error:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
 export async function updateToolsConfiguration(data: any) {
   try {
     const uid = await getVerifiedUid();
@@ -44,7 +77,7 @@ export async function updateToolsConfiguration(data: any) {
       resource: 'managed_content',
       resourceId: 'tools-configuration',
       status: 'success',
-      metadata: { speed: data.orbitSpeed }
+      metadata: { speed: data.orbitSpeed, hasCenterLogo: !!data.centerLogoUrl }
     });
 
     return { success: true };

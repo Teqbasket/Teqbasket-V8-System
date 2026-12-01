@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -229,6 +228,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
             { label: 'Hero Section', href: '/dashboard/cms/hero', icon: Rocket },
+            { label: 'Tools We Use', href: '/dashboard/settings/tools-architect', icon: Zap },
             { label: 'About Page', href: '/dashboard/settings/about', icon: Info },
             { label: 'Team Page', href: '/dashboard/settings/team-architect', icon: Users },
             { label: 'Portfolio Page', href: '/dashboard/settings/portfolio-architect', icon: Layout },
