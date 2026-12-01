@@ -1,43 +1,133 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Zap, ShieldCheck } from 'lucide-react';
-import { ToolsMarquee } from './tools-marquee';
+import { Zap, ShieldCheck, Loader2, Cpu, Box } from 'lucide-react';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
+import { where, orderBy } from 'firebase/firestore';
+import Image from 'next/image';
+import { normalizeStorageUrl } from '@/lib/media-utils';
+import { useTheme } from 'next-themes';
+import { cn } from '@/lib/utils';
 
 /**
- * APN Tools Showcase Section - ARCHITECTURAL STABILIZATION v1.0
+ * APN Tools Section - COMPACT ORBIT v1.0
  * 
- * Clinical discovery node for the corporate technical stack.
- * Synchronized with the global design language and content container.
+ * Orchestrates a centered compact orbit mesh for the technical stack.
+ * Central node: Fixed branding logo.
+ * Orbiting nodes: Registry technical icons (24-32px).
+ * Counter-rotation mesh ensures icons and labels remain upright.
  */
 export function ToolsSection() {
+  const { theme } = useTheme();
+  
+  // 1. Registry Handshake: Tech Stack
+  const { data: technologies, loading: loadingTech } = useQueryMesh<any>(
+    'managed_content',
+    [
+      where('category', '==', 'TECHNOLOGY'),
+      where('status', '==', 'published'),
+      where('isDeleted', '==', false),
+      orderBy('displayOrder', 'asc')
+    ]
+  );
+
+  // 2. Registry Handshake: Branding for center logo
+  const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
+  const logoUrl = normalizeStorageUrl((theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null));
+
+  // 3. Orbital Mesh Logic
+  const orbitItems = useMemo(() => technologies.slice(0, 10), [technologies]);
+  const radius = 110; 
+
   return (
-    <section className="py-20 relative overflow-hidden bg-background">
+    <section className="py-16 relative overflow-hidden bg-background">
       <div className="max-w-7xl mx-auto px-6">
         
-        {/* Header Node: Synchronized with Our Solutions style */}
-        <div className="text-center space-y-4 mb-12 animate-fade-in-up">
-           <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[10px] font-black text-primary uppercase tracking-[0.4em]">
-              <Zap className="w-4 h-4" /> Technical Stack Mesh
+        {/* Header Node */}
+        <div className="text-center space-y-3 mb-12 animate-fade-in-up">
+           <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.4em]">
+              <Zap className="w-3.5 h-3.5" /> Technical Stack Mesh
            </div>
-           <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
+           <h2 className="text-2xl md:text-3xl font-black tracking-tighter text-foreground uppercase leading-none font-headline">
               Tools We Use
            </h2>
-           <p className="text-[10px] md:text-sm font-bold uppercase tracking-[0.25em] text-muted-foreground max-w-xl mx-auto opacity-70">
-              The high-performance frameworks and utilities powering our production missions.
-           </p>
         </div>
 
-        {/* Marquee Node */}
-        <div className="relative z-10">
-          <ToolsMarquee />
+        {/* --- COMPACT ORBIT MESH --- */}
+        <div className="relative w-full max-w-[320px] mx-auto aspect-square flex items-center justify-center pointer-events-none select-none">
+           {loadingTech ? (
+             <Loader2 className="w-6 h-6 animate-spin text-primary opacity-20" />
+           ) : (
+             <>
+               {/* Center Node: Fixed APN Logo */}
+               <div className="relative z-20 w-20 h-10 flex items-center justify-center bg-background p-1">
+                  {logoUrl ? (
+                    <div className="relative w-full h-full">
+                       <Image src={logoUrl} alt="APN" fill className="object-contain" unoptimized />
+                    </div>
+                  ) : (
+                    <Cpu className="w-6 h-6 text-primary" />
+                  )}
+               </div>
+
+               {/* Slow Rotating Orbit Grid */}
+               <motion.div 
+                 className="absolute inset-0 flex items-center justify-center"
+                 animate={{ rotate: 360 }}
+                 transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
+               >
+                 {orbitItems.map((item: any, idx: number) => {
+                   const angle = (idx / orbitItems.length) * Math.PI * 2;
+                   const x = Math.cos(angle) * radius;
+                   const y = Math.sin(angle) * radius;
+                   
+                   return (
+                     <div 
+                       key={item.id}
+                       className="absolute"
+                       style={{ 
+                         left: `calc(50% + ${x}px)`, 
+                         top: `calc(50% + ${y}px)`,
+                         transform: 'translate(-50%, -50%)'
+                       }}
+                     >
+                        {/* Counter-rotation to keep icons/text upright */}
+                        <motion.div 
+                          className="flex flex-col items-center text-center gap-1.5"
+                          animate={{ rotate: -360 }}
+                          transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
+                        >
+                           <div className="p-0.5 bg-background overflow-hidden flex items-center justify-center">
+                              {item.image ? (
+                                <Image 
+                                  src={normalizeStorageUrl(item.image)} 
+                                  alt="" 
+                                  width={28} 
+                                  height={28} 
+                                  className="object-contain opacity-70 hover:opacity-100 transition-opacity"
+                                  unoptimized
+                                />
+                              ) : (
+                                <Box className="w-5 h-5 text-primary/20" />
+                              )}
+                           </div>
+                           <span className="text-[7px] font-black uppercase text-muted-foreground/60 tracking-tighter whitespace-nowrap">
+                              {item.title}
+                           </span>
+                        </motion.div>
+                     </div>
+                   );
+                 })}
+               </motion.div>
+             </>
+           )}
         </div>
 
         {/* Security Terminus */}
-        <div className="mt-16 flex items-center justify-center gap-3 opacity-20 select-none">
-           <ShieldCheck className="w-4 h-4 text-primary" />
-           <span className="text-[8px] font-black uppercase tracking-[0.5em]">APN-TECH-REGISTRY • STABILIZED</span>
+        <div className="mt-16 flex items-center justify-center gap-2 opacity-20 select-none">
+           <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+           <span className="text-[8px] font-black uppercase tracking-[0.5em]">APN-TECH-REGISTRY</span>
         </div>
       </div>
     </section>
