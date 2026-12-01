@@ -45,10 +45,11 @@ import { ToolsSection } from '@/components/sections/tools-section';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Tools Architect - HIGH-FIDELITY CMS v1.0
+ * APN Tools Architect - HIGH-FIDELITY CMS v1.1
  * 
  * Clinical viewport for orchestrating the "Tools We Use" section.
  * Supports orbit speed, center logo, and granular tool registry management.
+ * Synchronized with the updated kinetic orbit logic.
  */
 export default function ToolsArchitectPage() {
   const router = useRouter();
@@ -150,13 +151,10 @@ export default function ToolsArchitectPage() {
     if (!tool) return;
     
     try {
-      const result = await stabilizeManagedNode({
+      await stabilizeManagedNode({
         ...tool,
         ...data
       });
-      if (result.success) {
-        toast({ title: "Tool Node Updated" });
-      }
     } catch (e: any) {
       toast({ variant: "destructive", title: "Update Refused", description: e.message });
     }
@@ -164,7 +162,6 @@ export default function ToolsArchitectPage() {
 
   const handleAddTool = async () => {
     if (!user || !canManage) return;
-    setIsProcessing('add_tool');
     try {
       const result = await stabilizeManagedNode({
         title: 'New Tool Node',
@@ -178,7 +175,6 @@ export default function ToolsArchitectPage() {
         toast({ title: "Registry Node Initialized" });
       }
     } finally {
-      setIsProcessing(null);
     }
   };
 
@@ -187,8 +183,6 @@ export default function ToolsArchitectPage() {
     const result = await purgeManagedNode(id);
     if (result.success) toast({ title: "Node Purged" });
   };
-
-  const isProcessing = (id: string | null) => isSaving || isProcessing === id;
 
   if (loadingConfig || loadingTech) {
     return (
@@ -359,7 +353,7 @@ export default function ToolsArchitectPage() {
                     <p className="text-[10px] font-black uppercase text-primary tracking-widest">Architect Context</p>
                  </div>
                  <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider opacity-80">
-                   The orbit projects technical nodes from the `TECHNOLOGY` registry. Central identity defaults to the primary corporate logo unless overridden in this hub.
+                   The orbit projects technical nodes from the `TECHNOLOGY` registry. Labels and icons are synchronized with a counter-rotation mesh to remain upright.
                  </p>
               </div>
            </div>
