@@ -34,7 +34,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  FileIcon,
   FileCheck2,
   FileEdit,
   FileSearch2,
@@ -42,7 +41,7 @@ import {
   Filter,
   Globe,
   Hammer,
-  History,
+  History as HistoryIcon,
   ImageIcon,
   Inbox,
   Info,
@@ -147,7 +146,6 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { stabilizeProjectCase, stabilizeProjectCase as saveProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useQueryMesh, useFetchMesh, useDocMesh } from '@/hooks/use-db-client';
 
 const lifecycleNodes = [
@@ -461,7 +459,7 @@ export default function ProjectDetailNode() {
         type: 'PDF / Legal',
         size: '-',
         uploadedBy: 'System',
-        date: resolveDate(a.createdAt),
+        date: resolveDateValue(a.createdAt),
         url: `/dashboard/agreements/${a.id}`
     }));
 
@@ -473,7 +471,7 @@ export default function ProjectDetailNode() {
         type: 'Financial',
         size: '-',
         uploadedBy: 'System',
-        date: resolveDate(i.createdAt),
+        date: resolveDateValue(i.createdAt),
         url: `/dashboard/finances/invoices/${i.id}`
     }));
 
@@ -485,7 +483,7 @@ export default function ProjectDetailNode() {
         type: d.mimeType?.split('/')[1]?.toUpperCase() || 'FILE',
         size: d.size ? `${Math.round(d.size / 1024)} KB` : '-',
         uploadedBy: d.uploadedByEmail || 'Staff Member',
-        date: resolveDate(d.createdAt),
+        date: resolveDateValue(d.createdAt),
         url: d.url
     }));
 
@@ -1814,7 +1812,7 @@ export default function ProjectDetailNode() {
                           </Select>
                        </div>
                     </div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label><Textarea value={caseForm.description} onChange={e => setForm({...caseForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
                  </div>
 
                  <div className="space-y-8">
