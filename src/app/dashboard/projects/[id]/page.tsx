@@ -123,6 +123,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
+import { GlassCard } from '@/components/shared/glass';
 import { cn } from '@/lib/utils';
 import { format, isBefore, startOfToday } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
@@ -1571,7 +1572,7 @@ export default function ProjectDetailNode() {
                                        <div>
                                           <div className="flex items-center gap-3">
                                              <h4 className="text-xl font-black uppercase tracking-tight">{c.title}</h4>
-                                             <Badge variant="outline" className="text-[8px] font-mono opacity-60 uppercase">{c.displayId}</Badge>
+                                             <Badge variant="outline" className="font-mono text-[8px] uppercase">{c.displayId}</Badge>
                                           </div>
                                           <p className="text-xs font-medium text-muted-foreground mt-1 line-clamp-1">{c.description}</p>
                                           <div className="flex items-center gap-4 mt-3">
