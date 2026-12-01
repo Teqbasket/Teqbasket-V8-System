@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -161,7 +160,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
 import { cn } from '@/lib/utils';
-import { format, isBefore, startOfToday, isAfter, isToday, isTomorrow, endOfDay, differenceInDays } from 'date-fns';
+import { format, isBefore, startOfToday, isAfter, isToday, isTomorrow, endOfDay, differenceInDays, addDays } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { useAudio } from '@/hooks/use-audio';
@@ -229,20 +228,12 @@ const LIFECYCLE_NODES = [
 ];
 
 /**
- * APN Project Command Center - STABILIZED v9.0
+ * APN Project Command Center - STABILIZED v10.0
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
- * RECALIBRATED: Optimized Timeline tab with project lifecycle stepper and reminder mesh.
+ * FIXED: Resolved addDays ReferenceError and stabilized all technical icon nodes.
  */
 export default function ProjectDetailNode() {
-  const params = useParams();
-  const id = params?.id as string;
-  const router = useRouter();
-  const { user } = useUser();
-  const { toast } = useToast();
-  const { triggerSound } = useAudio();
-  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
-
   // --- TEMPORAL RESOLUTION KERNEL ---
   const resolveDate = (val: any): Date | null => {
     if (!val) return null;
@@ -258,6 +249,14 @@ export default function ProjectDetailNode() {
   const resolveDateValue = (val: any) => {
     return resolveDate(val);
   };
+
+  const params = useParams();
+  const id = params?.id as string;
+  const router = useRouter();
+  const { user } = useUser();
+  const { toast } = useToast();
+  const { triggerSound } = useAudio();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
 
   const [activeTab, setActiveTab] = useState('overview');
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
@@ -355,7 +354,6 @@ export default function ProjectDetailNode() {
     return list.sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
   }, [agreements, projectInvoices, projectDocs]);
 
-  // Timeline Helper: Next Milestone
   const nextMilestone = useMemo(() => {
     const pending = tasks
       .filter((t: any) => t.status !== 'DONE' && t.status !== 'APPROVED' && t.dueDate)
@@ -377,7 +375,6 @@ export default function ProjectDetailNode() {
 
   return (
     <div className="space-y-6 pb-24 animate-fade-in-up">
-      {/* 1. TOP BREADCRUMB & TITLE */}
       <div className="space-y-4">
         <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
           <Link href="/dashboard/projects" className="hover:text-primary transition-colors">Projects</Link>
@@ -415,7 +412,6 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
-      {/* 2. COMMAND HEADER CARD (Metadata Ribbon) */}
       <Card className="border-none glass-card shadow-2xl overflow-hidden rounded-[2.5rem]">
         <CardContent className="p-6">
            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6 items-center">
@@ -466,7 +462,6 @@ export default function ProjectDetailNode() {
         </CardContent>
       </Card>
 
-      {/* 3. STRATEGIC NAVIGATION TABS */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="bg-secondary/30 p-1 rounded-2xl border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto no-scrollbar mb-8">
            {[
@@ -562,7 +557,6 @@ export default function ProjectDetailNode() {
         </TabsContent>
 
         <TabsContent value="timeline" className="animate-fade-in-up mt-0 space-y-8">
-           {/* PHASE 1: PROJECT LIFECYCLE STEPPER */}
            <Card className="border-none glass-card p-10 space-y-10">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div className="space-y-1">
@@ -578,7 +572,6 @@ export default function ProjectDetailNode() {
               </div>
 
               <div className="relative pt-12 pb-16 px-4">
-                 {/* Stepper Line Mesh */}
                  <div className="absolute top-[68px] left-10 right-10 h-0.5 bg-border/40" />
                  
                  <div className="flex justify-between items-start relative z-10">
@@ -614,7 +607,6 @@ export default function ProjectDetailNode() {
               </div>
            </Card>
 
-           {/* PHASE 2: TEMPORAL REGISTRY STATS */}
            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               {[
                 { label: 'Start Date', date: resolveDate(project.startDate), icon: Calendar },
@@ -637,7 +629,6 @@ export default function ProjectDetailNode() {
               ))}
            </div>
 
-           {/* PHASE 3: MILESTONES & EVENTS MESH */}
            <div className="grid grid-cols-1 gap-8">
               <Card className="border-none glass-card overflow-hidden">
                  <CardHeader className="p-8 border-b border-border/30 bg-secondary/5 flex flex-col md:flex-row items-center justify-between gap-6">
@@ -1041,7 +1032,6 @@ export default function ProjectDetailNode() {
         </TabsContent>
       </Tabs>
 
-      {/* --- REUSED DIALOG NODES --- */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[80vh] flex flex-col shadow-3xl">
           <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
@@ -1084,4 +1074,3 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
-    
