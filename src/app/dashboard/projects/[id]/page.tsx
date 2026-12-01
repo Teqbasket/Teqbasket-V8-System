@@ -24,6 +24,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
+  ClipboardList,
   Clock,
   Cloud,
   Code,
@@ -44,6 +45,7 @@ import {
   Filter,
   Globe,
   Hammer,
+  Headset,
   History as HistoryIcon,
   ImageIcon,
   Inbox,
@@ -95,6 +97,7 @@ import {
   TriangleAlert,
   Upload,
   User, 
+  UserCheck,
   UserPlus,
   Users,
   X,
@@ -224,9 +227,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Center - STABILIZED v8.0
+ * APN Project Command Center - STABILIZED v8.1
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
+ * FIXED: ReferenceError for ClipboardList and other missing icons.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -515,7 +519,7 @@ export default function ProjectDetailNode() {
                     <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
                        <Calendar className="w-5 h-5" /> Upcoming Milestones
                     </h3>
-                    <Button variant="ghost" onClick={() => setActiveTab('timeline')} className="text-[9px] font-black text-primary uppercase gap-2">View Timeline <ArrowRight className="w-3 h-3" /></Button>
+                    <Button variant="ghost" onClick={() => setActiveTab('timeline')} className="text-[9px] font-black text-primary uppercase gap-2">View Timeline <ArrowRight className="w-4 h-4" /></Button>
                  </div>
                  
                  <div className="flex-1 space-y-6">
