@@ -90,10 +90,10 @@ import { useUser } from '@/hooks/use-user';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Booking Wizard - STABILIZED v10.0
+ * APN Booking Wizard - STABILIZED v11.0
  * 
  * Technical Discovery Protocol for mission initiation.
- * UPDATED: Integrated Monthly/Yearly billing cycle selector in Step 03.
+ * FIXED: ReferenceError for ICON_MAP and stabilized technical icon mesh.
  */
 
 const ICON_MAP: Record<string, any> = {

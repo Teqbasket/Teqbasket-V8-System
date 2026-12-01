@@ -22,7 +22,8 @@ import {
   LayoutGrid,
   Search,
   X,
-  PlusCircle
+  PlusCircle,
+  Cpu
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -47,10 +48,10 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Tools Architect - HIGH-FIDELITY CMS v1.2
+ * APN Tools Architect - HIGH-FIDELITY CMS v1.3
  * 
  * Clinical viewport for orchestrating the "Tools We Use" section.
- * Supports orbit speed, center logo, and granular tool registry management.
+ * FIXED: ReferenceError for Cpu icon and stabilized technical mesh.
  */
 export default function ToolsArchitectPage() {
   const router = useRouter();

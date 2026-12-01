@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const defaultMeta = {
     title: 'APN WebWorks | High-Performance Business Systems',
     description: 'Strategic IT solutions and professional digital ecosystems in Canada.',
-    rootDomain: 'https://www.apnwebworks.ca'
+    rootDomain: 'www.apnwebworks.ca'
   };
 
   let seo = null;
@@ -39,9 +39,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const resolveBaseUrl = () => {
     try {
       const url = seo?.canonicalBaseUrl || defaultMeta.rootDomain;
-      return new URL(url.startsWith('http') ? url : `https://${url}`);
+      const protocol = url.startsWith('http') ? '' : 'https://';
+      return new URL(`${protocol}${url.replace(/\/+$/, '')}`);
     } catch {
-      return new URL(defaultMeta.rootDomain);
+      return new URL(`https://${defaultMeta.rootDomain}`);
     }
   };
 
@@ -81,15 +82,20 @@ export default async function RootLayout({
 }) {
   // --- MAINTENANCE MODE SENTINEL ---
   // Orchestrates high-level blocking of the ecosystem mesh when maintenance is active.
-  const maintenanceRes = await getMaintenanceConfig();
-  const isMaintenance = maintenanceRes.success && maintenanceRes.data?.isActive;
+  let isMaintenance = false;
+  try {
+    const maintenanceRes = await getMaintenanceConfig();
+    isMaintenance = !!(maintenanceRes.success && maintenanceRes.data?.isActive);
+  } catch (e) {
+    console.warn('[MAINTENANCE SENTINEL] Registry handshake interrupted.');
+  }
+
+  const headersList = await headers();
+  const pathname = headersList.get('x-pathname') || '';
 
   if (isMaintenance) {
     const uid = await getVerifiedUid();
     const isAdmin = uid ? await verifyRole(uid, ['SUPER_ADMIN', 'OWNER', 'ADMIN']) : false;
-    
-    const headersList = await headers();
-    const pathname = headersList.get('x-pathname') || '';
     
     // Critical bypass for maintenance page, auth nodes, and system APIs to allow deactivation.
     const isMaintenancePage = pathname === '/maintenance';
@@ -102,7 +108,7 @@ export default async function RootLayout({
   }
 
   const seoRes = await getSEOConfiguration();
-  const gaId = seoRes.data?.googleVerification; // Using this as surrogate GA ID if present
+  const gaId = seoRes.data?.googleVerification; 
 
   return (
     <html lang="en" suppressHydrationWarning>

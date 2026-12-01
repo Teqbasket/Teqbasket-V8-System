@@ -11,14 +11,10 @@ import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Tools Section - ARCHITECTURAL ORBIT v4.0
+ * APN Tools Section - ARCHITECTURAL ORBIT v4.1
  * 
  * Orchestrates a centered compact orbit mesh for the technical stack.
- * Features:
- * - Clockwise rotation with counter-rotated (upright) labels.
- * - Dynamic data cycling for registries exceeding capacity (10 nodes).
- * - Pause/Resume operational controls.
- * - Static grid fallback for reduced-motion users.
+ * FIXED: Awaiting technical binary resolution to prevent hydration-breaking image errors.
  * HARDENED: Minimized padding and shadow nodes for clinical aesthetic.
  */
 export function ToolsSection() {
@@ -108,14 +104,17 @@ export function ToolsSection() {
             <h2 className="text-2xl font-black uppercase tracking-tight">Technical Stack</h2>
           </header>
           <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-8 gap-4">
-            {technologies.map((item: any) => (
-              <div key={item.id} className="p-4 bg-secondary/10 rounded-2xl flex flex-col items-center gap-2 border border-border/50">
-                {item.image ? (
-                  <Image src={normalizeStorageUrl(item.image)} alt={item.title} width={32} height={32} className="object-contain" unoptimized />
-                ) : <Box className="w-6 h-6 opacity-20" />}
-                <span className="text-[8px] font-black uppercase text-center">{item.title}</span>
-              </div>
-            ))}
+            {technologies.map((item: any) => {
+              const itemImg = normalizeStorageUrl(item.image);
+              return (
+                <div key={item.id} className="p-4 bg-secondary/10 rounded-2xl flex flex-col items-center gap-2 border border-border/50">
+                  {itemImg ? (
+                    <Image src={itemImg} alt={item.title} width={32} height={32} className="object-contain" unoptimized />
+                  ) : <Box className="w-6 h-6 opacity-20" />}
+                  <span className="text-[8px] font-black uppercase text-center">{item.title}</span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -162,6 +161,7 @@ export function ToolsSection() {
                const angle = (idx / displayItems.length) * Math.PI * 2;
                const x = Math.cos(angle) * radius;
                const y = Math.sin(angle) * radius;
+               const itemImg = normalizeStorageUrl(item.image);
                
                return (
                  <div 
@@ -180,9 +180,9 @@ export function ToolsSection() {
                       transition={{ duration: orbitSpeed, repeat: Infinity, ease: "linear" }}
                     >
                        <div className="p-0.5 bg-background overflow-hidden flex items-center justify-center border-none">
-                          {item.image ? (
+                          {itemImg ? (
                             <Image 
-                              src={normalizeStorageUrl(item.image)} 
+                              src={itemImg} 
                               alt={item.title} 
                               width={28} 
                               height={28} 
