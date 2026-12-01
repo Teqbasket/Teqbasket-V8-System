@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -39,7 +40,7 @@ import {
   FileCheck2,
   FileCode,
   FileEdit,
-  FileSearch,
+  FileSearch2,
   FileText,
   Filter,
   Globe,
@@ -102,7 +103,7 @@ import {
   Gavel,
   Stethoscope
 } from 'lucide-react';
-import { collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp, where } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, updateDoc, addDoc, serverTimestamp, where, limit as firestoreLimit } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -166,6 +167,13 @@ import {
   Tooltip as ChartTooltip,
   Legend
 } from 'recharts';
+
+/**
+ * APN Project Hub - COMPACT COMMAND CENTER v15.0
+ * 
+ * Clinical redesign optimized for zero-latency discovery and maximum data density.
+ * Integrated with Cases, Licenses, Production Versions, and Real-time Telemetry.
+ */
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'APPROVED', 'DONE'];
 const TASK_PRIORITY_OPTIONS = [
@@ -520,14 +528,14 @@ export default function ProjectDetailNode() {
     if (!user || !taskForm.projectId) return;
     setIsProcessing('save_task');
     try {
-      const projectNode = projects.find(p => p.id === form.projectId);
+      const projectNode = projects.find(p => p.id === taskForm.projectId);
       const payload = {
-        ...form,
-        projectId: form.projectId,
-        clientId: projectNode?.clientId || form.clientId,
+        ...taskForm,
+        projectId: taskForm.projectId,
+        clientId: projectNode?.clientId || taskForm.clientId,
         projectTitle: projectNode?.title || 'Unknown',
         clientName: projectNode?.clientName || 'Unknown',
-        estimatedHours: parseFloat(form.estimatedHours) || 0
+        estimatedHours: parseFloat(taskForm.estimatedHours) || 0
       };
 
       const result = await createTaskNode(payload);
@@ -849,52 +857,39 @@ export default function ProjectDetailNode() {
           <ChevronRight className="w-3 h-3" />
           <span className="text-primary">{project.displayId}</span>
         </nav>
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
            <div>
               <h1 className="text-4xl font-black tracking-tighter uppercase font-headline">Project Details</h1>
               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-60">Project Command Center</p>
            </div>
+           <div className="flex items-center gap-3">
+              <Button variant="outline" className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-11 border-border/50">
+                 <Edit3 className="w-4 h-4" /> Edit
+              </Button>
+              <Button onClick={() => setIsTaskDialogOpen(true)} className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-11 bg-primary text-white shadow-xl">
+                 <Plus className="w-4 h-4" /> Add Task
+              </Button>
+              <DropdownMenu>
+                 <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="rounded-xl h-11 px-4 border-border/50 font-black uppercase text-[10px] tracking-widest gap-2">
+                       More <ChevronDown className="w-4 h-4" />
+                    </Button>
+                 </DropdownMenuTrigger>
+                 <DropdownMenuContent className="w-56 glass-card p-2 rounded-2xl">
+                    <DropdownMenuItem onClick={() => setIsCompletionDialogOpen(true)} className="rounded-xl gap-3 font-bold text-xs"><Rocket className="w-4 h-4" /> Finalize Project</DropdownMenuItem>
+                    <DropdownMenuItem asChild className="rounded-xl gap-3 font-bold text-xs"><Link href={`/dashboard/projects/${id}/report`}><FileText className="w-4 h-4" /> Completion Report</Link></DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-border/30" />
+                    <DropdownMenuItem className="rounded-xl gap-3 font-bold text-xs text-destructive"><Trash2 className="w-4 h-4" /> Archive Registry</DropdownMenuItem>
+                 </DropdownMenuContent>
+              </DropdownMenu>
+           </div>
         </div>
       </div>
 
-      {/* 2. COMMAND HEADER CARD */}
+      {/* 2. COMMAND HEADER CARD (Ribbon Metadata) */}
       <Card className="border-none glass-card shadow-2xl overflow-hidden rounded-[2.5rem]">
-        <CardContent className="p-8 space-y-8">
-           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-              <div className="flex items-center gap-6">
-                 <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center border border-primary/20 shadow-inner">
-                    <Stethoscope className="w-8 h-8 text-primary" />
-                 </div>
-                 <div>
-                    <h2 className="text-3xl font-black tracking-tight uppercase leading-none">{project.title}</h2>
-                    <p className="font-mono text-[10px] opacity-40 mt-1 uppercase">{project.displayId}</p>
-                 </div>
-              </div>
-              <div className="flex items-center gap-3">
-                 <Button variant="outline" className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-11 border-border/50">
-                    <Edit3 className="w-4 h-4" /> Edit
-                 </Button>
-                 <Button onClick={() => setIsTaskDialogOpen(true)} className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest h-11 bg-primary text-white shadow-xl">
-                    <Plus className="w-4 h-4" /> Add Task
-                 </Button>
-                 <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                       <Button variant="outline" className="rounded-xl h-11 px-4 border-border/50 font-black uppercase text-[10px] tracking-widest gap-2">
-                          More <ChevronDown className="w-4 h-4" />
-                       </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-56 glass-card p-2 rounded-2xl">
-                       <DropdownMenuItem onClick={() => setIsCompletionDialogOpen(true)} className="rounded-xl gap-3 font-bold text-xs"><Rocket className="w-4 h-4" /> Finalize Project</DropdownMenuItem>
-                       <DropdownMenuItem asChild className="rounded-xl gap-3 font-bold text-xs"><Link href={`/dashboard/projects/${id}/report`}><FileText className="w-4 h-4" /> Completion Report</Link></DropdownMenuItem>
-                       <DropdownMenuSeparator className="bg-border/30" />
-                       <DropdownMenuItem className="rounded-xl gap-3 font-bold text-xs text-destructive"><Trash2 className="w-4 h-4" /> Archive Registry</DropdownMenuItem>
-                    </DropdownMenuContent>
-                 </DropdownMenu>
-              </div>
-           </div>
-
-           {/* METADATA BAR */}
-           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6 pt-8 border-t border-border/20">
+        <CardContent className="p-8">
+           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6">
               <div className="space-y-1.5">
                  <Label className="text-[8px] font-black opacity-40">Client</Label>
                  <div className="flex items-center gap-2">
@@ -960,8 +955,6 @@ export default function ProjectDetailNode() {
              { id: 'files', label: 'Files' },
              { id: 'cases', label: 'Cases' },
              { id: 'blueprint', label: 'Blueprint' },
-             { id: 'desktop', label: 'Desktop View' },
-             { id: 'mobile', label: 'Mobile View' },
              { id: 'finance', label: 'Finance', icon: Lock },
              { id: 'invoices', label: 'Invoices' },
              { id: 'agreement', label: 'Agreement' },
@@ -1371,7 +1364,7 @@ export default function ProjectDetailNode() {
                     <div className="grid grid-cols-2 gap-6">
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Type / Category</Label>
-                          <Select value={caseForm.type} onValueChange={v => setCaseForm({...form, type: v})}>
+                          <Select value={caseForm.type} onValueChange={v => setCaseForm({...caseForm, type: v})}>
                              <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                              <SelectContent className="rounded-xl">
                                 {CASE_TYPE_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
@@ -1380,7 +1373,7 @@ export default function ProjectDetailNode() {
                        </div>
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label>
-                          <Select value={caseForm.priority} onValueChange={v => setCaseForm({...form, priority: v})}>
+                          <Select value={caseForm.priority} onValueChange={v => setCaseForm({...caseForm, priority: v})}>
                              <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                              <SelectContent className="rounded-xl">
                                 {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
@@ -1388,7 +1381,7 @@ export default function ProjectDetailNode() {
                           </Select>
                        </div>
                     </div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...form, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
                  </div>
 
                  <div className="space-y-8">
@@ -1396,7 +1389,7 @@ export default function ProjectDetailNode() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Billing Protocol</Label>
-                          <Select value={caseForm.billingType} onValueChange={v => setCaseForm({...form, billingType: v})}>
+                          <Select value={caseForm.billingType} onValueChange={v => setCaseForm({...caseForm, billingType: v})}>
                              <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                              <SelectContent className="rounded-xl">
                                 {CASE_BILLING_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
@@ -1405,7 +1398,7 @@ export default function ProjectDetailNode() {
                        </div>
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Payment Lifecycle</Label>
-                          <Select value={caseForm.paymentStatus} onValueChange={v => setCaseForm({...form, paymentStatus: v})}>
+                          <Select value={caseForm.paymentStatus} onValueChange={v => setCaseForm({...caseForm, paymentStatus: v})}>
                              <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                              <SelectContent className="rounded-xl">
                                 {CASE_PAYMENT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -1417,11 +1410,11 @@ export default function ProjectDetailNode() {
                     <div className="grid grid-cols-2 gap-6">
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Quote Value</Label>
-                          <Input type="number" value={caseForm.quoteAmount} onChange={e => setCaseForm({...form, quoteAmount: e.target.value})} className="h-11 rounded-xl" />
+                          <Input type="number" value={caseForm.quoteAmount} onChange={e => setCaseForm({...caseForm, quoteAmount: e.target.value})} className="h-11 rounded-xl" />
                        </div>
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase text-primary ml-1">Settled Value</Label>
-                          <Input type="number" value={caseForm.amountPaid} onChange={e => setCaseForm({...form, amountPaid: e.target.value})} className="h-11 rounded-xl" />
+                          <Input type="number" value={caseForm.amountPaid} onChange={e => setCaseForm({...caseForm, amountPaid: e.target.value})} className="h-11 rounded-xl" />
                        </div>
                     </div>
                  </div>
@@ -1446,15 +1439,15 @@ export default function ProjectDetailNode() {
                        </div>
                     </div>
                     <div className="space-y-6">
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Contact Details</Label><Input placeholder="e.g. Call Scheduled March 24" value={caseForm.contactDetails} onChange={e => setCaseForm({...form, contactDetails: e.target.value})} className="h-11 rounded-xl" /></div>
-                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Ledger Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...form, internalNotes: e.target.value})} className="min-h-[80px] rounded-2xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Contact Details</Label><Input placeholder="e.g. Call Scheduled March 24" value={caseForm.contactDetails} onChange={e => setCaseForm({...caseForm, contactDetails: e.target.value})} className="h-11 rounded-xl" /></div>
+                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Internal Ledger Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...caseForm, internalNotes: e.target.value})} className="min-h-[80px] rounded-2xl" /></div>
                     </div>
                  </div>
               </div>
            </div>
            <DialogFooter className="pt-8 border-t border-border/20 shrink-0 gap-3">
               <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
-              <Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title} className="flex-1 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest bg-primary text-white">
+              <Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title} className="flex-1 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest">
                  {isProcessing === 'save_case' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} 
                  {selectedCase ? 'Synchronize Registry' : 'Initialize Case'}
               </Button>
@@ -1600,7 +1593,7 @@ export default function ProjectDetailNode() {
                    <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><FileText className="w-4 h-4" /> Technical Blueprint</h3>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Task Title</Label>
-                      <Input placeholder="e.g. Logic Mesh Refinement" value={taskForm.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 rounded-xl font-bold" />
+                      <Input placeholder="e.g. Logic Mesh Refinement" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 rounded-xl font-bold" />
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Description</Label>
@@ -1610,7 +1603,7 @@ export default function ProjectDetailNode() {
                    <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Protocol</Label>
-                         <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}>
+                         <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v as any})}>
                             <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                             <SelectContent className="rounded-xl">
                                {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
@@ -1619,7 +1612,7 @@ export default function ProjectDetailNode() {
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Active Status</Label>
-                         <Select value={taskForm.status} onValueChange={v => setTaskForm({...taskForm, status: v})}>
+                         <Select value={taskForm.status} onValueChange={v => setTaskForm({...taskForm, status: v as any})}>
                             <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                             <SelectContent className="rounded-xl">
                                {TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -1710,3 +1703,4 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
+
