@@ -292,6 +292,26 @@ export default function ProjectDetailNode() {
   
   const [newCaseActivity, setNewCaseActivity] = useState('');
 
+  // --- TEMPORAL RESOLUTION KERNEL ---
+  // Relocated to ensures initialization before hook access.
+  const resolveDate = (val: any): Date | null => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    if (val && typeof val === 'object' && val._seconds !== undefined) {
+      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
+  };
+
+  const resolveDateValue = (val: any) => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    return new Date(val);
+  };
+
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
   
@@ -516,8 +536,8 @@ export default function ProjectDetailNode() {
     }
   };
 
-  const handleAttachmentUpload = async ( e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleAttachmentUpload = async ( Leeds: React.ChangeEvent<HTMLInputElement>) => {
+    const file = Leeds.target.files?.[0];
     if (!file || !user) return;
     
     setUploadProgress(1);
@@ -805,13 +825,6 @@ export default function ProjectDetailNode() {
   };
 
   const [form, setForm] = useState<any>({ team: [] });
-
-  const resolveDateValue = (val: any) => {
-    if (!val) return null;
-    if (typeof val.toDate === 'function') return val.toDate();
-    if (val instanceof Date) return val;
-    return new Date(val);
-  };
 
   if (projectLoading || !permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
@@ -2104,7 +2117,7 @@ export default function ProjectDetailNode() {
              </div>
           </div>
 
-          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 gap-3 shrink-0">
+          <div className="p-8 border-t border-border/30 bg-secondary/5 gap-3 shrink-0">
              <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} disabled={isProcessing !== false}>Abort</Button>
              <Button 
               onClick={handleCreateTask} 
@@ -2114,7 +2127,7 @@ export default function ProjectDetailNode() {
                 {isProcessing === 'save_task' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Task Node
              </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
@@ -2139,3 +2152,4 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
+
