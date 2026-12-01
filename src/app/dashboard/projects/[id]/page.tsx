@@ -39,7 +39,7 @@ import {
   FileCheck2,
   FileCode,
   FileEdit,
-  FileSearch2,
+  FileSearch,
   FileText,
   Filter,
   Globe,
@@ -202,7 +202,19 @@ const ICON_MAP: Record<string, any> = {
   Lightbulb: Lightbulb,
   Globe: Globe,
   Monitor: Monitor,
-  Smartphone: Smartphone
+  Smartphone: Smartphone,
+  Box: Box,
+  ClipboardList: ClipboardList,
+  FileCheck2: FileCheck2,
+  Layout: Layout,
+  Headset: Headset,
+  Lock: Lock,
+  PlusCircle: PlusCircle,
+  Rocket: Rocket,
+  ShieldAlert: ShieldAlert,
+  Puzzle: Box,
+  FileSearch: FileSearch,
+  UserCheck: UserCheck
 };
 
 const PROJECT_STATUSES = [
@@ -212,10 +224,9 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Center - STABILIZED v7.6
+ * APN Project Command Center - STABILIZED v8.0
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
- * FIXED: ReferenceError for Lightbulb and ensured unique React keys.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -345,7 +356,7 @@ export default function ProjectDetailNode() {
   if (!project || !client) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
-        <EmptyState icon={FileSearch2} title="Node Not Resolved" description="The requested project registry entry does not exist or has been clinically purged." actionLabel="Return to Project Desk" onAction={() => router.push('/dashboard/projects')} />
+        <EmptyState icon={FileSearch} title="Node Not Resolved" description="The requested project registry entry does not exist or has been clinically purged." actionLabel="Return to Project Desk" onAction={() => router.push('/dashboard/projects')} />
       </div>
     );
   }
@@ -390,7 +401,7 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
-      {/* 2. COMMAND HEADER CARD */}
+      {/* 2. COMMAND HEADER CARD (Metadata Ribbon) */}
       <Card className="border-none glass-card shadow-2xl overflow-hidden rounded-[2.5rem]">
         <CardContent className="p-6">
            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6 items-center">
@@ -472,171 +483,298 @@ export default function ProjectDetailNode() {
         </TabsList>
 
         <TabsContent value="overview" className="animate-fade-in-up mt-0 space-y-8">
-           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-              <div className="lg:col-span-4 space-y-8">
-                 <GlassCard className="p-8 h-full flex flex-col justify-center items-center text-center space-y-6">
-                    <h3 className="text-xl font-black uppercase tracking-tight">Mission Progress</h3>
-                    <div className="relative w-48 h-48 flex items-center justify-center">
-                       <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                          <circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-secondary/20" />
-                          <circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray="282.7" strokeDashoffset={282.7 - (282.7 * calculatedProgress) / 100} className="text-primary transition-all duration-1000 ease-out" />
-                       </svg>
-                       <div className="absolute inset-0 flex flex-col items-center justify-center">
-                          <span className="text-4xl font-black tracking-tighter">{calculatedProgress}%</span>
-                          <span className="text-[9px] font-black uppercase text-muted-foreground">Complete</span>
-                       </div>
+           {/* HIGH-FIDELITY DASHBOARD MESH */}
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              
+              {/* Mission Progress Card */}
+              <GlassCard className="p-10 flex flex-col items-center text-center space-y-8">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary">Mission Progress</h3>
+                 <div className="relative w-40 h-40 flex items-center justify-center">
+                    <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                       <circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-secondary/20" />
+                       <circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray="282.7" strokeDashoffset={282.7 - (282.7 * calculatedProgress) / 100} className="text-primary transition-all duration-1000 ease-out" />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                       <span className="text-4xl font-black tracking-tighter">{calculatedProgress}%</span>
+                       <span className="text-[8px] font-black uppercase text-muted-foreground">Complete</span>
                     </div>
+                 </div>
+                 <div className="space-y-4 w-full">
                     <StatusIndicator status="success" label="On Track" className="w-full justify-center h-10 rounded-xl" />
-                    
-                    <div className="w-full space-y-4 pt-4 border-t border-border/10">
-                       <div className="flex justify-between items-center text-[10px] font-black uppercase">
-                          <span className="opacity-40">Client Visibility</span>
-                          <Badge variant="success">PUBLIC</Badge>
-                       </div>
-                       <ProjectHealthIndicator project={project} showExplanation />
+                    <div className="flex justify-between items-center px-2">
+                       <span className="text-[10px] font-black uppercase opacity-40">Client Visibility</span>
+                       <Badge variant="success" className="text-[8px] h-5">PUBLIC</Badge>
                     </div>
-                 </GlassCard>
+                    <ProjectHealthIndicator project={project} />
+                 </div>
+              </GlassCard>
 
-                 <Card className="border-none glass-card p-8 space-y-6">
-                    <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                       <CheckCircle2 className="w-4 h-4" /> Activation Readiness
-                    </h4>
-                    <div className="space-y-3">
-                       {requirements.filter(r => r.metadata?.isMandatory).map((req: any) => {
-                          const key = req.metadata?.onboardingKey;
-                          const isDone = project.onboardingChecklist?.[key] === 'COMPLETED';
-                          return (
-                            <div key={req.id} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-transparent">
-                               <span className="text-[10px] font-bold uppercase truncate pr-4">{req.title}</span>
-                               {isDone ? <CheckCircle2 className="w-3.5 h-3.5 text-green-500" /> : <Clock className="w-3.5 h-3.5 text-muted-foreground/30" />}
-                            </div>
-                          );
-                       })}
-                    </div>
-                 </Card>
-              </div>
+              {/* Upcoming Milestones Card */}
+              <Card className="border-none glass-card p-10 flex flex-col">
+                 <div className="flex justify-between items-center mb-10">
+                    <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                       <Calendar className="w-5 h-5" /> Upcoming Milestones
+                    </h3>
+                    <Button variant="ghost" onClick={() => setActiveTab('timeline')} className="text-[9px] font-black text-primary uppercase gap-2">View Timeline <ArrowRight className="w-3 h-3" /></Button>
+                 </div>
+                 
+                 <div className="flex-1 space-y-6">
+                    {tasks.filter(t => t.status !== 'DONE' && t.dueDate).slice(0, 3).length === 0 ? (
+                      <EmptyState icon={Target} title="No milestones" description="Define technical delivery targets." className="border-none p-0" />
+                    ) : (
+                      tasks.filter(t => t.status !== 'DONE' && t.dueDate).slice(0, 3).map(t => (
+                        <div key={t.id} className="p-5 bg-secondary/5 rounded-3xl border border-border/40 group hover:border-primary/20 transition-all flex justify-between items-center">
+                           <div className="min-w-0">
+                              <p className="text-xs font-bold uppercase truncate">{t.title}</p>
+                              <p className="text-[8px] font-black text-muted-foreground uppercase mt-1">Due: {t.dueDate}</p>
+                           </div>
+                           <StatusIndicator status={t.priority} label={t.priority} showDot={false} className="h-5 text-[7px]" />
+                        </div>
+                      ))
+                    )}
+                 </div>
 
-              <div className="lg:col-span-5 space-y-8">
-                 <Card className="border-none glass-card p-10 h-full flex flex-col">
-                    <div className="flex justify-between items-center mb-8">
-                       <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><ClipboardCheck className="w-6 h-6 text-primary" /> Upcoming Milestones</h3>
-                       <Button variant="ghost" onClick={() => setActiveTab('timeline')} className="text-[10px] font-black text-primary uppercase gap-2">View Timeline <ArrowRight className="w-4 h-4" /></Button>
-                    </div>
-                    
-                    <div className="space-y-6 flex-1">
-                       {tasks.some(t => t.dueDate && isBefore(new Date(t.dueDate), startOfToday()) && t.status !== 'DONE') && (
-                         <div className="p-5 bg-destructive/5 rounded-2xl border-2 border-destructive/20 flex gap-4 animate-pulse">
-                            <AlertCircle className="w-6 h-6 text-destructive shrink-0" />
-                            <div className="space-y-1">
-                               <p className="text-[10px] font-black uppercase text-destructive">Registry Alert: Overdue Nodes</p>
-                               <p className="text-[11px] font-medium text-destructive/80">Multiple technical tasks have exceeded their assigned temporal terminus.</p>
-                            </div>
-                         </div>
-                       )}
+                 <Button variant="outline" className="w-full mt-10 rounded-2xl h-12 gap-2 font-black uppercase text-[10px] border-primary/20 text-primary">
+                    <Plus className="w-4 h-4" /> Add Milestone
+                 </Button>
+              </Card>
 
-                       <div className="grid grid-cols-1 gap-4">
-                          {tasks.filter(t => t.status !== 'DONE').slice(0, 3).map((t: any) => (
-                            <div key={t.id} className="p-5 bg-secondary/5 rounded-[2rem] border border-border/40 flex justify-between items-center group hover:border-primary/20 transition-all">
-                               <div className="flex items-center gap-4">
-                                  <div className="w-10 h-10 rounded-xl bg-background border border-border/50 flex items-center justify-center">
-                                     <Zap className="w-5 h-5 text-primary" />
-                                  </div>
-                                  <div>
-                                     <p className="font-bold text-sm uppercase truncate max-w-[200px]">{t.title}</p>
-                                     <p className="text-[9px] font-black text-muted-foreground uppercase mt-1">Due: {t.dueDate || 'TBD'}</p>
-                                  </div>
-                               </div>
-                               <StatusIndicator status={t.status} label={t.status} className="h-6" />
-                            </div>
-                          ))}
-                       </div>
-                    </div>
+              {/* Capital & Finance Status (Gated) */}
+              <Card className="border-none glass-card p-10 space-y-10">
+                 <div className="flex justify-between items-center">
+                    <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                       <DollarSign className="w-5 h-5" /> Capital Status
+                    </h3>
+                    {hasPermission(APN_PERMISSIONS.FINANCE_READ) && (
+                       <Button variant="ghost" onClick={() => setActiveTab('finance')} className="h-8 p-0 text-primary"><ArrowUpRight className="w-4 h-4" /></Button>
+                    )}
+                 </div>
 
-                    <div className="pt-10 border-t border-border/10 space-y-6 mt-10">
-                       <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Mission Cases (Support)</h4>
-                       {cases.length === 0 ? (
-                         <p className="text-xs font-bold text-muted-foreground opacity-30 italic">No technical incidents recorded.</p>
-                       ) : (
-                         <div className="space-y-2">
-                            {cases.slice(0, 2).map((c: any) => (
-                              <div key={c.id} className="flex items-center justify-between p-3 bg-secondary/10 rounded-xl">
-                                 <span className="text-[10px] font-bold uppercase">{c.title}</span>
-                                 <StatusIndicator status={c.status} label={c.status} showDot={false} className="h-5" />
-                              </div>
-                            ))}
-                         </div>
-                       )}
-                    </div>
-                 </Card>
-              </div>
-
-              <div className="lg:col-span-3 space-y-8">
                  {hasPermission(APN_PERMISSIONS.FINANCE_READ) ? (
-                   <Card className="border-none glass-card p-8 space-y-6">
-                      <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                        <DollarSign className="w-4 h-4" /> Capital Status
-                      </h4>
-                      <div className="space-y-4">
+                   <div className="space-y-8">
+                      <div className="space-y-3">
                          <div className="flex justify-between items-end">
-                            <span className="text-[9px] font-black uppercase opacity-40">Settled Ratio</span>
-                            <span className="text-sm font-black">{projectInvoices.length > 0 ? Math.round((projectInvoices.filter((i: any) => i.status === 'PAID').length / projectInvoices.length) * 100) : 0}%</span>
+                            <p className="text-[9px] font-black uppercase opacity-40">Settled Ratio</p>
+                            <p className="text-xl font-black">
+                               {projectInvoices.length > 0 ? Math.round((projectInvoices.filter((i: any) => i.status === 'PAID').length / projectInvoices.length) * 100) : 0}%
+                            </p>
                          </div>
-                         <Progress value={projectInvoices.length > 0 ? (projectInvoices.filter((i: any) => i.status === 'PAID').length / projectInvoices.length) * 100 : 0} className="h-1" />
-                         <div className="grid grid-cols-2 gap-4 pt-2">
-                            <div className="p-3 bg-secondary/5 rounded-xl border border-border/50">
-                               <p className="text-[8px] font-black uppercase opacity-40">Billed</p>
-                               <p className="text-sm font-black">${projectInvoices.reduce((acc: number, curr: any) => acc + curr.total, 0).toLocaleString()}</p>
-                            </div>
-                            <div className="p-3 bg-secondary/5 rounded-xl border border-border/50">
-                               <p className="text-[8px] font-black uppercase opacity-40">Paid</p>
-                               <p className="text-sm font-black text-green-600">${projectInvoices.reduce((acc: number, curr: any) => acc + curr.amountPaid, 0).toLocaleString()}</p>
-                            </div>
+                         <Progress value={projectInvoices.length > 0 ? (projectInvoices.filter((i: any) => i.status === 'PAID').length / projectInvoices.length) * 100 : 0} className="h-2" />
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-6">
+                         <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50">
+                            <p className="text-[9px] font-black uppercase text-muted-foreground opacity-40 mb-1">Billed</p>
+                            <p className="text-lg font-black">${projectInvoices.reduce((acc: number, curr: any) => acc + (curr.total || 0), 0).toLocaleString()}</p>
+                         </div>
+                         <div className="p-6 bg-green-500/5 rounded-3xl border border-green-500/20">
+                            <p className="text-[9px] font-black uppercase text-green-600 opacity-60 mb-1">Paid</p>
+                            <p className="text-lg font-black text-green-600">${projectInvoices.reduce((acc: number, curr: any) => acc + (curr.amountPaid || 0), 0).toLocaleString()}</p>
                          </div>
                       </div>
-                   </Card>
+                   </div>
                  ) : (
-                   <Card className="border-none glass-card p-8 flex flex-col items-center justify-center text-center space-y-4 opacity-40 grayscale">
-                      <Lock className="w-8 h-8 text-muted-foreground" />
-                      <p className="text-[9px] font-black uppercase tracking-widest">Capital Ledger Restricted</p>
-                   </Card>
+                   <div className="flex-1 flex flex-col items-center justify-center space-y-4 opacity-40 grayscale">
+                      <Lock className="w-12 h-12 text-muted-foreground" />
+                      <p className="text-[10px] font-black uppercase tracking-widest text-center">Identity Node Restricted from Capital Ledger</p>
+                   </div>
                  )}
+              </Card>
 
-                 <Card className="border-none glass-card p-8 space-y-6">
-                    <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                       <Globe className="w-4 h-4" /> DevOps Health
-                    </h4>
+              {/* DevOps Health Card */}
+              <Card className="border-none glass-card p-10 flex flex-col">
+                 <div className="flex justify-between items-center mb-10">
+                    <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                       <Globe className="w-5 h-5" /> DevOps Health
+                    </h3>
+                    <Button variant="ghost" onClick={() => setActiveTab('devops')} className="h-8 p-0 text-primary"><ArrowUpRight className="w-4 h-4" /></Button>
+                 </div>
+                 
+                 <div className="flex-1 flex flex-col items-center justify-center">
                     {domains.length === 0 ? (
-                      <p className="text-[10px] font-bold text-muted-foreground opacity-40 italic">No infrastructure nodes resolved.</p>
+                      <EmptyState icon={Monitor} title="No Infrastructure" description="Add technical nodes to monitor health." className="border-none p-0" />
                     ) : (
-                      <div className="space-y-4">
-                         {domains.slice(0, 1).map((dom: any) => (
-                           <div key={dom.id} className="space-y-3">
-                              <p className="text-xs font-black uppercase truncate">{dom.domain}</p>
-                              <div className="flex items-center justify-between">
-                                 <StatusIndicator status={dom.monitoringStatus || 'ACTIVE'} label={dom.monitoringStatus || 'STABLE'} />
-                                 <span className="text-[9px] font-bold opacity-40 uppercase">TLS Verified</span>
+                      <div className="w-full space-y-4">
+                        {domains.slice(0, 2).map(d => (
+                          <div key={d.id} className="p-5 bg-secondary/5 border border-border/40 rounded-[2rem] flex items-center justify-between group hover:border-primary/20 transition-all">
+                             <div className="min-w-0">
+                                <p className="font-bold text-xs truncate">{d.domain}</p>
+                                <p className="text-[8px] font-black uppercase text-primary mt-1">TLS VERIFIED</p>
+                             </div>
+                             <StatusIndicator status={d.monitoringStatus} label={d.monitoringStatus} showDot={false} className="h-5" />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                 </div>
+              </Card>
+
+              {/* Artifact Registry Card */}
+              <Card className="border-none glass-card p-10 flex flex-col">
+                 <div className="flex justify-between items-center mb-10">
+                    <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                       <FileText className="w-5 h-5" /> Artifact Registry
+                    </h3>
+                    <Button variant="ghost" onClick={() => setActiveTab('files')} className="h-8 p-0 text-primary"><ArrowUpRight className="w-4 h-4" /></Button>
+                 </div>
+                 
+                 <div className="flex-1 space-y-4">
+                    {aggregatedDocs.length === 0 ? (
+                      <p className="text-xs font-bold text-muted-foreground opacity-30 text-center py-10">No artifacts resolved.</p>
+                    ) : (
+                      aggregatedDocs.slice(0, 4).map(doc => (
+                        <div key={doc.id} className="flex items-center gap-4 p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all group cursor-pointer" onClick={() => window.open(doc.url)}>
+                           <FileIconLucide className="w-5 h-5 text-primary opacity-40 group-hover:opacity-100" />
+                           <span className="text-[10px] font-bold uppercase truncate flex-1">{doc.title}</span>
+                           <Download className="w-3 h-3 opacity-0 group-hover:opacity-40 transition-opacity" />
+                        </div>
+                      ))
+                    )}
+                 </div>
+              </Card>
+
+              {/* Activation Readiness Card */}
+              <Card className="border-none glass-card p-10 space-y-10">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                    <ShieldCheck className="w-5 h-5" /> Activation Readiness
+                 </h3>
+                 <div className="space-y-4">
+                    {requirements.filter(r => r.metadata?.isMandatory).map((req: any) => {
+                       const isDone = project.onboardingChecklist?.[req.metadata?.onboardingKey] === 'COMPLETED';
+                       return (
+                         <div key={req.id} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent">
+                            <span className="text-[10px] font-bold uppercase truncate pr-4">{req.title}</span>
+                            {isDone ? <CheckCircle2 className="w-4 h-4 text-green-500" /> : <Clock className="w-4 h-4 text-muted-foreground/30" />}
+                         </div>
+                       );
+                    })}
+                 </div>
+              </Card>
+
+              {/* Tasks Summary */}
+              <Card className="border-none glass-card p-10 flex flex-col">
+                 <div className="flex justify-between items-center mb-10">
+                    <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                       <ListTodo className="w-5 h-5" /> Tasks Summary
+                    </h3>
+                    <Button variant="ghost" onClick={() => setActiveTab('tasks')} className="h-8 p-0 text-primary"><ArrowUpRight className="w-4 h-4" /></Button>
+                 </div>
+                 <div className="flex-1 flex flex-col items-center justify-center">
+                    {tasks.length === 0 ? (
+                      <EmptyState icon={ClipboardCheck} title="No tasks" description="Initialize technical mission nodes." className="border-none p-0" />
+                    ) : (
+                      <div className="w-full space-y-3">
+                         {tasks.slice(0, 3).map(t => (
+                           <div key={t.id} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl">
+                              <span className="text-[10px] font-bold uppercase truncate">{t.title}</span>
+                              <StatusIndicator status={t.status} label={t.status} showDot={false} className="h-5" />
+                           </div>
+                         ))}
+                      </div>
+                    )}
+                 </div>
+                 <Button onClick={() => setIsTaskDialogOpen(true)} variant="outline" className="w-full mt-10 rounded-xl h-11 uppercase font-black text-[9px] gap-2 border-border/50">
+                    <Plus className="w-4 h-4" /> Add Task
+                 </Button>
+              </Card>
+
+              {/* Cases Summary */}
+              <Card className="border-none glass-card p-10 flex flex-col">
+                 <div className="flex justify-between items-center mb-10">
+                    <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                       <Briefcase className="w-5 h-5" /> Cases Summary
+                    </h3>
+                    <Button variant="ghost" onClick={() => setActiveTab('cases')} className="h-8 p-0 text-primary"><ArrowUpRight className="w-4 h-4" /></Button>
+                 </div>
+                 <div className="flex-1 flex flex-col items-center justify-center">
+                    {cases.length === 0 ? (
+                      <EmptyState icon={Target} title="No cases" description="No discovery incidents recorded." className="border-none p-0" />
+                    ) : (
+                      <div className="w-full space-y-3">
+                         {cases.slice(0, 3).map(c => (
+                           <div key={c.id} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl">
+                              <span className="text-[10px] font-bold uppercase truncate">{c.title}</span>
+                              <Badge variant="outline" className="text-[7px] font-black h-5">{c.status}</Badge>
+                           </div>
+                         ))}
+                      </div>
+                    )}
+                 </div>
+              </Card>
+
+              {/* Team Summary */}
+              <Card className="border-none glass-card p-10 flex flex-col">
+                 <div className="flex justify-between items-center mb-10">
+                    <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                       <Users className="w-5 h-5" /> Team Summary
+                    </h3>
+                    <Button variant="ghost" onClick={() => setActiveTab('team')} className="h-8 p-0 text-primary"><ArrowUpRight className="w-4 h-4" /></Button>
+                 </div>
+                 <div className="flex-1">
+                    {projectMembers.length === 0 ? (
+                      <EmptyState icon={Users} title="No team members" description="Add personnel to assign ownership." className="border-none p-0" />
+                    ) : (
+                      <div className="grid grid-cols-1 gap-4">
+                         {projectMembers.map(member => (
+                           <div key={member.id} className="flex items-center gap-4 p-4 bg-secondary/5 rounded-2xl">
+                              <Avatar className="h-8 w-8 border border-border/50">
+                                 <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                              </Avatar>
+                              <div>
+                                 <p className="text-[10px] font-bold uppercase">{member.name}</p>
+                                 <p className="text-[8px] font-black text-muted-foreground uppercase opacity-60">{member.designation}</p>
                               </div>
                            </div>
                          ))}
                       </div>
                     )}
-                 </Card>
+                 </div>
+              </Card>
 
-                 <Card className="border-none glass-card p-8 space-y-6">
-                    <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                       <FileText className="w-4 h-4" /> Artifact Registry
-                    </h4>
-                    <div className="space-y-2">
-                       {aggregatedDocs.slice(0, 3).map((doc: any) => (
-                         <div key={doc.id} className="flex items-center gap-3 p-2 hover:bg-primary/5 rounded-lg transition-all group cursor-pointer">
-                            <FileIconLucide className="w-3.5 h-3.5 text-primary opacity-40 group-hover:opacity-100" />
-                            <span className="text-[10px] font-bold truncate flex-1 uppercase">{doc.title}</span>
-                         </div>
-                       ))}
-                       {aggregatedDocs.length === 0 && <p className="text-[10px] italic opacity-40">No artifacts resolved.</p>}
-                    </div>
-                 </Card>
-              </div>
+              {/* Licenses Card */}
+              <Card className="border-none glass-card p-10 flex flex-col">
+                 <div className="flex justify-between items-center mb-10">
+                    <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                       <ShieldCheck className="w-5 h-5" /> Licenses
+                    </h3>
+                    <Button variant="ghost" onClick={() => setActiveTab('blueprint')} className="h-8 p-0 text-primary"><ArrowUpRight className="w-4 h-4" /></Button>
+                 </div>
+                 <div className="flex-1 flex flex-col items-center justify-center">
+                    {!project.requiresLicense ? (
+                      <EmptyState icon={BadgeCheck} title="Standard Protocol" description="This mission does not require specialized licensing." className="border-none p-0" />
+                    ) : (
+                      <div className="w-full p-6 bg-primary/5 rounded-[2rem] border border-primary/20 text-center space-y-4">
+                         <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center mx-auto shadow-xl"><ShieldCheck className="w-6 h-6 text-primary" /></div>
+                         <div><p className="text-[10px] font-black uppercase">Software Entitlement</p><p className="text-xs font-bold text-primary">ACTIVE & SYNCED</p></div>
+                      </div>
+                    )}
+                 </div>
+              </Card>
+
+              {/* Recent Activity Card */}
+              <Card className="border-none glass-card p-10 flex flex-col">
+                 <div className="flex justify-between items-center mb-10">
+                    <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                       <HistoryIcon className="w-5 h-5" /> Recent Activity
+                    </h3>
+                    <Button variant="ghost" onClick={() => setActiveTab('activity')} className="h-8 p-0 text-primary"><ArrowUpRight className="w-4 h-4" /></Button>
+                 </div>
+                 <div className="flex-1 overflow-y-auto max-h-[250px] custom-scrollbar space-y-4">
+                    {projectLogs.length === 0 ? (
+                      <p className="text-[10px] font-bold text-muted-foreground opacity-40 text-center py-10">No recent activity detected.</p>
+                    ) : (
+                      projectLogs.map(log => (
+                        <div key={log.id} className="flex gap-4 group">
+                           <div className="w-8 h-8 rounded-lg bg-secondary/10 flex items-center justify-center border border-border/50 shrink-0"><Activity className="w-4 h-4 text-primary opacity-40" /></div>
+                           <div className="min-w-0 flex-1">
+                              <p className="text-[10px] font-black uppercase truncate">{log.action?.replace(/_/g, ' ')}</p>
+                              <p className="text-[8px] font-bold opacity-40 uppercase">{format(resolveDate(log.createdAt)!, 'HH:mm')}</p>
+                           </div>
+                        </div>
+                      ))
+                    )}
+                 </div>
+              </Card>
            </div>
         </TabsContent>
 
@@ -973,4 +1111,3 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
-
