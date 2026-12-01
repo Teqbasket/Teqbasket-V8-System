@@ -40,7 +40,8 @@ export async function generateMetadata(): Promise<Metadata> {
     try {
       const url = seo?.canonicalBaseUrl || defaultMeta.rootDomain;
       const protocol = url.startsWith('http') ? '' : 'https://';
-      return new URL(`${protocol}${url.replace(/\/+$/, '')}`);
+      const cleanUrl = url.replace(/\/+$/, '');
+      return new URL(`${protocol}${cleanUrl}`);
     } catch {
       return new URL(`https://${defaultMeta.rootDomain}`);
     }
@@ -107,8 +108,11 @@ export default async function RootLayout({
     }
   }
 
-  const seoRes = await getSEOConfiguration();
-  const gaId = seoRes.data?.googleVerification; 
+  let gaId = '';
+  try {
+    const seoRes = await getSEOConfiguration();
+    gaId = seoRes.data?.googleVerification || '';
+  } catch (e) {}
 
   return (
     <html lang="en" suppressHydrationWarning>

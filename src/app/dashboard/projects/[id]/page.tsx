@@ -104,7 +104,8 @@ import {
   Terminal,
   Receipt,
   SearchX,
-  Workflow
+  Workflow,
+  ListTodo
 } from 'lucide-react';
 import { 
   collection, 
@@ -184,10 +185,11 @@ import {
 import { usePresence } from '@/hooks/use-presence';
 
 /**
- * APN Project Hub - ARCHITECTURAL REDESIGN v6.0
+ * APN Project Hub - ARCHITECTURAL REDESIGN v6.5
  * 
  * Compact high-fidelity command center aligned with reference design.
- * FIXED: Syntax anomaly causing build failure and missing destructured variables.
+ * FIXED: ReferenceError for ListTodo, serviceNode, and projectLogs.
+ * FIXED: Initialization order for technical date resolution.
  */
 
 export default function ProjectDetailNode() {
@@ -222,6 +224,7 @@ export default function ProjectDetailNode() {
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
+  const [selectedTask, setSelectedTask] = useState<any>(null);
 
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
@@ -238,7 +241,6 @@ export default function ProjectDetailNode() {
 
   const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', tasksConstraints, 100, permissionsLoaded && !!id);
   const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded);
-  const { data: userTimeEntries } = useQueryMesh<any>('timeEntries', [where('userId', '==', user?.uid || ''), where('date', '==', format(new Date(), 'yyyy-MM-dd'))]);
   
   const { data: cases } = useQueryMesh<any>(`projects/${id}/cases`, [where('isDeleted', '==', false)], 50, !!id);
   const { data: versions } = useQueryMesh<any>(`projects/${id}/versions`, [where('isDeleted', '==', false), orderBy('capturedAt', 'desc')], 50, !!id);
@@ -250,6 +252,16 @@ export default function ProjectDetailNode() {
   const { data: domains } = useQueryMesh<any>('domains', [where('projectId', '==', id)]);
   const { data: chatRooms } = useQueryMesh<any>('chatRooms', [where('projectId', '==', id)]);
   const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE')], 100);
+  const { data: projectLogs } = useQueryMesh<any>('auditLogs', [
+    where('resourceId', '==', id),
+    where('isDeleted', '==', false),
+    orderBy('createdAt', 'desc')
+  ], 50, !!id);
+
+  const serviceNode = useMemo(() => 
+    services.find((s: any) => s.id === project?.serviceId),
+    [services, project?.serviceId]
+  );
 
   const [taskForm, setTaskForm] = useState({ title: '', description: '', priority: 'NORMAL', status: 'TODO', assignees: [], projectId: id });
 
@@ -258,7 +270,10 @@ export default function ProjectDetailNode() {
     setIsProcessing('save_task');
     try {
       const res = await createTaskNode({ ...taskForm, projectId: id, clientName: client?.company || project?.clientName });
-      if (res.success) { toast({ title: "Task Initialized" }); setIsTaskDialogOpen(true); }
+      if (res.success) { 
+        toast({ title: "Task Initialized" }); 
+        setIsTaskDialogOpen(false); 
+      }
     } finally { setIsProcessing(false); }
   };
 
@@ -739,7 +754,7 @@ export default function ProjectDetailNode() {
               <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center mx-auto border border-primary/20"><Rocket className="w-12 h-12 text-primary" /></div>
               <div className="space-y-4">
                  <h2 className="text-4xl font-black uppercase tracking-tighter">Mission Terminus</h2>
-                 <p className="text-lg font-medium text-muted-foreground max-w-xl mx-auto leading-relaxed">Finalize the production registry node, stabilize binary artifacts, and initialize the support handshake cycle.</p>
+                 <p className="text-lg font-medium text-muted-foreground max-xl mx-auto leading-relaxed">Finalize the production registry node, stabilize binary artifacts, and initialize the support handshake cycle.</p>
               </div>
               <Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] bg-primary text-white font-black uppercase text-xs tracking-widest shadow-3xl">Initialize Completion Protocol</Button>
            </Card>
@@ -753,7 +768,7 @@ export default function ProjectDetailNode() {
              <div className="flex items-center gap-4"><div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20"><Target className="w-7 h-7 text-primary" /></div><DialogTitle className="text-2xl font-black uppercase tracking-tight">Initialize Task Node</DialogTitle></div>
              <Button variant="ghost" size="icon" onClick={() => setIsTaskDialogOpen(false)}><X className="w-6 h-6" /></Button>
           </header>
-          <div className="flex-1 py-8 px-10 space-y-8 overflow-y-auto custom-scrollbar">
+          <div className="flex-1 py-8 px-10 space-y-8 overflow-y-auto custom-scrollbar pr-4">
              <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
              <div className="space-y-2"><Label className="text-[10px] font-black uppercase">Technical Brief</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
           </div>

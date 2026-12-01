@@ -117,6 +117,7 @@ export default function GlobalTaskRegistry() {
   const { user } = useUser();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
+  const router = useRouter();
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
@@ -229,7 +230,6 @@ export default function GlobalTaskRegistry() {
     formData.append('file', file);
     
     try {
-      // SECURE: Propagate using MEDIA category
       const result = await propagateMediaToRemote(formData, 'MEDIA');
       if (result.success && result.url) {
         const attachment = {
