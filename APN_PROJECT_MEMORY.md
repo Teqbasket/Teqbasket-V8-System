@@ -12,8 +12,8 @@ The Project Hub is a 15-node discovery mesh that orchestrates the entire product
 
 ### 📋 Registry Tabs & Content
 1.  **Overview**: 360-degree command dashboard (Progress, Milestones, Finance, DevOps, Artifacts, Readiness, Tasks, Cases, Team, Licenses, Activity).
-2.  **Timeline**: 11-node lifecycle stepper, temporal telemetry ribbon, and automated reminder schedule.
-3.  **Tasks**: Technical deliverable mesh (TODO to DONE) with integrated time-tracking and review flow.
+2.  **Timeline**: 11-node lifecycle stepper, temporal telemetry ribbon, and automated reminder schedule (14, 7, 3, 1d).
+3.  **Tasks**: Technical deliverable mesh (TODO to DONE) with integrated time-tracking, review flow, and high-fidelity intake dialog.
 4.  **Cases**: Technical discovery incidents (Bug, Support, Update) with reproduction mesh and activity logs.
 5.  **Team**: Personnel mesh with identity avatars and status indicators.
 6.  **Files**: Binary artifact registry for documents, reports, and assets.
@@ -36,3 +36,8 @@ The Project Hub is a 15-node discovery mesh that orchestrates the entire product
 - **Tasks**: TODO, READY, IN_PROGRESS, BLOCKED, SUBMITTED, CHANGES_REQUESTED, APPROVED, DONE.
 - **Project**: PLANNING, APPROVED, ACTIVE, DEVELOPMENT, TESTING, CLIENT_REVIEW, COMPLETED, PUBLISHED, ARCHIVED.
 - **Finance**: DRAFT, SENT, VIEWED, PARTIALLY_PAID, PAID, OVERDUE, VOID.
+
+## 🛠️ Stabilized Components
+- **Task Creation Engine**: 3-section intake node with real-time Task ID preview and workload sentinel.
+- **Project Timeline**: Serpentine lifecycle stepper and automated deadline mesh.
+- **Overview Hub**: Explainable health signals and aggregated registry summaries.
