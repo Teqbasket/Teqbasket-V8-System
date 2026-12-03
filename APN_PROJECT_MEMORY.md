@@ -1,0 +1,38 @@
+# APN Business OS - Project Memory
+
+## 🏗️ System Architecture
+- **Framework**: Next.js 15.5 (App Router), React 19.
+- **Styling**: Tailwind CSS, Shadcn UI, Framer Motion.
+- **Registry Node (Database)**: Firebase Firestore (Memory-cache optimized).
+- **Identity Mesh**: Firebase Auth with MFA and OTP protocols.
+- **Asset Registry**: Remote CPanel propagation for large assets (up to 100GB).
+
+## 🚀 Mission Hub (Project Details)
+The Project Hub is a 15-node discovery mesh that orchestrates the entire production lifecycle.
+
+### 📋 Registry Tabs & Content
+1.  **Overview**: 360-degree command dashboard (Progress, Milestones, Finance, DevOps, Artifacts, Readiness, Tasks, Cases, Team, Licenses, Activity).
+2.  **Timeline**: 11-node lifecycle stepper, temporal telemetry ribbon, and automated reminder schedule.
+3.  **Tasks**: Technical deliverable mesh (TODO to DONE) with integrated time-tracking and review flow.
+4.  **Cases**: Technical discovery incidents (Bug, Support, Update) with reproduction mesh and activity logs.
+5.  **Team**: Personnel mesh with identity avatars and status indicators.
+6.  **Files**: Binary artifact registry for documents, reports, and assets.
+7.  **Blueprint**: Technical narrative and service module specifications.
+8.  **Finance**: (Gated) Budget vs. Actual telemetry and capital stabilization nodes.
+9.  **Invoices**: Capital node ledger (Draft to Paid) with Stripe integration.
+10. **Agreement**: Strategic instruments and legal signature mesh.
+11. **Communication**: Real-time chat channels and handoff missions.
+12. **Changes**: Production versioning and historical snapshots.
+13. **DevOps**: Infrastructure node monitoring and endpoint health.
+14. **Activity**: Forensic audit ledger for all mission-critical transitions.
+15. **Completion**: Terminal protocol and support cycle initialization.
+
+## 🔒 Security Kernel (RBAC)
+- **Roles**: SUPER_ADMIN, OWNER, CEO, CTO, CFO, COO, CORE_TEAM, FINANCE, MARKETING, SUPPORT, CLIENT, EMPLOYEE, COMMENT_USER.
+- **Gated Nodes**: Finance (FINANCE_READ), System Settings (SYSTEM_SETTINGS_MANAGE), Admin Reviews (IDENTITY_VERIFY_REVIEW).
+- **Identity Verification**: Mandatory for sensitive registry access.
+
+## 📅 Status Protocols
+- **Tasks**: TODO, READY, IN_PROGRESS, BLOCKED, SUBMITTED, CHANGES_REQUESTED, APPROVED, DONE.
+- **Project**: PLANNING, APPROVED, ACTIVE, DEVELOPMENT, TESTING, CLIENT_REVIEW, COMPLETED, PUBLISHED, ARCHIVED.
+- **Finance**: DRAFT, SENT, VIEWED, PARTIALLY_PAID, PAID, OVERDUE, VOID.
