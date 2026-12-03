@@ -455,6 +455,9 @@ export interface ProjectCase extends BaseEntity {
   title: string;
   type: CaseType;
   description: string;
+  expectedBehavior?: string;
+  actualBehavior?: string;
+  stepsToReproduce?: string;
   reportedAt: any;
   contactDetails?: string;
   assignedStaff: string[];
@@ -1009,6 +1012,8 @@ export interface Reminder extends BaseEntity {
   status: ReminderStatus;
   type: 'ONE_TIME' | 'RECURRING';
   recurrence?: RecurrenceRule;
+  name: string;
+  email: string;
   nextOccurrence?: any;
   parentId?: string; // ID of the series master
   isSeriesMaster: boolean;

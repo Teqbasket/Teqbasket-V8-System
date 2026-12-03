@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -9,8 +10,9 @@ import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
 
 /**
- * APN Project Governance Kernel
+ * APN Project Governance Kernel - UPDATED v2.0
  * Orchestrates technical discovery cases and high-fidelity production versions.
+ * RECALIBRATED: Expanded case stabilization to include behavior telemetry and reproduction mesh.
  */
 
 export async function stabilizeProjectCase(projectId: string, data: any) {
