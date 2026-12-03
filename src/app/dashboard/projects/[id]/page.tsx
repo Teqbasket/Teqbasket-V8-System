@@ -41,13 +41,12 @@ import {
   FileCode,
   FileEdit,
   FileSearch,
-  FileSignature,
   FileText,
   Filter,
   Globe,
   Hammer,
   Headset,
-  History as HistoryIconLucide,
+  History as HistoryIcon,
   ImageIcon,
   Inbox,
   Info,
@@ -80,7 +79,6 @@ import {
   Send,
   SendHorizontal,
   Settings,
-  Settings2,
   Shield,
   ShieldAlert,
   ShieldCheck,
@@ -115,11 +113,20 @@ import {
   Timer as TimerIcon,
   Flag,
   Check,
+  Hash,
+  Type,
+  Link as LinkIcon,
+  Settings2,
   Bold,
   Italic,
   Underline,
   List,
-  Link as LinkIcon
+  BellRing,
+  Circle,
+  History as HistoryIconLucide,
+  CalendarDays,
+  FileSignature,
+  PenTool
 } from 'lucide-react';
 import { 
   collection, 
@@ -211,7 +218,7 @@ const ICON_MAP: Record<string, any> = {
   Smartphone: Smartphone,
   Box: Box,
   ClipboardList: ClipboardList,
-  FileCheck2: FileCheck,
+  FileCheck: FileCheck,
   Layout: Layout,
   Headset: Headset,
   Lock: Lock,
@@ -219,7 +226,7 @@ const ICON_MAP: Record<string, any> = {
   Rocket: Rocket,
   ShieldAlert: ShieldAlert,
   Puzzle: Box,
-  FileSearch2: FileSearch,
+  FileSearch: FileSearch,
   UserCheck: UserCheck,
   ArrowRight: ArrowRight,
   ListTodo: ListTodo,
@@ -243,29 +250,12 @@ const LIFECYCLE_NODES = [
 ];
 
 /**
- * APN Project Command Center - STABILIZED v12.0
+ * APN Project Command Center - STABILIZED v13.0
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
- * FIXED: ReferenceError for handleSave, handleCorrection and handleTitleChange.
- * FIXED: Lucide-react import manifest synchronization for Hash, Type, LinkIcon.
+ * FIXED: ReferenceError for Hash, Type, LinkIcon, handleSave, and handleCorrection.
  */
 export default function ProjectDetailNode() {
-  // --- TEMPORAL RESOLUTION KERNEL ---
-  const resolveDate = (val: any): Date | null => {
-    if (!val) return null;
-    if (typeof val.toDate === 'function') return val.toDate();
-    if (val instanceof Date) return val;
-    if (val && typeof val === 'object' && val._seconds !== undefined) {
-      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
-    }
-    const d = new Date(val);
-    return isNaN(d.getTime()) ? null : d;
-  };
-
-  const resolveDateValue = (val: any) => {
-    return resolveDate(val);
-  };
-
   const params = useParams();
   const id = params?.id as string;
   const router = useRouter();
@@ -296,6 +286,18 @@ export default function ProjectDetailNode() {
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+
+  // --- TEMPORAL RESOLUTION KERNEL ---
+  const resolveDate = (val: any): Date | null => {
+    if (!val) return null;
+    if (typeof val.toDate === 'function') return val.toDate();
+    if (val instanceof Date) return val;
+    if (val && typeof val === 'object' && val._seconds !== undefined) {
+      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
+  };
 
   const tasksConstraints = useMemo(() => {
     if (!user || !permissionsLoaded || !profile || !id) return [where('isDeleted', '==', true)];
@@ -361,6 +363,13 @@ export default function ProjectDetailNode() {
 
   const handleTitleChange = (title: string) => {
     setTaskForm((prev: any) => ({ ...prev, title }));
+  };
+
+  const handleAddBudgetItem = () => {
+    setTaskForm((prev: any) => ({
+      ...prev,
+      internalBudgetItems: [...(prev.internalBudgetItems || []), { id: Math.random().toString(36).slice(2), label: '', amount: '0' }]
+    }));
   };
 
   const handleSave = async () => {
@@ -457,13 +466,6 @@ export default function ProjectDetailNode() {
     });
     return mesh;
   }, [tasks]);
-
-  const handleAddBudgetItem = () => {
-    setTaskForm((prev: any) => ({
-      ...prev,
-      internalBudgetItems: [...(prev.internalBudgetItems || []), { id: Math.random().toString(36).slice(2), label: '', amount: '0' }]
-    }));
-  };
 
   const toggleStaffMember = (uid: string) => {
     setTaskForm((prev: any) => {
@@ -722,7 +724,7 @@ export default function ProjectDetailNode() {
                 )}
 
                 <Card className="border-none bg-secondary/5 border border-border/40 rounded-[2.5rem] p-10 mt-12 overflow-hidden relative">
-                   <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none"><Settings className="w-32 h-32" /></div>
+                   <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none"><Settings2 className="w-32 h-32" /></div>
                    <CardHeader className="p-0 mb-10 space-y-2">
                       <CardTitle className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
                          <Settings2 className="w-4 h-4" /> Task Details & Flow (Reference)
@@ -1081,12 +1083,12 @@ export default function ProjectDetailNode() {
               <h3 className="text-2xl font-black uppercase">Production Snapshots</h3>
               {isStaffMember && <Button variant="outline" className="rounded-xl h-10 px-6 gap-2 font-black uppercase text-[10px] border-border/50"><RefreshCcw className="w-4 h-4" /> Capture Snapshot</Button>}
            </div>
-           {versions.length === 0 ? <EmptyState icon={HistoryIconLucide} title="No snapshots resolved" description="No technical snapshots have been archived for this mission." /> : 
+           {versions.length === 0 ? <EmptyState icon={HistoryIcon} title="No snapshots resolved" description="No technical snapshots have been archived for this mission." /> : 
             <div className="space-y-4">
                {versions.map((v: any) => (
                  <Card key={v.id} className="border-none glass-card p-6 flex items-center justify-between group hover:border-primary/20 transition-all">
                     <div className="flex items-center gap-6">
-                       <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center border border-primary/10"><HistoryIconLucide className="w-6 h-6 text-primary" /></div>
+                       <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center border border-primary/10"><HistoryIcon className="w-6 h-6 text-primary" /></div>
                        <div><p className="font-black text-xl leading-none">v{v.versionNumber}</p><p className="text-[9px] font-black uppercase opacity-40 mt-1">{v.capturedAt ? format(resolveDate(v.capturedAt)!, 'PPPpp') : '---'}</p></div>
                     </div>
                     <Badge variant="outline" className="text-[8px] font-black uppercase border-primary/20 text-primary">STABILIZED</Badge>
@@ -1279,7 +1281,7 @@ export default function ProjectDetailNode() {
                          {staffMembers.map(member => {
                            const uid = member.uid || member.id;
                            const isSelected = (taskForm.assignees || []).includes(uid);
-                           const isProjectMember = project.team?.includes(uid);
+                           const isProjectMember = project?.team?.includes(uid);
                            const taskCount = workloadMesh[uid] || 0;
                            const isOverloaded = taskCount >= 3;
 
@@ -1303,11 +1305,11 @@ export default function ProjectDetailNode() {
                                     </div>
                                     <div className="flex items-center gap-2 mt-1">
                                        <span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{member.designation}</span>
-                                       {!isProjectMember && <Badge variant="outline" className="text-[6px] h-3 px-1 border-orange-500/20 text-orange-600">OVERRIDE</Badge>}
+                                       {!isProjectMember && project && <Badge variant="outline" className="text-[6px] h-3 px-1 border-orange-500/20 text-orange-600">OVERRIDE</Badge>}
                                     </div>
                                  </div>
                               </div>
-                              <Checkbox checked={isSelected} onCheckedChange={() => toggleStaffMember(uid)} />
+                              <Checkbox checked={isSelected} />
                             </div>
                            );
                          })}
@@ -1329,7 +1331,7 @@ export default function ProjectDetailNode() {
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Due Date</Label>
-                         <Input type="date" value={taskForm.dueDate} onChange={e => setForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl bg-secondary/5 border-border/40" />
+                         <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl bg-secondary/5 border-border/40" />
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Est. Hours</Label>
@@ -1380,8 +1382,8 @@ export default function ProjectDetailNode() {
                   disabled={isProcessing !== false || !taskForm.title} 
                   className="px-16 shadow-[0_20px_50px_rgba(var(--primary),0.3)] h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3 group"
                 >
-                   {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 group-hover:scale-110 transition-transform" />}
-                   Stabilize Registry Node
+                   {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 mr-2 group-hover:scale-110 transition-transform" />}
+                   {selectedTask ? 'Synchronize Registry' : 'Stabilize Task Node'}
                 </Button>
              </div>
           </DialogFooter>
