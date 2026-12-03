@@ -485,7 +485,7 @@ export default function ProjectDesk() {
                     <div className="flex -space-x-3">
                       {project.team?.slice(0, 3).map((uid: string) => {
                          const member = staff.find((s: any) => s.uid === uid || s.id === uid);
-                         return (<Avatar key={uid} className="h-10 w-10 border-2 border-background shadow-lg"><AvatarFallback className="text-[10px] font-bold bg-primary/10 text-primary">{member?.name?.charAt(0)}</AvatarFallback></Avatar>);
+                         return (<Avatar key={uid} className="h-10 w-10 border-2 border-background shadow-lg"><AvatarFallback className="text-[7px] font-bold bg-primary/10 text-primary">{member?.name?.charAt(0)}</AvatarFallback></Avatar>);
                       })}
                     </div>
                     {isStaffMember && (
@@ -745,7 +745,7 @@ export default function ProjectDesk() {
                    
                    <div className="space-y-4 pt-6 border-t border-border/20">
                       <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><Calculator className="w-4 h-4" /> Internal Budget Mesh</h3>
-                      <div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase text-muted-foreground ml-1">Cost Breakdown</Label><Button variant="ghost" size="sm" onClick={handleAddBudgetItem} className="text-[9px] font-black uppercase gap-1.5 h-8"><PlusCircle className="w-3 h-3" /> Add Item</Button></div>
+                      <div className="flex justify-between items-center"><Label className="text-[10px] font-black uppercase text-muted-foreground ml-1">Cost Breakdown</Label><Button variant="ghost" size="sm" onClick={handleAddBudgetItem} className="text-[9px] font-black uppercase gap-1.5 h-8"><PlusCircle className="w-3 3-3" /> Add Item</Button></div>
                       <div className="space-y-3 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
                          {form.internalBudgetItems.map((item) => (
                            <div key={item.id} className="flex gap-2 items-center"><Input placeholder="e.g. Contractor" value={item.label || ''} onChange={e => updateBudgetItem(item.id, 'label', e.target.value)} className="h-9 text-xs" /><Input type="number" placeholder="0.00" value={item.amount || ''} onChange={e => updateBudgetItem(item.id, 'amount', e.target.value)} className="h-9 text-xs w-24" /><Button variant="ghost" size="icon" onClick={() => removeBudgetItem(item.id)} className="h-8 w-8 text-destructive"><X className="w-4 h-4" /></Button></div>

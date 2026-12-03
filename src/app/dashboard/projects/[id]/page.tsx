@@ -122,7 +122,8 @@ import {
   Bold,
   Italic,
   Underline,
-  List
+  List,
+  Link as LinkIcon
 } from 'lucide-react';
 import { 
   collection, 
@@ -222,7 +223,7 @@ const ICON_MAP: Record<string, any> = {
   Rocket: Rocket,
   ShieldAlert: ShieldAlert,
   Puzzle: Box,
-  FileSearch: FileSearch,
+  FileSearch2: FileSearch,
   UserCheck: UserCheck,
   ArrowRight: ArrowRight,
   ListTodo: ListTodo,
@@ -240,15 +241,16 @@ const TASK_PRIORITY_OPTIONS = [
 ];
 
 const LIFECYCLE_NODES = [
-  'PLANNING', 'APPROVED', 'ACTIVE', 'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 
-  'COMPLETED', 'PUBLISHED', 'ARCHIVED', 'ON_HOLD', 'CANCELLED'
+  'PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 
+  'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'PUBLISHED',
+  'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
 /**
- * APN Project Command Center - STABILIZED v11.0
+ * APN Project Command Center - STABILIZED v11.1
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
- * UPDATED: Re-architected Tasks tab to match high-fidelity reference design.
+ * FIXED: LinkIcon ReferenceError and toggleStaffMember missing definition.
  */
 export default function ProjectDetailNode() {
   // --- TEMPORAL RESOLUTION KERNEL ---
@@ -480,6 +482,16 @@ export default function ProjectDetailNode() {
        const res = await reviewTaskDecision(taskId, decision, feedback);
        if (res.success) toast({ title: "Decision Stabilized" });
     } finally { setIsProcessing(false); }
+  };
+
+  const toggleStaffMember = (uid: string) => {
+    setTaskForm((prev: any) => {
+      const current = prev.assignees || [];
+      const updated = current.includes(uid) 
+        ? current.filter((id: string) => id !== uid) 
+        : [...current, uid];
+      return { ...prev, assignees: updated };
+    });
   };
 
   const calculatedProgress = useMemo(() => {
@@ -1287,10 +1299,25 @@ export default function ProjectDetailNode() {
                           const uid = member.uid || member.id;
                           const isSelected = taskForm.assignees.includes(uid);
                           return (
-                           <div key={uid} onClick={() => toggleStaffMember(uid)} className={cn("flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer", isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background")}>
-                              <div className="flex items-center gap-3"><Avatar className="h-8 w-8 border border-border/50"><AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback></Avatar><span className="text-[10px] font-bold uppercase truncate">{member.name}</span></div>
-                              <Checkbox checked={isSelected} onCheckedChange={() => toggleStaffMember(uid)} />
-                           </div>
+                           <div 
+                             key={uid} 
+                             onClick={() => toggleStaffMember(uid)} 
+                             className={cn(
+                               "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
+                               isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background"
+                             )}
+                          >
+                            <div className="flex items-center gap-3">
+                               <Avatar className="h-8 w-8 border border-border/50">
+                                  <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                               </Avatar>
+                               <div className="min-w-0">
+                                  <p className="text-[10px] font-black uppercase truncate">{member.name}</p>
+                                  <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.description}</p>
+                               </div>
+                            </div>
+                            <Checkbox checked={isSelected || false} onCheckedChange={() => toggleStaffMember(uid)} />
+                          </div>
                           );
                         })}
                      </div>
@@ -1469,7 +1496,7 @@ export default function ProjectDetailNode() {
         </DialogContent>
       </Dialog>
 
-      {/* Completion Protocol Dialog (Maintain Existing) */}
+      {/* Completion Protocol Dialog */}
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col">
            <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">

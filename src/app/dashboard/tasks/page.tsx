@@ -282,7 +282,7 @@ export default function GlobalTaskRegistry() {
         </div>
         <div className="flex gap-4">
            {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
               <Copy className="w-4 h-4" /> Copy Error Details
            </Button>
         </div>
@@ -530,7 +530,7 @@ export default function GlobalTaskRegistry() {
                       <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
                          <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Link to Project" /></SelectTrigger>
                          <SelectContent className="rounded-xl">
-                            {projects.map(p => <SelectItem key={p.id} value={p.id}>{p.title.toUpperCase()}</SelectItem>)}
+                            {projects.map(p => <SelectItem key={p.id} value={p.id}>{p.title?.toUpperCase()}</SelectItem>)}
                          </SelectContent>
                       </Select>
                    </div>
