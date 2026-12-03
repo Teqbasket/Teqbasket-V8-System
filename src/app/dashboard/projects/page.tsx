@@ -109,10 +109,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Desk - REAL-TIME SYNC v4.1
+ * APN Project Desk - STABILIZED v4.2
  * 
  * High-fidelity command node for production mission management.
- * FIXED: Renamed File to FileIcon to resolve global constructor conflict.
+ * FIXED: TypeError in filteredProjects by adding optional chaining to p.title.
  */
 export default function ProjectDesk() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -363,7 +363,7 @@ export default function ProjectDesk() {
   const filteredProjects = useMemo(() => {
     const q = searchQuery.toLowerCase();
     return projects.filter((p: any) => 
-      p.title.toLowerCase().includes(q) || 
+      p.title?.toLowerCase().includes(q) || 
       p.displayId?.toLowerCase().includes(q) ||
       p.clientName?.toLowerCase().includes(q)
     );
@@ -661,7 +661,7 @@ export default function ProjectDesk() {
 
       {/* Edit Project Dialog */}
       <Dialog open={isEditProjectDialogOpen} onOpenChange={setIsEditProjectDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-5xl rounded-[2.5rem] p-12 h-[90vh] flex flex-col">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-12 h-[90vh] flex flex-col">
           <DialogHeader className="space-y-4 shrink-0"><DialogTitle className="text-3xl font-black tracking-tight uppercase">Modify Mission</DialogTitle></DialogHeader>
           <div className="flex-1 py-6 space-y-10 overflow-y-auto custom-scrollbar pr-4">
              <div className="grid grid-cols-1 md:grid-cols-2 gap-12">

@@ -254,7 +254,7 @@ export default function GlobalTaskRegistry() {
 
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
-      const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      const matchesSearch = task.title?.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           task.displayId?.toLowerCase().includes(searchQuery.toLowerCase());
       
       const matchesProject = projectFilter === 'ALL' || task.projectId === projectFilter;
@@ -266,9 +266,9 @@ export default function GlobalTaskRegistry() {
     });
   }, [tasks, searchQuery, projectFilter, statusFilter, priorityFilter, assigneeFilter]);
 
-  const renderDiagnosticPanel = (err: any) => {
-    if (!err || !isStaffMember) return null;
-    const msg = err.message || '';
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    const msg = error.message || '';
     const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
 
     return (
@@ -685,13 +685,6 @@ export default function GlobalTaskRegistry() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      
-      <div className="pt-20 text-center space-y-6 opacity-30 select-none">
-         <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
-         <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4">
-            APN BUSINESS OS • GLOBAL MISSION REGISTRY • PROTECTED IDENTITY MESH
-         </p>
-      </div>
     </div>
   );
 }
