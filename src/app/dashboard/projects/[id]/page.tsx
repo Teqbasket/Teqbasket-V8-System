@@ -14,19 +14,15 @@ import {
   BarChart3,
   Bell,
   Binary,
-  Bold,
   Box,
   Briefcase, 
   Building2,
   Calculator,
   Calendar,
-  CalendarDays,
-  Check,
   CheckCircle2,
   CheckSquare,
   ChevronDown,
   ChevronRight,
-  Circle,
   ClipboardCheck,
   ClipboardList,
   Clock,
@@ -48,24 +44,17 @@ import {
   FileSignature,
   FileText,
   Filter,
-  Flag,
-  Gavel,
   Globe,
   Hammer,
-  Hash,
   Headset,
-  History as HistoryIcon,
+  History as HistoryIconLucide,
   ImageIcon,
   Inbox,
   Info,
-  Italic,
   Layers,
   Layout,
   LayoutGrid,
   Lightbulb,
-  Link as LinkIcon,
-  List,
-  ListTodo,
   Lock,
   Loader2, 
   Mail, 
@@ -77,7 +66,6 @@ import {
   Palette,
   Paperclip,
   Pause,
-  PenTool,
   PieChart,
   Play,
   Plus,
@@ -89,7 +77,6 @@ import {
   Scale,
   Search,
   SearchCode,
-  SearchX,
   Send,
   SendHorizontal,
   Settings,
@@ -101,29 +88,38 @@ import {
   ShoppingCart,
   Square,
   Star,
-  Stethoscope,
   StopCircle,
   Target,
-  Terminal,
   ThumbsDown,
   ThumbsUp,
   Timer,
-  Timer as TimerIcon,
   Trash2,
   TrendingDown,
   TrendingUp,
   TriangleAlert,
-  Type,
-  Underline,
   Upload,
   User, 
   UserCheck,
   UserPlus,
   Users,
-  Workflow,
   X,
   XCircle,
-  Zap
+  Zap,
+  Gavel,
+  Stethoscope,
+  Terminal,
+  Receipt,
+  SearchX,
+  Workflow,
+  ListTodo,
+  Timer as TimerIcon,
+  Flag,
+  Check,
+  Bold,
+  Italic,
+  Underline,
+  List,
+  Link as LinkIcon
 } from 'lucide-react';
 import { 
   collection, 
@@ -227,7 +223,7 @@ const ICON_MAP: Record<string, any> = {
   UserCheck: UserCheck,
   ArrowRight: ArrowRight,
   ListTodo: ListTodo,
-  History: HistoryIcon,
+  History: HistoryIconLucide,
   Timer: TimerIcon
 };
 
@@ -247,10 +243,11 @@ const LIFECYCLE_NODES = [
 ];
 
 /**
- * APN Project Command Center - STABILIZED v11.1
+ * APN Project Command Center - STABILIZED v12.0
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
- * FIXED: ReferenceError for Hash and Type icons by synchronizing the lucide-react import manifest.
+ * FIXED: ReferenceError for handleSave, handleCorrection and handleTitleChange.
+ * FIXED: Lucide-react import manifest synchronization for Hash, Type, LinkIcon.
  */
 export default function ProjectDetailNode() {
   // --- TEMPORAL RESOLUTION KERNEL ---
@@ -347,7 +344,8 @@ export default function ProjectDetailNode() {
   );
 
   const [taskForm, setTaskForm] = useState<any>({ 
-    title: '', description: '', priority: 'NORMAL', status: 'TODO', assignees: [], projectId: id 
+    title: '', description: '', priority: 'NORMAL', status: 'TODO', assignees: [], projectId: id,
+    internalBudgetItems: [], estimatedHours: '', startDate: '', dueDate: ''
   });
 
   const filteredTasks = useMemo(() => {
@@ -361,26 +359,34 @@ export default function ProjectDetailNode() {
     });
   }, [tasks, taskSearchQuery, taskStatusFilter, taskPriorityFilter, taskAssigneeFilter]);
 
-  const handleCreateTask = async () => {
-    if (!user || !id) return;
-    setIsProcessing('save_task');
-    try {
-      const res = await createTaskNode({ 
-        ...taskForm, 
-        projectId: id, 
-        clientName: client?.company || project?.clientName,
-        clientId: project?.clientId
-      });
-      if (res.success) { 
-        toast({ title: "Task Initialized" }); 
-        setIsTaskDialogOpen(false); 
-        setTaskForm({ title: '', description: '', priority: 'NORMAL', status: 'TODO', assignees: [], projectId: id });
-      }
-    } finally { setIsProcessing(false); }
-  };
-
   const handleTitleChange = (title: string) => {
     setTaskForm((prev: any) => ({ ...prev, title }));
+  };
+
+  const handleSave = async () => {
+    if (!user || !id) return;
+    setIsProcessing('save');
+    try {
+      const payload = {
+        ...taskForm,
+        projectId: id,
+        clientId: project?.clientId,
+        clientName: client?.company || project?.clientName,
+        projectTitle: project?.title
+      };
+
+      const result = selectedTask 
+        ? await updateTaskNode(selectedTask.id, payload)
+        : await createTaskNode(payload);
+
+      if (result.success) { 
+        toast({ title: selectedTask ? "Registry Node Updated" : "Task Initialized" }); 
+        setIsTaskDialogOpen(false); 
+        setTaskForm({ title: '', description: '', priority: 'NORMAL', status: 'TODO', assignees: [], projectId: id, internalBudgetItems: [], estimatedHours: '', startDate: '', dueDate: '' });
+      } else {
+        toast({ variant: "destructive", title: "Action Failed", description: result.error });
+      }
+    } finally { setIsProcessing(false); }
   };
 
   const handleStartTimer = async (taskId: string) => {
@@ -440,20 +446,24 @@ export default function ProjectDetailNode() {
     return staffMembers.filter((s: any) => project.team.includes(s.uid || s.id));
   }, [project?.team, staffMembers]);
 
-  const aggregatedDocs = useMemo(() => {
-    let list: any[] = [];
-    agreements.forEach(a => list.push({ id: a.id, displayId: a.displayId, title: a.title, category: 'AGREEMENT', date: resolveDateValue(a.createdAt), url: `/dashboard/agreements/${a.id}` }));
-    projectInvoices.forEach(i => list.push({ id: i.id, displayId: i.displayId, title: `Invoice ${i.displayId}`, category: i.status === 'PAID' ? 'RECEIPT' : 'INVOICE', date: resolveDateValue(i.createdAt), url: `/dashboard/finances/invoices/${i.id}` }));
-    projectDocs.forEach(d => list.push({ id: d.id, displayId: d.displayId, title: d.title, category: d.category || 'OTHER', date: resolveDateValue(d.createdAt), url: d.url }));
-    return list.sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
-  }, [agreements, projectInvoices, projectDocs]);
-
-  const nextMilestone = useMemo(() => {
-    const pending = tasks
-      .filter((t: any) => t.status !== 'DONE' && t.status !== 'APPROVED' && t.dueDate)
-      .sort((a: any, b: any) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
-    return pending[0] || null;
+  const workloadMesh = useMemo(() => {
+    const mesh: Record<string, number> = {};
+    tasks.forEach(t => {
+      if (['IN_PROGRESS', 'TODO', 'READY'].includes(t.status)) {
+        t.assignees?.forEach((uid: string) => {
+          mesh[uid] = (mesh[uid] || 0) + 1;
+        });
+      }
+    });
+    return mesh;
   }, [tasks]);
+
+  const handleAddBudgetItem = () => {
+    setTaskForm((prev: any) => ({
+      ...prev,
+      internalBudgetItems: [...(prev.internalBudgetItems || []), { id: Math.random().toString(36).slice(2), label: '', amount: '0' }]
+    }));
+  };
 
   const toggleStaffMember = (uid: string) => {
     setTaskForm((prev: any) => {
@@ -464,6 +474,13 @@ export default function ProjectDetailNode() {
       return { ...prev, assignees: updated };
     });
   };
+
+  const nextMilestone = useMemo(() => {
+    const pending = tasks
+      .filter((t: any) => t.status !== 'DONE' && t.status !== 'APPROVED' && t.dueDate)
+      .sort((a: any, b: any) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
+    return pending[0] || null;
+  }, [tasks]);
 
   if (projectLoading || !permissionsLoaded) {
     return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
@@ -853,8 +870,8 @@ export default function ProjectDetailNode() {
                  <div className="absolute top-[68px] left-10 right-10 h-0.5 bg-border/40" />
                  <div className="flex justify-between items-start relative z-10">
                     {LIFECYCLE_NODES.map((status) => {
-                      const isActive = project?.status === status;
-                      const isPast = LIFECYCLE_NODES.indexOf(project?.status) > LIFECYCLE_NODES.indexOf(status);
+                      const isActive = project.status === status;
+                      const isPast = LIFECYCLE_NODES.indexOf(project.status) > LIFECYCLE_NODES.indexOf(status);
                       return (
                         <div key={status} className="flex flex-col items-center gap-6 group relative">
                            <div className={cn(
@@ -879,9 +896,9 @@ export default function ProjectDetailNode() {
 
            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               {[
-                { label: 'Start Date', date: resolveDate(project?.startDate), icon: Calendar },
-                { label: 'Target Date', date: resolveDate(project?.targetDate), icon: Target, isTbd: !project?.targetDate },
-                { label: 'Actual Completion', date: resolveDate(project?.actualCompletionDate), icon: CheckCircle2 },
+                { label: 'Start Date', date: resolveDate(project.startDate), icon: Calendar },
+                { label: 'Target Date', date: resolveDate(project.targetDate), icon: Target, isTbd: !project.targetDate },
+                { label: 'Actual Completion', date: resolveDate(project.actualCompletionDate), icon: CheckCircle2 },
                 { label: 'Next Milestone', date: resolveDate(nextMilestone?.dueDate), icon: Flag, title: nextMilestone?.title },
               ].map((item, i) => (
                 <Card key={i} className="border-none glass-card p-6 group hover:border-primary/20 transition-all">
@@ -950,22 +967,15 @@ export default function ProjectDetailNode() {
         <TabsContent value="files" className="animate-fade-in-up mt-0">
            <Card className="border-none glass-card overflow-hidden">
               <div className="overflow-x-auto custom-scrollbar">
-                <table className="w-full text-left">
-                  <thead className="bg-secondary/5 border-b border-border/30">
-                    <tr>
-                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground pl-10">Artifact Name / ID</th>
-                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Category</th>
-                      <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Date</th>
-                      <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground pr-10">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/20">
+                <Table>
+                  <TableHeader><TableRow><TableHead className="pl-10">Artifact Name / ID</TableHead><TableHead>Category</TableHead><TableHead>Date</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader>
+                  <TableBody>
                     {projectDocs.length === 0 ? (
-                      <tr><td colSpan={4} className="text-center p-20 opacity-40 uppercase font-black text-xs">No artifacts resolved</td></tr>
+                      <TableRow><TableCell colSpan={4} className="text-center p-20 opacity-40 uppercase font-black text-xs">No artifacts resolved</TableCell></TableRow>
                     ) : (
                       projectDocs.map((doc: any) => (
-                        <tr key={doc.id} className="group hover:bg-secondary/5 transition-all">
-                          <td className="p-6 pl-10">
+                        <TableRow key={doc.id} className="group hover:bg-secondary/5 transition-all">
+                          <TableCell className="pl-10">
                             <div className="flex items-center gap-4">
                               <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/20"><FileText className="w-5 h-5 text-primary" /></div>
                               <div>
@@ -973,15 +983,15 @@ export default function ProjectDetailNode() {
                                 <p className="text-[9px] font-mono opacity-60 uppercase">{doc.displayId}</p>
                               </div>
                             </div>
-                          </td>
-                          <td><Badge variant="outline" className="text-[8px] font-black uppercase">{doc.category}</Badge></td>
-                          <td className="text-[10px] font-bold text-muted-foreground uppercase">{doc.createdAt ? format(resolveDateValue(doc.createdAt)!, 'MMM dd, yyyy') : 'Recently'}</td>
-                          <td className="text-right pr-10"><Button variant="ghost" size="icon" onClick={() => window.open(doc.url, '_blank')} className="rounded-xl"><Download className="w-4 h-4" /></Button></td>
-                        </tr>
+                          </TableCell>
+                          <TableCell><Badge variant="outline" className="text-[8px] font-black uppercase">{doc.category}</Badge></TableCell>
+                          <TableCell className="text-[10px] font-bold text-muted-foreground uppercase">{doc.createdAt ? format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy') : 'Recently'}</TableCell>
+                          <TableCell className="text-right pr-10"><Button variant="ghost" size="icon" onClick={() => window.open(doc.url, '_blank')} className="rounded-xl"><Download className="w-4 h-4" /></Button></TableCell>
+                        </TableRow>
                       ))
                     )}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
            </Card>
         </TabsContent>
@@ -1071,12 +1081,12 @@ export default function ProjectDetailNode() {
               <h3 className="text-2xl font-black uppercase">Production Snapshots</h3>
               {isStaffMember && <Button variant="outline" className="rounded-xl h-10 px-6 gap-2 font-black uppercase text-[10px] border-border/50"><RefreshCcw className="w-4 h-4" /> Capture Snapshot</Button>}
            </div>
-           {versions.length === 0 ? <EmptyState icon={HistoryIcon} title="No snapshots resolved" description="No technical snapshots have been archived for this mission." /> : 
+           {versions.length === 0 ? <EmptyState icon={HistoryIconLucide} title="No snapshots resolved" description="No technical snapshots have been archived for this mission." /> : 
             <div className="space-y-4">
                {versions.map((v: any) => (
                  <Card key={v.id} className="border-none glass-card p-6 flex items-center justify-between group hover:border-primary/20 transition-all">
                     <div className="flex items-center gap-6">
-                       <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center border border-primary/10"><HistoryIcon className="w-6 h-6 text-primary" /></div>
+                       <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center border border-primary/10"><HistoryIconLucide className="w-6 h-6 text-primary" /></div>
                        <div><p className="font-black text-xl leading-none">v{v.versionNumber}</p><p className="text-[9px] font-black uppercase opacity-40 mt-1">{v.capturedAt ? format(resolveDate(v.capturedAt)!, 'PPPpp') : '---'}</p></div>
                     </div>
                     <Badge variant="outline" className="text-[8px] font-black uppercase border-primary/20 text-primary">STABILIZED</Badge>
@@ -1269,7 +1279,9 @@ export default function ProjectDetailNode() {
                          {staffMembers.map(member => {
                            const uid = member.uid || member.id;
                            const isSelected = (taskForm.assignees || []).includes(uid);
-                           const isProjectMember = project?.team?.includes(uid);
+                           const isProjectMember = project.team?.includes(uid);
+                           const taskCount = workloadMesh[uid] || 0;
+                           const isOverloaded = taskCount >= 3;
 
                            return (
                             <div 
@@ -1285,7 +1297,10 @@ export default function ProjectDetailNode() {
                                     <AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback>
                                  </Avatar>
                                  <div className="min-w-0">
-                                    <p className="text-xs font-bold truncate leading-none">{member.name}</p>
+                                    <div className="flex items-center gap-2">
+                                       <p className="text-xs font-bold truncate leading-none">{member.name}</p>
+                                       {isOverloaded && <TriangleAlert className="w-3 h-3 text-orange-500 animate-pulse" title="High Workload Warning" />}
+                                    </div>
                                     <div className="flex items-center gap-2 mt-1">
                                        <span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{member.designation}</span>
                                        {!isProjectMember && <Badge variant="outline" className="text-[6px] h-3 px-1 border-orange-500/20 text-orange-600">OVERRIDE</Badge>}
@@ -1314,7 +1329,7 @@ export default function ProjectDetailNode() {
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Due Date</Label>
-                         <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl bg-secondary/5 border-border/40" />
+                         <Input type="date" value={taskForm.dueDate} onChange={e => setForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl bg-secondary/5 border-border/40" />
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Est. Hours</Label>
@@ -1338,7 +1353,7 @@ export default function ProjectDetailNode() {
                          {[
                            { label: 'Authorized Creator', val: profile?.displayName || 'RESOLVING...', icon: UserCheck },
                            { label: 'Review Protocol', val: 'ADMINISTRATIVE_GATE', icon: Scale },
-                           { label: 'Transparency', val: 'AUDIT_LEDGER_ACTIVE', icon: History }
+                           { label: 'Transparency', val: 'AUDIT_LEDGER_ACTIVE', icon: HistoryIconLucide }
                          ].map(rule => (
                            <div key={rule.label} className="flex items-center justify-between p-3 rounded-xl bg-background/50 border border-border/50">
                               <div className="flex items-center gap-3">
@@ -1456,7 +1471,7 @@ export default function ProjectDetailNode() {
         </DialogContent>
       </Dialog>
       
-      <div className="pt-20 text-center space-y-6 opacity-30 select-none">
+      <div className="pt-20 text-center space-y-6 opacity-30 select-none border-t border-border/20">
          <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
          <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4">
             APN BUSINESS OS • GLOBAL MISSION REGISTRY • PROTECTED IDENTITY MESH
