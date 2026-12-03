@@ -14,15 +14,19 @@ import {
   BarChart3,
   Bell,
   Binary,
+  Bold,
   Box,
   Briefcase, 
   Building2,
   Calculator,
   Calendar,
+  CalendarDays,
+  Check,
   CheckCircle2,
   CheckSquare,
   ChevronDown,
   ChevronRight,
+  Circle,
   ClipboardCheck,
   ClipboardList,
   Clock,
@@ -41,19 +45,27 @@ import {
   FileCode,
   FileEdit,
   FileSearch,
+  FileSignature,
   FileText,
   Filter,
+  Flag,
+  Gavel,
   Globe,
   Hammer,
+  Hash,
   Headset,
   History as HistoryIcon,
   ImageIcon,
   Inbox,
   Info,
+  Italic,
   Layers,
   Layout,
   LayoutGrid,
   Lightbulb,
+  Link as LinkIcon,
+  List,
+  ListTodo,
   Lock,
   Loader2, 
   Mail, 
@@ -65,6 +77,7 @@ import {
   Palette,
   Paperclip,
   Pause,
+  PenTool,
   PieChart,
   Play,
   Plus,
@@ -88,43 +101,29 @@ import {
   ShoppingCart,
   Square,
   Star,
+  Stethoscope,
   StopCircle,
   Target,
+  Terminal,
   ThumbsDown,
   ThumbsUp,
   Timer,
+  Timer as TimerIcon,
   Trash2,
   TrendingDown,
   TrendingUp,
   TriangleAlert,
+  Type,
+  Underline,
   Upload,
   User, 
   UserCheck,
   UserPlus,
   Users,
+  Workflow,
   X,
   XCircle,
-  Zap,
-  Gavel,
-  Stethoscope,
-  Terminal,
-  Receipt,
-  Workflow,
-  ListTodo,
-  Timer as TimerIcon,
-  Flag,
-  Check,
-  BellRing,
-  Circle,
-  History as HistoryIconLucide,
-  CalendarDays,
-  FileSignature,
-  PenTool,
-  Bold,
-  Italic,
-  Underline,
-  List,
-  Link as LinkIcon
+  Zap
 } from 'lucide-react';
 import { 
   collection, 
@@ -228,7 +227,7 @@ const ICON_MAP: Record<string, any> = {
   UserCheck: UserCheck,
   ArrowRight: ArrowRight,
   ListTodo: ListTodo,
-  History: HistoryIconLucide,
+  History: HistoryIcon,
   Timer: TimerIcon
 };
 
@@ -248,10 +247,10 @@ const LIFECYCLE_NODES = [
 ];
 
 /**
- * APN Project Command Center - STABILIZED v12.2
+ * APN Project Command Center - STABILIZED v11.1
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
- * FIXED: ReferenceError for Settings2 and SearchX by synchronizing the import manifest.
+ * FIXED: ReferenceError for Hash and Type icons by synchronizing the lucide-react import manifest.
  */
 export default function ProjectDetailNode() {
   // --- TEMPORAL RESOLUTION KERNEL ---
@@ -688,7 +687,7 @@ export default function ProjectDetailNode() {
                               
                               <div className="flex items-center gap-6 shrink-0">
                                  <div className="text-right">
-                                    <p className="text-[10px] font-black text-foreground/80">{(task.trackedHours || 0).toFixed(1)}h / {task.estimatedHours || '0'}h</p>
+                                    <p className="text-[10px] font-black text-foreground/80">{task.trackedHours?.toFixed(1) || '0.0'}h / {task.estimatedHours || '0'}h</p>
                                     <div className="w-20 h-1 bg-secondary/30 rounded-full overflow-hidden mt-1"><div className="h-full bg-primary" style={{ width: `${Math.min(100, (task.trackedHours / (task.estimatedHours || 1)) * 100)}%` }} /></div>
                                  </div>
                                  <div className="flex -space-x-2">
@@ -899,50 +898,6 @@ export default function ProjectDetailNode() {
                 </Card>
               ))}
            </div>
-
-           <Card className="border-none glass-card overflow-hidden mt-12">
-              <CardHeader className="p-10 border-b border-border/10 bg-secondary/5">
-                 <CardTitle className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><HistoryIcon className="w-5 h-5 text-primary" /> Deadline Reminder Schedule</CardTitle>
-              </CardHeader>
-              <CardContent className="p-10">
-                 <div className="flex flex-col md:flex-row justify-between gap-4">
-                    {[
-                      { label: '14 Days Before', threshold: 14 },
-                      { label: '7 Days Before', threshold: 7 },
-                      { label: '3 Days Before', threshold: 3 },
-                      { label: '1 Day Before', threshold: 1 },
-                      { label: 'Due Date', threshold: 0 },
-                      { label: 'Overdue', threshold: -1 },
-                    ].map((milestone) => {
-                      const now = new Date();
-                      const target = resolveDate(project?.targetDate);
-                      if (!target) return null;
-
-                      const triggerDate = addDays(target, -milestone.threshold);
-                      const isComplete = isBefore(triggerDate, now);
-                      const isActive = milestone.threshold === 0 && isToday(target);
-                      const isOverdue = milestone.threshold === -1 && isBefore(target, startOfToday());
-
-                      return (
-                        <div key={milestone.label} className="flex-1 flex flex-col items-center gap-4 group">
-                           <div className={cn(
-                             "w-12 h-12 rounded-2xl flex items-center justify-center border-2 transition-all",
-                             isOverdue ? "bg-destructive/10 border-destructive/30 text-destructive animate-pulse" :
-                             isComplete ? "bg-green-500/10 border-green-500/30 text-green-600" :
-                             isActive ? "bg-primary/10 border-primary shadow-xl scale-110" : "bg-secondary/10 border-border/50 text-muted-foreground opacity-40"
-                           )}>
-                              {isComplete || isOverdue ? <CheckCircle2 className="w-6 h-6" /> : <Clock className="w-6 h-6" />}
-                           </div>
-                           <div className="text-center space-y-1">
-                              <p className="text-[8px] font-black uppercase tracking-widest">{milestone.label}</p>
-                              <p className="text-[10px] font-bold opacity-60">{format(triggerDate, 'MMM dd')}</p>
-                           </div>
-                        </div>
-                      );
-                    })}
-                 </div>
-              </CardContent>
-           </Card>
         </TabsContent>
 
         <TabsContent value="cases" className="animate-fade-in-up mt-0 space-y-6">
@@ -1181,7 +1136,7 @@ export default function ProjectDetailNode() {
       {/* --- CREATE NEW TASK DIALOG --- */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
-          <header className="p-8 md:p-12 border-b bg-secondary/5 flex justify-between items-start shrink-0">
+          <header className="p-8 md:p-12 border-b bg-secondary/5 flex justify-between items-center shrink-0">
              <div className="space-y-3 flex-1">
                 <div className="flex items-center gap-3">
                    <Target className="w-6 h-6 text-primary" />
@@ -1194,11 +1149,11 @@ export default function ProjectDetailNode() {
                    </Badge>
                 </div>
              </div>
-             <Button variant="ghost" size="icon" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-12 w-12"><X className="w-8 h-8" /></Button>
+             <Button variant="ghost" size="icon" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-12 w-12"><X className="w-6 h-6" /></Button>
           </header>
 
-          <div className="flex-1 overflow-y-auto p-8 md:p-12 space-y-16 custom-scrollbar">
-             {/* Section 1: Task Identity & Narrative */}
+          <div className="flex-1 overflow-y-auto p-8 md:p-12 space-y-16 custom-scrollbar pr-4">
+             {/* Section 1: Task Information */}
              <div className="space-y-8">
                 <h3 className="text-xs font-black uppercase tracking-[0.4em] text-primary flex items-center gap-3">
                    <FileText className="w-4 h-4" /> Task Information
@@ -1242,7 +1197,7 @@ export default function ProjectDetailNode() {
                 </div>
              </div>
 
-             {/* Section 2: Technical Linkage & Scope */}
+             {/* Section 2: Linkage & Scope */}
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
                 <div className="space-y-8">
                    <h3 className="text-xs font-black uppercase tracking-[0.4em] text-primary flex items-center gap-3">
@@ -1252,7 +1207,7 @@ export default function ProjectDetailNode() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                          <div className="space-y-2">
                             <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Priority Protocol</Label>
-                            <Select value={taskForm.priority} onValueChange={v => setForm({...taskForm, priority: v})}>
+                            <Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}>
                                <SelectTrigger className="h-11 rounded-xl bg-background border-border/50">
                                   <SelectValue />
                                </SelectTrigger>
@@ -1308,12 +1263,12 @@ export default function ProjectDetailNode() {
                    <div className="space-y-4">
                       <div className="flex justify-between items-center px-1">
                          <Label className="text-[9px] font-black uppercase opacity-60">Task Assignees</Label>
-                         <Badge variant="outline" className="text-[7px] font-black">{taskForm.assignees?.length || 0} NODES SELECTED</Badge>
+                         <Badge variant="outline" className="text-[7px] font-black">{(taskForm.assignees || []).length} NODES SELECTED</Badge>
                       </div>
                       <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-[2rem] border border-border/50 max-h-[220px] overflow-y-auto custom-scrollbar">
                          {staffMembers.map(member => {
                            const uid = member.uid || member.id;
-                           const isSelected = taskForm.assignees.includes(uid);
+                           const isSelected = (taskForm.assignees || []).includes(uid);
                            const isProjectMember = project?.team?.includes(uid);
 
                            return (
@@ -1327,7 +1282,7 @@ export default function ProjectDetailNode() {
                             >
                               <div className="flex items-center gap-3">
                                  <Avatar className="h-8 w-8 border border-border/50">
-                                    <AvatarFallback className="text-[8px] font-black bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback>
+                                    <AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback>
                                  </Avatar>
                                  <div className="min-w-0">
                                     <p className="text-xs font-bold truncate leading-none">{member.name}</p>
@@ -1342,10 +1297,6 @@ export default function ProjectDetailNode() {
                            );
                          })}
                       </div>
-                      <div className="flex items-center gap-2 px-2">
-                         <Users className="w-3 h-3 text-muted-foreground" />
-                         <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">Team mesh defaults to project members. External nodes are marked.</p>
-                      </div>
                    </div>
                 </div>
              </div>
@@ -1358,51 +1309,21 @@ export default function ProjectDetailNode() {
                    </h3>
                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                       <div className="space-y-2">
-                         <Label className="text-[9px] font-black uppercase opacity-40 ml-1">Start Date</Label>
-                         <Input type="date" value={taskForm.startDate} onChange={e => setForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-xl bg-secondary/5 border-border/50" />
+                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Start Date</Label>
+                         <Input type="date" value={taskForm.startDate} onChange={e => setTaskForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-xl bg-secondary/5 border-border/50" />
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Due Date</Label>
-                         <Input type="date" value={taskForm.dueDate} onChange={e => setForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl bg-secondary/5 border-border/40" />
+                         <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl bg-secondary/5 border-border/40" />
                       </div>
                       <div className="space-y-2">
                          <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Est. Hours</Label>
-                         <Input type="number" step="0.5" placeholder="0.0" value={taskForm.estimatedHours} onChange={e => setForm({...taskForm, estimatedHours: e.target.value})} className="h-11 rounded-xl bg-secondary/5 border-border/40" />
-                      </div>
-                   </div>
-
-                   <div className="space-y-6 pt-6 border-t border-border/10">
-                      <div className="flex justify-between items-center">
-                         <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                            <CheckSquare className="w-4 h-4" /> Checklist Node
-                         </h4>
-                         <Button variant="ghost" size="sm" className="text-[8px] font-black uppercase tracking-widest gap-1.5 h-7 rounded-lg">
-                            <PlusCircle className="w-3 h-3" /> Add Item
-                         </Button>
-                      </div>
-                      <div className="p-6 bg-secondary/10 rounded-[2rem] border-2 border-dashed border-border/40 text-center space-y-3 opacity-40">
-                         <ClipboardList className="w-8 h-8 mx-auto text-muted-foreground" />
-                         <p className="text-[9px] font-black uppercase tracking-widest leading-relaxed">No Checklist Items Established.<br/>Use checklist to define technical sub-milestones.</p>
+                         <Input type="number" step="0.5" placeholder="0.0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: e.target.value})} className="h-11 rounded-xl bg-secondary/5 border-border/40" />
                       </div>
                    </div>
                 </div>
 
                 <div className="space-y-8">
-                   <h3 className="text-xs font-black uppercase tracking-[0.4em] text-primary flex items-center gap-3">
-                      <Paperclip className="w-4 h-4" /> Binary Artifacts
-                   </h3>
-                   <div 
-                    onClick={() => attachmentInputRef.current?.click()}
-                    className="p-12 border-2 border-dashed border-border/50 rounded-[3rem] bg-secondary/5 text-center space-y-6 group hover:border-primary/40 transition-all duration-500 cursor-pointer relative overflow-hidden h-[180px] flex flex-col items-center justify-center"
-                   >
-                      <Upload className="w-10 h-10 mx-auto text-muted-foreground opacity-30 group-hover:scale-110 group-hover:text-primary transition-all duration-500" />
-                      <div className="space-y-1">
-                         <p className="text-xs font-black uppercase tracking-widest">Managed Resources</p>
-                         <p className="text-[9px] font-medium text-muted-foreground uppercase opacity-60">Technical specs, design blobs or assets (Max 20MB)</p>
-                      </div>
-                      <input type="file" ref={attachmentInputRef} className="hidden" multiple />
-                   </div>
-
                    <div className="p-10 bg-primary/5 rounded-[3rem] border border-primary/20 space-y-6">
                       <div className="flex items-center gap-4">
                          <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
@@ -1438,10 +1359,10 @@ export default function ProjectDetailNode() {
                 <p className="text-[8px] font-black uppercase tracking-[0.6em]">APN-MISSION-CONTROL • TECHNICAL INTAKE SECURE</p>
              </div>
              <div className="flex gap-4 w-full sm:w-auto">
-                <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} disabled={isProcessing !== false} className="h-14 px-10 rounded-2xl font-black uppercase text-[10px]">Abort</Button>
+                <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} disabled={isProcessing !== false} className="h-14 px-10 rounded-xl font-black uppercase text-[10px]">Abort</Button>
                 <Button 
                   onClick={handleSave} 
-                  disabled={isProcessing !== false || !taskForm.title || uploadProgress > 0} 
+                  disabled={isProcessing !== false || !taskForm.title} 
                   className="px-16 shadow-[0_20px_50px_rgba(var(--primary),0.3)] h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3 group"
                 >
                    {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 group-hover:scale-110 transition-transform" />}
@@ -1454,7 +1375,7 @@ export default function ProjectDetailNode() {
 
       {/* --- TASK DETAIL VIEWPORT DIALOG --- */}
       <Dialog open={isTaskDetailOpen} onOpenChange={setIsTaskDetailOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
            {selectedTask && (
              <>
                <header className="p-8 border-b border-border/30 bg-secondary/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shrink-0">
@@ -1483,7 +1404,7 @@ export default function ProjectDetailNode() {
                            <p className="text-sm font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-6 py-1">{selectedTask.description}</p>
                         </div>
                         <div className="grid grid-cols-2 gap-4">
-                           <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50"><p className="text-[8px] font-black uppercase opacity-40 mb-1">Priority</p><p className={cn("text-xs font-black", TASK_PRIORITY_OPTIONS.find(o => o.id === selectedTask.priority)?.color)}>{selectedTask.priority}</p></div>
+                           <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50"><p className="text-[8px] font-black uppercase opacity-40 mb-1">Priority</p><p className={cn("text-xs font-black", TASK_PRIORITY_OPTIONS.find(o => o.id === selectedTask.priority)?.id === 'HIGH' ? 'text-orange-500' : 'text-primary')}>{selectedTask.priority}</p></div>
                            <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50"><p className="text-[8px] font-black uppercase opacity-40 mb-1">Terminus</p><p className="text-xs font-black">{selectedTask.dueDate || 'TBD'}</p></div>
                         </div>
                         <div className="space-y-4 pt-6 border-t border-border/10">
@@ -1525,26 +1446,13 @@ export default function ProjectDetailNode() {
 
       {/* --- TIME CORRECTION DIALOG --- */}
       <Dialog open={isCorrectionDialogOpen} onOpenChange={setIsCorrectionDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-md rounded-[2.5rem] p-10 shadow-3xl">
+        <DialogContent className="glass-card border-none max-md rounded-[2.5rem] p-10 shadow-3xl">
            <DialogHeader className="text-center space-y-4"><div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto"><FileEdit className="w-8 h-8 text-primary" /></div><DialogTitle className="text-2xl font-black uppercase">Registry Correction</DialogTitle></DialogHeader>
            <div className="py-6 space-y-6">
               <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Total Hours Node</Label><Input type="number" step="0.1" value={correctionForm.hours} onChange={e => setCorrectionForm({...correctionForm, hours: e.target.value})} className="h-14 text-2xl font-black text-center rounded-2xl" placeholder="0.0" /></div>
               <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Audit Narrative</Label><Textarea value={correctionForm.reason} onChange={e => setCorrectionForm({...correctionForm, reason: e.target.value})} className="min-h-[120px] rounded-2xl text-xs font-medium" placeholder="Explain the requirement..." /></div>
            </div>
            <DialogFooter className="gap-3"><Button variant="ghost" onClick={() => setIsCorrectionDialogOpen(false)} className="flex-1">Abort</Button><Button onClick={handleCorrection} disabled={isProcessing === 'correction' || !correctionForm.hours} className="flex-1 shadow-2xl bg-primary text-white font-black uppercase text-[10px]">Stabilize Node</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Finalize Mission Dialog */}
-      <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col">
-           <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
-              <div className="flex items-center gap-4"><div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20"><Rocket className="w-10 h-10 text-primary" /></div><DialogTitle className="text-3xl font-black uppercase">Finalize Mission</DialogTitle></div>
-              <Button variant="ghost" size="icon" onClick={() => setIsCompletionDialogOpen(false)}><X className="w-6 h-6" /></Button>
-           </header>
-           <div className="flex-1 p-10 space-y-8 overflow-y-auto">
-              <p className="text-muted-foreground font-medium">Please verify all technical deliverables before stabilizing the mission node.</p>
-           </div>
         </DialogContent>
       </Dialog>
       
