@@ -46,6 +46,7 @@ import {
   Globe,
   Hammer,
   Headset,
+  HelpCircle,
   History as HistoryIcon,
   ImageIcon,
   Inbox,
@@ -198,7 +199,6 @@ import { propagateMediaToRemote, verifyAndResolveAssetNode } from '@/app/actions
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { stabilizeProjectCase, stabilizeProjectVersion, purgeProjectCase, addCaseActivity } from '@/app/actions/project-history-ops';
-import Link from 'next/link';
 import { useQueryMesh, useFetchMesh, useDocMesh } from '@/hooks/use-db-client';
 import { usePresence } from '@/hooks/use-presence';
 
@@ -224,7 +224,7 @@ const ICON_MAP: Record<string, any> = {
   Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
   Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
   MessageSquare, FileText, Zap, TargetIcon: Target, Code, Binary, Briefcase,
-  HistoryIcon: HistoryIcon, Hash, Type, LinkIcon: LinkIcon, Settings2
+  HistoryIcon: HistoryIcon, Hash, Type, LinkIcon: LinkIcon, Settings2, HelpCircle
 };
 
 export default function ProjectDetailNode() {
@@ -669,7 +669,7 @@ export default function ProjectDetailNode() {
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
            {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase">
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
               <Copy className="w-4 h-4 mr-2" /> Copy Details
            </Button>
         </div>
@@ -880,7 +880,6 @@ export default function ProjectDetailNode() {
                  )}
               </Card>
 
-              {/* Added Activity Card for the Error Fix specifically */}
               <Card className="border-none glass-card p-10 flex flex-col h-full">
                  <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><HistoryIcon className="w-5 h-5" /> Activity</h3>
                  <div className="space-y-5 flex-1">
@@ -1088,7 +1087,7 @@ export default function ProjectDetailNode() {
            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
               <div className="space-y-1">
                  <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3">
-                    <Target className="w-6 h-6 text-primary" /> Case Management Hub
+                    <TargetIcon className="w-6 h-6 text-primary" /> Case Management Hub
                  </h3>
                  <p className="text-sm font-medium text-muted-foreground">Monitor and resolve discovery incidents, support requests and updates.</p>
               </div>
@@ -1105,7 +1104,7 @@ export default function ProjectDetailNode() {
            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {cases.length === 0 ? (
                 <div className="col-span-full">
-                  <EmptyState icon={Target} title="No cases resolved" description="No discovery incidents recorded for this production node." />
+                  <EmptyState icon={TargetIcon} title="No cases resolved" description="No discovery incidents recorded for this production node." />
                 </div>
               ) : (
                 cases.map((c: any) => (
@@ -1440,7 +1439,7 @@ export default function ProjectDetailNode() {
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Project Area / System</Label>
                       <Select value={taskForm.systemId} onValueChange={v => setTaskForm({...taskForm, systemId: v})}>
-                         <SelectTrigger className="h-12 rounded-xl bg-white border-border/50"><SelectValue /></SelectTrigger>
+                         <SelectTrigger className="h-12 rounded-xl bg-white border-border/50"><SelectValue placeholder="Select Project Area" /></SelectTrigger>
                          <SelectContent className="rounded-xl">
                             <SelectItem value="CORE">CORE INFRASTRUCTURE</SelectItem>
                             <SelectItem value="FRONTEND">FRONTEND MESH</SelectItem>
@@ -1930,7 +1929,7 @@ export default function ProjectDetailNode() {
                </header>
                <div className="flex-1 overflow-y-auto custom-scrollbar p-10 space-y-12">
                   <div className="space-y-4">
-                     <h4 className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2"><Target className="w-4 h-4" /> Discovery Brief</h4>
+                     <h4 className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2"><TargetIcon className="w-4 h-4" /> Discovery Brief</h4>
                      <div className="p-6 bg-secondary/5 rounded-3xl border border-border/40 text-sm font-medium leading-relaxed italic">{selectedCase.description}</div>
                   </div>
                   
@@ -2027,3 +2026,4 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
+
