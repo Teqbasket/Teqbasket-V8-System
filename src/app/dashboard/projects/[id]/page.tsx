@@ -198,11 +198,63 @@ import Link from 'next/link';
 import { useQueryMesh, useFetchMesh, useDocMesh } from '@/hooks/use-db-client';
 import { usePresence } from '@/hooks/use-presence';
 
+// --- TECHNICAL REGISTRY CONSTANTS ---
+const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
+
+const TASK_PRIORITY_OPTIONS = [
+  { id: 'LOW', label: 'Low', color: 'text-blue-500' },
+  { id: 'NORMAL', label: 'Normal', color: 'text-primary' },
+  { id: 'HIGH', label: 'High', color: 'text-orange-500' },
+  { id: 'URGENT', label: 'Urgent', color: 'text-destructive' },
+  { id: 'CRITICAL', label: 'Critical', color: 'text-destructive' }
+];
+
+const LIFECYCLE_NODES = [
+  'PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 
+  'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'PUBLISHED', 
+  'ARCHIVED', 'ON_HOLD', 'CANCELLED'
+];
+
+const ICON_MAP: Record<string, any> = {
+  Web: Layers,
+  Dashboard: LayoutGrid,
+  Management: Settings,
+  Technical: Zap,
+  Security: ShieldCheck,
+  Data: Cpu,
+  Development: Terminal,
+  Zap: Zap,
+  Briefcase: Briefcase,
+  FileText: FileText,
+  Target: Target,
+  CheckCircle2: CheckCircle2,
+  Lightbulb: Lightbulb,
+  Globe: Globe,
+  Monitor: Monitor,
+  Smartphone: Smartphone,
+  Box: Box,
+  ClipboardList: ClipboardList,
+  FileCheck: FileCheck,
+  Layout: Layout,
+  Headset: Headset,
+  Lock: Lock,
+  PlusCircle: PlusCircle,
+  Rocket: Rocket,
+  ShieldAlert: ShieldAlert,
+  Puzzle: Box,
+  FileSearch: FileSearch,
+  UserCheck: UserCheck,
+  ArrowRight: ArrowRight,
+  ListTodo: ListTodo,
+  History: HistoryIcon,
+  Timer: TimerIcon
+};
+
 /**
  * APN Project Command Center - STABILIZED v14.0
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
- * FIXED: Activity hub crash and diagnostic sentinel integration.
+ * FIXED: ReferenceError for TASK_STATUS_OPTIONS, TASK_PRIORITY_OPTIONS, and LIFECYCLE_NODES.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -339,7 +391,7 @@ export default function ProjectDetailNode() {
         : await createTaskNode(payload);
 
       if (result.success) { 
-        toast({ title: selectedTask ? "Registry Node Updated" : "Task Initialized" }); 
+        toast({ title: result.displayId ? "Task Initialized" : "Registry Node Updated" }); 
         setIsTaskDialogOpen(false); 
         setTaskForm({ title: '', description: '', priority: 'NORMAL', status: 'TODO', assignees: [], projectId: id, internalBudgetItems: [], estimatedHours: '', startDate: '', dueDate: '' });
       } else {
@@ -457,7 +509,7 @@ export default function ProjectDetailNode() {
            </div>
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
-           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive text-white h-11 rounded-xl">Create Required Index</Button>}
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive text-white h-11 rounded-xl">Create Index</Button>}
            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl h-11 px-6"><Copy className="w-4 h-4 mr-2" /> Copy Details</Button>
         </div>
       </div>
@@ -775,27 +827,8 @@ export default function ProjectDetailNode() {
         </TabsContent>
 
         <TabsContent value="overview" className="animate-fade-in-up mt-0 space-y-8">
-           {/* MISSION CRITICAL SENTINEL */}
-           {(tasks.some(t => t.priority === 'CRITICAL' && t.status !== 'DONE') || cases.some(c => c.status === 'OPEN')) && (
-              <Card className="border-none bg-destructive/5 border-2 border-destructive/20 p-6 rounded-[2rem] flex items-center justify-between gap-6 animate-pulse">
-                 <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 shadow-inner">
-                       <ShieldAlert className="w-6 h-6 text-destructive" />
-                    </div>
-                    <div>
-                       <h4 className="text-sm font-black uppercase text-destructive tracking-tight">Mission Critical Attention Required</h4>
-                       <p className="text-[10px] font-bold text-destructive/60 uppercase tracking-widest">Elevated risk detected in registry mesh.</p>
-                    </div>
-                 </div>
-                 <Button variant="outline" className="rounded-xl border-destructive/20 text-destructive hover:bg-destructive/10" onClick={() => setActiveTab('tasks')}>
-                    View Nodes
-                 </Button>
-              </Card>
-           )}
-
            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {/* Node 1: Mission Progress */}
-              <GlassCard className="p-10 flex flex-col items-center text-center space-y-8 h-full">
+              <GlassCard className="p-10 flex flex-col items-center text-center space-y-8">
                  <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary">Mission Progress</h3>
                  <div className="relative w-40 h-40 flex items-center justify-center">
                     <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
@@ -813,11 +846,10 @@ export default function ProjectDetailNode() {
                  </div>
               </GlassCard>
 
-              {/* Node 2: Upcoming Milestones */}
-              <Card className="border-none glass-card p-10 flex flex-col h-full">
+              <Card className="border-none glass-card p-10 flex flex-col">
                  <div className="flex justify-between items-center mb-8">
-                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><ClipboardCheck className="w-6 h-6 text-primary" /> Milestones</h3>
-                    <Button variant="ghost" onClick={() => setActiveTab('timeline')} className="text-[10px] font-black text-primary uppercase gap-2">Timeline <ArrowRight className="w-4 h-4" /></Button>
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><ClipboardCheck className="w-6 h-6 text-primary" /> Upcoming Milestones</h3>
+                    <Button variant="ghost" onClick={() => setActiveTab('timeline')} className="text-[10px] font-black text-primary uppercase gap-2">View Timeline <ArrowRight className="w-4 h-4" /></Button>
                  </div>
                  <div className="flex-1 space-y-6">
                     {tasks.filter(t => t.status !== 'DONE' && t.dueDate).slice(0, 3).map(t => (
@@ -829,15 +861,11 @@ export default function ProjectDetailNode() {
                          <StatusIndicator status={t.priority} label={t.priority} showDot={false} className="h-5 text-[7px]" />
                       </div>
                     ))}
-                    {tasks.filter(t => t.status !== 'DONE' && t.dueDate).length === 0 && (
-                       <p className="text-xs font-bold text-muted-foreground opacity-40 text-center py-10 italic">No pending milestones.</p>
-                    )}
                  </div>
               </Card>
 
-              {/* Node 3: Capital Status */}
-              <Card className="border-none glass-card p-10 space-y-10 h-full">
-                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><DollarSign className="w-5 h-5" /> Capital Mesh</h3>
+              <Card className="border-none glass-card p-10 space-y-10">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><DollarSign className="w-5 h-5" /> Capital Status</h3>
                  {hasPermission(APN_PERMISSIONS.FINANCE_READ) ? (
                    <div className="space-y-8">
                       <div className="space-y-3">
@@ -850,8 +878,8 @@ export default function ProjectDetailNode() {
                          <Progress value={projectInvoices.length > 0 ? (projectInvoices.filter((i: any) => i.status === 'PAID').length / projectInvoices.length) * 100 : 0} className="h-2" />
                       </div>
                       <div className="grid grid-cols-2 gap-6">
-                         <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50 shadow-inner"><p className="text-[9px] font-black uppercase opacity-40">Billed</p><p className="text-lg font-black">${projectInvoices.reduce((acc: number, curr: any) => acc + (curr.total || 0), 0).toLocaleString()}</p></div>
-                         <div className="p-6 bg-green-500/5 rounded-3xl border border-green-500/20 shadow-inner"><p className="text-[9px] font-black uppercase text-green-600">Paid</p><p className="text-lg font-black text-green-600">${projectInvoices.reduce((acc: number, curr: any) => acc + (curr.amountPaid || 0), 0).toLocaleString()}</p></div>
+                         <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50"><p className="text-[9px] font-black uppercase opacity-40">Billed</p><p className="text-lg font-black">${projectInvoices.reduce((acc: number, curr: any) => acc + (curr.total || 0), 0).toLocaleString()}</p></div>
+                         <div className="p-6 bg-green-500/5 rounded-3xl border border-green-500/20"><p className="text-[9px] font-black uppercase text-green-600">Paid</p><p className="text-lg font-black text-green-600">${projectInvoices.reduce((acc: number, curr: any) => acc + (curr.amountPaid || 0), 0).toLocaleString()}</p></div>
                       </div>
                    </div>
                  ) : (
@@ -1104,7 +1132,7 @@ export default function ProjectDetailNode() {
                    <div className="flex items-center gap-4">
                       <Avatar className="h-14 w-14 rounded-2xl border-2 border-primary/10">
                          <AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover" />
-                         <AvatarFallback className="font-black bg-primary/5 text-primary">{member.name?.charAt(0)}</AvatarFallback>
+                         <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback>
                       </Avatar>
                       <div>
                          <p className="font-black text-sm uppercase">{member.name}</p>
@@ -1236,10 +1264,10 @@ export default function ProjectDetailNode() {
                         <div className="flex justify-between items-end">
                            <p className="text-[10px] font-black uppercase opacity-40">Billed vs Paid</p>
                            <p className="text-xl font-black">
-                              ${projectInvoices.reduce((acc, c) => acc + (curr.amountPaid || 0), 0).toLocaleString()} / ${projectInvoices.reduce((acc, c) => acc + (curr.total || 0), 0).toLocaleString()}
+                              ${projectInvoices.reduce((acc, curr) => acc + (curr.amountPaid || 0), 0).toLocaleString()} / ${projectInvoices.reduce((acc, curr) => acc + (curr.total || 0), 0).toLocaleString()}
                            </p>
                         </div>
-                        <Progress value={projectInvoices.reduce((acc, c) => acc + (curr.total || 0), 0) > 0 ? (projectInvoices.reduce((acc, c) => acc + (curr.amountPaid || 0), 0) / projectInvoices.reduce((acc, c) => acc + (curr.total || 0), 0)) * 100 : 0} className="h-1.5" />
+                        <Progress value={projectInvoices.reduce((acc, curr) => acc + (curr.total || 0), 0) > 0 ? (projectInvoices.reduce((acc, curr) => acc + (curr.amountPaid || 0), 0) / projectInvoices.reduce((acc, curr) => acc + (curr.total || 0), 0)) * 100 : 0} className="h-1.5" />
                         
                         <div className="pt-6 grid grid-cols-1 gap-3">
                            {projectInvoices.slice(0, 3).map(inv => (
@@ -1379,7 +1407,7 @@ export default function ProjectDetailNode() {
                  </div>
               ) : (
                 <div className="space-y-8">
-                   {projectLogs.map((log: any) => {
+                   {projectLogs.map(log => {
                       const date = resolveDate(log.createdAt);
                       return (
                         <div key={log.id} className="flex gap-6 group animate-fade-in-up">
@@ -1413,14 +1441,14 @@ export default function ProjectDetailNode() {
                  <h2 className="text-4xl font-black uppercase tracking-tighter">Mission Terminus</h2>
                  <p className="text-lg font-medium text-muted-foreground max-xl mx-auto leading-relaxed">Finalize the production registry node, stabilize binary artifacts, and initialize the support handshake cycle.</p>
               </div>
-              <Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] bg-primary text-white font-black uppercase text-xs tracking-widest shadow-3xl hover:-translate-y-1 transition-all">Initialize Completion Protocol</Button>
+              <Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] bg-primary text-white font-black uppercase text-xs tracking-widest shadow-3xl">Initialize Completion Protocol</Button>
            </Card>
         </TabsContent>
       </Tabs>
 
       {/* --- CREATE NEW TASK DIALOG --- */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
           <header className="p-8 md:p-12 border-b bg-secondary/5 flex justify-between items-center shrink-0">
              <div className="space-y-3 flex-1">
                 <div className="flex items-center gap-3">
@@ -1551,7 +1579,7 @@ export default function ProjectDetailNode() {
                       <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-[2rem] border border-border/50 max-h-[220px] overflow-y-auto custom-scrollbar">
                          {staffMembers.map(member => {
                            const uid = member.uid || member.id;
-                           const isSelected = (taskForm.assignees || []).includes(uid);
+                           const isSelected = taskForm.assignees.includes(uid);
                            const isProjectMember = project?.team?.includes(uid);
                            const taskCount = workloadMesh[uid] || 0;
                            const isOverloaded = taskCount >= 3;
