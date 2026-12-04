@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { 
   Activity,
   AlertCircle,
@@ -470,20 +471,6 @@ export default function ProjectDetailNode() {
     }));
   };
 
-  const updateBudgetItem = (id: string, field: string, value: string) => {
-    setForm(prev => ({
-      ...prev,
-      internalBudgetItems: prev.internalBudgetItems.map(item => item.id === id ? { ...item, [field]: value } : item)
-    }));
-  };
-
-  const removeBudgetItem = (id: string) => {
-    setForm(prev => ({
-      ...prev,
-      internalBudgetItems: prev.internalBudgetItems.filter(item => item.id !== id)
-    }));
-  };
-
   const handleSave = async () => {
     if (!user || !taskForm.projectId) return;
 
@@ -637,13 +624,6 @@ export default function ProjectDetailNode() {
       return { ...prev, assignedStaff: updated };
     });
   };
-
-  const nextMilestone = useMemo(() => {
-    const pending = tasks
-      .filter((t: any) => t.status !== 'DONE' && t.status !== 'APPROVED' && t.dueDate)
-      .sort((a: any, b: any) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
-    return pending[0] || null;
-  }, [tasks]);
 
   const renderDiagnosticPanel = (err: any) => {
     if (!err || !isStaffMember) return null;
@@ -1366,9 +1346,7 @@ export default function ProjectDetailNode() {
           <div className="flex-1 overflow-y-auto p-8 md:p-12 space-y-16 custom-scrollbar pr-4 bg-background">
              {/* Section 1: Task Information */}
              <div className="space-y-8">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-foreground flex items-center gap-3">
-                   <Hash className="w-4 h-4 opacity-40" /> Task Information
-                </h3>
+                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-foreground flex items-center gap-3"><Hash className="w-4 h-4 opacity-40" /> Task Information</h3>
                 <div className="grid grid-cols-1 gap-8">
                    <div className="space-y-2">
                       <div className="flex justify-between items-center px-1">
@@ -1469,7 +1447,7 @@ export default function ProjectDetailNode() {
                                   <span className="text-[10px] font-black uppercase tracking-widest truncate">{member.name}</span>
                                </div>
                                <div className="flex items-center gap-3">
-                                  {taskCount > 0 && <span className={cn("text-[8px] font-black px-2 py-0.5 rounded-full", isOverloaded ? "bg-orange-500 text-white" : "bg-primary/10 text-primary")}>{taskCount} ACTIVE</span>}
+                                  {taskCount > 0 && <span className={cn("text-[9px] font-black px-2 py-0.5 rounded-full", isOverloaded ? "bg-orange-500 text-white" : "bg-primary/10 text-primary")}>{taskCount} ACTIVE</span>}
                                   <Checkbox checked={isSelected} />
                                </div>
                             </div>
@@ -1842,8 +1820,8 @@ export default function ProjectDetailNode() {
              <div className="space-y-8 pt-12 border-t border-border/20">
                 <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-foreground flex items-center gap-3"><HistoryIcon className="w-4 h-4 opacity-40" /> History & Versions</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                   <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Target Version Node</Label><Input value={caseForm.versionNumber} onChange={e => setCaseForm({...caseForm, versionNumber: e.target.value})} placeholder="e.g. 8.5.1" className="h-11 rounded-xl" /></div>
-                   <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Changelog Entry</Label><Input value={caseForm.changeLog} onChange={e => setCaseForm({...caseForm, changeLog: e.target.value})} placeholder="Brief update narrative..." className="h-11 rounded-xl" /></div>
+                   <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Target Version Node</Label><Input value={caseForm.versionNumber} onChange={e => setCaseForm({...form, versionNumber: e.target.value})} placeholder="e.g. 8.5.1" className="h-11 rounded-xl" /></div>
+                   <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Changelog Entry</Label><Input value={caseForm.changeLog} onChange={e => setCaseForm({...form, changeLog: e.target.value})} placeholder="Brief update narrative..." className="h-11 rounded-xl" /></div>
                 </div>
              </div>
 
