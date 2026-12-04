@@ -84,11 +84,11 @@ import images from '@/app/lib/placeholder-images.json';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Pricing Hub - DYNAMIC REGISTRY SYNC v16.6
+ * APN Pricing Hub - ALIGNMENT STABILIZED v16.7
  * 
  * Clinical viewport for strategic investment nodes.
  * Synchronized with 'PACKAGE_CATEGORY', 'PACKAGES', and 'ADDON' registries.
- * FIXED: Resolved ReferenceError for FileSearch2.
+ * RECALIBRATED: Enforced uniform card heights and corrected container centering.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -359,7 +359,7 @@ export default function PricingPage() {
         </section>
 
         <section className="py-12 px-6">
-           <div className="max-w-7xl auto">
+           <div className="max-w-7xl mx-auto">
               {anyError ? (
                 <div className="py-24 text-center space-y-6">
                   <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
@@ -374,7 +374,7 @@ export default function PricingPage() {
                   <p className="text-sm font-black uppercase tracking-widest">No plans found in this category.</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8 items-stretch">
                   {filteredPackages.map((pkg: any, i: number) => {
                     const meta = pkg.metadata || {};
                     const isPopular = meta.isPopular;
@@ -384,8 +384,8 @@ export default function PricingPage() {
 
                     return (
                       <Card key={pkg.id} className={cn(
-                        "group p-0 overflow-hidden flex flex-col border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl",
-                        isPopular ? "border-primary scale-[1.03] z-10 shadow-primary/10 bg-[#082A52] text-white" : ""
+                        "group p-0 overflow-hidden flex flex-col h-full border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl",
+                        isPopular ? "border-primary lg:scale-[1.05] z-10 shadow-primary/10 bg-[#082A52] text-white" : ""
                       )}>
                         <CardHeader className="p-8 md:p-10 pb-4 space-y-6">
                             <div className="flex justify-between items-start">
@@ -421,7 +421,7 @@ export default function PricingPage() {
                               ))}
                             </div>
 
-                            <div className="pt-10">
+                            <div className="pt-10 mt-auto">
                               <Button 
                                 onClick={() => handleSelect(pkg.id)}
                                 className={cn(
