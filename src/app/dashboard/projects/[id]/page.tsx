@@ -123,7 +123,6 @@ import {
   List,
   BellRing,
   Circle,
-  History as HistoryIconLucide,
   CalendarDays,
   FileSignature,
   PenTool
@@ -199,61 +198,11 @@ import Link from 'next/link';
 import { useQueryMesh, useFetchMesh, useDocMesh } from '@/hooks/use-db-client';
 import { usePresence } from '@/hooks/use-presence';
 
-const ICON_MAP: Record<string, any> = {
-  Web: Layers,
-  Dashboard: LayoutGrid,
-  Management: Settings,
-  Technical: Zap,
-  Security: ShieldCheck,
-  Data: Cpu,
-  Development: Terminal,
-  Zap: Zap,
-  Briefcase: Briefcase,
-  FileText: FileText,
-  Target: Target,
-  CheckCircle2: CheckCircle2,
-  Lightbulb: Lightbulb,
-  Globe: Globe,
-  Monitor: Monitor,
-  Smartphone: Smartphone,
-  Box: Box,
-  ClipboardList: ClipboardList,
-  FileCheck: FileCheck,
-  Layout: Layout,
-  Headset: Headset,
-  Lock: Lock,
-  PlusCircle: PlusCircle,
-  Rocket: Rocket,
-  ShieldAlert: ShieldAlert,
-  Puzzle: Box,
-  FileSearch: FileSearch,
-  UserCheck: UserCheck,
-  ArrowRight: ArrowRight,
-  ListTodo: ListTodo,
-  History: HistoryIconLucide,
-  Timer: TimerIcon
-};
-
-const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
-
-const TASK_PRIORITY_OPTIONS = [
-  { id: 'LOW', label: 'Low', color: 'text-blue-500' },
-  { id: 'NORMAL', label: 'Normal', color: 'text-primary' },
-  { id: 'HIGH', label: 'High', color: 'text-orange-500' },
-  { id: 'URGENT', label: 'Urgent', color: 'text-destructive' },
-  { id: 'CRITICAL', label: 'Critical', color: 'text-destructive' }
-];
-
-const LIFECYCLE_NODES = [
-  'PLANNING', 'APPROVED', 'ACTIVE', 'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 
-  'COMPLETED', 'PUBLISHED', 'ARCHIVED', 'ON_HOLD', 'CANCELLED'
-];
-
 /**
- * APN Project Command Center - STABILIZED v13.0
+ * APN Project Command Center - STABILIZED v14.0
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
- * FIXED: ReferenceError for Hash, Type, LinkIcon, handleSave, and handleCorrection.
+ * FIXED: Activity hub crash and diagnostic sentinel integration.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -319,7 +268,8 @@ export default function ProjectDetailNode() {
   const { data: domains } = useQueryMesh<any>('domains', [where('projectId', '==', id)]);
   const { data: chatRooms } = useQueryMesh<any>('chatRooms', [where('projectId', '==', id)]);
   const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE')], 100);
-  const { data: projectLogs } = useQueryMesh<any>('auditLogs', [
+  
+  const { data: projectLogs, error: errorLogs } = useQueryMesh<any>('auditLogs', [
     where('resourceId', '==', id),
     where('isDeleted', '==', false),
     orderBy('createdAt', 'desc')
@@ -483,6 +433,36 @@ export default function ProjectDetailNode() {
       .sort((a: any, b: any) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
     return pending[0] || null;
   }, [tasks]);
+
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    const msg = error.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           <div className="p-4 bg-background/5 rounded-xl border border-border/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive text-white h-11 rounded-xl">Create Required Index</Button>}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl h-11 px-6"><Copy className="w-4 h-4 mr-2" /> Copy Details</Button>
+        </div>
+      </div>
+    );
+  };
 
   if (projectLoading || !permissionsLoaded) {
     return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
@@ -921,8 +901,8 @@ export default function ProjectDetailNode() {
                  <div className="space-y-6 flex-1">
                     {(() => {
                        const checklist = project.onboardingChecklist || {};
-                       const nodes = Object.entries(checklist);
-                       const completed = nodes.filter(([_, v]) => v === 'COMPLETED').length;
+                       const nodes = requirements.filter(r => r.metadata?.isMandatory);
+                       const completed = nodes.filter((r) => checklist[r.metadata?.onboardingKey] === 'COMPLETED').length;
                        const total = nodes.length || 1;
                        const perc = Math.round((completed / total) * 100);
                        return (
@@ -1011,17 +991,20 @@ export default function ProjectDetailNode() {
 
               {/* Node 11: Recent Activity */}
               <Card className="border-none glass-card p-10 flex flex-col h-full">
-                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><HistoryIconLucide className="w-5 h-5" /> Activity</h3>
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><HistoryIcon className="w-5 h-5" /> Activity</h3>
                  <div className="space-y-5 flex-1">
-                    {projectLogs.slice(0, 3).map(log => (
-                       <div key={log.id} className="flex gap-4 group">
-                          <div className="w-8 h-8 rounded-lg bg-secondary/10 flex items-center justify-center border border-border/50 shrink-0"><Activity className="w-4 h-4 opacity-40 group-hover:text-primary group-hover:opacity-100 transition-all" /></div>
-                          <div className="min-w-0">
-                             <p className="text-[10px] font-black uppercase truncate">{log.action?.replace(/_/g, ' ')}</p>
-                             <p className="text-[8px] font-bold text-muted-foreground opacity-60">{log.createdAt ? format(resolveDate(log.createdAt)!, 'HH:mm') : 'LIVE'}</p>
-                          </div>
-                       </div>
-                    ))}
+                    {projectLogs.slice(0, 3).map(log => {
+                       const date = resolveDate(log.createdAt);
+                       return (
+                         <div key={log.id} className="flex gap-4 group">
+                            <div className="w-8 h-8 rounded-lg bg-secondary/10 flex items-center justify-center border border-border/50 shrink-0"><Activity className="w-4 h-4 opacity-40 group-hover:text-primary group-hover:opacity-100 transition-all" /></div>
+                            <div className="min-w-0">
+                               <p className="text-[10px] font-black uppercase truncate">{log.action?.replace(/_/g, ' ')}</p>
+                               <p className="text-[8px] font-bold text-muted-foreground opacity-60">{date ? format(date, 'HH:mm') : 'LIVE'}</p>
+                            </div>
+                         </div>
+                       );
+                    })}
                     {projectLogs.length === 0 && (
                        <p className="text-[10px] font-bold text-muted-foreground opacity-30 text-center py-6">No activity logged.</p>
                     )}
@@ -1378,32 +1361,59 @@ export default function ProjectDetailNode() {
 
         <TabsContent value="activity" className="animate-fade-in-up mt-0">
            <Card className="border-none glass-card p-10">
-              <h3 className="text-2xl font-black uppercase mb-10">Registry Audit Log</h3>
-              <div className="space-y-8">
-                 {(projectLogs || []).map((log: any) => (
-                   <div key={log.id} className="flex gap-6 group">
-                      <div className="w-10 h-10 bg-primary/5 rounded-xl border border-primary/10 flex items-center justify-center shrink-0 shadow-inner"><Activity className="w-5 h-5 text-primary" /></div>
-                      <div className="flex-1 min-w-0">
-                         <div className="flex justify-between items-start">
-                            <p className="font-black text-sm uppercase leading-none">{log.action?.replace(/_/g, ' ')}</p>
-                            <span className="text-[8px] font-bold text-muted-foreground uppercase opacity-60">{log.createdAt ? format(resolveDate(log.createdAt)!, 'HH:mm:ss') : 'LIVE'}</span>
-                         </div>
-                         <p className="text-xs font-medium text-muted-foreground mt-2 opacity-80">{log.actorEmail}</p>
-                      </div>
-                   </div>
-                 ))}
+              <div className="flex justify-between items-center mb-10">
+                 <h3 className="text-2xl font-black uppercase">Registry Audit Log</h3>
+                 <StatusIndicator status="success" label="Synced" />
               </div>
+
+              {errorLogs ? (
+                <div className="py-12 text-center space-y-6">
+                   <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+                   <p className="text-sm font-black uppercase tracking-widest text-destructive">Audit Mesh Synchronization Failure</p>
+                   {renderDiagnosticPanel(errorLogs)}
+                </div>
+              ) : projectLogs.length === 0 ? (
+                 <div className="py-20 text-center space-y-4 opacity-30">
+                    <HistoryIcon className="w-12 h-12 mx-auto" />
+                    <p className="text-sm font-black uppercase tracking-widest">Registry history empty</p>
+                 </div>
+              ) : (
+                <div className="space-y-8">
+                   {projectLogs.map((log: any) => {
+                      const date = resolveDate(log.createdAt);
+                      return (
+                        <div key={log.id} className="flex gap-6 group animate-fade-in-up">
+                           <div className="w-10 h-10 bg-primary/5 rounded-xl border border-primary/10 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/10 group-hover:border-primary/30 transition-all">
+                              <Activity className="w-5 h-5 text-primary" />
+                           </div>
+                           <div className="flex-1 min-w-0">
+                              <div className="flex justify-between items-start">
+                                 <p className="font-black text-sm uppercase leading-none text-foreground/90 group-hover:text-primary transition-colors">{log.action?.replace(/_/g, ' ')}</p>
+                                 <span className="text-[8px] font-black uppercase text-muted-foreground opacity-60 tracking-widest whitespace-nowrap">
+                                    {date ? format(date, 'MMM dd, HH:mm:ss') : 'LIVE'}
+                                 </span>
+                              </div>
+                              <div className="flex items-center gap-3 mt-2">
+                                 <Badge variant="outline" className="text-[7px] font-black uppercase border-border/50 bg-background/50">{log.status}</Badge>
+                                 <p className="text-[10px] font-medium text-muted-foreground opacity-80">{log.actorEmail}</p>
+                              </div>
+                           </div>
+                        </div>
+                      );
+                   })}
+                </div>
+              )}
            </Card>
         </TabsContent>
 
         <TabsContent value="completion" className="animate-fade-in-up mt-0">
            <Card className="border-none glass-card p-16 text-center space-y-10 rounded-[4rem]">
-              <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center mx-auto border border-primary/20"><Rocket className="w-12 h-12 text-primary" /></div>
+              <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center mx-auto border border-primary/20 shadow-inner"><Rocket className="w-12 h-12 text-primary animate-pulse" /></div>
               <div className="space-y-4">
                  <h2 className="text-4xl font-black uppercase tracking-tighter">Mission Terminus</h2>
                  <p className="text-lg font-medium text-muted-foreground max-xl mx-auto leading-relaxed">Finalize the production registry node, stabilize binary artifacts, and initialize the support handshake cycle.</p>
               </div>
-              <Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] bg-primary text-white font-black uppercase text-xs tracking-widest shadow-3xl">Initialize Completion Protocol</Button>
+              <Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] bg-primary text-white font-black uppercase text-xs tracking-widest shadow-3xl hover:-translate-y-1 transition-all">Initialize Completion Protocol</Button>
            </Card>
         </TabsContent>
       </Tabs>
@@ -1532,9 +1542,7 @@ export default function ProjectDetailNode() {
                 </div>
 
                 <div className="space-y-8">
-                   <h3 className="text-xs font-black uppercase tracking-[0.4em] text-primary flex items-center gap-3">
-                      <Users className="w-4 h-4" /> Personnel Mesh
-                   </h3>
+                   <h3 className="text-xs font-black uppercase tracking-[0.4em] text-primary flex items-center gap-3"><Users className="w-4 h-4" /> Personnel Mesh</h3>
                    <div className="space-y-4">
                       <div className="flex justify-between items-center px-1">
                          <Label className="text-[9px] font-black uppercase opacity-60">Task Assignees</Label>
@@ -1618,7 +1626,7 @@ export default function ProjectDetailNode() {
                          {[
                            { label: 'Authorized Creator', val: profile?.displayName || 'RESOLVING...', icon: UserCheck },
                            { label: 'Review Protocol', val: 'ADMINISTRATIVE_GATE', icon: Scale },
-                           { label: 'Transparency', val: 'AUDIT_LEDGER_ACTIVE', icon: HistoryIconLucide }
+                           { label: 'Transparency', val: 'AUDIT_LEDGER_ACTIVE', icon: HistoryIcon }
                          ].map(rule => (
                            <div key={rule.label} className="flex items-center justify-between p-3 rounded-xl bg-background/50 border border-border/50">
                               <div className="flex items-center gap-3">
