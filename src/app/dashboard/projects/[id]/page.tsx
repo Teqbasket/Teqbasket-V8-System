@@ -158,6 +158,14 @@ import {
   DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel
+} from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -194,6 +202,7 @@ import Link from 'next/link';
 import { useQueryMesh, useFetchMesh, useDocMesh } from '@/hooks/use-db-client';
 import { usePresence } from '@/hooks/use-presence';
 
+// --- REGISTRY CONSTANTS ---
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 
 const TASK_PRIORITY_OPTIONS = [
@@ -462,14 +471,14 @@ export default function ProjectDetailNode() {
   };
 
   const updateBudgetItem = (id: string, field: string, value: string) => {
-    setTaskForm(prev => ({
+    setForm(prev => ({
       ...prev,
       internalBudgetItems: prev.internalBudgetItems.map(item => item.id === id ? { ...item, [field]: value } : item)
     }));
   };
 
   const removeBudgetItem = (id: string) => {
-    setTaskForm(prev => ({
+    setForm(prev => ({
       ...prev,
       internalBudgetItems: prev.internalBudgetItems.filter(item => item.id !== id)
     }));
@@ -870,6 +879,27 @@ export default function ProjectDetailNode() {
                    <div className="flex-1 flex flex-col items-center justify-center space-y-4 opacity-40 grayscale"><Lock className="w-12 h-12 text-muted-foreground" /><p className="text-[10px] font-black uppercase tracking-widest text-center">Identity Node Restricted</p></div>
                  )}
               </Card>
+
+              {/* Added Activity Card for the Error Fix specifically */}
+              <Card className="border-none glass-card p-10 flex flex-col h-full">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><HistoryIcon className="w-5 h-5" /> Activity</h3>
+                 <div className="space-y-5 flex-1">
+                    {projectLogs.slice(0, 3).map((log: any) => {
+                       const date = resolveDate(log.createdAt);
+                       return (
+                         <div key={log.id} className="flex gap-4">
+                            <div className="w-8 h-8 rounded-lg bg-primary/5 border border-primary/10 flex items-center justify-center shrink-0">
+                               <Activity className="w-4 h-4 text-primary" />
+                            </div>
+                            <div className="min-w-0">
+                               <p className="text-[11px] font-black uppercase leading-tight truncate">{log.action?.replace(/_/g, ' ')}</p>
+                               <p className="text-[9px] font-bold text-muted-foreground mt-1">{date ? format(date, 'MMM dd, HH:mm') : 'Recently'}</p>
+                            </div>
+                         </div>
+                       );
+                    })}
+                 </div>
+              </Card>
            </div>
         </TabsContent>
 
@@ -969,9 +999,10 @@ export default function ProjectDetailNode() {
                                     <div className="w-20 h-1 bg-secondary/30 rounded-full overflow-hidden mt-1"><div className="h-full bg-primary" style={{ width: `${Math.min(100, (task.trackedHours / (task.estimatedHours || 1)) * 100)}%` }} /></div>
                                  </div>
                                  <div className="flex -space-x-2">
-                                    {task.assignees?.map((uid: string) => (
-                                      <Avatar key={uid} className="h-8 w-8 border-2 border-background shadow-lg"><AvatarFallback className="text-[7px] font-black">{uid.charAt(0).toUpperCase()}</AvatarFallback></Avatar>
-                                    ))}
+                                    {task.assignees?.map((uid: string) => {
+                                       const m = staffMembers.find(s => s.uid === uid);
+                                       return (<Avatar key={uid} className="h-8 w-8 border-2 border-background shadow-lg"><AvatarFallback className="text-[7px] font-black">{m?.name?.charAt(0)}</AvatarFallback></Avatar>);
+                                    })}
                                  </div>
                                  <ChevronRight className="w-4 h-4 opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
                               </div>
@@ -1826,7 +1857,7 @@ export default function ProjectDetailNode() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                    {staffMembers.slice(0, 6).map(m => {
-                      const isSelected = caseForm.accessPermissions?.includes(m.uid);
+                      const isSelected = caseForm.assignedStaff?.includes(m.uid);
                       return (
                         <div key={m.uid} onClick={() => toggleCaseStaff(m.uid)} className={cn("p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3", isSelected ? "bg-primary/5 border-primary" : "bg-background border-transparent hover:border-border/50")}>
                            <Avatar className="h-7 w-7"><AvatarFallback className="text-[8px] font-black">{m.name?.charAt(0)}</AvatarFallback></Avatar>
