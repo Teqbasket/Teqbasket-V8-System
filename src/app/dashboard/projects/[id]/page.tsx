@@ -79,6 +79,7 @@ import {
   Send,
   SendHorizontal,
   Settings,
+  Settings2,
   Shield,
   ShieldAlert,
   ShieldCheck,
@@ -116,7 +117,6 @@ import {
   Hash,
   Type,
   Link as LinkIcon,
-  Settings2,
   Bold,
   Italic,
   Underline,
@@ -507,7 +507,7 @@ export default function ProjectDetailNode() {
         </nav>
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
            <div>
-              <h1 className="text-4xl font-black tracking-tighter text-gradient uppercase font-headline">{project?.title}</h1>
+              <h1 className="text-4xl font-black tracking-tighter text-gradient leading-[0.9] uppercase font-headline">{project?.title}</h1>
               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Mission Control Hub</p>
            </div>
            <div className="flex items-center gap-3">
@@ -614,189 +614,28 @@ export default function ProjectDetailNode() {
            ))}
         </TabsList>
 
-        <TabsContent value="tasks" className="animate-fade-in-up mt-0 space-y-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
-             {TASK_STATUS_OPTIONS.map(status => {
-               const count = tasks.filter(t => t.status === status).length;
-               return (
-                 <Card key={status} className="border-none bg-secondary/5 p-4 flex flex-col items-center justify-center text-center group hover:bg-primary/5 transition-all cursor-default">
-                    <span className="text-xl font-black text-foreground/80">{count}</span>
-                    <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mt-1">{status.replace(/_/g, ' ')}</span>
-                    <div className={cn("w-full h-1 mt-3 rounded-full bg-secondary/20", count > 0 && "bg-primary/40")} />
-                 </Card>
-               );
-             })}
-          </div>
-
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
-             <div className="flex items-center gap-4 bg-secondary/20 p-1 rounded-xl border border-border/50">
-                <Button variant={taskView === 'board' ? 'default' : 'ghost'} size="sm" onClick={() => setTaskView('board')} className="rounded-lg text-[9px] font-black uppercase h-8 px-4">Board</Button>
-                <Button variant={taskView === 'list' ? 'default' : 'ghost'} size="sm" onClick={() => setTaskView('list')} className="rounded-lg text-[9px] font-black uppercase h-8 px-4">List</Button>
-             </div>
-
-             <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-                <div className="relative flex-1 sm:w-64">
-                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
-                   <Input 
-                    placeholder="Search tasks..." 
-                    className="pl-10 h-10 text-xs rounded-xl bg-background border-border/50"
-                    value={taskSearchQuery}
-                    onChange={e => setTaskSearchQuery(e.target.value)}
-                   />
-                </div>
-                <Select value={taskStatusFilter} onValueChange={setTaskStatusFilter}>
-                   <SelectTrigger className="h-10 rounded-xl w-32 bg-background border-border/50 text-[9px] font-black uppercase"><SelectValue placeholder="Status" /></SelectTrigger>
-                   <SelectContent className="rounded-xl">
-                      <SelectItem value="ALL">ALL STATUSES</SelectItem>
-                      {TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                   </SelectContent>
-                </Select>
-                <Select value={taskPriorityFilter} onValueChange={setTaskPriorityFilter}>
-                   <SelectTrigger className="h-10 rounded-xl w-32 bg-background border-border/50 text-[9px] font-black uppercase"><SelectValue placeholder="Priority" /></SelectTrigger>
-                   <SelectContent className="rounded-xl">
-                      <SelectItem value="ALL">ALL PRIORITIES</SelectItem>
-                      {TASK_PRIORITY_OPTIONS.map(p => <SelectItem key={p.id} value={p.id}>{p.label.toUpperCase()}</SelectItem>)}
-                   </SelectContent>
-                </Select>
-             </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-             <div className="lg:col-span-8 space-y-8">
-                {tasksLoading ? (
-                  <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>
-                ) : filteredTasks.length === 0 ? (
-                  <EmptyState 
-                    icon={ListTodo} 
-                    title="No tasks created yet" 
-                    description="This project doesn't have any tasks. Add a task to define work, assign it to the project team, track time and manage review & completion."
-                    actionLabel="Add Task"
-                    onAction={() => setIsTaskDialogOpen(true)}
-                  />
-                ) : (
-                  <div className="grid grid-cols-1 gap-4">
-                    {filteredTasks.map(task => {
-                       const isUrgent = ['CRITICAL', 'URGENT'].includes(task.priority);
-                       return (
-                        <Card 
-                          key={task.id} 
-                          onClick={() => { setSelectedTask(task); setIsTaskDetailOpen(true); }}
-                          className={cn(
-                            "border-none glass-card hover:bg-primary/[0.02] cursor-pointer transition-all duration-300 p-6 relative overflow-hidden group",
-                            isUrgent ? "border-l-4 border-destructive shadow-[0_10px_30px_rgba(var(--destructive),0.1)]" : "border-l-4 border-primary/20"
-                          )}
-                        >
-                           <div className="flex items-center justify-between gap-6">
-                              <div className="flex items-center gap-5 min-w-0 flex-1">
-                                 <div className={cn(
-                                   "w-12 h-12 rounded-2xl flex items-center justify-center border transition-all duration-500",
-                                   isUrgent ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary"
-                                 )}>
-                                    {isUrgent ? <Zap className="w-6 h-6 fill-current" /> : <Layers className="w-6 h-6" />}
-                                 </div>
-                                 <div className="min-w-0 flex-1">
-                                    <h4 className="font-black text-sm uppercase truncate group-hover:text-primary transition-colors">{task.title}</h4>
-                                    <div className="flex items-center gap-4 mt-2">
-                                       <StatusIndicator status={task.status} label={task.status} className="h-5 text-[7px]" />
-                                       <span className="text-[8px] font-black uppercase text-muted-foreground opacity-60">ID: {task.displayId}</span>
-                                       <span className="text-[8px] font-black uppercase text-muted-foreground opacity-60 flex items-center gap-1"><Clock className="w-3 h-3" /> Due {task.dueDate || 'TBD'}</span>
-                                    </div>
-                                 </div>
-                              </div>
-                              
-                              <div className="flex items-center gap-6 shrink-0">
-                                 <div className="text-right">
-                                    <p className="text-[10px] font-black text-foreground/80">{task.trackedHours?.toFixed(1) || '0.0'}h / {task.estimatedHours || '0'}h</p>
-                                    <div className="w-20 h-1 bg-secondary/30 rounded-full overflow-hidden mt-1"><div className="h-full bg-primary" style={{ width: `${Math.min(100, (task.trackedHours / (task.estimatedHours || 1)) * 100)}%` }} /></div>
-                                 </div>
-                                 <div className="flex -space-x-2">
-                                    {task.assignees?.map((uid: string) => (
-                                      <Avatar key={uid} className="h-8 w-8 border-2 border-background shadow-lg"><AvatarFallback className="text-[7px] font-black">{uid.charAt(0).toUpperCase()}</AvatarFallback></Avatar>
-                                    ))}
-                                 </div>
-                                 <ChevronRight className="w-4 h-4 opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
-                              </div>
-                           </div>
-                        </Card>
-                       );
-                    })}
-                  </div>
-                )}
-
-                <Card className="border-none bg-secondary/5 border border-border/40 rounded-[2.5rem] p-10 mt-12 overflow-hidden relative">
-                   <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none"><Settings2 className="w-32 h-32" /></div>
-                   <CardHeader className="p-0 mb-10 space-y-2">
-                      <CardTitle className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
-                         <Settings2 className="w-4 h-4" /> Task Details & Flow (Reference)
-                      </CardTitle>
-                      <CardDescription className="text-[10px] font-bold uppercase">Technical guide for task lifecycle management.</CardDescription>
-                   </CardHeader>
-                   
-                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
-                      {[
-                        { label: 'Task ID', icon: Hash },
-                        { label: 'Title', icon: Type },
-                        { label: 'Description', icon: FileText },
-                        { label: 'Assignees', icon: Users },
-                        { label: 'Creator', icon: User },
-                        { label: 'Priority', icon: Zap },
-                        { label: 'Status', icon: Rocket },
-                        { label: 'Timeline', icon: Calendar },
-                      ].map(ref => (
-                        <div key={ref.label} className="p-4 bg-background/50 rounded-2xl border border-border/50 flex items-center gap-3">
-                           <ref.icon className="w-3.5 h-3.5 text-primary/40" />
-                           <span className="text-[9px] font-black uppercase tracking-widest">{ref.label}</span>
-                        </div>
-                      ))}
-                   </div>
-                </Card>
-             </div>
-
-             <div className="lg:col-span-4 space-y-8">
-                <SidebarWidget icon={TimerIcon} title="Time Tracking">
-                   <div className="p-6 bg-secondary/10 rounded-[2rem] border border-border/40 text-center space-y-4">
-                      {activeTimer ? (
-                        <div className="space-y-4">
-                           <p className="text-3xl font-black font-mono tracking-tighter text-primary">LIVE</p>
-                           <div className="space-y-1">
-                              <p className="text-[9px] font-black uppercase tracking-widest truncate">{tasks.find(t => t.id === activeTimer.taskId)?.title}</p>
-                              <Badge variant="outline" className="text-[7px] font-mono opacity-60">ACTIVE SESSION</Badge>
-                           </div>
-                        </div>
-                      ) : (
-                        <div className="space-y-4 py-4 opacity-40">
-                           <Clock className="w-10 h-10 mx-auto text-muted-foreground" />
-                           <div className="space-y-1">
-                              <p className="text-xs font-black uppercase">No timer running</p>
-                           </div>
-                        </div>
-                      )}
-                   </div>
-                   <div className="grid grid-cols-2 gap-3">
-                      <Button onClick={() => handleStartTimer(tasks[0]?.id)} disabled={!!activeTimer} className="h-10 rounded-xl bg-green-600 text-white font-black text-[9px] uppercase tracking-widest gap-2">
-                         <Play className="w-3 h-3 fill-current" /> Start
-                      </Button>
-                      <Button onClick={() => handlePauseTimer(activeTimer?.taskId)} disabled={!activeTimer} variant="outline" className="h-10 rounded-xl font-black text-[9px] uppercase tracking-widest gap-2">
-                         <Pause className="w-3 h-3 fill-current" /> Pause
-                      </Button>
-                   </div>
-                </SidebarWidget>
-
-                <SidebarWidget icon={FileEdit} title="Time Corrections">
-                   <div className="space-y-4">
-                      <p className="text-[10px] font-medium text-muted-foreground leading-relaxed">Manual time corrections are restricted and available to authorized users only.</p>
-                      <Button onClick={() => setIsCorrectionDialogOpen(true)} variant="outline" className="w-full h-11 rounded-xl gap-3 font-black uppercase text-[9px] tracking-widest border-border/50">
-                         <Lock className="w-3.5 h-3.5 opacity-40" /> Request Time Correction
-                      </Button>
-                   </div>
-                </SidebarWidget>
-             </div>
-          </div>
-        </TabsContent>
-
         <TabsContent value="overview" className="animate-fade-in-up mt-0 space-y-8">
+           {/* MISSION CRITICAL SENTINEL */}
+           {(tasks.some(t => t.priority === 'CRITICAL' && t.status !== 'DONE') || cases.some(c => c.status === 'OPEN')) && (
+              <Card className="border-none bg-destructive/5 border-2 border-destructive/20 p-6 rounded-[2rem] flex items-center justify-between gap-6 animate-pulse">
+                 <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 shadow-inner">
+                       <ShieldAlert className="w-6 h-6 text-destructive" />
+                    </div>
+                    <div>
+                       <h4 className="text-sm font-black uppercase text-destructive tracking-tight">Mission Critical Attention Required</h4>
+                       <p className="text-[10px] font-bold text-destructive/60 uppercase tracking-widest">Elevated risk detected in registry mesh.</p>
+                    </div>
+                 </div>
+                 <Button variant="outline" className="rounded-xl border-destructive/20 text-destructive hover:bg-destructive/10" onClick={() => setActiveTab('tasks')}>
+                    View Nodes
+                 </Button>
+              </Card>
+           )}
+
            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              <GlassCard className="p-10 flex flex-col items-center text-center space-y-8">
+              {/* Node 1: Mission Progress */}
+              <GlassCard className="p-10 flex flex-col items-center text-center space-y-8 h-full">
                  <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary">Mission Progress</h3>
                  <div className="relative w-40 h-40 flex items-center justify-center">
                     <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
@@ -814,10 +653,11 @@ export default function ProjectDetailNode() {
                  </div>
               </GlassCard>
 
-              <Card className="border-none glass-card p-10 flex flex-col">
+              {/* Node 2: Upcoming Milestones */}
+              <Card className="border-none glass-card p-10 flex flex-col h-full">
                  <div className="flex justify-between items-center mb-8">
-                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><ClipboardCheck className="w-6 h-6 text-primary" /> Upcoming Milestones</h3>
-                    <Button variant="ghost" onClick={() => setActiveTab('timeline')} className="text-[10px] font-black text-primary uppercase gap-2">View Timeline <ArrowRight className="w-4 h-4" /></Button>
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><ClipboardCheck className="w-6 h-6 text-primary" /> Milestones</h3>
+                    <Button variant="ghost" onClick={() => setActiveTab('timeline')} className="text-[10px] font-black text-primary uppercase gap-2">Timeline <ArrowRight className="w-4 h-4" /></Button>
                  </div>
                  <div className="flex-1 space-y-6">
                     {tasks.filter(t => t.status !== 'DONE' && t.dueDate).slice(0, 3).map(t => (
@@ -829,11 +669,15 @@ export default function ProjectDetailNode() {
                          <StatusIndicator status={t.priority} label={t.priority} showDot={false} className="h-5 text-[7px]" />
                       </div>
                     ))}
+                    {tasks.filter(t => t.status !== 'DONE' && t.dueDate).length === 0 && (
+                       <p className="text-xs font-bold text-muted-foreground opacity-40 text-center py-10 italic">No pending milestones.</p>
+                    )}
                  </div>
               </Card>
 
-              <Card className="border-none glass-card p-10 space-y-10">
-                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><DollarSign className="w-5 h-5" /> Capital Status</h3>
+              {/* Node 3: Capital Status */}
+              <Card className="border-none glass-card p-10 space-y-10 h-full">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><DollarSign className="w-5 h-5" /> Capital Mesh</h3>
                  {hasPermission(APN_PERMISSIONS.FINANCE_READ) ? (
                    <div className="space-y-8">
                       <div className="space-y-3">
@@ -846,13 +690,162 @@ export default function ProjectDetailNode() {
                          <Progress value={projectInvoices.length > 0 ? (projectInvoices.filter((i: any) => i.status === 'PAID').length / projectInvoices.length) * 100 : 0} className="h-2" />
                       </div>
                       <div className="grid grid-cols-2 gap-6">
-                         <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50"><p className="text-[9px] font-black uppercase opacity-40">Billed</p><p className="text-lg font-black">${projectInvoices.reduce((acc: number, curr: any) => acc + (curr.total || 0), 0).toLocaleString()}</p></div>
-                         <div className="p-6 bg-green-500/5 rounded-3xl border border-green-500/20"><p className="text-[9px] font-black uppercase text-green-600">Paid</p><p className="text-lg font-black text-green-600">${projectInvoices.reduce((acc: number, curr: any) => acc + (curr.amountPaid || 0), 0).toLocaleString()}</p></div>
+                         <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50 shadow-inner"><p className="text-[9px] font-black uppercase opacity-40">Billed</p><p className="text-lg font-black">${projectInvoices.reduce((acc: number, curr: any) => acc + (curr.total || 0), 0).toLocaleString()}</p></div>
+                         <div className="p-6 bg-green-500/5 rounded-3xl border border-green-500/20 shadow-inner"><p className="text-[9px] font-black uppercase text-green-600">Paid</p><p className="text-lg font-black text-green-600">${projectInvoices.reduce((acc: number, curr: any) => acc + (curr.amountPaid || 0), 0).toLocaleString()}</p></div>
                       </div>
                    </div>
                  ) : (
                    <div className="flex-1 flex flex-col items-center justify-center space-y-4 opacity-40 grayscale"><Lock className="w-12 h-12 text-muted-foreground" /><p className="text-[10px] font-black uppercase tracking-widest text-center">Identity Node Restricted</p></div>
                  )}
+              </Card>
+
+              {/* Node 4: DevOps Health */}
+              <Card className="border-none glass-card p-10 flex flex-col h-full">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><Globe className="w-5 h-5" /> DevOps Health</h3>
+                 <div className="space-y-6 flex-1">
+                    {domains.length === 0 ? (
+                       <p className="text-xs font-bold text-muted-foreground opacity-40 text-center py-10 italic">No domains resolved.</p>
+                    ) : (
+                       domains.slice(0, 2).map(d => (
+                         <div key={d.id} className="p-4 bg-secondary/5 rounded-2xl border border-border/40 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                               <Globe className="w-4 h-4 text-primary opacity-60" />
+                               <span className="text-xs font-bold truncate max-w-[120px]">{d.domain}</span>
+                            </div>
+                            <StatusIndicator status={d.monitoringStatus || 'ACTIVE'} label={d.monitoringStatus || 'ACTIVE'} showDot={true} className="h-5 text-[7px]" />
+                         </div>
+                       ))
+                    )}
+                 </div>
+              </Card>
+
+              {/* Node 5: Artifact Registry */}
+              <Card className="border-none glass-card p-10 flex flex-col h-full">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><FileSearch className="w-5 h-5" /> Artifact Registry</h3>
+                 <div className="space-y-4 flex-1">
+                    <div className="flex items-center justify-between p-4 bg-background/50 rounded-2xl border border-border/50">
+                       <span className="text-[10px] font-black uppercase opacity-40">Total Docs</span>
+                       <span className="text-lg font-black">{projectDocs.length}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                       {projectDocs.slice(0, 3).map(doc => (
+                         <Badge key={doc.id} variant="secondary" className="text-[7px] font-black uppercase bg-primary/5 text-primary border-primary/20">{doc.category}</Badge>
+                       ))}
+                    </div>
+                 </div>
+              </Card>
+
+              {/* Node 6: Activation Readiness */}
+              <Card className="border-none glass-card p-10 flex flex-col h-full">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><Zap className="w-5 h-5" /> Readiness</h3>
+                 <div className="space-y-6 flex-1">
+                    {(() => {
+                       const checklist = project.onboardingChecklist || {};
+                       const nodes = Object.entries(checklist);
+                       const completed = nodes.filter(([_, v]) => v === 'COMPLETED').length;
+                       const total = nodes.length || 1;
+                       const perc = Math.round((completed / total) * 100);
+                       return (
+                         <div className="space-y-4">
+                            <div className="flex justify-between items-end">
+                               <span className="text-[9px] font-black uppercase opacity-40">Setup Mesh</span>
+                               <span className="text-xl font-black">{perc}%</span>
+                            </div>
+                            <Progress value={perc} className="h-1.5" />
+                            <p className="text-[9px] font-bold text-muted-foreground uppercase text-center">{completed} / {total} Protocols Stabilized</p>
+                         </div>
+                       );
+                    })()}
+                 </div>
+              </Card>
+
+              {/* Node 7: Tasks Summary */}
+              <Card className="border-none glass-card p-10 flex flex-col h-full">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><ListTodo className="w-5 h-5" /> Tasks Summary</h3>
+                 <div className="grid grid-cols-2 gap-4 flex-1">
+                    <div className="p-4 bg-secondary/5 rounded-2xl border border-border/40 flex flex-col items-center justify-center">
+                       <span className="text-2xl font-black">{tasks.filter(t => t.status === 'DONE' || t.status === 'APPROVED').length}</span>
+                       <span className="text-[8px] font-black uppercase opacity-40">Finalized</span>
+                    </div>
+                    <div className="p-4 bg-secondary/5 rounded-2xl border border-border/40 flex flex-col items-center justify-center">
+                       <span className="text-2xl font-black">{tasks.filter(t => t.status === 'IN_PROGRESS').length}</span>
+                       <span className="text-[8px] font-black uppercase opacity-40">Active</span>
+                    </div>
+                 </div>
+              </Card>
+
+              {/* Node 8: Cases Summary */}
+              <Card className="border-none glass-card p-10 flex flex-col h-full">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><Target className="w-5 h-5" /> Cases Mesh</h3>
+                 <div className="space-y-6 flex-1">
+                    <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-border/40">
+                       <div className="flex items-center gap-3">
+                          <AlertCircle className="w-4 h-4 text-destructive opacity-60" />
+                          <span className="text-[10px] font-black uppercase">Open Issues</span>
+                       </div>
+                       <span className="text-lg font-black text-destructive">{cases.filter(c => c.status !== 'CLOSED' && c.status !== 'RESOLVED').length}</span>
+                    </div>
+                    <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-border/40">
+                       <div className="flex items-center gap-3">
+                          <CheckCircle2 className="w-4 h-4 text-green-600 opacity-60" />
+                          <span className="text-[10px] font-black uppercase">Resolved</span>
+                       </div>
+                       <span className="text-lg font-black text-green-600">{cases.filter(c => c.status === 'RESOLVED' || c.status === 'CLOSED').length}</span>
+                    </div>
+                 </div>
+              </Card>
+
+              {/* Node 9: Team Summary */}
+              <Card className="border-none glass-card p-10 flex flex-col h-full">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><Users className="w-5 h-5" /> Team Mesh</h3>
+                 <div className="flex-1 flex flex-col justify-center gap-6">
+                    <div className="flex flex-wrap justify-center gap-3">
+                       {projectMembers.map(member => (
+                          <Avatar key={member.id} className="h-10 w-10 border-2 border-background shadow-lg">
+                             <AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover" />
+                             <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                       ))}
+                    </div>
+                    <p className="text-[9px] font-black text-muted-foreground uppercase text-center tracking-widest">{projectMembers.length} Active Personnel Nodes</p>
+                 </div>
+              </Card>
+
+              {/* Node 10: Licenses */}
+              <Card className="border-none glass-card p-10 flex flex-col h-full">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><ShieldCheck className="w-5 h-5" /> Licenses</h3>
+                 <div className="flex-1 flex flex-col justify-center space-y-4">
+                    {project.requiresLicense ? (
+                       <div className="p-6 bg-primary/5 border border-primary/20 rounded-3xl text-center space-y-3">
+                          <ShieldCheck className="w-8 h-8 text-primary mx-auto" />
+                          <p className="text-xs font-black uppercase tracking-tight">Active Entitlement</p>
+                          <Badge variant="success" className="text-[7px] h-5">VERIFIED</Badge>
+                       </div>
+                    ) : (
+                       <div className="p-6 bg-secondary/10 border border-border/40 rounded-3xl text-center opacity-40">
+                          <p className="text-[10px] font-black uppercase tracking-widest">No License Node Required</p>
+                       </div>
+                    )}
+                 </div>
+              </Card>
+
+              {/* Node 11: Recent Activity */}
+              <Card className="border-none glass-card p-10 flex flex-col h-full">
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><HistoryIconLucide className="w-5 h-5" /> Activity</h3>
+                 <div className="space-y-5 flex-1">
+                    {projectLogs.slice(0, 3).map(log => (
+                       <div key={log.id} className="flex gap-4 group">
+                          <div className="w-8 h-8 rounded-lg bg-secondary/10 flex items-center justify-center border border-border/50 shrink-0"><Activity className="w-4 h-4 opacity-40 group-hover:text-primary group-hover:opacity-100 transition-all" /></div>
+                          <div className="min-w-0">
+                             <p className="text-[10px] font-black uppercase truncate">{log.action?.replace(/_/g, ' ')}</p>
+                             <p className="text-[8px] font-bold text-muted-foreground opacity-60">{log.createdAt ? format(resolveDate(log.createdAt)!, 'HH:mm') : 'LIVE'}</p>
+                          </div>
+                       </div>
+                    ))}
+                    {projectLogs.length === 0 && (
+                       <p className="text-[10px] font-bold text-muted-foreground opacity-30 text-center py-6">No activity logged.</p>
+                    )}
+                 </div>
               </Card>
            </div>
         </TabsContent>
@@ -981,7 +974,7 @@ export default function ProjectDetailNode() {
                             <div className="flex items-center gap-4">
                               <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/20"><FileText className="w-5 h-5 text-primary" /></div>
                               <div>
-                                <p className="font-bold text-sm truncate max-w-xs">{doc.title}</p>
+                                <p className="font-bold text-sm truncate max-xs">{doc.title}</p>
                                 <p className="text-[9px] font-mono opacity-60 uppercase">{doc.displayId}</p>
                               </div>
                             </div>
@@ -1019,6 +1012,96 @@ export default function ProjectDetailNode() {
                  </GlassCard>
               </div>
            </div>
+        </TabsContent>
+
+        <TabsContent value="finance" className="animate-fade-in-up mt-0 space-y-12">
+          {hasPermission(APN_PERMISSIONS.FINANCE_READ) ? (
+            <div className="space-y-12">
+               {/* 1. Summary Matrix */}
+               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  <Card className="border-none glass-card p-8 bg-primary/5 border border-primary/20">
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Settled Revenue</p>
+                     <p className="text-4xl font-black mt-2 text-primary">${projectIncome.reduce((acc, c) => acc + (c.amount || 0), 0).toLocaleString()}</p>
+                  </Card>
+                  <Card className="border-none glass-card p-8 bg-destructive/5 border border-destructive/20">
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Total Expenses</p>
+                     <p className="text-4xl font-black mt-2 text-destructive">${projectExpenses.reduce((acc, c) => acc + (c.amount || 0), 0).toLocaleString()}</p>
+                  </Card>
+                  <Card className="border-none glass-card p-8 bg-green-500/5 border border-green-500/20">
+                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Operating Margin</p>
+                     <p className="text-4xl font-black mt-2 text-green-600">
+                        ${(projectIncome.reduce((acc, c) => acc + (c.amount || 0), 0) - projectExpenses.reduce((acc, c) => acc + (c.amount || 0), 0)).toLocaleString()}
+                     </p>
+                  </Card>
+               </div>
+
+               {/* 2. Budget vs Actual Mesh */}
+               <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                  <Card className="border-none glass-card p-10 space-y-8">
+                     <div className="flex justify-between items-center">
+                        <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                           <Target className="w-6 h-6 text-primary" /> Budget Execution
+                        </h3>
+                        <Badge variant="outline" className="text-[10px] font-black uppercase">BUDGET: ${project.budget?.toLocaleString()}</Badge>
+                     </div>
+                     
+                     <div className="space-y-6">
+                        {project.categoryBudgets && Object.entries(project.categoryBudgets).map(([cat, allocated]) => {
+                           const spent = projectExpenses.filter(e => e.category === cat).reduce((acc, curr) => acc + (curr.amount || 0), 0);
+                           const perc = (allocated as number) > 0 ? (spent / (allocated as number)) * 100 : 0;
+                           return (
+                             <div key={cat} className="space-y-2">
+                                <div className="flex justify-between items-end">
+                                   <span className="text-[10px] font-black uppercase text-muted-foreground">{cat}</span>
+                                   <span className={cn("text-xs font-black", perc > 100 ? "text-destructive" : "text-primary")}>{perc.toFixed(1)}%</span>
+                                </div>
+                                <Progress value={Math.min(100, perc)} className={cn("h-1.5", perc > 100 && "[&>div]:bg-destructive")} />
+                             </div>
+                           );
+                        })}
+                        {(!project.categoryBudgets || Object.keys(project.categoryBudgets).length === 0) && (
+                           <p className="text-xs font-bold text-muted-foreground opacity-40 text-center py-10 italic">No budget category nodes established.</p>
+                        )}
+                     </div>
+                  </Card>
+
+                  <Card className="border-none glass-card p-10 space-y-8">
+                     <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                        <Banknote className="w-6 h-6 text-primary" /> Invoicing Status
+                     </h3>
+                     <div className="space-y-6">
+                        <div className="flex justify-between items-end">
+                           <p className="text-[10px] font-black uppercase opacity-40">Billed vs Paid</p>
+                           <p className="text-xl font-black">
+                              ${projectInvoices.reduce((acc, c) => acc + (c.amountPaid || 0), 0).toLocaleString()} / ${projectInvoices.reduce((acc, c) => acc + (c.total || 0), 0).toLocaleString()}
+                           </p>
+                        </div>
+                        <Progress value={projectInvoices.reduce((acc, c) => acc + (c.total || 0), 0) > 0 ? (projectInvoices.reduce((acc, c) => acc + (c.amountPaid || 0), 0) / projectInvoices.reduce((acc, c) => acc + (c.total || 0), 0)) * 100 : 0} className="h-1.5" />
+                        
+                        <div className="pt-6 grid grid-cols-1 gap-3">
+                           {projectInvoices.slice(0, 3).map(inv => (
+                             <div key={inv.id} className="p-4 bg-secondary/5 rounded-2xl border border-border/50 flex justify-between items-center group hover:border-primary/20 transition-all">
+                                <div className="flex items-center gap-4">
+                                   <div className="w-8 h-8 rounded-lg bg-background flex items-center justify-center border border-border/50"><FileText className="w-4 h-4 opacity-40" /></div>
+                                   <span className="text-xs font-bold">{inv.displayId}</span>
+                                </div>
+                                <StatusIndicator status={inv.status} label={inv.status} showDot={false} className="h-5 text-[7px]" />
+                             </div>
+                           ))}
+                        </div>
+                     </div>
+                  </Card>
+               </div>
+            </div>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center p-24 space-y-6 opacity-40 grayscale">
+               <Lock className="w-16 h-16 text-muted-foreground" />
+               <div className="text-center space-y-2">
+                  <p className="text-xl font-black uppercase tracking-widest">Restricted Registry Node</p>
+                  <p className="text-sm font-medium max-w-xs mx-auto">Financial telemetry is strictly isolated to identities with FINANCE_READ authorization.</p>
+               </div>
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="invoices" className="animate-fade-in-up mt-0">
@@ -1304,7 +1387,7 @@ export default function ProjectDetailNode() {
                                        {isOverloaded && <TriangleAlert className="w-3 h-3 text-orange-500 animate-pulse" title="High Workload Warning" />}
                                     </div>
                                     <div className="flex items-center gap-2 mt-1">
-                                       <span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{member.designation}</span>
+                                       <span className="text-[8px] font-black uppercase text-muted-foreground opacity-60">{member.designation}</span>
                                        {!isProjectMember && project && <Badge variant="outline" className="text-[6px] h-3 px-1 border-orange-500/20 text-orange-600">OVERRIDE</Badge>}
                                     </div>
                                  </div>
