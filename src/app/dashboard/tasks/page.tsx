@@ -73,6 +73,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGr
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
+import { useUser } from '@/hooks/use-user';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -84,7 +85,6 @@ import { where, orderBy } from 'firebase/firestore';
 import { createTaskNode, updateTaskNode } from '@/app/actions/task-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
-import { useUser } from '@/hooks/use-user';
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'APPROVED', 'DONE'];
 const TASK_PRIORITY_OPTIONS = [
@@ -350,7 +350,7 @@ export default function GlobalTaskRegistry() {
             </SelectTrigger>
             <SelectContent className="rounded-xl">
                <SelectItem value="ALL">ALL PROJECTS</SelectItem>
-               {projects.map(p => <SelectItem key={p.id} value={p.id}>{p.title.toUpperCase()}</SelectItem>)}
+               {projects.map(p => <SelectItem key={p.id} value={p.id}>{(p.title || 'Untitled Project').toUpperCase()}</SelectItem>)}
             </SelectContent>
           </Select>
 
@@ -373,7 +373,7 @@ export default function GlobalTaskRegistry() {
             <SelectContent className="rounded-xl">
                <SelectItem value="ALL">ALL PRIORITIES</SelectItem>
                {TASK_PRIORITY_OPTIONS.map(p => (
-                 <SelectItem key={p.id} value={p.id}>{p.label.toUpperCase()}</SelectItem>
+                 <SelectItem key={p.id} value={p.id}>{p.label?.toUpperCase()}</SelectItem>
                ))}
             </SelectContent>
           </Select>
@@ -384,7 +384,7 @@ export default function GlobalTaskRegistry() {
             </SelectTrigger>
             <SelectContent className="rounded-xl">
                <SelectItem value="ALL">ALL ASSIGNEES</SelectItem>
-               {staff.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name.toUpperCase()}</SelectItem>)}
+               {staff.map(s => <SelectItem key={s.uid} value={s.uid}>{(s.name || 'Unknown').toUpperCase()}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
@@ -545,7 +545,7 @@ export default function GlobalTaskRegistry() {
                          <Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}>
                             <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                             <SelectContent className="rounded-xl">
-                               {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label.toUpperCase()}</SelectItem>)}
+                               {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label?.toUpperCase()}</SelectItem>)}
                             </SelectContent>
                          </Select>
                       </div>
@@ -589,7 +589,7 @@ export default function GlobalTaskRegistry() {
                               <div className="flex items-center gap-4 min-w-0">
                                  <Avatar className="h-9 w-9 border border-border/50">
                                     <AvatarImage src={member.photoURL} />
-                                    <AvatarFallback className="text-[10px] font-black bg-primary/5 text-primary">{member.name?.charAt(0)}</AvatarFallback>
+                                    <AvatarFallback className="text-[10px] font-black bg-primary/5 text-primary">{(member.name || '?').charAt(0)}</AvatarFallback>
                                  </Avatar>
                                  <div className="min-w-0">
                                     <div className="flex items-center gap-2">
@@ -673,7 +673,7 @@ export default function GlobalTaskRegistry() {
           </div>
 
           <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 gap-3 shrink-0">
-             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== false}>Abort</Button>
+             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== false} className="rounded-xl h-12 px-8">Abort</Button>
              <Button 
               onClick={handleSave} 
               disabled={isProcessing !== false || !form.title || !form.projectId || uploadProgress > 0}
@@ -688,3 +688,4 @@ export default function GlobalTaskRegistry() {
     </div>
   );
 }
+
