@@ -88,7 +88,7 @@ import {
   Square,
   Star,
   StopCircle,
-  Target,
+  Target, 
   ThumbsDown,
   ThumbsUp,
   Timer,
@@ -127,7 +127,8 @@ import {
   FileSignature,
   PenTool,
   PhoneCall,
-  HardDrive
+  HardDrive,
+  Copy
 } from 'lucide-react';
 import { 
   collection, 
@@ -157,14 +158,6 @@ import {
   DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuSeparator, 
-  DropdownMenuTrigger,
-  DropdownMenuLabel
-} from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -180,6 +173,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAudio } from '@/hooks/use-audio';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { generateAPNId } from '@/lib/id-generator';
 import { completeProjectNode, updateProjectShowcase, publishProjectNode, updateProjectTeam } from '@/app/actions/project-management';
 import { 
   createTaskNode, 
@@ -215,13 +209,15 @@ const LIFECYCLE_NODES = [
   'COMPLETED', 'PUBLISHED', 'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
-/**
- * APN Project Command Center - STABILIZED v16.0
- * 
- * Orchestrates a unified command mesh for the entire project production lifecycle.
- * FIXED: ReferenceError for 'clients' by defining the identity registry handshake.
- * RECALIBRATED: Wired 'handleClientSelect' and optimized task intake linkage.
- */
+const TargetIcon = Target;
+
+const ICON_MAP: Record<string, any> = {
+  Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
+  Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
+  MessageSquare, FileText, Zap, TargetIcon: Target, Code, Binary, Briefcase,
+  HistoryIcon: HistoryIcon, Hash, Type, LinkIcon: LinkIcon, Settings2
+};
+
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
@@ -473,7 +469,7 @@ export default function ProjectDetailNode() {
   };
 
   const removeBudgetItem = (id: string) => {
-    setForm(prev => ({
+    setTaskForm(prev => ({
       ...prev,
       internalBudgetItems: prev.internalBudgetItems.filter(item => item.id !== id)
     }));
@@ -686,7 +682,6 @@ export default function ProjectDetailNode() {
 
   return (
     <div className="space-y-6 pb-24 animate-fade-in-up">
-      {/* 1. TOP BREADCRUMB & TITLE */}
       <div className="space-y-4">
         <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
           <Link href="/dashboard/projects" className="hover:text-primary transition-colors">Projects</Link>
@@ -722,7 +717,6 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
-      {/* 2. METADATA RIBBON */}
       <Card className="border-none glass-card shadow-2xl overflow-hidden rounded-[2.5rem]">
         <CardContent className="p-6">
            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6 items-center">
@@ -772,7 +766,6 @@ export default function ProjectDetailNode() {
         </CardContent>
       </Card>
 
-      {/* 3. NAVIGATION TABS */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="bg-secondary/30 p-1 rounded-2xl border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto no-scrollbar mb-8">
            {[
@@ -803,7 +796,6 @@ export default function ProjectDetailNode() {
         </TabsList>
 
         <TabsContent value="overview" className="animate-fade-in-up mt-0 space-y-8">
-           {/* MISSION CRITICAL SENTINEL */}
            {(tasks.some(t => ['URGENT', 'CRITICAL'].includes(t.priority) && !['DONE', 'APPROVED'].includes(t.status))) && (
              <div className="p-8 bg-destructive/5 border-2 border-destructive/20 rounded-[2.5rem] flex flex-col md:flex-row items-center justify-between gap-8 animate-fade-in-up">
                 <div className="flex items-center gap-6">
@@ -1104,7 +1096,7 @@ export default function ProjectDetailNode() {
                              <Clock className="w-3.5 h-3.5" /> {c.reportedAt ? format(resolveDate(c.reportedAt)!, 'MMM dd') : 'Recently'}
                           </div>
                           <Button variant="ghost" size="sm" onClick={() => { setSelectedCase(c); setIsCaseDetailOpen(true); }} className="h-8 rounded-xl gap-2 font-black uppercase text-[8px] tracking-widest group-hover:bg-primary group-hover:text-white">
-                             View Node <ArrowRight className="w-3 h-3" />
+                             View Node <ArrowRight className="w-3.5 h-3.5" />
                           </Button>
                        </div>
                     </CardContent>
@@ -1322,7 +1314,7 @@ export default function ProjectDetailNode() {
         </TabsContent>
       </Tabs>
 
-      {/* --- CREATE NEW TASK DIALOG (FULLY WIRED) --- */}
+      {/* --- CREATE NEW TASK DIALOG --- */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
           <header className="p-8 md:p-12 border-b bg-secondary/5 flex justify-between items-center shrink-0">
@@ -1334,7 +1326,7 @@ export default function ProjectDetailNode() {
                 <div className="flex items-center gap-4">
                    <DialogTitle className="text-4xl font-black tracking-tight uppercase leading-none">Create New Task</DialogTitle>
                    <Badge variant="outline" className="font-mono text-[10px] opacity-40 bg-background/50 px-4 h-8 flex items-center uppercase tracking-widest">
-                      PREVIEW: APN-TSK-{new Date().getFullYear()}-{Math.floor(Math.random() * 1000).toString().padStart(3, '0')}-XXXXXX
+                      PREVIEW: {generateAPNId('TSK', Math.floor(Math.random() * 100000))}
                    </Badge>
                 </div>
              </div>
@@ -1491,15 +1483,15 @@ export default function ProjectDetailNode() {
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Start Date</Label>
-                      <Input type="date" value={taskForm.startDate} onChange={e => setTaskForm({...form, startDate: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
+                      <Input type="date" value={taskForm.startDate} onChange={e => setTaskForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Due Date</Label>
-                      <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...form, dueDate: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
+                      <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Est. Hours</Label>
-                      <Input type="number" placeholder="0.0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...form, estimatedHours: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
+                      <Input type="number" placeholder="0.0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
                    </div>
                 </div>
 
@@ -1556,7 +1548,7 @@ export default function ProjectDetailNode() {
                    <div className="space-y-6">
                       <div 
                         onClick={() => artifactInputRef.current?.click()}
-                        className="h-44 border-2 border-dashed border-border/50 rounded-[2rem] bg-secondary/5 flex flex-col items-center justify-center text-center p-8 transition-all hover:bg-secondary/10 hover:border-primary/40 group cursor-pointer relative"
+                        className="h-44 border-2 border-dashed border-border/50 rounded-[2rem] bg-secondary/5 flex flex-col items-center justify-center text-center p-8 transition-all hover:bg-secondary/10 hover:border-primary/40 group cursor-pointer relative overflow-hidden"
                       >
                          {isProcessing === 'uploading_attachment' && (
                            <div className="absolute inset-0 bg-background/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4 z-20 rounded-[2rem]">
@@ -1903,7 +1895,7 @@ export default function ProjectDetailNode() {
                      </div>
                      <DialogTitle className="text-2xl font-black uppercase tracking-tight">{selectedCase.title}</DialogTitle>
                   </div>
-                  <Button variant="ghost" size="icon" onClick={() => setIsCaseDetailOpen(false)} className="rounded-xl"><X className="w-6 h-6" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => setIsCaseDetailOpen(false)} className="rounded-xl h-10 w-10"><X className="w-6 h-6" /></Button>
                </header>
                <div className="flex-1 overflow-y-auto custom-scrollbar p-10 space-y-12">
                   <div className="space-y-4">
@@ -1912,7 +1904,7 @@ export default function ProjectDetailNode() {
                   </div>
                   
                   <div className="space-y-6 pt-10 border-t border-border/10">
-                     <h4 className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2"><History className="w-4 h-4" /> Activity History</h4>
+                     <h4 className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2"><HistoryIcon className="w-4 h-4" /> Activity History</h4>
                      <div className="space-y-6 ml-4">
                         {(selectedCase.activity || []).map((act: any, i: number) => (
                            <div key={i} className="flex gap-6 relative">
