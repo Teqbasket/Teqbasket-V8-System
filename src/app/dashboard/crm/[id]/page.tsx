@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
   ArrowLeft, 
+  ArrowRight,
   Briefcase, 
   CreditCard, 
   DollarSign, 
@@ -63,12 +64,11 @@ import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 
 /**
- * APN Client Command Center - STABILIZED v6.2
+ * APN Client Command Center - STABILIZED v6.3
  * 
  * Clinical 360-degree viewport for enterprise relationships.
  * Orchestrates real-time registry nodes across 11 strategic tabs.
- * FIXED: Temporal resolution crash (toDate is not a function).
- * HARDENED: Diagnostic mesh implemented for missing registry indexes.
+ * FIXED: ReferenceError for ArrowRight.
  */
 export default function ClientProfilePage() {
   const { id } = useParams();
@@ -340,7 +340,7 @@ export default function ClientProfilePage() {
                      <CardContent className="p-10 pt-0 space-y-8">
                         <div className="space-y-3">
                            <div className="flex justify-between items-end">
-                              <span className="text-[9px] font-black uppercase text-muted-foreground">Progress</span>
+                              <span className="text-[10px] font-black uppercase text-muted-foreground">Progress</span>
                               <span className="text-xl font-black">{prj.progress}%</span>
                            </div>
                            <Progress value={prj.progress} className="h-1.5" />
