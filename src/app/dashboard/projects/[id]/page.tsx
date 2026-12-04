@@ -123,7 +123,6 @@ import {
   List,
   BellRing,
   Circle,
-  History as HistoryIconLucide,
   CalendarDays,
   FileSignature,
   PenTool,
@@ -201,41 +200,6 @@ import Link from 'next/link';
 import { useQueryMesh, useFetchMesh, useDocMesh } from '@/hooks/use-db-client';
 import { usePresence } from '@/hooks/use-presence';
 
-const ICON_MAP: Record<string, any> = {
-  Web: Layers,
-  Dashboard: LayoutGrid,
-  Management: Settings,
-  Technical: Zap,
-  Security: ShieldCheck,
-  Data: Cpu,
-  Development: Terminal,
-  Zap: Zap,
-  Briefcase: Briefcase,
-  FileText: FileText,
-  Target: Target,
-  CheckCircle2: CheckCircle2,
-  Lightbulb: Lightbulb,
-  Globe: Globe,
-  Monitor: Monitor,
-  Smartphone: Smartphone,
-  Box: Box,
-  ClipboardList: ClipboardList,
-  FileCheck: FileCheck,
-  Layout: Layout,
-  Headset: Headset,
-  Lock: Lock,
-  PlusCircle: PlusCircle,
-  Rocket: Rocket,
-  ShieldAlert: ShieldAlert,
-  Puzzle: Box,
-  FileSearch: FileSearch,
-  UserCheck: UserCheck,
-  ArrowRight: ArrowRight,
-  ListTodo: ListTodo,
-  History: HistoryIconLucide,
-  Timer: TimerIcon
-};
-
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 
 const TASK_PRIORITY_OPTIONS = [
@@ -252,10 +216,11 @@ const LIFECYCLE_NODES = [
 ];
 
 /**
- * APN Project Command Center - STABILIZED v15.0
+ * APN Project Command Center - STABILIZED v16.0
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
- * RECALIBRATED: Fully wired "Create New Task" functionality with technical discovery nodes.
+ * FIXED: ReferenceError for 'clients' by defining the identity registry handshake.
+ * RECALIBRATED: Wired 'handleClientSelect' and optimized task intake linkage.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -268,6 +233,11 @@ export default function ProjectDetailNode() {
 
   const [activeTab, setActiveTab] = useState('overview');
   const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
   
   // Task specific state
   const [taskView, setTaskView] = useState<'board' | 'list'>('list');
@@ -339,6 +309,7 @@ export default function ProjectDetailNode() {
     return constraints;
   }, [id, isStaffMember, user?.uid, profile, permissionsLoaded]);
 
+  // --- REGISTRY HANDSHAKE MESH ---
   const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', tasksConstraints, 200, permissionsLoaded && !!id);
   const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded);
   const { data: cases } = useQueryMesh<any>(`projects/${id}/cases`, [where('isDeleted', '==', false), orderBy('reportedAt', 'desc')], 50, !!id);
@@ -350,7 +321,10 @@ export default function ProjectDetailNode() {
   const { data: projectDocs } = useQueryMesh<any>('documents', [where('projectId', '==', id)]);
   const { data: domains } = useQueryMesh<any>('domains', [where('projectId', '==', id)]);
   const { data: chatRooms } = useQueryMesh<any>('chatRooms', [where('projectId', '==', id)]);
+  
+  // STABILIZED SELECTORS
   const { data: allProjects } = useFetchMesh<any>('projects', [], 100, permissionsLoaded && isStaffMember);
+  const { data: clients } = useFetchMesh<any>('clients', [], 100, permissionsLoaded && isStaffMember && hasMounted);
   const { data: services } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE')], 100);
   const { data: projectLogs } = useQueryMesh<any>('auditLogs', [
     where('resourceId', '==', id),
@@ -385,7 +359,7 @@ export default function ProjectDetailNode() {
   });
 
   const handleProjectSelect = (projId: string) => {
-    const proj = allProjects.find((p: any) => p.id === projId);
+    const proj = allProjects.find((p: any) => p.id === projId) || project;
     if (proj) {
       setTaskForm(prev => ({
         ...prev,
@@ -393,6 +367,10 @@ export default function ProjectDetailNode() {
         clientId: proj.clientId
       }));
     }
+  };
+
+  const handleClientSelect = (clientId: string) => {
+    setTaskForm(prev => ({ ...prev, clientId, projectId: '' }));
   };
 
   const handleAddChecklistItem = () => {
@@ -484,6 +462,20 @@ export default function ProjectDetailNode() {
     setTaskForm((prev: any) => ({
       ...prev,
       internalBudgetItems: [...(prev.internalBudgetItems || []), { id: Math.random().toString(36).slice(2), label: '', amount: '0' }]
+    }));
+  };
+
+  const updateBudgetItem = (id: string, field: string, value: string) => {
+    setTaskForm(prev => ({
+      ...prev,
+      internalBudgetItems: prev.internalBudgetItems.map(item => item.id === id ? { ...item, [field]: value } : item)
+    }));
+  };
+
+  const removeBudgetItem = (id: string) => {
+    setForm(prev => ({
+      ...prev,
+      internalBudgetItems: prev.internalBudgetItems.filter(item => item.id !== id)
     }));
   };
 
@@ -1403,7 +1395,7 @@ export default function ProjectDetailNode() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Entity Hub (Client)</Label>
-                      <Select value={taskForm.clientId} onValueChange={v => handleClientSelect(v, false)}>
+                      <Select value={taskForm.clientId} onValueChange={v => handleClientSelect(v)}>
                          <SelectTrigger className="h-12 rounded-xl bg-white border-border/50"><SelectValue placeholder="Select Client" /></SelectTrigger>
                          <SelectContent className="rounded-xl">
                             {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.company?.toUpperCase()}</SelectItem>)}
@@ -1499,15 +1491,15 @@ export default function ProjectDetailNode() {
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Start Date</Label>
-                      <Input type="date" value={taskForm.startDate} onChange={e => setTaskForm({...taskForm, startDate: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
+                      <Input type="date" value={taskForm.startDate} onChange={e => setTaskForm({...form, startDate: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Due Date</Label>
-                      <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...taskForm, dueDate: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
+                      <Input type="date" value={taskForm.dueDate} onChange={e => setTaskForm({...form, dueDate: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Est. Hours</Label>
-                      <Input type="number" placeholder="0.0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
+                      <Input type="number" placeholder="0.0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...form, estimatedHours: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
                    </div>
                 </div>
 
@@ -1743,6 +1735,231 @@ export default function ProjectDetailNode() {
               <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Audit Narrative</Label><Textarea value={correctionForm.reason} onChange={e => setCorrectionForm({...correctionForm, reason: e.target.value})} className="min-h-[120px] rounded-2xl text-xs font-medium" placeholder="Explain the requirement..." /></div>
            </div>
            <DialogFooter className="gap-3"><Button variant="ghost" onClick={() => setIsCorrectionDialogOpen(false)} className="flex-1">Abort</Button><Button onClick={handleCorrection} disabled={isProcessing === 'correction' || !correctionForm.hours} className="flex-1 shadow-2xl bg-primary text-white font-black uppercase text-[10px]">Stabilize Node</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* --- CREATE CASE DIALOG --- */}
+      <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-3xl">
+          <header className="p-8 md:p-12 border-b bg-secondary/5 flex justify-between items-center shrink-0">
+             <div className="space-y-3 flex-1">
+                <div className="flex items-center gap-3">
+                   <ShieldCheck className="w-6 h-6 text-primary" />
+                   <span className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Discovery Node</span>
+                </div>
+                <div className="flex items-center gap-4">
+                   <DialogTitle className="text-4xl font-black tracking-tight uppercase leading-none">Create New Case</DialogTitle>
+                   <Badge variant="outline" className="font-mono text-[10px] opacity-40 bg-background/50 px-4 h-8 flex items-center uppercase tracking-widest">
+                      ID: {generateAPNId('CSE', Math.floor(Math.random() * 100000))}
+                   </Badge>
+                </div>
+             </div>
+             <Button variant="ghost" size="icon" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-12 w-12"><X className="w-6 h-6" /></Button>
+          </header>
+
+          <div className="flex-1 overflow-y-auto p-8 md:p-12 space-y-16 custom-scrollbar pr-4 bg-background">
+             {/* 1. Case Information */}
+             <div className="space-y-8">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-foreground flex items-center gap-3"><Hash className="w-4 h-4 opacity-40" /> Case Information</h3>
+                <div className="grid grid-cols-1 gap-8">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Case Title</Label>
+                      <Input value={caseForm.title} onChange={e => setCaseForm({...caseForm, title: e.target.value})} className="h-14 text-lg font-bold rounded-xl" placeholder="e.g. Navigation Mesh Refinement" />
+                   </div>
+                   <div className="space-y-4">
+                      <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Case Type Protocol</Label>
+                      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                         {[
+                            { id: 'BUG_FIX', label: 'Bug Fix', icon: Zap },
+                            { id: 'UPDATE', label: 'Update', icon: RefreshCcw },
+                            { id: 'NEW_VERSION', label: 'New Version', icon: Rocket },
+                            { id: 'SUPPORT', label: 'Support', icon: Headset },
+                            { id: 'OTHER', label: 'Other', icon: HelpCircle }
+                         ].map(opt => (
+                           <button 
+                             key={opt.id} 
+                             onClick={() => setCaseForm({...caseForm, type: opt.id})}
+                             className={cn(
+                               "h-24 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 transition-all",
+                               caseForm.type === opt.id ? "bg-primary text-white border-primary shadow-xl" : "bg-secondary/5 border-transparent hover:border-primary/20"
+                             )}
+                           >
+                              <opt.icon className="w-6 h-6" />
+                              <span className="text-[8px] font-black uppercase tracking-widest">{opt.label}</span>
+                           </button>
+                         ))}
+                      </div>
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Narrative Description</Label>
+                      <Textarea value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} className="min-h-[120px] rounded-2xl" placeholder="Describe the discovery incident..." />
+                   </div>
+                </div>
+             </div>
+
+             {/* 2. Customer Contact */}
+             <div className="space-y-8 pt-12 border-t border-border/20">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-foreground flex items-center gap-3"><Users className="w-4 h-4 opacity-40" /> Customer Contact Mesh</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Identity Node (Email)</Label><Input value={caseForm.customerEmail || client?.email} className="h-11 rounded-xl bg-secondary/10" disabled /></div>
+                   <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Related Appointment / Ref</Label><Input value={caseForm.appointmentRef || ''} onChange={e => setCaseForm({...caseForm, appointmentRef: e.target.value})} className="h-11 rounded-xl" placeholder="Link ID or Subject" /></div>
+                </div>
+                <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Customer Discovery Notes</Label><Textarea value={caseForm.customerNotes} onChange={e => setCaseForm({...caseForm, customerNotes: e.target.value})} className="min-h-[100px] rounded-2xl" placeholder="Notes shared during technical sync..." /></div>
+             </div>
+
+             {/* 3. Internal Resolution */}
+             <div className="space-y-8 pt-12 border-t border-border/20">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-foreground flex items-center gap-3"><Zap className="w-4 h-4 opacity-40" /> Internal Resolution</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Technical Fix Summary</Label><Textarea value={caseForm.fixSummary} onChange={e => setCaseForm({...caseForm, fixSummary: e.target.value})} className="min-h-[120px] rounded-2xl" placeholder="Internal documentation of resolution..." /></div>
+                   <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Internal Registry Notes</Label><Textarea value={caseForm.internalNotes} onChange={e => setCaseForm({...caseForm, internalNotes: e.target.value})} className="min-h-[120px] rounded-2xl" placeholder="Private personnel intelligence..." /></div>
+                </div>
+             </div>
+
+             {/* 4. History / Version */}
+             <div className="space-y-8 pt-12 border-t border-border/20">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-foreground flex items-center gap-3"><HistoryIcon className="w-4 h-4 opacity-40" /> History & Versions</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Target Version Node</Label><Input value={caseForm.versionNumber} onChange={e => setCaseForm({...caseForm, versionNumber: e.target.value})} placeholder="e.g. 8.5.1" className="h-11 rounded-xl" /></div>
+                   <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Changelog Entry</Label><Input value={caseForm.changeLog} onChange={e => setCaseForm({...caseForm, changeLog: e.target.value})} placeholder="Brief update narrative..." className="h-11 rounded-xl" /></div>
+                </div>
+             </div>
+
+             {/* 5. Storage Ingestion Mesh */}
+             <div className="space-y-8 pt-12 border-t border-border/20">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-foreground flex items-center gap-3"><HardDrive className="w-4 h-4 opacity-40" /> Remote Storage Mesh</h3>
+                <div className="h-44 border-2 border-dashed border-border/40 rounded-[3rem] bg-secondary/5 flex flex-col items-center justify-center p-8 transition-all hover:bg-secondary/10 group cursor-pointer relative overflow-hidden">
+                   <Upload className="w-10 h-10 text-primary/30 mb-3 group-hover:scale-110 transition-transform" />
+                   <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Select Managed Resource (Max 100GB)</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                   {staffMembers.slice(0, 6).map(m => {
+                      const isSelected = caseForm.accessPermissions?.includes(m.uid);
+                      return (
+                        <div key={m.uid} onClick={() => toggleCaseStaff(m.uid)} className={cn("p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3", isSelected ? "bg-primary/5 border-primary" : "bg-background border-transparent hover:border-border/50")}>
+                           <Avatar className="h-7 w-7"><AvatarFallback className="text-[8px] font-black">{m.name?.charAt(0)}</AvatarFallback></Avatar>
+                           <span className="text-[10px] font-bold uppercase truncate">{m.name}</span>
+                           <div className="ml-auto"><Checkbox checked={isSelected} /></div>
+                        </div>
+                      );
+                   })}
+                </div>
+             </div>
+
+             {/* 6. Capital Ledger */}
+             <div className="space-y-8 pt-12 border-t border-border/20">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-foreground flex items-center gap-3"><DollarSign className="w-4 h-4 opacity-40" /> Capital Ledger</h3>
+                {hasPermission(APN_PERMISSIONS.FINANCE_READ) ? (
+                   <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                      <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Billing Type</Label><Select value={caseForm.billingType} onValueChange={v => setCaseForm({...caseForm, billingType: v})}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="BILLABLE">BILLABLE</SelectItem><SelectItem value="WARRANTY">WARRANTY (NO CHARGE)</SelectItem><SelectItem value="NO_CHARGE">GOODWILL (NO CHARGE)</SelectItem></SelectContent></Select></div>
+                      <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Quote Amount</Label><Input type="number" value={caseForm.quoteAmount} onChange={e => setCaseForm({...caseForm, quoteAmount: e.target.value})} className="h-11 rounded-xl font-bold" /></div>
+                      <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Payment Protocol</Label><Select value={caseForm.paymentStatus} onValueChange={v => setCaseForm({...caseForm, paymentStatus: v})}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="UNPAID">UNPAID</SelectItem><SelectItem value="PAID">PAID</SelectItem><SelectItem value="NO_CHARGE">N/A</SelectItem></SelectContent></Select></div>
+                   </div>
+                ) : (
+                   <div className="p-8 bg-secondary/5 rounded-3xl border border-dashed border-border/40 text-center flex flex-col items-center gap-4">
+                      <Lock className="w-10 h-10 text-muted-foreground/30" />
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-40">Financial nodes strictly restricted to Finance Hub</p>
+                   </div>
+                )}
+             </div>
+
+             {/* 7. Activity Timeline */}
+             <div className="space-y-8 pt-12 border-t border-border/20">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-foreground flex items-center gap-3"><Clock className="w-4 h-4 opacity-40" /> Activity Timeline</h3>
+                <div className="space-y-4">
+                   <div className="flex gap-4 group">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0 shadow-inner"><Plus className="w-4 h-4 text-primary" /></div>
+                      <div className="flex-1 pt-1"><p className="text-[10px] font-black uppercase">Case Node Initialized</p><p className="text-[9px] font-bold text-muted-foreground mt-1">{format(new Date(), 'HH:mm:ss')} • SYSTEM-KERNEL</p></div>
+                   </div>
+                </div>
+             </div>
+          </div>
+
+          <DialogFooter className="p-8 md:p-12 border-t bg-secondary/5 shrink-0 flex flex-col sm:flex-row justify-between items-center gap-8">
+             <div className="flex items-center gap-6 opacity-30 select-none">
+                <p className="text-[8px] font-black uppercase tracking-[0.6em]">APN-MISSION-CONTROL • SECURE CASE REGISTRY</p>
+             </div>
+             <div className="flex gap-4">
+                <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} disabled={isProcessing !== false} className="h-14 px-12 rounded-xl font-black uppercase text-[11px] tracking-widest border border-border/50">CANCEL</Button>
+                <Button onClick={handleSaveCase} disabled={isProcessing !== false || !caseForm.title} className="px-16 shadow-[0_20px_50px_rgba(var(--primary),0.3)] h-14 rounded-2xl bg-primary text-white font-black uppercase text-[11px] tracking-[0.15em] gap-3">
+                   {isProcessing === 'save_case' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                   STABILIZE CASE
+                </Button>
+             </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Case Detail Viewport */}
+      <Dialog open={isCaseDetailOpen} onOpenChange={setIsCaseDetailOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
+           {selectedCase && (
+             <>
+               <header className="p-8 border-b border-border/30 bg-secondary/5 flex justify-between items-center shrink-0">
+                  <div className="space-y-1 flex-1">
+                     <div className="flex items-center gap-3">
+                        <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black">{selectedCase.displayId}</Badge>
+                        <StatusIndicator status={selectedCase.status} label={selectedCase.status} />
+                     </div>
+                     <DialogTitle className="text-2xl font-black uppercase tracking-tight">{selectedCase.title}</DialogTitle>
+                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => setIsCaseDetailOpen(false)} className="rounded-xl"><X className="w-6 h-6" /></Button>
+               </header>
+               <div className="flex-1 overflow-y-auto custom-scrollbar p-10 space-y-12">
+                  <div className="space-y-4">
+                     <h4 className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2"><Target className="w-4 h-4" /> Discovery Brief</h4>
+                     <div className="p-6 bg-secondary/5 rounded-3xl border border-border/40 text-sm font-medium leading-relaxed italic">{selectedCase.description}</div>
+                  </div>
+                  
+                  <div className="space-y-6 pt-10 border-t border-border/10">
+                     <h4 className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2"><History className="w-4 h-4" /> Activity History</h4>
+                     <div className="space-y-6 ml-4">
+                        {(selectedCase.activity || []).map((act: any, i: number) => (
+                           <div key={i} className="flex gap-6 relative">
+                              <div className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0 z-10" />
+                              {i < selectedCase.activity.length - 1 && <div className="absolute left-[3px] top-4 bottom-[-16px] w-[2px] bg-border/40" />}
+                              <div>
+                                 <p className="text-sm font-bold leading-tight">{act.content}</p>
+                                 <p className="text-[9px] font-black uppercase text-muted-foreground mt-1 opacity-60">
+                                    {act.actorEmail} • {format(resolveDate(act.timestamp) || new Date(), 'PPPpp')}
+                                 </p>
+                              </div>
+                           </div>
+                        ))}
+                     </div>
+                  </div>
+               </div>
+               <DialogFooter className="p-8 bg-secondary/5 border-t"><Button variant="ghost" onClick={() => setIsCaseDetailOpen(false)} className="rounded-xl h-12 px-10 font-black uppercase text-[10px]">Close Viewport</Button></DialogFooter>
+             </>
+           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Completion Protocol Dialog */}
+      <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
+        <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 text-center shadow-3xl">
+           <DialogHeader className="space-y-6">
+              <div className="w-24 h-24 bg-primary/10 rounded-[3rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
+                 <Rocket className="w-12 h-12 text-primary animate-pulse" />
+              </div>
+              <div className="space-y-2">
+                 <DialogTitle className="text-4xl font-black tracking-tighter uppercase leading-none">Mission Terminus</DialogTitle>
+                 <DialogDescription className="text-lg font-medium text-center">Execute the final stabilization protocol for this project hub.</DialogDescription>
+              </div>
+           </DialogHeader>
+           <div className="py-8 space-y-6">
+              <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 flex flex-col items-center gap-6">
+                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary">Final Production URL</Label><Input placeholder="https://..." className="h-12 text-center rounded-xl bg-background font-bold text-primary" value={form.liveApplicationUrl || ''} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} /></div>
+              </div>
+              <div className="p-6 bg-orange-500/5 rounded-[2rem] border border-orange-500/20 flex gap-4 text-left">
+                 <TriangleAlert className="w-6 h-6 text-orange-600 shrink-0" />
+                 <p className="text-[9px] font-bold text-orange-800 uppercase tracking-widest leading-relaxed">Closing the mission is an irreversible registry operation. All linked tasks and cases will be archived, and the final delivery report will be propagated to the client node.</p>
+              </div>
+           </div>
+           <DialogFooter className="gap-3">
+              <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} className="flex-1 h-14 rounded-xl">Abort</Button>
+              <Button onClick={() => completeProjectNode(id, form.liveApplicationUrl).then(() => { toast({ title: "Mission Stabilized" }); setIsCompletionDialogOpen(false); })} disabled={!form.liveApplicationUrl} className="flex-1 h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest shadow-3xl">Confirm Stabilization</Button>
+           </DialogFooter>
         </DialogContent>
       </Dialog>
       
