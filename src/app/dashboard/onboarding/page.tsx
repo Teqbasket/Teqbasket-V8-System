@@ -262,7 +262,7 @@ export default function OnboardingHub() {
 
   const filteredProjects = useMemo(() => {
     return projects.filter(p => 
-      p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      p.title?.toLowerCase().includes(searchQuery.toLowerCase()) || 
       p.clientName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.displayId?.toLowerCase().includes(searchQuery.toLowerCase())
     );
