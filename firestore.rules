@@ -17,18 +17,16 @@ service cloud.firestore {
     }
 
     function isActive() {
-      return isSignedIn() && get(/databases/(default)/documents/users/$(request.auth.uid)).data.status != 'suspended';
+      return isSignedIn() && exists(/databases/(default)/documents/users/$(request.auth.uid)) && get(/databases/(default)/documents/users/$(request.auth.uid)).data.status != 'suspended';
     }
 
     function isStaff() {
       // High-performance token check followed by document fallback mesh
-      // SECURITY: Corrected CEL precedence logic for role exclusion
+      // SECURITY: Relying on staff_members for fallback to avoid circular dependency with users collection
       return isSignedIn() && (
         (request.auth.token.role != null && !(request.auth.token.role in ['CLIENT', 'client', 'COMMENT_USER'])) ||
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
-        exists(/databases/(default)/documents/staff_members/$(request.auth.uid)) ||
-        (exists(/databases/(default)/documents/users/$(request.auth.uid)) && 
-         get(/databases/(default)/documents/users/$(request.auth.uid)).data.roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN', 'CEO', 'CTO', 'COO', 'CFO', 'CORE_TEAM', 'FINANCE', 'MARKETING', 'SUPPORT', 'EMPLOYEE', 'admin', 'super_admin', 'owner']))
+        exists(/databases/(default)/documents/staff_members/$(request.auth.uid))
       );
     }
 
@@ -37,8 +35,8 @@ service cloud.firestore {
       return isSignedIn() && (
         request.auth.token.email == 'teqbasketcanada@gmail.com' ||
         (request.auth.token.role != null && request.auth.token.role in ['OWNER', 'SUPER_ADMIN', 'ADMIN']) ||
-        (exists(/databases/(default)/documents/users/$(request.auth.uid)) && 
-         get(/databases/(default)/documents/users/$(request.auth.uid)).data.roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN', 'owner', 'super_admin', 'admin', 'Super Admin', 'Owner', 'Admin']))
+        (exists(/databases/(default)/documents/staff_members/$(request.auth.uid)) && 
+         get(/databases/(default)/documents/staff_members/$(request.auth.uid)).data.roles.hasAny(['OWNER', 'SUPER_ADMIN', 'ADMIN', 'owner', 'super_admin', 'admin', 'Super Admin', 'Owner', 'Admin']))
       );
     }
 
@@ -47,8 +45,8 @@ service cloud.firestore {
       return isStaff() && (
         isAdmin() || 
         (request.auth.token.role != null && request.auth.token.role in ['CEO', 'CTO', 'COO', 'CFO']) ||
-        (exists(/databases/(default)/documents/users/$(request.auth.uid)) && 
-         get(/databases/(default)/documents/users/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'ceo', 'cto', 'coo', 'cfo']))
+        (exists(/databases/(default)/documents/staff_members/$(request.auth.uid)) && 
+         get(/databases/(default)/documents/staff_members/$(request.auth.uid)).data.roles.hasAny(['CEO', 'CTO', 'COO', 'CFO', 'ceo', 'cto', 'coo', 'cfo']))
       );
     }
 
@@ -58,8 +56,8 @@ service cloud.firestore {
         isAdmin() ||
         isExecutive() ||
         (request.auth.token.role != null && request.auth.token.role == 'MARKETING') ||
-        (exists(/databases/(default)/documents/users/$(request.auth.uid)) && 
-         get(/databases/(default)/documents/users/$(request.auth.uid)).data.roles.hasAny(['MARKETING', 'marketing', 'Marketing']))
+        (exists(/databases/(default)/documents/staff_members/$(request.auth.uid)) && 
+         get(/databases/(default)/documents/staff_members/$(request.auth.uid)).data.roles.hasAny(['MARKETING', 'marketing', 'Marketing']))
       );
     }
 
@@ -150,8 +148,8 @@ service cloud.firestore {
     }
 
     match /hr_employees/{userId} {
-      allow read: if isStaff() || (isOwner(userId) && !get(/databases/(default)/documents/users/$(userId)).data.roles.hasAny(['COMMENT_USER']));
-      allow write: if isAdmin() || (isOwner(userId) && !get(/databases/(default)/documents/users/$(userId)).data.roles.hasAny(['COMMENT_USER']));
+      allow read: if isStaff() || (isOwner(userId) && exists(/databases/(default)/documents/users/$(userId)) && !get(/databases/(default)/documents/users/$(userId)).data.roles.hasAny(['COMMENT_USER']));
+      allow write: if isAdmin() || (isOwner(userId) && exists(/databases/(default)/documents/users/$(userId)) && !get(/databases/(default)/documents/users/$(userId)).data.roles.hasAny(['COMMENT_USER']));
     }
 
     match /leave_requests/{requestId} {
