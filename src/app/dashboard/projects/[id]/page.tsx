@@ -289,6 +289,8 @@ export default function ProjectDetailNode() {
 
   // Completion specific state
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
+  // FIX: Injected 'form' state mesh for the completion protocol
+  const [form, setForm] = useState({ liveApplicationUrl: '' });
 
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
@@ -1499,7 +1501,7 @@ export default function ProjectDetailNode() {
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Est. Hours</Label>
-                      <Input type="number" placeholder="0.0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
+                      <Input type="number" placeholder="0.0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...form, estimatedHours: e.target.value})} className="h-11 rounded-xl bg-white border-border/50" />
                    </div>
                 </div>
 
@@ -1949,7 +1951,15 @@ export default function ProjectDetailNode() {
            </DialogHeader>
            <div className="py-8 space-y-6">
               <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/20 flex flex-col items-center gap-6">
-                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary">Final Production URL</Label><Input placeholder="https://..." className="h-12 text-center rounded-xl bg-background font-bold text-primary" value={form.liveApplicationUrl || ''} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} /></div>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase text-primary">Final Production URL</Label>
+                    <Input 
+                      placeholder="https://..." 
+                      className="h-12 text-center rounded-xl bg-background font-bold text-primary" 
+                      value={form.liveApplicationUrl || ''} 
+                      onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} 
+                    />
+                 </div>
               </div>
               <div className="p-6 bg-orange-500/5 rounded-[2rem] border border-orange-500/20 flex gap-4 text-left">
                  <TriangleAlert className="w-6 h-6 text-orange-600 shrink-0" />
@@ -2004,4 +2014,3 @@ function TableHead({ children, className }: { children: React.ReactNode, classNa
 function TableCell({ children, className }: { children: React.ReactNode, className?: string }) {
   return <td className={cn("p-6 text-sm font-medium", className)}>{children}</td>;
 }
-
