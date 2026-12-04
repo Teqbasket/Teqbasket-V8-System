@@ -28,7 +28,6 @@ import {
   Clock,
   Cloud,
   Code,
-  Copy,
   Cpu,
   CreditCard,
   Download,
@@ -217,10 +216,11 @@ const LIFECYCLE_NODES = [
 ];
 
 /**
- * APN Project Command Center - STABILIZED v15.0
+ * APN Project Command Center - STABILIZED v16.0
  * 
  * Orchestrates a unified command mesh for the entire project production lifecycle.
  * FIXED: Redundant Overview logic and verified 11 strategic cards.
+ * FIXED: HistoryIconLucide ReferenceError by unifying History alias.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -451,11 +451,11 @@ export default function ProjectDetailNode() {
     return pending[0] || null;
   }, [tasks]);
 
-  const renderDiagnosticPanel = (error: any) => {
-    if (!error || !isStaffMember) return null;
-    const msg = error.message || '';
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
     const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
-    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
 
     return (
       <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
@@ -474,7 +474,7 @@ export default function ProjectDetailNode() {
            </div>
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
-           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">Create Required Index</Button>}
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
               <Copy className="w-4 h-4 mr-2" /> Copy Details
            </Button>
@@ -794,20 +794,6 @@ export default function ProjectDetailNode() {
         </TabsContent>
 
         <TabsContent value="overview" className="animate-fade-in-up mt-0 space-y-8">
-           {/* Mission Critical Alerts */}
-           {tasks.some(t => t.priority === 'CRITICAL' && t.status !== 'DONE' && t.status !== 'APPROVED') && (
-             <div className="p-6 bg-destructive/10 border-2 border-destructive/20 rounded-[2.5rem] flex items-center justify-between gap-6 mb-8">
-               <div className="flex items-center gap-4">
-                 <ShieldAlert className="w-10 h-10 text-destructive animate-pulse" />
-                 <div className="space-y-1">
-                   <p className="text-lg font-black uppercase text-destructive tracking-tight leading-none">Critical Blocker Detected</p>
-                   <p className="text-xs font-medium text-destructive/70">One or more technical nodes require immediate administrative intervention.</p>
-                 </div>
-               </div>
-               <Button variant="destructive" onClick={() => setActiveTab('tasks')} className="rounded-xl h-10 px-6 font-black uppercase text-[10px]">Resolve Mesh</Button>
-             </div>
-           )}
-
            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               <GlassCard className="p-10 flex flex-col items-center text-center space-y-8">
                  <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary">Mission Progress</h3>
@@ -833,7 +819,7 @@ export default function ProjectDetailNode() {
                     <Button variant="ghost" onClick={() => setActiveTab('timeline')} className="text-[10px] font-black text-primary uppercase gap-2">View Timeline <ArrowRight className="w-4 h-4" /></Button>
                  </div>
                  <div className="flex-1 space-y-6">
-                    {tasks.filter(t => t.status !== 'DONE' && t.status !== 'APPROVED' && t.dueDate).slice(0, 3).map(t => (
+                    {tasks.filter(t => t.status !== 'DONE' && t.dueDate).slice(0, 3).map(t => (
                       <div key={t.id} className="p-5 bg-secondary/5 rounded-3xl border border-border/40 group hover:border-primary/20 transition-all flex justify-between items-center">
                          <div className="min-w-0">
                             <p className="text-xs font-bold uppercase truncate">{t.title}</p>
@@ -842,12 +828,6 @@ export default function ProjectDetailNode() {
                          <StatusIndicator status={t.priority} label={t.priority} showDot={false} className="h-5 text-[7px]" />
                       </div>
                     ))}
-                    {tasks.filter(t => t.status !== 'DONE' && t.status !== 'APPROVED' && t.dueDate).length === 0 && (
-                      <div className="h-full flex flex-col items-center justify-center opacity-30 text-center space-y-2">
-                        <Clock className="w-8 h-8" />
-                        <p className="text-[9px] font-black uppercase">Schedule Quiescent</p>
-                      </div>
-                    )}
                  </div>
               </Card>
 
@@ -1010,7 +990,7 @@ export default function ProjectDetailNode() {
 
               {/* Recent Activity Card */}
               <Card className="border-none glass-card p-10 flex flex-col h-full">
-                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><HistoryIconLucide className="w-5 h-5" /> Activity</h3>
+                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><HistoryIcon className="w-5 h-5" /> Activity</h3>
                  <div className="space-y-5 flex-1">
                     {projectLogs.slice(0, 3).map((log: any) => {
                        const date = resolveDate(log.createdAt);

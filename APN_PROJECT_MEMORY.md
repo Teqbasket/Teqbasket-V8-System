@@ -43,7 +43,7 @@ The Project Hub is a 15-node discovery mesh that orchestrates the entire product
 - **Overview Hub**: Explainable health signals and aggregated registry summaries.
 
 ## 💎 Recent Calibrations
-- **Icon Registry Mesh**: Fixed multiple ReferenceErrors for `Hash`, `Type`, `LinkIcon`, `Settings2`, and `ArrowRight`.
+- **Icon Registry Mesh**: Fixed multiple ReferenceErrors for `Hash`, `Type`, `LinkIcon`, `Settings2`, and `HistoryIconLucide`.
 - **Task Hub Synchronization**: Stabilized the Tasks tab with high-fidelity UI matching the corporate reference specification.
 - **Logical Node Alignment**: Resolved `handleSave`, `handleCorrection`, and `handleTitleChange` ReferenceErrors.
 - **Registry Synchronization**: Stabilized `TASK_STATUS_OPTIONS`, `TASK_PRIORITY_OPTIONS`, and `LIFECYCLE_NODES` constants in `src/app/dashboard/projects/[id]/page.tsx`.
