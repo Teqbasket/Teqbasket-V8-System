@@ -614,6 +614,186 @@ export default function ProjectDetailNode() {
            ))}
         </TabsList>
 
+        <TabsContent value="tasks" className="animate-fade-in-up mt-0 space-y-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
+             {TASK_STATUS_OPTIONS.map(status => {
+               const count = tasks.filter(t => t.status === status).length;
+               return (
+                 <Card key={status} className="border-none bg-secondary/5 p-4 flex flex-col items-center justify-center text-center group hover:bg-primary/5 transition-all cursor-default">
+                    <span className="text-xl font-black text-foreground/80">{count}</span>
+                    <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground mt-1">{status.replace(/_/g, ' ')}</span>
+                    <div className={cn("w-full h-1 mt-3 rounded-full bg-secondary/20", count > 0 && "bg-primary/40")} />
+                 </Card>
+               );
+             })}
+          </div>
+
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
+             <div className="flex items-center gap-4 bg-secondary/20 p-1 rounded-xl border border-border/50">
+                <Button variant={taskView === 'board' ? 'default' : 'ghost'} size="sm" onClick={() => setTaskView('board')} className="rounded-lg text-[9px] font-black uppercase h-8 px-4">Board</Button>
+                <Button variant={taskView === 'list' ? 'default' : 'ghost'} size="sm" onClick={() => setTaskView('list')} className="rounded-lg text-[9px] font-black uppercase h-8 px-4">List</Button>
+             </div>
+
+             <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+                <div className="relative flex-1 sm:w-64">
+                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                   <Input 
+                    placeholder="Search tasks..." 
+                    className="pl-10 h-10 text-xs rounded-xl bg-background border-border/50"
+                    value={taskSearchQuery}
+                    onChange={e => setTaskSearchQuery(e.target.value)}
+                   />
+                </div>
+                <Select value={taskStatusFilter} onValueChange={setTaskStatusFilter}>
+                   <SelectTrigger className="h-10 rounded-xl w-32 bg-background border-border/50 text-[9px] font-black uppercase"><SelectValue placeholder="Status" /></SelectTrigger>
+                   <SelectContent className="rounded-xl">
+                      <SelectItem value="ALL">ALL STATUSES</SelectItem>
+                      {TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                   </SelectContent>
+                </Select>
+                <Select value={taskPriorityFilter} onValueChange={setTaskPriorityFilter}>
+                   <SelectTrigger className="h-10 rounded-xl w-32 bg-background border-border/50 text-[9px] font-black uppercase"><SelectValue placeholder="Priority" /></SelectTrigger>
+                   <SelectContent className="rounded-xl">
+                      <SelectItem value="ALL">ALL PRIORITIES</SelectItem>
+                      {TASK_PRIORITY_OPTIONS.map(p => <SelectItem key={p.id} value={p.id}>{p.label.toUpperCase()}</SelectItem>)}
+                   </SelectContent>
+                </Select>
+             </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+             <div className="lg:col-span-8 space-y-8">
+                {tasksLoading ? (
+                  <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>
+                ) : filteredTasks.length === 0 ? (
+                  <EmptyState 
+                    icon={ListTodo} 
+                    title="No tasks created yet" 
+                    description="This project doesn't have any tasks. Add a task to define work, assign it to the project team, track time and manage review & completion."
+                    actionLabel="Add Task"
+                    onAction={() => setIsTaskDialogOpen(true)}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 gap-4">
+                    {filteredTasks.map(task => {
+                       const isUrgent = ['CRITICAL', 'URGENT'].includes(task.priority);
+                       return (
+                        <Card 
+                          key={task.id} 
+                          onClick={() => { setSelectedTask(task); setIsTaskDetailOpen(true); }}
+                          className={cn(
+                            "border-none glass-card hover:bg-primary/[0.02] cursor-pointer transition-all duration-300 p-6 relative overflow-hidden group",
+                            isUrgent ? "border-l-4 border-destructive shadow-[0_10px_30px_rgba(var(--destructive),0.1)]" : "border-l-4 border-primary/20"
+                          )}
+                        >
+                           <div className="flex items-center justify-between gap-6">
+                              <div className="flex items-center gap-5 min-w-0 flex-1">
+                                 <div className={cn(
+                                   "w-12 h-12 rounded-2xl flex items-center justify-center border transition-all duration-500",
+                                   isUrgent ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary"
+                                 )}>
+                                    {isUrgent ? <Zap className="w-6 h-6 fill-current" /> : <Layers className="w-6 h-6" />}
+                                 </div>
+                                 <div className="min-w-0 flex-1">
+                                    <h4 className="font-black text-sm uppercase truncate group-hover:text-primary transition-colors">{task.title}</h4>
+                                    <div className="flex items-center gap-4 mt-2">
+                                       <StatusIndicator status={task.status} label={task.status} className="h-5 text-[7px]" />
+                                       <span className="text-[8px] font-black uppercase text-muted-foreground opacity-60">ID: {task.displayId}</span>
+                                       <span className="text-[8px] font-black uppercase text-muted-foreground opacity-60 flex items-center gap-1"><Clock className="w-3 h-3" /> Due {task.dueDate || 'TBD'}</span>
+                                    </div>
+                                 </div>
+                              </div>
+                              
+                              <div className="flex items-center gap-6 shrink-0">
+                                 <div className="text-right">
+                                    <p className="text-[10px] font-black text-foreground/80">{task.trackedHours?.toFixed(1) || '0.0'}h / {task.estimatedHours || '0'}h</p>
+                                    <div className="w-20 h-1 bg-secondary/30 rounded-full overflow-hidden mt-1"><div className="h-full bg-primary" style={{ width: `${Math.min(100, (task.trackedHours / (task.estimatedHours || 1)) * 100)}%` }} /></div>
+                                 </div>
+                                 <div className="flex -space-x-2">
+                                    {task.assignees?.map((uid: string) => (
+                                      <Avatar key={uid} className="h-8 w-8 border-2 border-background shadow-lg"><AvatarFallback className="text-[7px] font-black">{uid.charAt(0).toUpperCase()}</AvatarFallback></Avatar>
+                                    ))}
+                                 </div>
+                                 <ChevronRight className="w-4 h-4 opacity-20 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+                              </div>
+                           </div>
+                        </Card>
+                       );
+                    })}
+                  </div>
+                )}
+
+                <Card className="border-none bg-secondary/5 border border-border/40 rounded-[2.5rem] p-10 mt-12 overflow-hidden relative">
+                   <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none"><Settings2 className="w-32 h-32" /></div>
+                   <CardHeader className="p-0 mb-10 space-y-2">
+                      <CardTitle className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                         <Settings2 className="w-4 h-4" /> Task Details & Flow (Reference)
+                      </CardTitle>
+                      <CardDescription className="text-[10px] font-bold uppercase">Technical guide for task lifecycle management.</CardDescription>
+                   </CardHeader>
+                   
+                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+                      {[
+                        { label: 'Task ID', icon: Hash },
+                        { label: 'Title', icon: Type },
+                        { label: 'Description', icon: FileText },
+                        { label: 'Assignees', icon: Users },
+                        { label: 'Creator', icon: User },
+                        { label: 'Priority', icon: Zap },
+                        { label: 'Status', icon: Rocket },
+                        { label: 'Timeline', icon: Calendar },
+                      ].map(ref => (
+                        <div key={ref.label} className="p-4 bg-background/50 rounded-2xl border border-border/50 flex items-center gap-3">
+                           <ref.icon className="w-3.5 h-3.5 text-primary/40" />
+                           <span className="text-[9px] font-black uppercase tracking-widest">{ref.label}</span>
+                        </div>
+                      ))}
+                   </div>
+                </Card>
+             </div>
+
+             <div className="lg:col-span-4 space-y-8">
+                <SidebarWidget icon={TimerIcon} title="Time Tracking">
+                   <div className="p-6 bg-secondary/10 rounded-[2rem] border border-border/40 text-center space-y-4">
+                      {activeTimer ? (
+                        <div className="space-y-4">
+                           <p className="text-3xl font-black font-mono tracking-tighter text-primary">LIVE</p>
+                           <div className="space-y-1">
+                              <p className="text-[9px] font-black uppercase tracking-widest truncate">{tasks.find(t => t.id === activeTimer.taskId)?.title}</p>
+                              <Badge variant="outline" className="text-[7px] font-mono opacity-60">ACTIVE SESSION</Badge>
+                           </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-4 py-4 opacity-40">
+                           <Clock className="w-10 h-10 mx-auto text-muted-foreground" />
+                           <div className="space-y-1">
+                              <p className="text-xs font-black uppercase">No timer running</p>
+                           </div>
+                        </div>
+                      )}
+                   </div>
+                   <div className="grid grid-cols-2 gap-3">
+                      <Button onClick={() => handleStartTimer(tasks[0]?.id)} disabled={!!activeTimer} className="h-10 rounded-xl bg-green-600 text-white font-black text-[9px] uppercase tracking-widest gap-2">
+                         <Play className="w-3 h-3 fill-current" /> Start
+                      </Button>
+                      <Button onClick={() => handlePauseTimer(activeTimer?.taskId)} disabled={!activeTimer} variant="outline" className="h-10 rounded-xl font-black text-[9px] uppercase tracking-widest gap-2">
+                         <Pause className="w-3 h-3 fill-current" /> Pause
+                      </Button>
+                   </div>
+                </SidebarWidget>
+
+                <SidebarWidget icon={FileEdit} title="Time Corrections">
+                   <div className="space-y-4">
+                      <p className="text-[10px] font-medium text-muted-foreground leading-relaxed">Manual time corrections are restricted and available to authorized users only.</p>
+                      <Button onClick={() => setIsCorrectionDialogOpen(true)} variant="outline" className="w-full h-11 rounded-xl gap-3 font-black uppercase text-[9px] tracking-widest border-border/50">
+                         <Lock className="w-3.5 h-3.5 opacity-40" /> Request Time Correction
+                      </Button>
+                   </div>
+                </SidebarWidget>
+             </div>
+          </div>
+        </TabsContent>
+
         <TabsContent value="overview" className="animate-fade-in-up mt-0 space-y-8">
            {/* MISSION CRITICAL SENTINEL */}
            {(tasks.some(t => t.priority === 'CRITICAL' && t.status !== 'DONE') || cases.some(c => c.status === 'OPEN')) && (
@@ -1073,10 +1253,10 @@ export default function ProjectDetailNode() {
                         <div className="flex justify-between items-end">
                            <p className="text-[10px] font-black uppercase opacity-40">Billed vs Paid</p>
                            <p className="text-xl font-black">
-                              ${projectInvoices.reduce((acc, c) => acc + (c.amountPaid || 0), 0).toLocaleString()} / ${projectInvoices.reduce((acc, c) => acc + (c.total || 0), 0).toLocaleString()}
+                              ${projectInvoices.reduce((acc, c) => acc + (curr.amountPaid || 0), 0).toLocaleString()} / ${projectInvoices.reduce((acc, c) => acc + (curr.total || 0), 0).toLocaleString()}
                            </p>
                         </div>
-                        <Progress value={projectInvoices.reduce((acc, c) => acc + (c.total || 0), 0) > 0 ? (projectInvoices.reduce((acc, c) => acc + (c.amountPaid || 0), 0) / projectInvoices.reduce((acc, c) => acc + (c.total || 0), 0)) * 100 : 0} className="h-1.5" />
+                        <Progress value={projectInvoices.reduce((acc, c) => acc + (curr.total || 0), 0) > 0 ? (projectInvoices.reduce((acc, c) => acc + (curr.amountPaid || 0), 0) / projectInvoices.reduce((acc, c) => acc + (curr.total || 0), 0)) * 100 : 0} className="h-1.5" />
                         
                         <div className="pt-6 grid grid-cols-1 gap-3">
                            {projectInvoices.slice(0, 3).map(inv => (
@@ -1230,7 +1410,7 @@ export default function ProjectDetailNode() {
 
       {/* --- CREATE NEW TASK DIALOG --- */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
           <header className="p-8 md:p-12 border-b bg-secondary/5 flex justify-between items-center shrink-0">
              <div className="space-y-3 flex-1">
                 <div className="flex items-center gap-3">
