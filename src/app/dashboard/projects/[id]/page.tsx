@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
   Activity,
   AlertCircle,
-  AlertTriangle,
   Archive,
   ArrowLeft,
   ArrowRight,
@@ -23,7 +22,6 @@ import {
   Calendar,
   Check,
   CheckCircle2,
-  CheckSquare,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -43,7 +41,6 @@ import {
   Eye,
   EyeOff,
   File as FileIcon,
-  FileCheck,
   FileCode,
   FileEdit,
   FileSearch,
@@ -54,14 +51,9 @@ import {
   Flag,
   Folder,
   FolderOpen,
-  Gavel,
   Globe,
   HardDrive,
-  Hash,
-  Headset,
-  HelpCircle,
   History as HistoryIcon,
-  Hourglass,
   ImageIcon,
   Inbox,
   Info,
@@ -70,14 +62,12 @@ import {
   LayoutGrid,
   Link as LinkIcon,
   List,
-  ListPlus,
   ListTodo,
   Lock,
   Loader2, 
   LogOut,
   Maximize2,
   MessageSquare,
-  Minimize2,
   Monitor,
   MonitorCheck,
   MoreVertical,
@@ -97,7 +87,6 @@ import {
   Scale,
   Search,
   SearchCode,
-  SearchX,
   Send,
   SendHorizontal,
   Server,
@@ -120,16 +109,13 @@ import {
   Upload,
   User, 
   UserCheck,
-  UserCircle,
   UserPlus,
   Users,
   Wallet,
   Workflow,
   X,
   XCircle,
-  Zap,
-  ArrowDownToLine,
-  ChevronUp
+  Zap
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -145,7 +131,24 @@ import {
   DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue, 
+  SelectGroup, 
+  SelectLabel 
+} from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -157,11 +160,10 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
-import { format, isBefore, startOfToday, isToday, isTomorrow, endOfDay, addDays } from 'date-fns';
+import { format, isBefore, startOfToday } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -182,11 +184,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Hub - DEFINITIVE ARCHITECTURE v10.0
+ * APN Project Command Hub - DEFINITIVE ARCHITECTURE v11.0
  * 
  * Orchestrates a complete 15-node mission mesh with zero technical anomalies.
  * Enforces "Small Length" high-density aesthetics across every viewport.
- * FIXED: ReferenceError for Tabs by ensuring correct component imports.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
