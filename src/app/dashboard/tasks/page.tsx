@@ -62,7 +62,8 @@ import {
   List,
   ListTodo,
   Link as LinkIcon,
-  File as FileIcon
+  File as FileIcon,
+  Settings2
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
