@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -75,6 +74,7 @@ import {
   LogOut,
   Maximize2,
   Minimize2,
+  MessageSquare,
   Monitor,
   MonitorCheck,
   MoreVertical,
@@ -201,14 +201,6 @@ const PROJECT_STATUSES = [
   'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
-/**
- * APN Project Command Center - STABILIZED v31.0
- * 
- * DESIGN SYNCHRONIZED across all 15 nodes.
- * Features: High-density "Small Length" aesthetic, 100GB Ingestion Mesh, 
- * and forensic 15-hub discovery. 
- * FIXED: ReferenceError for Receipt icon and defined completionForm state.
- */
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
