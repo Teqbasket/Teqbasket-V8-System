@@ -56,6 +56,9 @@ import {
   Info,
   ShieldAlert,
   Rocket,
+  Bold,
+  Italic,
+  HelpCircle,
   File as FileIcon
 } from 'lucide-react';
 import Link from 'next/link';
@@ -77,16 +80,15 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
-import { useUser } from '@/hooks/use-user';
-import { usePermissions } from '@/hooks/use-permissions';
-import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format, isBefore, startOfToday } from 'date-fns';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
+import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
-import { where, orderBy } from 'firebase/firestore';
+import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { StatusIndicator } from '@/components/shared/status-indicator';
 import { createTaskNode, updateTaskNode } from '@/app/actions/task-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
@@ -231,6 +233,20 @@ export default function GlobalTaskRegistry() {
     }
   };
 
+  const toggleStaffMember = (uid: string) => {
+    setForm(prev => {
+      const current = prev.assignees || [];
+      const updated = current.includes(uid) 
+        ? current.filter(id => id !== uid) 
+        : [...current, uid];
+      return { ...prev, assignees: updated };
+    });
+  };
+
+  const handleTitleChange = (title: string) => {
+    setForm(prev => ({ ...prev, title }));
+  };
+
   const addChecklistItem = () => {
     if (!checklistInput.trim()) return;
     setForm(prev => ({
@@ -298,7 +314,28 @@ export default function GlobalTaskRegistry() {
     return { status: 'success', msg: 'No workload issues. Assignees are within acceptable workload.' };
   }, [form.assignees, workloadMesh]);
 
-  if (!permissionsLoaded) return <div className="flex items-center justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>;
+  const renderDiagnosticPanel = (error: any) => {
+    if (!error || !isStaffMember) return null;
+    const msg = error.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="p-4 bg-background/5 rounded-xl border border-border/10">
+           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
+        </div>
+        <div className="flex gap-4">
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"><ExternalLink className="w-4 h-4" /> Create Index</Button>}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(JSON.stringify({ code: errorCode, message: error.message }, null, 2)); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase"><Copy className="w-4 h-4" /> Copy Error</Button>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-8 md:space-y-12 pb-32 animate-fade-in-up">
@@ -335,7 +372,7 @@ export default function GlobalTaskRegistry() {
         <EmptyState icon={ClipboardList} title="No Tasks Resolved" description="No technical nodes match your query." />
       ) : (
         <Card className="border-none glass-card overflow-hidden shadow-2xl">
-          <Table><TableHeader><TableRow className="bg-secondary/5 border-b border-border/30"><TableHead className="pl-8 text-[9px] font-black uppercase">Task Node / ID</TableHead><TableHead className="text-[9px] font-black uppercase">Production Mission</TableHead><TableHead className="text-[9px] font-black uppercase">Personnel Mesh</TableHead><TableHead className="text-[9px] font-black uppercase text-center">Due Terminus</TableHead><TableHead className="text-[9px] font-black uppercase text-center">Intensity (h)</TableHead><TableHead className="text-[9px] font-black uppercase">Status</TableHead><TableHead className="text-right pr-8 text-[9px] font-black uppercase">Action</TableHead></TableRow></TableHeader><TableBody>{filteredTasks.map((t) => {const isOverdue = t.dueDate && isBefore(new Date(t.dueDate), startOfToday()) && !['DONE', 'APPROVED'].includes(t.status); return (<TableRow key={t.id} className="group hover:bg-primary/[0.02] border-b border-border/10 last:border-0 h-11"><TableCell className="pl-8"><div className="flex items-center gap-4"><div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border transition-all", ['URGENT', 'CRITICAL'].includes(t.priority) ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary")}><Layers className="w-5 h-5" /></div><div><p className="font-bold text-sm truncate max-w-[200px]">{t.title}</p><p className="text-[9px] font-mono opacity-40 uppercase">{t.displayId}</p></div></div></TableCell><TableCell><Badge variant="outline" className="text-[8px] bg-secondary/5 uppercase font-black">{projects.find(p => p.id === t.projectId)?.title || 'General'}</Badge></TableCell><TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{(staff.find(s => s.uid === uid)?.name || '?').charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell><TableCell className="text-center"><span className={cn("text-[10px] font-black uppercase", isOverdue ? "text-destructive" : "opacity-60")}>{t.dueDate ? format(new Date(t.dueDate), 'MMM dd') : '---'}</span></TableCell><TableCell className="text-center font-black text-xs text-primary">{t.trackedHours?.toFixed(1) || '0.0'}h</TableCell><TableCell><StatusIndicator status={t.status} label={t.status} /></TableCell><TableCell className="text-right pr-8"><div className="flex justify-end gap-2"><Button variant="ghost" size="icon" onClick={() => handleOpenDialog(t)} className="h-8 w-8 rounded-lg"><Edit3 className="w-3.5 h-3.5" /></Button><Link href={`/dashboard/projects/${t.projectId}`}><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ArrowUpRight className="w-3.5 h-3.5" /></Button></Link></div></TableCell></TableRow>)})}</TableBody></Table>
+          <Table><TableHeader><TableRow className="bg-secondary/5 border-b border-border/30"><TableHead className="pl-8 text-[9px] font-black uppercase">Task Node / ID</TableHead><TableHead className="text-[9px] font-black uppercase">Production Mission</TableHead><TableHead className="text-[9px] font-black uppercase">Personnel Mesh</TableHead><TableHead className="text-[9px] font-black uppercase text-center">Due Terminus</TableHead><TableHead className="text-[9px] font-black uppercase text-center">Intensity (h)</TableHead><TableHead className="text-[9px] font-black uppercase">Status</TableHead><TableHead className="text-right pr-8 text-[9px] font-black uppercase">Action</TableHead></TableRow></TableHeader><TableBody>{filteredTasks.map((t) => {const isOverdue = t.dueDate && isBefore(new Date(t.dueDate), startOfToday()) && !['DONE', 'APPROVED'].includes(t.status); return (<TableRow key={t.id} className="group hover:bg-primary/[0.02] border-b border-border/10 last:border-0 h-11"><TableCell className="pl-8"><div className="flex items-center gap-4"><div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border transition-all", ['URGENT', 'CRITICAL'].includes(t.priority) ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary")}><Layers className="w-5 h-5" /></div><div><p className="font-bold text-sm truncate max-w-[200px]">{t.title}</p><p className="text-[9px] font-mono opacity-40 uppercase">{t.displayId}</p></div></div></TableCell><TableCell><Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black">{projects.find(p => p.id === t.projectId)?.title || 'General'}</Badge></TableCell><TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{(staff.find(s => s.uid === uid)?.name || '?').charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell><TableCell className="text-center"><span className={cn("text-[10px] font-black uppercase", isOverdue ? "text-destructive" : "opacity-60")}>{t.dueDate ? format(new Date(t.dueDate), 'MMM dd') : '---'}</span></TableCell><TableCell className="text-center font-black text-xs text-primary">{t.trackedHours?.toFixed(1) || '0.0'}h</TableCell><TableCell><StatusIndicator status={t.status} label={t.status} /></TableCell><TableCell className="text-right pr-8"><div className="flex justify-end gap-2"><Button variant="ghost" size="icon" onClick={() => handleOpenDialog(t)} className="h-8 w-8 rounded-lg"><Edit3 className="w-3.5 h-3.5" /></Button><Link href={`/dashboard/projects/${t.projectId}`}><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ArrowUpRight className="w-3.5 h-3.5" /></Button></Link></div></TableCell></TableRow>)})}</TableBody></Table>
         </Card>
       )}
 
@@ -352,7 +389,7 @@ export default function GlobalTaskRegistry() {
                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Add a new task to {activeProject?.title || 'Registry'}.</p>
                 </div>
              </div>
-             <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)} className="rounded-xl h-10 w-10"><X className="w-6 h-6" /></Button>
+             <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)} className="rounded-xl h-10 w-10"><X className="h-6 w-6" /></Button>
           </header>
 
           <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-12">
@@ -717,4 +754,3 @@ export default function GlobalTaskRegistry() {
     </div>
   );
 }
-
