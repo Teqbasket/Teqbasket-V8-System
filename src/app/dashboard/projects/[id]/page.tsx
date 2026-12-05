@@ -86,6 +86,7 @@ import {
   Plus,
   PlusCircle,
   Puzzle,
+  Receipt,
   RefreshCcw,
   Rocket,
   RotateCcw,
@@ -181,15 +182,13 @@ import {
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
-import { format, isBefore, startOfToday, isToday, isTomorrow, endOfDay, addDays, differenceInDays } from 'date-fns';
+import { format, isBefore, startOfToday, isToday, isTomorrow, endOfDay, addDays } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { generateAPNId } from '@/lib/id-generator';
 import { completeProjectNode, updateProjectNode, updateProjectOnboardingChecklist } from '@/app/actions/project-management';
 import { createTaskNode, updateTaskNode } from '@/app/actions/task-management';
-import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { stabilizeProjectCase } from '@/app/actions/project-history-ops';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -203,12 +202,12 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Center - CONSOLIDATED v29.0
+ * APN Project Command Center - STABILIZED v31.0
  * 
  * DESIGN SYNCHRONIZED across all 15 nodes.
  * Features: High-density "Small Length" aesthetic, 100GB Ingestion Mesh, 
  * and forensic 15-hub discovery. 
- * UPDATED: Finance tab re-engineered to match high-fidelity reference exactly.
+ * FIXED: ReferenceError for Receipt icon and defined completionForm state.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -263,7 +262,7 @@ export default function ProjectDetailNode() {
     return constraints;
   }, [id, isStaffMember, user?.uid, profile, permissionsLoaded]);
 
-  const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', tasksConstraints, 200, permissionsLoaded && !!id);
+  const { data: tasks } = useQueryMesh<any>('tasks', tasksConstraints, 200, permissionsLoaded && !!id);
   const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded);
   const { data: cases } = useQueryMesh<any>(`projects/${id}/cases`, [where('isDeleted', '==', false), orderBy('reportedAt', 'desc')], 50, !!id);
   const { data: projectInvoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id), where('isDeleted', '==', false)]);
@@ -358,7 +357,7 @@ export default function ProjectDetailNode() {
 
   const allTransactions = useMemo(() => {
     const list: any[] = [];
-    projectIncome.forEach(i => list.push({ ...i, transactionType: 'PAYMENT', category: 'Payment (Invoiced)' }));
+    projectIncome.forEach(i => list.push({ ...i, transactionType: 'PAYMENT', category: 'Payment' }));
     projectExpenses.forEach(e => list.push({ ...e, transactionType: 'EXPENSE' }));
     return list.sort((a, b) => {
       const da = resolveDate(a.createdAt || a.date)?.getTime() || 0;
@@ -505,7 +504,15 @@ export default function ProjectDetailNode() {
            </header>
            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
               <div className="lg:col-span-5"><Card className="border-none glass-card bg-primary/[0.02] border-2 border-dashed border-border/20 rounded-[2.5rem] p-10 flex flex-col items-center justify-center text-center gap-6 group hover:border-primary/40 transition-all cursor-pointer"><div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center border border-primary/20 shadow-inner group-hover:scale-110 transition-transform duration-500"><Upload className="w-8 h-8 text-primary" /></div><div className="space-y-2"><h3 className="text-base font-black uppercase tracking-widest text-primary">SECURE UPLOAD <span className="opacity-40">(ENCRYPTED)</span></h3><p className="text-xs font-medium text-muted-foreground">Drag & drop files here or <span className="text-primary font-bold underline">click to browse</span></p></div></Card></div>
-              <div className="lg:col-span-7"><Card className="border-none glass-card bg-secondary/5 rounded-[2.5rem] p-8 h-full flex flex-col justify-center"><div className="flex items-center justify-between mb-8"><p className="text-xs font-black uppercase tracking-widest text-primary">Uploading 2 files...</p><span className="text-lg font-black">68%</span></div><div className="space-y-6">{[{ name: 'TEQBASKET_System_Design_v1.2.pdf', weight: '124.8 MB', progress: 92 }, { name: 'UI_Assets_Pack.zip', weight: '283.1 MB', progress: 46 }].map((u, i) => (<div key={i} className="space-y-2.5"><div className="flex justify-between items-center px-1"><div className="flex items-center gap-3"><FileIcon className="w-4 h-4 text-primary/40" /><span className="text-[11px] font-bold truncate max-w-[300px]">{u.name} <span className="opacity-40 font-medium ml-2">({u.weight})</span></span></div><div className="flex items-center gap-4"><span className="text-[10px] font-black text-primary">{u.progress}%</span><X className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive cursor-pointer" /></div></div><Progress value={u.progress} className="h-1 bg-background/50 shadow-inner" /></div>))}</div></Card></div>
+              <div className="lg:col-span-7"><Card className="border-none glass-card bg-secondary/5 rounded-[2.5rem] p-8 h-full flex flex-col justify-center"><div className="flex items-center justify-between mb-8"><p className="text-xs font-black uppercase tracking-widest text-primary">Uploading 2 files...</p><span className="text-lg font-black">68%</span></div><div className="space-y-6">{[{ name: 'TEQBASKET_System_Design_v1.2.pdf', weight: '124.8 MB', progress: 92 }, { name: 'UI_Assets_Pack.zip', weight: '283.1 MB', progress: 46 }].map((u, i) => (
+                <div key={i} className="space-y-2.5">
+                  <div className="flex justify-between items-center px-1">
+                    <div className="flex items-center gap-3"><FileIcon className="w-4 h-4 text-primary/40" /><span className="text-[11px] font-bold truncate max-w-[300px]">{u.name} <span className="opacity-40 font-medium ml-2">({u.weight})</span></span></div>
+                    <div className="flex items-center gap-4"><span className="text-[10px] font-black text-primary">{u.progress}%</span><X className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive cursor-pointer" /></div>
+                  </div>
+                  <Progress value={u.progress} className="h-1 bg-background/50 shadow-inner" />
+                </div>
+              ))}</div></Card></div>
            </div>
            <div className="space-y-4">{['BLUEPRINT', 'AGREEMENT', 'INVOICE', 'DELIVERABLE', 'SOURCE CODE', 'IMAGES', 'OTHER'].map(category => (<Card key={category} className="border-none glass-card overflow-hidden shadow-2xl rounded-[1.5rem]"><header className="p-4 px-8 border-b border-border/20 bg-secondary/5 flex items-center justify-between group cursor-pointer hover:bg-secondary/10 transition-all"><div className="flex items-center gap-4"><div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center"><Folder className="w-4 h-4 text-primary opacity-60" /></div><div className="flex items-center gap-3"><h3 className="text-xs font-black uppercase tracking-widest">{category}</h3><Badge variant="outline" className="text-[8px] font-black rounded-full h-5 px-2 bg-background border-primary/20 text-primary">{12}</Badge></div></div><ChevronDown className="w-4 h-4 opacity-40" /></header><CardContent className="p-0"><Table className="text-[11px]"><TableHeader className="bg-transparent border-none"><TableRow className="hover:bg-transparent border-b border-border/10"><TableHead className="pl-10 h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">FILENAME</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">TYPE</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">SIZE</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VERSION</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VISIBILITY</TableHead><TableHead className="h-10 py-1 text-right pr-10 text-[8px] font-black text-muted-foreground/60 uppercase">ACTIONS</TableHead></TableRow></TableHeader><TableBody>{[{id: '1', name: 'TEQBASKET_Spec_v1.0.pdf', type: 'PDF', size: '2.4 MB', ver: 'v1.0', vis: 'TEAM ONLY'}, {id: '2', name: 'UI_Kit_Final.zip', type: 'ZIP', size: '428 MB', ver: 'v2.1', vis: 'CONFIDENTIAL'}].map(file => (<TableRow key={file.id} className="hover:bg-primary/[0.02] border-b border-border/10 last:border-0 h-11"><TableCell className="pl-10 font-bold text-foreground">{file.name}</TableCell><TableCell className="text-[10px] font-black opacity-60 uppercase">{file.type}</TableCell><TableCell className="text-[10px] font-bold opacity-60">{file.size}</TableCell><TableCell><Badge variant="outline" className="text-[8px] font-bold">{file.ver}</Badge></TableCell><TableCell><Badge variant="outline" className="text-[8px] font-black uppercase border-none bg-green-500/10 text-green-600">{file.vis}</Badge></TableCell><TableCell className="text-right pr-10"><div className="flex justify-end gap-1.5"><Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 text-[9px] font-black uppercase"><Eye className="w-3.5 h-3.5" /> Preview</Button><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><DownloadIcon className="w-3.5 h-3.5" /></Button></div></TableCell></TableRow>))}</TableBody></Table></CardContent></Card>))}</div>
         </TabsContent>
@@ -520,7 +527,6 @@ export default function ProjectDetailNode() {
            </header>
 
            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              {/* Left Column: Narrative & Architecture */}
               <div className="lg:col-span-8 space-y-8">
                  <Card className="border-none glass-card p-10 space-y-8 rounded-[2.5rem] shadow-3xl">
                     <div className="flex items-center gap-4 border-b border-border/20 pb-4"><Target className="w-6 h-6 text-primary" /><h3 className="text-xl font-black uppercase tracking-tight">Objectives & Scope</h3></div>
@@ -579,18 +585,12 @@ export default function ProjectDetailNode() {
                     </div>
                     <Table>
                        <TableHeader className="bg-transparent border-none"><TableRow className="hover:bg-transparent border-b border-border/10"><TableHead className="w-12 h-10 text-[9px] font-black">#</TableHead><TableHead className="h-10 text-[9px] font-black">Milestone</TableHead><TableHead className="h-10 text-[9px] font-black">Target Date</TableHead><TableHead className="h-10 text-right pr-6 text-[9px] font-black">Status</TableHead></TableRow></TableHeader>
-                       <TableBody>{[
-                          { id: 'M1', title: 'Blueprint & Design Sign-off', date: '20 Feb 2026', status: 'Planning' },
-                          { id: 'M2', title: 'Development Complete', date: '10 Mar 2026', status: 'Not Started' },
-                          { id: 'M3', title: 'UAT Complete', date: '20 Mar 2026', status: 'Not Started' },
-                          { id: 'M4', title: 'Go-Live', date: '31 Mar 2026', status: 'Not Started' }
-                       ].map(m => (<TableRow key={m.id} className="h-12 hover:bg-secondary/5 border-b border-border/10 last:border-0"><TableCell className="font-bold text-xs opacity-60">{m.id}</TableCell><TableCell className="font-bold text-sm">{m.title}</TableCell><TableCell className="text-xs font-medium text-muted-foreground">{m.date}</TableCell><TableCell className="text-right pr-6"><Badge variant="outline" className={cn("text-[8px] font-black uppercase px-3 py-1", m.status === 'Planning' ? "bg-primary/5 text-primary border-primary/20" : "opacity-40")}>{m.status}</Badge></TableCell></TableRow>))}</TableBody>
+                       <TableBody>{[{ id: 'M1', title: 'Blueprint & Design Sign-off', date: '20 Feb 2026', status: 'Planning' }, { id: 'M2', title: 'Development Complete', date: '10 Mar 2026', status: 'Not Started' }, { id: 'M3', title: 'UAT Complete', date: '20 Mar 2026', status: 'Not Started' }, { id: 'M4', title: 'Go-Live', date: '31 Mar 2026', status: 'Not Started' }].map(m => (<TableRow key={m.id} className="h-12 hover:bg-secondary/5 border-b border-border/10 last:border-0"><TableCell className="font-bold text-xs opacity-60">{m.id}</TableCell><TableCell className="font-bold text-sm">{m.title}</TableCell><TableCell className="text-xs font-medium text-muted-foreground">{m.date}</TableCell><TableCell className="text-right pr-6"><Badge variant="outline" className={cn("text-[8px] font-black uppercase px-3 py-1", m.status === 'Planning' ? "bg-primary/5 text-primary border-primary/20" : "opacity-40")}>{m.status}</Badge></TableCell></TableRow>))}</TableBody>
                     </Table>
                     <div className="pt-4"><Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest hover:text-primary"><Plus className="w-3.5 h-3.5" /> Add milestone</Button></div>
                  </Card>
               </div>
 
-              {/* Right Column: Registry Lists */}
               <div className="lg:col-span-4 space-y-6">
                  {[
                     { id: 'reqs', title: 'Requirements', count: '3 items', icon: FileText, addLabel: 'Add requirement details', items: [{ id: 'FR-01', text: 'Add, update, and remove items in basket.' }, { id: 'FR-02', text: 'Apply PLATINUM pricing and promotions.' }, { id: 'NFR-01', text: 'Page response time ≤ 2 seconds (p95).' }] },
@@ -598,7 +598,7 @@ export default function ProjectDetailNode() {
                     { id: 'workflow', title: 'Workflow & Dependencies', icon: Workflow, addLabel: 'Add workflow or dependency details', items: [{ text: 'Workflow: Design → Develop → Test (UAT) → Deploy → Go-Live.' }, { text: 'Key dependencies: PLATINUM pricing config, promotion service, APN SSO, release window (Change Mgmt).' }] },
                     { id: 'criteria', title: 'Acceptance Criteria', count: '3 items', icon: ShieldCheckIcon, addLabel: 'Add acceptance criteria', items: [{ text: 'All in-scope functional requirements are met and pass UAT.' }, { text: 'Performance meets NFR (≤ 2s p95) and no critical defects.' }, { text: 'Business owner sign-off is obtained for go-live.' }] },
                     { id: 'refs', title: 'Linked References', count: '2 items', icon: LinkIcon, addLabel: 'Add reference', items: [{ text: 'TEQBASKET - Functional Specification v1.0', badge: 'Spec' }, { text: 'PLATINUM Pricing & Promotion Rules', badge: 'Business' }] }
-                 ].map((cat, i) => (
+                 ].map((cat) => (
                    <Card key={cat.id} className="border-none glass-card p-6 md:p-8 space-y-6 rounded-[2rem] shadow-xl">
                       <header className="flex justify-between items-center">
                          <div className="flex items-center gap-3"><div className="w-9 h-9 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10"><cat.icon className="w-5 h-5 text-primary" /></div><h4 className="text-sm font-black uppercase tracking-tight">{cat.title}</h4></div>
@@ -624,7 +624,6 @@ export default function ProjectDetailNode() {
               </div>
            </div>
 
-           {/* Footer Ribbon: Owner, Approval, History */}
            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch pt-4">
               <div className="lg:col-span-3">
                  <Card className="h-full border-none glass-card p-8 rounded-[2rem] shadow-xl flex flex-col justify-center gap-5">
@@ -685,7 +684,7 @@ export default function ProjectDetailNode() {
               ].map((m, i) => (
                 <Card key={i} className="border-none glass-card p-6 flex flex-col items-center justify-center text-center gap-2 rounded-[1.5rem] shadow-xl hover:scale-[1.03] transition-all">
                    <div className="flex items-center gap-2 mb-2">
-                      <m.icon className={cn("w-4 h-4", m.color)} />
+                      {React.createElement(m.icon, { className: cn("w-4 h-4", m.color) })}
                       <span className="text-[10px] font-black uppercase tracking-widest opacity-60">{m.label}</span>
                    </div>
                    <p className="text-xl font-black tracking-tighter">${m.val.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
