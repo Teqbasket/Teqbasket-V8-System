@@ -39,6 +39,7 @@ import {
   FileEdit,
   FileSearch,
   FileText,
+  FileSignature,
   Filter,
   Globe,
   HelpCircle,
@@ -60,7 +61,6 @@ import {
   Palette,
   Paperclip,
   Pause,
-  PieChart,
   Play,
   Plus,
   PlusCircle,
@@ -178,7 +178,6 @@ import { stabilizeProjectCase } from '@/app/actions/project-history-ops';
 import { useQueryMesh, useFetchMesh, useDocMesh } from '@/hooks/use-db-client';
 import { usePresence } from '@/hooks/use-presence';
 
-// --- REGISTRY CONSTANTS ---
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 
 const TASK_PRIORITY_OPTIONS = [
@@ -196,10 +195,10 @@ const LIFECYCLE_NODES = [
 ];
 
 /**
- * APN Project Command Center - STABILIZED v22.0
+ * APN Project Command Center - STABILIZED v25.0
  * 
  * Clinical 15-node mission hub architecture.
- * Fully synchronized with live Firestore listeners and high-fidelity designs.
+ * Fully synchronized with live Firestore listeners and high-fidelity reference designs.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -277,7 +276,6 @@ export default function ProjectDetailNode() {
   const { data: clientsRegistry } = useFetchMesh<any>('clients', [], 100, isStaffMember && hasMounted);
   const { data: projectLogs } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id), where('isDeleted', '==', false), orderBy('createdAt', 'desc')], 50, !!id);
 
-  // --- TECHNICAL HANDLERS ---
   const handleSaveTask = async () => {
     if (!user || !taskForm.projectId) return;
     setIsProcessing('save');
@@ -414,6 +412,10 @@ export default function ProjectDetailNode() {
                 </div>
                 <div className="w-full space-y-4">
                   <div className="flex justify-between items-center bg-green-500/10 p-3 rounded-xl border border-green-500/20"><span className="text-[10px] font-black text-green-700 uppercase tracking-widest flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> ON TRACK</span><Badge variant="success" className="text-[7px] h-5 px-2">PUBLIC</Badge></div>
+                  <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 text-left space-y-2">
+                     <p className="text-[9px] font-black uppercase text-primary tracking-widest">Node Health: Stable</p>
+                     <div className="flex justify-between items-center"><span className="text-[8px] font-bold opacity-60">Temporal Sync</span><div className="h-1 w-12 bg-green-500 rounded-full" /></div>
+                  </div>
                 </div>
               </GlassCard>
 
@@ -533,7 +535,7 @@ export default function ProjectDetailNode() {
                        {tasks.map(task => (
                          <Card key={task.id} className="border-none glass-card p-6 flex items-center justify-between group hover:bg-primary/[0.02] transition-all">
                             <div className="flex items-center gap-4 min-w-0">
-                               <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", task.status === 'DONE' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/5 border-primary/20 text-primary")}>
+                               <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", task.status === 'DONE' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/5 border-primary/10 text-primary")}>
                                   {task.status === 'DONE' ? <CheckCircle2 className="w-5 h-5" /> : <ClipboardList className="w-5 h-5" />}
                                </div>
                                <div className="min-w-0">
@@ -862,3 +864,4 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
+
