@@ -48,10 +48,10 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Tools Architect - HIGH-FIDELITY CMS v1.3
+ * APN Tools Architect - HIGH-FIDELITY CMS v1.4
  * 
- * Clinical viewport for orchestrating the "Tools We Use" section.
- * FIXED: ReferenceError for Cpu icon and stabilized technical mesh.
+ * Orchestrates the technical settings for the Tools Orbit mesh.
+ * FIXED: Center Identity Node upload synchronization with real-time registry.
  */
 export default function ToolsArchitectPage() {
   const router = useRouter();
@@ -133,7 +133,11 @@ export default function ToolsArchitectPage() {
             toast({ title: "Tool Visual Stabilized" });
           }
         } else {
-          setForm(prev => ({ ...prev, [field]: result.url }));
+          // --- CENTER LOGO STABILIZATION ---
+          // Orchestrate immediate database update for the center identity node
+          const updatedForm = { ...form, [field]: result.url };
+          setForm(updatedForm);
+          await updateToolsConfiguration(updatedForm);
           toast({ title: "Center Logo Synchronized" });
         }
       }
@@ -206,7 +210,7 @@ export default function ToolsArchitectPage() {
         </div>
         <Button onClick={handleSaveConfig} disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl bg-primary text-white">
           {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
-          Stabilize Section
+          Save Architecture
         </Button>
       </div>
 
@@ -343,7 +347,7 @@ export default function ToolsArchitectPage() {
 
               <div className="p-1 rounded-[3.5rem] bg-secondary/10 border-2 border-border/30 overflow-hidden shadow-3xl flex items-center justify-center">
                  <div className="bg-background rounded-[3.4rem] overflow-hidden scale-[0.8] origin-center h-[500px] w-full pointer-events-none select-none">
-                    <ToolsSection />
+                    <ToolsSection configOverride={form} techOverride={technologies} />
                  </div>
               </div>
 

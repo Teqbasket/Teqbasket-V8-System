@@ -11,13 +11,19 @@ import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 
 /**
- * APN Tools Section - ARCHITECTURAL ORBIT v4.1
+ * APN Tools Section - ARCHITECTURAL ORBIT v4.2
  * 
  * Orchestrates a centered compact orbit mesh for the technical stack.
- * FIXED: Awaiting technical binary resolution to prevent hydration-breaking image errors.
+ * UPDATED: Added prop support for real-time architect previews.
  * HARDENED: Minimized padding and shadow nodes for clinical aesthetic.
  */
-export function ToolsSection() {
+
+interface ToolsSectionProps {
+  configOverride?: any;
+  techOverride?: any[];
+}
+
+export function ToolsSection({ configOverride, techOverride }: ToolsSectionProps) {
   const { theme } = useTheme();
   const shouldReduceMotion = useReducedMotion();
   
@@ -48,8 +54,12 @@ export function ToolsSection() {
   const { data: toolsConfig } = useDocMesh<any>('managed_content', 'tools-configuration');
   const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
 
-  const orbitSpeed = toolsConfig?.orbitSpeed || 50; 
-  const customCenterLogo = normalizeStorageUrl(toolsConfig?.centerLogoUrl);
+  // RESOLUTION MESH: Prioritize overrides for live architect previews
+  const activeConfig = configOverride || toolsConfig;
+  const activeTech = techOverride || technologies;
+
+  const orbitSpeed = activeConfig?.orbitSpeed || 50; 
+  const customCenterLogo = normalizeStorageUrl(activeConfig?.centerLogoUrl);
   const brandLogoUrl = normalizeStorageUrl((theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null));
   const centerLogo = customCenterLogo || brandLogoUrl;
 
@@ -64,27 +74,27 @@ export function ToolsSection() {
 
   // Technical Cycle Logic: Shift data window if registry > capacity
   useEffect(() => {
-    if (technologies.length <= maxVisibleNodes || isPaused || shouldReduceMotion) return;
+    if (activeTech.length <= maxVisibleNodes || isPaused || shouldReduceMotion) return;
     
     const interval = setInterval(() => {
-      setCycleIndex(prev => (prev + 1) % technologies.length);
+      setCycleIndex(prev => (prev + 1) % activeTech.length);
     }, 5000); 
 
     return () => clearInterval(interval);
-  }, [technologies.length, isPaused, shouldReduceMotion]);
+  }, [activeTech.length, isPaused, shouldReduceMotion]);
 
   const displayItems = useMemo(() => {
-    if (technologies.length === 0) return [];
-    if (technologies.length <= maxVisibleNodes) return technologies;
+    if (activeTech.length === 0) return [];
+    if (activeTech.length <= maxVisibleNodes) return activeTech;
     
     const items = [];
     for (let i = 0; i < maxVisibleNodes; i++) {
-      items.push(technologies[(cycleIndex + i) % technologies.length]);
+      items.push(activeTech[(cycleIndex + i) % activeTech.length]);
     }
     return items;
-  }, [technologies, cycleIndex]);
+  }, [activeTech, cycleIndex]);
 
-  if (loadingTech && technologies.length === 0) {
+  if (loadingTech && activeTech.length === 0) {
     return (
       <div className="py-24 flex flex-col items-center gap-4 opacity-40">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
@@ -93,7 +103,7 @@ export function ToolsSection() {
     );
   }
 
-  if (technologies.length === 0) return null;
+  if (activeTech.length === 0) return null;
 
   // --- REDUCED MOTION VIEWPORT ---
   if (shouldReduceMotion) {
@@ -104,7 +114,7 @@ export function ToolsSection() {
             <h2 className="text-2xl font-black uppercase tracking-tight">Technical Stack</h2>
           </header>
           <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-8 gap-4">
-            {technologies.map((item: any) => {
+            {activeTech.map((item: any) => {
               const itemImg = normalizeStorageUrl(item.image);
               return (
                 <div key={item.id} className="p-4 bg-secondary/10 rounded-2xl flex flex-col items-center gap-2 border border-border/50">
