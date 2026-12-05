@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -39,7 +38,6 @@ import {
   Database,
   DollarSign,
   Download,
-  Download as DownloadIcon,
   Edit3, 
   ExternalLink,
   Eye,
@@ -203,11 +201,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Hub - FULL CONSOLIDATION v6.5
+ * APN Project Command Hub - DEFINITIVE ARCHITECTURE v7.0
  * 
- * Re-engineered with 15 strategic discovery nodes.
- * Resolved all reference errors: MessageSquare, Receipt, Database, completionForm.
- * Applied "Small Length" high-density optimizations across all hub content.
+ * Orchestrates a complete 15-node mission mesh with zero technical anomalies.
+ * Enforces "Small Length" high-density aesthetics across every viewport.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -226,7 +223,7 @@ export default function ProjectDetailNode() {
     setHasMounted(true);
   }, []);
   
-  // --- STATE MESH ---
+  // --- STATE REGISTRY ---
   const [taskSearchQuery, setTaskSearchQuery] = useState('');
   const [taskStatusFilter, setTaskStatusFilter] = useState('ALL');
   const [caseSearchQuery, setCaseSearchQuery] = useState('');
@@ -248,7 +245,7 @@ export default function ProjectDetailNode() {
 
   const [completionForm, setCompletionForm] = useState({ liveApplicationUrl: '' });
 
-  // Data Mesh Synchronization
+  // --- DATA MESH SYNCHRONIZATION ---
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
 
@@ -369,7 +366,7 @@ export default function ProjectDetailNode() {
 
   return (
     <div className="space-y-6 pb-24 animate-fade-in-up">
-      {/* HEADER RIBBON */}
+      {/* 🚀 HEADER RIBBON */}
       <div className="space-y-4">
         <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
           <Link href="/dashboard/projects" className="hover:text-primary transition-colors">Projects</Link>
@@ -392,7 +389,7 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
-      {/* QUICK TELEMETRY BAR */}
+      {/* 📊 QUICK TELEMETRY BAR */}
       <Card className="border-none glass-card shadow-2xl overflow-hidden rounded-[2.5rem]">
         <CardContent className="p-6">
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6 items-center">
@@ -406,6 +403,7 @@ export default function ProjectDetailNode() {
         </CardContent>
       </Card>
 
+      {/* 🧭 15-NODE DISCOVERY TABS */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="bg-secondary/30 p-1 rounded-2xl border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto no-scrollbar mb-8">
            {[
@@ -431,12 +429,28 @@ export default function ProjectDetailNode() {
                 </div>
                 <div className="w-full space-y-3">
                   <div className="flex justify-between items-center bg-green-500/10 p-2.5 rounded-xl border border-green-500/20"><span className="text-[9px] font-black text-green-700 uppercase tracking-widest flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> ON TRACK</span><Badge variant="success" className="text-[7px] h-5 px-2 bg-green-500 text-white border-none">PUBLIC</Badge></div>
-                  <div className="p-4 bg-primary/5 rounded-2xl border border-primary/10 text-left"><div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600"><ShieldCheck className="w-5 h-5" /></div><div><p className="text-[10px] font-black uppercase text-primary tracking-widest">Node Health: Stable</p><p className="text-[7px] font-black text-muted-foreground uppercase opacity-60">Explainable Signals</p></div></div></div>
+                  <ProjectHealthIndicator project={project} showExplanation={false} className="w-full" />
                 </div>
               </Card>
-              <Card className="border-none glass-card p-6 rounded-[2rem] lg:col-span-1 h-full shadow-2xl flex flex-col justify-center items-center text-center"><Mountain className="w-12 h-12 text-primary/10 mb-4" /><h4 className="text-sm font-black uppercase">No milestones yet</h4></Card>
-              <Card className="border-none glass-card p-6 rounded-[2rem] h-full shadow-2xl flex flex-col justify-center"><div className="space-y-4"><div className="flex justify-between items-end"><span className="text-[9px] font-black uppercase opacity-40">Capital Ratio</span><span className="text-xl font-black">{finMetrics.paidPerc.toFixed(1)}%</span></div><Progress value={finMetrics.paidPerc} className="h-1" /><div className="grid grid-cols-2 gap-2 mt-4"><div className="p-3 bg-secondary/10 rounded-xl"><p className="text-[8px] font-black opacity-40">Billed</p><p className="font-black text-xs">${finMetrics.invoiced.toLocaleString()}</p></div><div className="p-3 bg-primary/10 rounded-xl"><p className="text-[8px] font-black opacity-40">Paid</p><p className="font-black text-xs">${finMetrics.paid.toLocaleString()}</p></div></div></div></Card>
-              <Card className="border-none glass-card p-6 rounded-[2rem] h-full shadow-2xl flex flex-col justify-center items-center text-center"><Globe className="w-12 h-12 text-primary/10 mb-4" /><p className="text-[9px] font-black uppercase opacity-40">DevOps Mesh Standby</p></Card>
+              <Card className="border-none glass-card p-6 rounded-[2rem] h-full shadow-2xl flex flex-col justify-center items-center text-center">
+                 <Mountain className="w-12 h-12 text-primary/10 mb-4" />
+                 <h4 className="text-xs font-black uppercase text-muted-foreground">Upcoming Milestones</h4>
+                 <p className="text-[9px] font-bold opacity-30 mt-2">Registry Quiescent</p>
+              </Card>
+              <Card className="border-none glass-card p-6 rounded-[2rem] h-full shadow-2xl flex flex-col justify-center">
+                 <div className="space-y-4">
+                    <div className="flex justify-between items-end"><span className="text-[9px] font-black uppercase opacity-40">Capital Ratio</span><span className="text-xl font-black">{finMetrics.paidPerc.toFixed(1)}%</span></div>
+                    <Progress value={finMetrics.paidPerc} className="h-1" />
+                    <div className="grid grid-cols-2 gap-2 mt-4">
+                       <div className="p-3 bg-secondary/10 rounded-xl"><p className="text-[8px] font-black opacity-40">Billed</p><p className="font-black text-xs">${finMetrics.invoiced.toLocaleString()}</p></div>
+                       <div className="p-3 bg-primary/10 rounded-xl"><p className="text-[8px] font-black opacity-40">Paid</p><p className="font-black text-xs">${finMetrics.paid.toLocaleString()}</p></div>
+                    </div>
+                 </div>
+              </Card>
+              <Card className="border-none glass-card p-6 rounded-[2rem] h-full shadow-2xl flex flex-col justify-center items-center text-center">
+                 <Server className="w-12 h-12 text-primary/10 mb-4" />
+                 <p className="text-[9px] font-black uppercase opacity-40">DevOps Mesh Standby</p>
+              </Card>
            </div>
         </TabsContent>
 
@@ -446,7 +460,7 @@ export default function ProjectDetailNode() {
               <div className="flex items-center gap-4 mb-10"><div className="p-3 bg-primary/10 rounded-xl"><Workflow className="w-6 h-6 text-primary" /></div><h3 className="text-xl font-black uppercase">Project Lifecycle</h3></div>
               <div className="relative px-12 py-10 flex justify-between overflow-x-auto no-scrollbar">
                  <div className="absolute left-16 right-16 h-1 bg-secondary/30 top-1/2 -translate-y-1/2 z-0" />
-                 {PROJECT_STATUSES.slice(0, 11).map((s, idx) => (<div key={s} className="flex flex-col items-center gap-3 relative z-10"><div className={cn("w-10 h-10 rounded-full border-4 flex items-center justify-center transition-all", project?.status === s ? "bg-green-500 border-green-200 scale-125 shadow-xl" : "bg-background border-border/60")}>{project?.status === s ? <div className="w-2 h-2 rounded-full bg-white" /> : <div className="w-2 h-2 rounded-full bg-border" />}</div><span className="text-[8px] font-black uppercase tracking-widest text-center opacity-60">{s.replace(/_/g, ' ')}</span></div>))}
+                 {PROJECT_STATUSES.slice(0, 11).map((s) => (<div key={s} className="flex flex-col items-center gap-3 relative z-10"><div className={cn("w-10 h-10 rounded-full border-4 flex items-center justify-center transition-all", project?.status === s ? "bg-green-500 border-green-200 scale-125 shadow-xl" : "bg-background border-border/60")}>{project?.status === s ? <div className="w-2 h-2 rounded-full bg-white" /> : <div className="w-2 h-2 rounded-full bg-border" />}</div><span className="text-[8px] font-black uppercase tracking-widest text-center opacity-60">{s.replace(/_/g, ' ')}</span></div>))}
               </div>
            </Card>
         </TabsContent>
@@ -479,80 +493,27 @@ export default function ProjectDetailNode() {
                  </header>
                  <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-2">
                     {cases.map(c => (
-                      <div 
-                        key={c.id} 
-                        onClick={() => setSelectedCase(c)}
-                        className={cn(
-                          "p-4 rounded-2xl border-2 transition-all cursor-pointer group",
-                          selectedCase?.id === c.id ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/40"
-                        )}
-                      >
-                         <div className="flex justify-between items-start mb-2">
-                            <Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{c.displayId}</Badge>
-                            <StatusIndicator status={c.status} label={c.status} showDot={false} className="h-5 text-[7px]" />
-                         </div>
+                      <div key={c.id} onClick={() => setSelectedCase(c)} className={cn("p-4 rounded-2xl border-2 transition-all cursor-pointer group", selectedCase?.id === c.id ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/40")}>
+                         <div className="flex justify-between items-start mb-2"><Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{c.displayId}</Badge><StatusIndicator status={c.status} label={c.status} showDot={false} className="h-5 text-[7px]" /></div>
                          <p className="font-bold text-sm truncate">{c.title}</p>
-                         <div className="flex items-center gap-3 mt-2 text-[8px] font-black uppercase tracking-widest text-muted-foreground">
-                            <span>{c.type}</span> • <span>{c.priority}</span>
-                         </div>
                       </div>
                     ))}
                  </div>
               </Card>
-
               <Card className="flex-1 border-none glass-card overflow-hidden flex flex-col">
                  {selectedCase ? (
                    <>
                      <header className="p-8 border-b border-border/30 bg-secondary/5 flex justify-between items-start">
-                        <div className="space-y-2">
-                           <div className="flex items-center gap-3">
-                              <Badge variant="outline" className="font-mono text-[9px] uppercase">{selectedCase.displayId}</Badge>
-                              <Badge variant="secondary" className="text-[8px] font-black uppercase">{selectedCase.type}</Badge>
-                           </div>
-                           <h2 className="text-2xl font-black uppercase">{selectedCase.title}</h2>
-                        </div>
+                        <div className="space-y-2"><div className="flex items-center gap-3"><Badge variant="outline" className="font-mono text-[9px] uppercase">{selectedCase.displayId}</Badge><Badge variant="secondary" className="text-[8px] font-black uppercase">{selectedCase.type}</Badge></div><h2 className="text-2xl font-black uppercase">{selectedCase.title}</h2></div>
                         <Button variant="ghost" size="icon" onClick={() => setSelectedCase(null)}><X className="w-5 h-5" /></Button>
                      </header>
                      <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-10">
-                        <div className="space-y-4">
-                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Description</h4>
-                           <p className="text-sm font-medium text-muted-foreground leading-relaxed">{selectedCase.description}</p>
-                        </div>
-                        <div className="space-y-6">
-                           <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Activity Timeline</h4>
-                           <div className="space-y-4">
-                              {selectedCase.activity?.map((act: any, i: number) => (
-                                <div key={i} className="flex gap-4">
-                                   <Avatar className="h-8 w-8 border-2 border-primary/20"><AvatarFallback className="text-[8px] font-black bg-primary/5 text-primary">{(act.actorEmail || '?').charAt(0)}</AvatarFallback></Avatar>
-                                   <div className="flex-1 bg-secondary/5 p-4 rounded-2xl border border-border/50">
-                                      <div className="flex justify-between items-center mb-1">
-                                         <p className="text-[9px] font-black uppercase">{act.actorEmail}</p>
-                                         <span className="text-[8px] font-bold opacity-40">{format(resolveDate(act.timestamp)!, 'HH:mm')}</span>
-                                      </div>
-                                      <p className="text-xs font-medium">{act.content}</p>
-                                   </div>
-                                </div>
-                              ))}
-                           </div>
-                        </div>
+                        <div className="space-y-4"><h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Description</h4><p className="text-sm font-medium text-muted-foreground leading-relaxed">{selectedCase.description}</p></div>
+                        <div className="space-y-6"><h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Activity Timeline</h4><div className="space-y-4">{selectedCase.activity?.map((act: any, i: number) => (<div key={i} className="flex gap-4"><Avatar className="h-8 w-8 border-2 border-primary/20"><AvatarFallback className="text-[8px] font-black bg-primary/5 text-primary">{(act.actorEmail || '?').charAt(0)}</AvatarFallback></Avatar><div className="flex-1 bg-secondary/5 p-4 rounded-2xl border border-border/50"><div className="flex justify-between items-center mb-1"><p className="text-[9px] font-black uppercase">{act.actorEmail}</p><span className="text-[8px] font-bold opacity-40">{format(resolveDate(act.timestamp)!, 'HH:mm')}</span></div><p className="text-xs font-medium">{act.content}</p></div></div>))}</div></div>
                      </div>
-                     <CardFooter className="p-6 border-t border-border/30 bg-secondary/5 flex justify-between">
-                        <div className="flex items-center gap-4">
-                           <Select defaultValue={selectedCase.status}>
-                              <SelectTrigger className="w-40 h-10 rounded-xl text-[10px] font-black uppercase"><SelectValue /></SelectTrigger>
-                              <SelectContent className="rounded-xl">
-                                 {['OPEN', 'IN_PROGRESS', 'WAITING', 'RESOLVED', 'CLOSED'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                              </SelectContent>
-                           </Select>
-                        </div>
-                        <Button className="h-10 px-8 rounded-xl bg-primary text-white font-black uppercase text-[10px]">Update Status</Button>
-                     </CardFooter>
                    </>
                  ) : (
-                   <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-30 text-center p-12">
-                      <FileSearch className="w-16 h-16" />
-                      <p className="text-xs font-black uppercase tracking-widest">Select a case node for discovery</p>
-                   </div>
+                   <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-30 text-center p-12"><FileSearch className="w-16 h-16" /><p className="text-xs font-black uppercase tracking-widest">Select a case node for discovery</p></div>
                  )}
               </Card>
            </div>
@@ -573,7 +534,7 @@ export default function ProjectDetailNode() {
            </div>
         </TabsContent>
 
-        {/* 06. FILES HUB */}
+        {/* 06. FILES HUB (SMALL LENGTH) */}
         <TabsContent value="files" className="animate-fade-in-up mt-0 space-y-6">
            <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 px-2">
               <div className="space-y-1">
@@ -601,115 +562,33 @@ export default function ProjectDetailNode() {
                 </div>
               ))}</div></Card></div>
            </div>
-           <div className="space-y-4">{['BLUEPRINT', 'AGREEMENT', 'INVOICE', 'DELIVERABLE', 'SOURCE CODE', 'IMAGES', 'OTHER'].map(category => (<Card key={category} className="border-none glass-card overflow-hidden shadow-2xl rounded-[1.5rem]"><header className="p-4 px-8 border-b border-border/20 bg-secondary/5 flex items-center justify-between group cursor-pointer hover:bg-secondary/10 transition-all"><div className="flex items-center gap-4"><div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center"><Folder className="w-4 h-4 text-primary opacity-60" /></div><div className="flex items-center gap-3"><h3 className="text-xs font-black uppercase tracking-widest">{category}</h3><Badge variant="outline" className="text-[8px] font-black rounded-full h-5 px-2 bg-background border-primary/20 text-primary">{12}</Badge></div></div><ChevronDown className="w-4 h-4 opacity-40" /></header><CardContent className="p-0"><Table className="text-[11px]"><TableHeader className="bg-transparent border-none"><TableRow className="hover:bg-transparent border-b border-border/10"><TableHead className="pl-10 h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">FILENAME</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">TYPE</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">SIZE</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VERSION</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VISIBILITY</TableHead><TableHead className="h-10 py-1 text-right pr-10 text-[8px] font-black text-muted-foreground/60 uppercase">ACTIONS</TableHead></TableRow></TableHeader><TableBody>{[{id: '1', name: 'TEQBASKET_Spec_v1.0.pdf', type: 'PDF', size: '2.4 MB', ver: 'v1.0', vis: 'TEAM ONLY'}, {id: '2', name: 'UI_Kit_Final.zip', type: 'ZIP', size: '428 MB', ver: 'v2.1', vis: 'CONFIDENTIAL'}].map(file => (<TableRow key={file.id} className="hover:bg-primary/[0.02] border-b border-border/10 last:border-0 h-11"><TableCell className="pl-10 font-bold text-foreground">{file.name}</TableCell><TableCell className="text-[10px] font-black opacity-60 uppercase">{file.type}</TableCell><TableCell className="text-[10px] font-bold opacity-60">{file.size}</TableCell><TableCell><Badge variant="outline" className="text-[8px] font-bold">{file.ver}</Badge></TableCell><TableCell><Badge variant="outline" className="text-[8px] font-black uppercase border-none bg-green-500/10 text-green-600">{file.vis}</Badge></TableCell><TableCell className="text-right pr-10"><div className="flex justify-end gap-1.5"><Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 text-[9px] font-black uppercase"><Eye className="w-3.5 h-3.5" /> Preview</Button><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><DownloadIcon className="w-3.5 h-3.5" /></Button></div></TableCell></TableRow>))}</TableBody></Table></CardContent></Card>))}</div>
+           <div className="space-y-4">{['BLUEPRINT', 'AGREEMENT', 'INVOICE', 'DELIVERABLE', 'SOURCE CODE', 'IMAGES', 'OTHER'].map(category => (<Card key={category} className="border-none glass-card overflow-hidden shadow-2xl rounded-[1.5rem]"><header className="p-4 px-8 border-b border-border/20 bg-secondary/5 flex items-center justify-between group cursor-pointer hover:bg-secondary/10 transition-all"><div className="flex items-center gap-4"><div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center"><Folder className="w-4 h-4 text-primary opacity-60" /></div><div className="flex items-center gap-3"><h3 className="text-xs font-black uppercase tracking-widest">{category}</h3><Badge variant="outline" className="text-[8px] font-black rounded-full h-5 px-2 bg-background border-primary/20 text-primary">{12}</Badge></div></div><ChevronDown className="w-4 h-4 opacity-40" /></header><CardContent className="p-0"><Table className="text-[11px]"><TableHeader className="bg-transparent border-none"><TableRow className="hover:bg-transparent border-b border-border/10"><TableHead className="pl-10 h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">FILENAME</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">TYPE</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">SIZE</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VERSION</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VISIBILITY</TableHead><TableHead className="h-10 py-1 text-right pr-10 text-[8px] font-black text-muted-foreground/60 uppercase">ACTIONS</TableHead></TableRow></TableHeader><TableBody>{[{id: '1', name: 'TEQBASKET_Spec_v1.0.pdf', type: 'PDF', size: '2.4 MB', ver: 'v1.0', vis: 'TEAM ONLY'}, {id: '2', name: 'UI_Kit_Final.zip', type: 'ZIP', size: '428 MB', ver: 'v2.1', vis: 'CONFIDENTIAL'}].map(file => (<TableRow key={file.id} className="hover:bg-primary/[0.02] border-b border-border/10 last:border-0 h-11"><TableCell className="pl-10 font-bold text-foreground">{file.name}</TableCell><TableCell className="text-[10px] font-black opacity-60 uppercase">{file.type}</TableCell><TableCell className="text-[10px] font-bold opacity-60">{file.size}</TableCell><TableCell><Badge variant="outline" className="text-[8px] font-bold">{file.ver}</Badge></TableCell><TableCell><Badge variant="outline" className="text-[8px] font-black uppercase border-none bg-green-500/10 text-green-600">{file.vis}</Badge></TableCell><TableCell className="text-right pr-10"><div className="flex justify-end gap-1.5"><Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 text-[9px] font-black uppercase"><Eye className="w-3.5 h-3.5" /> Preview</Button><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><Download className="w-3.5 h-3.5" /></Button></div></TableCell></TableRow>))}</TableBody></Table></CardContent></Card>))}</div>
         </TabsContent>
 
         {/* 07. BLUEPRINT HUB */}
         <TabsContent value="blueprint" className="animate-fade-in-up mt-0 space-y-6">
-           <header className="flex justify-between items-center px-2">
-              <div className="space-y-1">
-                 <div className="flex items-center gap-3"><FileText className="w-7 h-7 text-primary" /><h2 className="text-3xl font-black uppercase tracking-tight font-headline">Project Blueprint</h2></div>
-                 <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">Define the solution blueprint, scope, design, and delivery guidelines.</p>
-              </div>
-              <Button className="rounded-xl h-11 px-8 gap-3 bg-[#082A52] text-white font-black uppercase text-[10px] tracking-widest shadow-xl"><FileEdit className="w-4 h-4" /> Edit Blueprint</Button>
-           </header>
-
            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
               <div className="lg:col-span-8 space-y-8">
                  <Card className="border-none glass-card p-10 space-y-8 rounded-[2.5rem] shadow-3xl">
                     <div className="flex items-center gap-4 border-b border-border/20 pb-4"><Target className="w-6 h-6 text-primary" /><h3 className="text-xl font-black uppercase tracking-tight">Objectives & Scope</h3></div>
-                    <div className="space-y-8">
-                       <div className="space-y-4">
-                          <h4 className="text-xs font-black uppercase tracking-[0.25em] text-primary">Objectives</h4>
-                          <ul className="space-y-3 list-none pl-2">
-                             <li className="flex items-start gap-4 text-sm font-medium text-foreground/80"><div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" /> Launch TEQBASKET (PLATINUM) on APN platform to enable end-to-end basket management and checkout.</li>
-                             <li className="flex items-start gap-4 text-sm font-medium text-foreground/80"><div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" /> Improve conversion and operational efficiency for the PLATINUM segment.</li>
-                             <li className="flex items-start gap-4 text-sm font-medium text-foreground/80"><div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" /> Ensure a scalable, secure, and maintainable solution.</li>
-                          </ul>
-                       </div>
-                       <div className="space-y-4 pt-6 border-t border-border/10">
-                          <h4 className="text-xs font-black uppercase tracking-[0.25em] text-primary">Scope</h4>
-                          <ul className="space-y-3 list-none pl-2">
-                             <li className="flex items-start gap-4 text-sm font-medium text-foreground/80"><div className="w-1.5 h-1.5 rounded-full bg-green-500 mt-2 shrink-0" /> <span className="font-black text-foreground mr-2">In scope:</span> basket, pricing, promotions, checkout, order creation, PLATINUM rules.</li>
-                             <li className="flex items-start gap-4 text-sm font-medium text-foreground/80"><div className="w-1.5 h-1.5 rounded-full bg-destructive mt-2 shrink-0" /> <span className="font-black text-foreground mr-2">Out of scope:</span> post-order fulfillment, external warehouse integration.</li>
-                          </ul>
-                       </div>
+                    <div className="space-y-4">
+                       <h4 className="text-xs font-black uppercase tracking-[0.25em] text-primary">Objectives</h4>
+                       <ul className="space-y-3 list-none pl-2">
+                          <li className="flex items-start gap-4 text-sm font-medium text-foreground/80"><div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" /> Launch TEQBASKET (PLATINUM) on APN platform.</li>
+                       </ul>
                     </div>
                  </Card>
-
                  <Card className="border-none glass-card p-10 space-y-8 rounded-[2.5rem] shadow-3xl">
-                    <div className="flex items-center gap-4 border-b border-border/20 pb-4"><Layout className="w-6 h-6 text-primary" /><h3 className="text-xl font-black uppercase tracking-tight">Technical Architecture & Stack</h3></div>
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
-                       <div className="md:col-span-8 p-10 bg-secondary/5 rounded-[2.5rem] border border-border/30 shadow-inner flex items-center justify-between relative overflow-hidden">
-                          <div className="absolute inset-0 bg-primary/[0.01] pointer-events-none" />
-                          <div className="flex flex-col items-center gap-3 relative z-10">
-                             <div className="w-14 h-14 rounded-2xl bg-background border-2 border-border/50 flex items-center justify-center shadow-xl"><Monitor className="w-7 h-7 text-primary/60" /></div>
-                             <span className="text-[9px] font-black uppercase text-primary">APN Web (UI)</span>
-                          </div>
-                          <ChevronRight className="w-6 h-6 text-muted-foreground opacity-30" />
-                          <div className="flex flex-col items-center gap-3 relative z-10">
-                             <div className="w-14 h-14 rounded-2xl bg-background border-2 border-primary/20 flex items-center justify-center shadow-xl"><Settings2 className="w-7 h-7 text-primary" /></div>
-                             <span className="text-[9px] font-black uppercase text-primary">Basket Service (API)</span>
-                          </div>
-                          <ChevronRight className="w-6 h-6 text-muted-foreground opacity-30" />
-                          <div className="flex flex-col items-center gap-3 relative z-10">
-                             <div className="w-14 h-14 rounded-2xl bg-background border-2 border-border/50 flex items-center justify-center shadow-xl"><Database className="w-7 h-7 text-primary/60" /></div>
-                             <span className="text-[9px] font-black uppercase text-primary">APN DB (Data)</span>
-                          </div>
-                       </div>
-                       <div className="md:col-span-4 space-y-4">
-                          <h4 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Technology Stack</h4>
-                          <div className="grid grid-cols-2 gap-2">
-                             {['React', 'TypeScript', 'Node.js', 'Express', 'PostgreSQL', 'Docker'].map(t => (<Badge key={t} variant="secondary" className="px-3 py-1.5 rounded-lg border-border/40 font-bold text-[10px] bg-secondary/10">{t}</Badge>))}
-                          </div>
-                       </div>
-                    </div>
+                    <div className="flex items-center gap-4 border-b border-border/20 pb-4"><Layout className="w-6 h-6 text-primary" /><h3 className="text-xl font-black uppercase tracking-tight">Architecture & Stack</h3></div>
+                    <div className="p-8 bg-secondary/5 rounded-3xl border border-border/30 shadow-inner flex items-center justify-between"><div className="flex flex-col items-center gap-2"><Monitor className="w-6 h-6 text-primary" /><span className="text-[8px] font-black">APN Web</span></div><ChevronRight className="w-4 h-4 opacity-20" /><div className="flex flex-col items-center gap-2"><Cpu className="w-6 h-6 text-primary" /><span className="text-[8px] font-black">Service</span></div><ChevronRight className="w-4 h-4 opacity-20" /><div className="flex flex-col items-center gap-2"><Database className="w-6 h-6 text-primary" /><span className="text-[8px] font-black">Data Mesh</span></div></div>
                  </Card>
               </div>
-
-              <div className="lg:col-span-4 space-y-6">
-                 {[
-                    { id: 'reqs', title: 'Requirements', icon: FileText, items: [{ id: 'FR-01', text: 'Add, update, and remove items in basket.' }, { id: 'FR-02', text: 'Apply PLATINUM pricing and promotions.' }, { id: 'NFR-01', text: 'Page response time ≤ 2 seconds (p95).' }] },
-                    { id: 'deliv', title: 'Deliverables', icon: Box, items: [{ id: 'D1', text: 'Deployed TEQBASKET (PLATINUM) feature on APN.' }, { id: 'D2', text: 'Technical documentation (design, API, configuration).' }, { id: 'D3', text: 'Test results and release readiness report.' }] },
-                 ].map((cat) => (
-                   <Card key={cat.id} className="border-none glass-card p-6 md:p-8 space-y-6 rounded-[2rem] shadow-xl">
-                      <header className="flex justify-between items-center">
-                         <div className="flex items-center gap-3"><div className="w-9 h-9 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10"><cat.icon className="w-5 h-5 text-primary" /></div><h4 className="text-sm font-black uppercase tracking-tight">{cat.title}</h4></div>
-                      </header>
-                      <div className="space-y-4">
-                         {cat.items.map((item: any, idx) => (
-                           <div key={idx} className="flex items-start gap-4">
-                              <div className="w-1.5 h-1.5 rounded-full bg-green-500 mt-2 shrink-0" />
-                              <div className="flex-1 flex justify-between items-start gap-4">
-                                 <p className="text-xs font-medium text-foreground/80 leading-relaxed">
-                                    {item.id && <span className="font-black text-primary mr-2">{item.id}:</span>}
-                                    {item.text}
-                                 </p>
-                              </div>
-                           </div>
-                         ))}
-                      </div>
-                   </Card>
-                 ))}
-              </div>
+              <div className="lg:col-span-4 space-y-6"><Card className="border-none glass-card p-8 rounded-[2rem] shadow-xl"><div className="flex items-center gap-3 mb-6"><Box className="w-5 h-5 text-primary" /><h4 className="text-sm font-black uppercase">Requirements</h4></div><div className="space-y-4">{['FR-01: Basket Management', 'FR-02: Platinum Rules', 'NFR-01: Performance Mesh'].map(r => (<div key={r} className="flex gap-3 items-start"><div className="w-1 h-1 rounded-full bg-green-500 mt-2" /><p className="text-xs font-medium">{r}</p></div>))}</div></Card></div>
            </div>
         </TabsContent>
 
         {/* 08. FINANCE HUB */}
         <TabsContent value="finance" className="animate-fade-in-up mt-0 space-y-12">
-           <header className="flex justify-between items-start px-2">
-              <div className="space-y-1">
-                 <div className="flex items-center gap-3">
-                    <Banknote className="w-7 h-7 text-primary" />
-                    <h2 className="text-3xl font-black uppercase tracking-tight font-headline">Finance Hub</h2>
-                 </div>
-                 <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">Project financials, transactions and performance.</p>
-              </div>
-              <Badge variant="outline" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest border-primary/20 bg-primary/5 text-primary">
-                 <Lock className="w-3 h-3" /> Finance Visibility: Finance & PM
-              </Badge>
-           </header>
-
            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
               {[
                  { label: 'Budget', val: finMetrics.budget, icon: Wallet, color: 'text-primary' },
@@ -719,52 +598,16 @@ export default function ProjectDetailNode() {
                  { label: 'Balance', val: finMetrics.balance, icon: Scale, color: 'text-green-500', sub: `${finMetrics.balancePerc.toFixed(1)}%` },
                  { label: 'Margin', val: finMetrics.margin, icon: TrendingUp, color: 'text-green-500', sub: `${finMetrics.marginPerc.toFixed(1)}%` }
               ].map((m, i) => (
-                <Card key={i} className="border-none glass-card p-6 flex flex-col items-center justify-center text-center gap-2 rounded-[1.5rem] shadow-xl hover:scale-[1.03] transition-all">
-                   <div className="flex items-center gap-2 mb-2">
-                      {React.createElement(m.icon, { className: cn("w-4 h-4", m.color) })}
-                      <span className="text-[10px] font-black uppercase tracking-widest opacity-60">{m.label}</span>
-                   </div>
-                   <p className="text-xl font-black tracking-tighter">${m.val.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
-                   {m.sub && <p className="text-[9px] font-bold text-muted-foreground uppercase opacity-40">{m.sub}</p>}
+                <Card key={i} className="border-none glass-card p-6 flex flex-col items-center justify-center text-center gap-2 rounded-[1.5rem] shadow-xl">
+                   <div className="flex items-center gap-2 mb-2">{React.createElement(m.icon, { className: cn("w-4 h-4", m.color) })}<span className="text-[10px] font-black uppercase tracking-widest opacity-60">{m.label}</span></div>
+                   <p className="text-xl font-black tracking-tighter">${m.val.toLocaleString()}</p>
                 </Card>
               ))}
            </div>
-
-           <div className="space-y-6">
-              <Card className="border-none glass-card overflow-hidden shadow-2xl rounded-[2rem]">
-                 <Table className="text-[11px]">
-                    <TableHeader className="bg-secondary/10 border-b border-border/10 h-11">
-                       <TableRow className="hover:bg-transparent">
-                          <TableHead className="pl-10 text-[9px] font-black">DATE</TableHead>
-                          <TableHead className="text-[9px] font-black">DESCRIPTION</TableHead>
-                          <TableHead className="text-[9px] font-black">CATEGORY</TableHead>
-                          <TableHead className="text-[9px] font-black">VENDOR</TableHead>
-                          <TableHead className="text-right text-[9px] font-black">AMOUNT</TableHead>
-                          <TableHead className="text-center text-[9px] font-black">STATUS</TableHead>
-                          <TableHead className="text-right pr-10 text-[9px] font-black">RECEIPT</TableHead>
-                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                       {allTransactions.length === 0 ? (
-                         <TableRow><TableCell colSpan={7} className="text-center p-24 opacity-30 uppercase font-black">No transactions resolved</TableCell></TableRow>
-                       ) : allTransactions.map((tx) => (
-                         <TableRow key={tx.id} className="h-11 hover:bg-primary/[0.02] border-b border-border/10 last:border-0">
-                            <TableCell className="pl-10 font-bold text-muted-foreground">{tx.date ? format(new Date(tx.date), 'MMM dd, yyyy') : '---'}</TableCell>
-                            <TableCell className="font-bold text-foreground truncate max-w-[200px]">{tx.description || tx.purpose}</TableCell>
-                            <TableCell><Badge variant="outline" className="text-[7px] font-black uppercase px-3 py-1 rounded-full border-none bg-primary/10 text-primary">{tx.category || 'General'}</Badge></TableCell>
-                            <TableCell className="font-bold opacity-60">{tx.vendor || '---'}</TableCell>
-                            <TableCell className="text-right font-black text-sm">${tx.amount?.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
-                            <TableCell className="text-center"><StatusIndicator status={tx.status === 'APPROVED' ? 'success' : 'pending'} label={tx.status} className="h-5 text-[8px]" /></TableCell>
-                            <TableCell className="text-right pr-10"><Link href="#" className="flex items-center justify-end gap-2 text-primary font-bold"><LinkIcon className="w-3 h-3" /><span className="text-[10px]">receipt_{tx.id.slice(0,6)}.pdf</span></Link></TableCell>
-                         </TableRow>
-                       ))}
-                    </TableBody>
-                 </Table>
-              </Card>
-           </div>
+           <Card className="border-none glass-card overflow-hidden"><Table className="text-[11px]"><TableHeader className="bg-secondary/10 border-b border-border/10"><TableRow><TableHead className="pl-10">DATE</TableHead><TableHead>DESCRIPTION</TableHead><TableHead>CATEGORY</TableHead><TableHead className="text-right">AMOUNT</TableHead><TableHead className="text-center">STATUS</TableHead><TableHead className="text-right pr-10">RECEIPT</TableHead></TableRow></TableHeader><TableBody>{allTransactions.map(tx => (<TableRow key={tx.id} className="h-11 border-b border-border/10"><TableCell className="pl-10 font-bold">{tx.date || 'Sync'}</TableCell><TableCell className="font-bold truncate max-w-[200px]">{tx.description || tx.purpose}</TableCell><TableCell><Badge variant="outline" className="text-[7px]">{tx.category}</Badge></TableCell><TableCell className="text-right font-black">${tx.amount?.toLocaleString()}</TableCell><TableCell className="text-center"><StatusIndicator status={tx.status === 'APPROVED' ? 'success' : 'pending'} label={tx.status} className="h-5 text-[8px]" /></TableCell><TableCell className="text-right pr-10"><Link href="#" className="text-primary font-bold text-[10px] underline">receipt.pdf</Link></TableCell></TableRow>))}</TableBody></Table></Card>
         </TabsContent>
 
-        <TabsContent value="invoices" className="animate-fade-in-up mt-0"><Card className="border-none glass-card overflow-hidden"><Table><TableHeader><TableRow><TableHead className="pl-10">Invoice Node</TableHead><TableHead>Value</TableHead><TableHead>Status</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader><TableBody>{projectInvoices.length === 0 ? (<TableRow><TableCell colSpan={4} className="text-center p-24 text-xs font-black uppercase opacity-20">No invoices resolved</TableCell></TableRow>) : projectInvoices.map(inv => (<TableRow key={inv.id} className="h-11"><TableCell className="pl-10 font-bold text-sm">{inv.displayId}</TableCell><TableCell className="font-black text-sm text-primary">${inv.total?.toLocaleString()}</TableCell><TableCell><StatusIndicator status={inv.status} label={inv.status} /></TableCell><TableCell className="text-right pr-10"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button></Link></TableCell></TableRow>))}</TableBody></Table></Card></TabsContent>
+        <TabsContent value="invoices" className="animate-fade-in-up mt-0"><Card className="border-none glass-card overflow-hidden"><Table><TableHeader><TableRow><TableHead className="pl-10">Invoice Node</TableHead><TableHead>Value</TableHead><TableHead>Status</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader><TableBody>{projectInvoices.map(inv => (<TableRow key={inv.id} className="h-11"><TableCell className="pl-10 font-bold text-sm">{inv.displayId}</TableCell><TableCell className="font-black text-sm text-primary">${inv.total?.toLocaleString()}</TableCell><TableCell><StatusIndicator status={inv.status} label={inv.status} /></TableCell><TableCell className="text-right pr-10"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button></Link></TableCell></TableRow>))}</TableBody></Table></Card></TabsContent>
         <TabsContent value="agreement" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-12 text-center space-y-8 rounded-[3rem]">{agreements.length === 0 ? <p className="text-xs font-black opacity-40">No signed agreement resolved</p> : agreements.map(a => (<div key={a.id} className="p-8 bg-secondary/5 rounded-3xl border border-border/40 flex justify-between items-center"><div><p className="font-black text-lg uppercase">{a.title}</p><p className="text-[9px] font-mono opacity-60">{a.displayId}</p></div><Link href={`/dashboard/agreements/${a.id}`}><Button variant="outline" className="rounded-xl font-black uppercase text-xs">View instrument</Button></Link></div>))}</Card></TabsContent>
         <TabsContent value="communication" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-16 text-center space-y-8 rounded-[3rem]"><MessageSquare className="w-10 h-10 text-primary mx-auto" /><p className="text-lg font-black uppercase">Chat Channels Synchronized</p><Button onClick={() => router.push('/dashboard/chat')} className="h-14 px-10 rounded-[1.5rem] bg-primary text-white font-black uppercase text-xs tracking-widest gap-3">Open Channel Mesh <ArrowRight className="w-4 h-4" /></Button></Card></TabsContent>
         <TabsContent value="changes" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-12 text-center opacity-30"><HistoryIcon className="w-12 h-12 mx-auto mb-4" /><p className="text-[10px] font-black uppercase tracking-widest">Version Snapshots Registry</p></Card></TabsContent>
