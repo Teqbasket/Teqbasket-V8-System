@@ -202,10 +202,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Center - STABILIZED v15.0
+ * APN Project Command Center - STABILIZED v16.0
  * 
- * Perfect design match for Overview, Timeline, Tasks and Cases hubs.
- * Fixed ReferenceError: CardFooter is not defined.
+ * Perfect design match for Overview, Timeline, Tasks, Cases hubs.
+ * Bypassing Team hub and initializing high-fidelity Files registry.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -1001,18 +1001,77 @@ export default function ProjectDetailNode() {
         </TabsContent>
 
         {/* --- 06. FILES HUB --- */}
-        <TabsContent value="files" className="animate-fade-in-up mt-0">
-           <Card className="border-none glass-card overflow-hidden">
+        <TabsContent value="files" className="animate-fade-in-up mt-0 space-y-10">
+           <header className="flex flex-col md:flex-row items-center justify-between gap-6 px-2">
+              <div className="space-y-1">
+                 <h2 className="text-4xl font-black tracking-tighter text-gradient leading-[0.9] uppercase font-headline">Binary Artifacts</h2>
+                 <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-widest">Secure registry for all project-related documents and technical assets.</p>
+              </div>
+              <div className="flex gap-4">
+                 <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl border-border/50"><Filter className="w-5 h-5 text-muted-foreground" /></Button>
+                 <Button className="h-12 px-8 rounded-2xl gap-3 bg-[#082A52] text-white font-black uppercase text-xs shadow-2xl">
+                    <Plus className="w-5 h-5" /> ADD FILE
+                 </Button>
+              </div>
+           </header>
+
+           <Card className="border-none glass-card p-6 rounded-[2rem] shadow-xl">
+              <div className="relative max-w-md">
+                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                 <Input placeholder="Search artifacts..." className="pl-12 h-12 bg-background/50 border-border/50 rounded-2xl" />
+              </div>
+           </Card>
+
+           <Card className="border-none glass-card overflow-hidden rounded-[2.5rem] shadow-2xl">
               <Table>
-                <TableHeader><TableRow><TableHead className="pl-10">Artifact Node</TableHead><TableHead>Type</TableHead><TableHead>Weight</TableHead><TableHead>Stabilized</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader>
+                <TableHeader>
+                   <TableRow className="bg-secondary/5 hover:bg-secondary/5">
+                      <TableHead className="pl-10 uppercase">Artifact Node</TableHead>
+                      <TableHead className="uppercase">Technical Type</TableHead>
+                      <TableHead className="uppercase">Weight</TableHead>
+                      <TableHead className="uppercase">Status</TableHead>
+                      <TableHead className="uppercase">Stabilized</TableHead>
+                      <TableHead className="text-right pr-10 uppercase">Action</TableHead>
+                   </TableRow>
+                </TableHeader>
                 <TableBody>
-                  {documents.length === 0 ? (<TableRow><TableCell colSpan={5} className="text-center p-24 text-xs font-black uppercase opacity-20">No binary artifacts resolved</TableCell></TableRow>) : documents.map(doc => (
-                    <TableRow key={doc.id} className="group">
-                      <TableCell className="pl-10 font-bold text-sm flex items-center gap-3"><FileIcon className="w-5 h-5 text-primary opacity-40 shrink-0" />{doc.title}</TableCell>
-                      <TableCell><Badge variant="outline" className="text-[8px] font-black uppercase">{doc.category}</Badge></TableCell>
+                  {documents.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center p-24">
+                         <div className="flex flex-col items-center justify-center space-y-4 opacity-20">
+                            <FileSearch className="w-16 h-16" />
+                            <p className="text-xs font-black uppercase tracking-widest">No binary artifacts resolved in this mesh</p>
+                         </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : documents.map(doc => (
+                    <TableRow key={doc.id} className="group hover:bg-primary/[0.02] transition-all">
+                      <TableCell className="pl-10">
+                         <div className="flex items-center gap-4">
+                            <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/20 shrink-0">
+                               <FileIcon className="w-5 h-5 text-primary opacity-60" />
+                            </div>
+                            <p className="font-bold text-sm truncate max-w-[250px]">{doc.title}</p>
+                         </div>
+                      </TableCell>
+                      <TableCell>
+                         <Badge variant="outline" className="text-[8px] font-black uppercase bg-secondary/10 border-border/40">
+                           {doc.category || 'GENERAL'}
+                         </Badge>
+                      </TableCell>
                       <TableCell className="text-xs font-bold opacity-40">---</TableCell>
-                      <TableCell className="text-10px font-black uppercase text-muted-foreground">{format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy')}</TableCell>
-                      <TableCell className="text-right pr-10"><Button variant="ghost" size="icon" className="rounded-xl"><Download className="w-4 h-4" /></Button></TableCell>
+                      <TableCell>
+                         <StatusIndicator status="STABILIZED" label="STABILIZED" className="h-5" />
+                      </TableCell>
+                      <TableCell className="text-[10px] font-black uppercase text-muted-foreground">
+                         {doc.createdAt ? format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy') : 'Recently'}
+                      </TableCell>
+                      <TableCell className="text-right pr-10">
+                         <div className="flex justify-end gap-2">
+                            <Button variant="ghost" size="icon" onClick={() => window.open(doc.url, '_blank')} className="rounded-xl h-9 w-9"><Download className="w-4 h-4" /></Button>
+                            <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 opacity-40 hover:opacity-100"><MoreVertical className="w-4 h-4" /></Button>
+                         </div>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
