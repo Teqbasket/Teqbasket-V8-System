@@ -68,6 +68,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { 
   Dialog, 
   DialogContent, 
@@ -92,6 +93,14 @@ import { createTaskNode, updateTaskNode } from '@/app/actions/task-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { where, orderBy } from 'firebase/firestore';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 const TASK_PRIORITY_OPTIONS = [
@@ -440,7 +449,7 @@ export default function GlobalTaskRegistry() {
       {/* --- ADD NEW TASK DIALOG --- */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh] shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
-          <header className="p-8 border-b bg-background flex justify-between items-center shrink-0">
+          <header className="p-8 md:p-12 border-b bg-background flex justify-between items-center shrink-0">
              <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-border/50">
                    <ClipboardList className="w-7 h-7 text-foreground" />
@@ -544,7 +553,7 @@ export default function GlobalTaskRegistry() {
                             <SelectGroup>
                                <SelectLabel>ACTIVE MISSIONS</SelectLabel>
                                {projects.filter(p => !form.clientId || p.clientId === form.clientId).map(p => (
-                                 <SelectItem key={p.id} value={p.id}>{p.title?.toUpperCase()} ({p.displayId})</SelectItem>
+                                 <SelectItem key={p.id} value={p.id}>{(p.title || 'Untitled').toUpperCase()} ({p.displayId})</SelectItem>
                                ))}
                             </SelectGroup>
                          </SelectContent>
