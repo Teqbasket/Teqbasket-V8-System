@@ -12,10 +12,11 @@ import * as admin from 'firebase-admin';
 import type { MediaPermission, MediaAsset } from '@/types/domain';
 
 /**
- * APN Remote Media Propagation Kernel - SECURITY HARDENED v27.0
+ * APN Remote Media Propagation Kernel - SECURITY HARDENED v28.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
- * Optimized for 100GB large asset ingestion via chunked multi-part mesh.
+ * Optimized for large asset ingestion via chunked multi-part mesh.
+ * RECALIBRATED: Enforce absolute URL resolution for all propagation paths.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -83,8 +84,6 @@ export async function checkRemoteCapacity(requiredBytes: number) {
 
 /**
  * CHUNKED PROPAGATION NODE - STABILIZED v2.1
- * Hardened authentication mesh to resolve HTTP 400 rejections.
- * Stripped Authorization header to prevent boundary conflicts with FormData.
  */
 export async function propagateChunkToRemote(formData: FormData) {
   try {
@@ -114,7 +113,7 @@ export async function propagateChunkToRemote(formData: FormData) {
 
     if (!response.ok) {
        const errorText = await response.text();
-       console.error(`[MEDIA OPS] Remote Node 400 Rejection: ${errorText}`);
+       console.error(`[MEDIA OPS] Remote Node Rejection: ${errorText}`);
        throw new Error(`Remote node rejected the chunk stream (Status: ${response.status}).`);
     }
     
@@ -169,6 +168,10 @@ export async function verifyAndResolveAssetNode(assetId: string, requiredRight: 
   }
 }
 
+/**
+ * DISPATCH NODE: Primary binary uploader for all technical categories.
+ * Recalibrated to resolve absolute URLs from remote responses.
+ */
 export async function propagateMediaToRemote(
   formData: FormData, 
   category: string = 'MEDIA',
@@ -190,7 +193,6 @@ export async function propagateMediaToRemote(
     const uploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
     
     if (!formData.has('apiKey')) formData.append('apiKey', apiKey);
-    if (!formData.has('sub_path')) formData.append('sub_path', 'public/uploads/media');
 
     const response = await fetch(uploadUrl, {
       method: 'POST',
@@ -208,13 +210,34 @@ export async function propagateMediaToRemote(
     const resData = await response.json();
     if (!resData.success) throw new Error(resData.message || 'Registry error.');
 
+    // --- ABSOLUTE URL RESOLUTION MESH ---
+    let finalUrl = '';
+    const candidates = [resData.url, resData.path, resData.filepath, resData.filename];
+    
+    for (const node of candidates) {
+      if (typeof node === 'string' && node) {
+        if (node.startsWith('http')) {
+          finalUrl = node;
+          break;
+        }
+        if (node.includes('/') || node.includes('\\')) {
+          finalUrl = constructRemoteUrl(config.publicBaseUrl, node);
+          break;
+        }
+      }
+    }
+
+    if (!finalUrl) {
+      finalUrl = resData.url || '';
+    }
+
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial);
 
     const docRef = await adminDb.collection('media').add({
       displayId,
       fileName: file.name,
-      url: resData.url,
+      url: finalUrl,
       mimeType: file.type,
       size: file.size,
       category,
@@ -228,7 +251,7 @@ export async function propagateMediaToRemote(
       isDeleted: false
     });
 
-    return { success: true, id: docRef.id, url: resData.url };
+    return { success: true, id: docRef.id, url: finalUrl };
   } catch (error: any) {
     return { success: false, error: error.message };
   }
