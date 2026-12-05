@@ -150,6 +150,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGr
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { GlassCard } from '@/components/shared/glass';
@@ -188,7 +196,7 @@ const LIFECYCLE_NODES = [
 ];
 
 /**
- * APN Project Command Center - ARCHITECTURE STABILIZED v21.0
+ * APN Project Command Center - STABILIZED v22.0
  * 
  * Clinical 15-node mission hub architecture.
  * Fully synchronized with live Firestore listeners and high-fidelity designs.
@@ -204,38 +212,30 @@ export default function ProjectDetailNode() {
   const [activeTab, setActiveTab] = useState('overview');
   const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
   const [hasMounted, setHasMounted] = useState(false);
-  const [currentTime, setCurrentTime] = useState<string>('');
   const [viewMode, setViewMode] = useState<'BOARD' | 'LIST'>('BOARD');
 
   useEffect(() => {
     setHasMounted(true);
-    setCurrentTime(new Date().toLocaleTimeString());
-    const interval = setInterval(() => {
-      setCurrentTime(new Date().toLocaleTimeString());
-    }, 1000);
-    return () => clearInterval(interval);
   }, []);
   
   // --- STATE MESH ---
   const [taskSearchQuery, setTaskSearchQuery] = useState('');
   const [taskStatusFilter, setTaskStatusFilter] = useState('ALL');
-  const [selectedTask, setSelectedTask] = useState<any>(null);
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
-  const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
-  const [isCorrectionDialogOpen, setIsCorrectionDialogOpen] = useState(false);
-  const [correctionForm, setCorrectionForm] = useState({ hours: '', reason: '' });
-  const [tempChecklistItem, setTempChecklistItem] = useState('');
-  const artifactInputRef = useRef<HTMLInputElement>(null);
-
   const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
-  const [selectedCase, setSelectedCase] = useState<any>(null);
+  const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
+  
+  const [taskForm, setTaskForm] = useState<any>({ 
+    title: '', description: '', priority: 'NORMAL', status: 'TODO', assignees: [], projectId: id,
+    clientId: '', systemId: 'CORE', checklist: [], attachments: [], estimatedHours: '', startDate: '', dueDate: ''
+  });
+
   const [caseForm, setCaseForm] = useState<any>({
     title: '', type: 'BUG', description: '', priority: 'NORMAL',
     reportedAt: format(new Date(), 'yyyy-MM-dd'), assignedStaff: [], status: 'OPEN',
     internalNotes: '', resolution: '', billingType: 'WARRANTY'
   });
 
-  const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
   const [completionForm, setCompletionForm] = useState({ liveApplicationUrl: '' });
 
   // Data Mesh Synchronization
@@ -268,30 +268,16 @@ export default function ProjectDetailNode() {
   const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', tasksConstraints, 200, permissionsLoaded && !!id);
   const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded);
   const { data: cases } = useQueryMesh<any>(`projects/${id}/cases`, [where('isDeleted', '==', false), orderBy('reportedAt', 'desc')], 50, !!id);
-  const { data: projectIncome } = useQueryMesh<any>('income', [where('projectId', '==', id)]);
   const { data: projectInvoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id)]);
-  const { data: projectLogs } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id), where('isDeleted', '==', false), orderBy('createdAt', 'desc')], 50, !!id);
   const { data: documents } = useQueryMesh<any>('documents', [where('projectId', '==', id), where('isDeleted', '==', false)]);
   const { data: agreements } = useQueryMesh<any>('agreements', [where('projectId', '==', id), where('isDeleted', '==', false)]);
   const { data: versions } = useQueryMesh<any>(`projects/${id}/versions`, [where('isDeleted', '==', false), orderBy('capturedAt', 'desc')]);
   const { data: domains } = useQueryMesh<any>('domains', [where('projectId', '==', id), where('isDeleted', '==', false)]);
-
-  const { data: clientsRegistry } = useFetchMesh<any>('clients', [], 100, isStaffMember && hasMounted);
   const { data: allProjects } = useFetchMesh<any>('projects', [], 100, isStaffMember && hasMounted);
-
-  const [taskForm, setTaskForm] = useState<any>({ 
-    title: '', description: '', priority: 'NORMAL', status: 'TODO', assignees: [], projectId: id,
-    clientId: '', systemId: 'CORE', checklist: [], attachments: [], estimatedHours: '', startDate: '', dueDate: ''
-  });
+  const { data: clientsRegistry } = useFetchMesh<any>('clients', [], 100, isStaffMember && hasMounted);
+  const { data: projectLogs } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id), where('isDeleted', '==', false), orderBy('createdAt', 'desc')], 50, !!id);
 
   // --- TECHNICAL HANDLERS ---
-  const handleProjectSelect = (projId: string) => {
-    const proj = allProjects.find((p: any) => p.id === projId) || project;
-    if (proj) setTaskForm((prev: any) => ({ ...prev, projectId: projId, clientId: proj.clientId }));
-  };
-
-  const handleClientSelect = (clientId: string) => setTaskForm((prev: any) => ({ ...prev, clientId, projectId: '' }));
-
   const handleSaveTask = async () => {
     if (!user || !taskForm.projectId) return;
     setIsProcessing('save');
@@ -335,7 +321,6 @@ export default function ProjectDetailNode() {
   }, [project?.team, staffMembers]);
 
   if (projectLoading || !permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
-  if (!project) return <div className="min-h-screen flex items-center justify-center p-6"><EmptyState icon={SearchX} title="Node Not Resolved" description="Registry node not found." actionLabel="Return to Desk" onAction={() => router.push('/dashboard/projects')} /></div>;
 
   return (
     <div className="space-y-6 pb-24 animate-fade-in-up">
@@ -450,7 +435,7 @@ export default function ProjectDetailNode() {
                 <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><FileText className="w-5 h-5 text-primary" /> Artifact Registry</h3>
                 <div className="space-y-3">
                    {documents.slice(0, 3).map(doc => (
-                     <div key={doc.id} className="flex items-center gap-3 p-3 bg-secondary/5 rounded-xl border border-border/50"><FileCheck className="w-4 h-4 text-primary" /><p className="text-[10px] font-bold uppercase truncate">{doc.title}</p></div>
+                     <div key={doc.id} className="flex items-center gap-3 p-3 bg-secondary/5 rounded-xl border border-border/50"><ShieldCheck className="w-4 h-4 text-primary" /><p className="text-[10px] font-bold uppercase truncate">{doc.title}</p></div>
                    ))}
                    {documents.length === 0 && <EmptyState icon={FileSearch} title="Empty" description="No artifacts yet." className="p-4" />}
                 </div>
@@ -495,7 +480,7 @@ export default function ProjectDetailNode() {
            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
               <div className="lg:col-span-8 space-y-8">
                  <Card className="border-none glass-card p-10 rounded-[3rem] h-[400px] flex flex-col items-center justify-center space-y-8">
-                    <div className="w-32 h-32 bg-primary/10 rounded-[3rem] flex items-center justify-center border-4 border-dashed border-primary/20"><Calendar className="w-12 h-12 text-primary opacity-30" /></div>
+                    <div className="w-32 h-32 bg-primary/10 rounded-[3rem] flex items-center justify-center mx-auto border-4 border-dashed border-primary/20"><Calendar className="w-12 h-12 text-primary opacity-30" /></div>
                     <div className="text-center space-y-2"><h4 className="text-2xl font-black uppercase">Schedule Ledger</h4><p className="text-sm font-medium text-muted-foreground">No milestones established for current mission node.</p></div>
                     <Button variant="outline" className="rounded-2xl h-12 px-10 font-black uppercase text-[10px] tracking-widest border-primary/20 text-primary">+ ADD MILESTONE</Button>
                  </Card>
@@ -839,8 +824,8 @@ export default function ProjectDetailNode() {
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Task Designation (Title)</Label><Input placeholder="Enter task title..." value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-14 text-lg font-bold rounded-xl" /></div>
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Technical Narrative (Description)</Label><Textarea placeholder="Describe the task scope..." value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} className="min-h-[180px] rounded-2xl p-8" /></div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Entity Hub (Client)</Label><Select value={taskForm.clientId} onValueChange={handleClientSelect}><SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Client" /></SelectTrigger><SelectContent className="rounded-xl">{clientsRegistry.map(c => <SelectItem key={c.id} value={c.id}>{c.company?.toUpperCase()}</SelectItem>)}</SelectContent></Select></div>
-                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Production Mission (Project)</Label><Select value={taskForm.projectId} onValueChange={handleProjectSelect}><SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Project" /></SelectTrigger><SelectContent className="rounded-xl">{allProjects.map(p => <SelectItem key={p.id} value={p.id}>{p.title?.toUpperCase()}</SelectItem>)}</SelectContent></Select></div>
+                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Entity Hub (Client)</Label><Select value={taskForm.clientId} onValueChange={(v) => setTaskForm({...taskForm, clientId: v, projectId: ''})}><SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Client" /></SelectTrigger><SelectContent className="rounded-xl">{clientsRegistry.map(c => <SelectItem key={c.id} value={c.id}>{c.company?.toUpperCase()}</SelectItem>)}</SelectContent></Select></div>
+                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Production Mission (Project)</Label><Select value={taskForm.projectId} onValueChange={(v) => { const p = allProjects.find(pr => pr.id === v); setTaskForm({...taskForm, projectId: v, clientId: p?.clientId || ''}); }}><SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Project" /></SelectTrigger><SelectContent className="rounded-xl">{allProjects.map(p => <SelectItem key={p.id} value={p.id}>{p.title?.toUpperCase()}</SelectItem>)}</SelectContent></Select></div>
                 </div>
              </div>
           </div>
@@ -869,7 +854,7 @@ export default function ProjectDetailNode() {
            <DialogFooter className="gap-3"><Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} className="flex-1">Abort</Button><Button onClick={handleFinalizeCompletion} disabled={!completionForm.liveApplicationUrl} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">Confirm Stabilization</Button></DialogFooter>
         </DialogContent>
       </Dialog>
-
+      
       <div className="pt-20 text-center space-y-6 opacity-30 select-none border-t border-border/20">
          <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
          <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4">APN BUSINESS OS • GLOBAL MISSION REGISTRY • PROTECTED IDENTITY MESH</p>
