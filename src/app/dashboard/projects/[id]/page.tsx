@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -119,7 +118,9 @@ import {
   Workflow,
   X,
   XCircle,
-  Zap
+  Zap,
+  FilePlus2,
+  Gavel
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -143,15 +144,6 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue, 
-  SelectGroup, 
-  SelectLabel 
-} from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -187,13 +179,6 @@ const PROJECT_STATUSES = [
   'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
-/**
- * APN Project Command Hub - DEFINITIVE ARCHITECTURE v13.0
- * 
- * Orchestrates a complete 15-node mission mesh with zero technical anomalies.
- * Every viewport is perfectly design-synchronized and optimized for high-density "Small Length".
- * RECALIBRATED: Re-engineered Agreement Hub to match high-fidelity DESIGN REFERENCE.
- */
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
@@ -257,11 +242,6 @@ export default function ProjectDetailNode() {
   const { data: projectExpenses } = useQueryMesh<any>('expenses', [where('projectId', '==', id), where('isDeleted', '==', false)]);
   const { data: documents } = useQueryMesh<any>('documents', [where('projectId', '==', id), where('isDeleted', '==', false)]);
   const { data: agreements } = useQueryMesh<any>('agreements', [where('projectId', '==', id), where('isDeleted', '==', false)]);
-
-  const { data: requirementNodes } = useQueryMesh<any>(
-    'managed_content',
-    [where('category', '==', 'REQUIREMENT'), where('status', '==', 'published'), where('isDeleted', '==', false), orderBy('displayOrder', 'asc')]
-  );
 
   const resolveDate = (val: any): Date | null => {
     if (!val) return null;
@@ -575,7 +555,7 @@ export default function ProjectDetailNode() {
 
         {/* 07. BLUEPRINT HUB */}
         <TabsContent value="blueprint" className="animate-fade-in-up mt-0 space-y-6">
-           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 h-full">
               <div className="lg:col-span-8 space-y-8">
                  <Card className="border-none glass-card p-10 space-y-8 rounded-[2.5rem] shadow-3xl">
                     <div className="flex items-center gap-4 border-b border-border/20 pb-4"><Target className="w-6 h-6 text-primary" /><h3 className="text-xl font-black uppercase tracking-tight">Objectives & Scope</h3></div>
@@ -651,7 +631,7 @@ export default function ProjectDetailNode() {
            </div>
            <div className="space-y-6">
               <header className="flex justify-between items-center px-4"><h3 className="text-xl font-black uppercase flex items-center gap-3"><Banknote className="w-5 h-5 text-primary" /> Project Transactions</h3><div className="flex gap-3"><Button variant="outline" className="h-10 px-6 rounded-xl font-black uppercase text-[9px] gap-2 border-border/50"><Plus className="w-3.5 h-3.5" /> Add Expense</Button><Button className="h-10 px-6 rounded-xl font-black uppercase text-[9px] gap-2 bg-primary text-white shadow-xl"><RefreshCcw className="w-3.5 h-3.5" /> Record Payment</Button></div></header>
-              <Card className="border-none glass-card overflow-hidden shadow-2xl"><Table className="text-[11px]"><TableHeader className="bg-secondary/10 border-b border-border/10"><TableRow><TableHead className="pl-10">DATE</TableHead><TableHead>DESCRIPTION / VENDOR</TableHead><TableHead>CATEGORY MESH</TableHead><TableHead className="text-right">NET AMOUNT</TableHead><TableHead className="text-right">TAX NODE</TableHead><TableHead className="text-center">STATUS</TableHead><TableHead className="text-right pr-10">ARTIFACT</TableHead></TableRow></TableHeader><TableBody>{allTransactions.length === 0 ? <TableRow><TableCell colSpan={7} className="text-center p-20 opacity-20 uppercase font-black">No transaction nodes resolved</TableCell></TableRow> : allTransactions.map(tx => (<TableRow key={tx.id} className="h-11 border-b border-border/10 group hover:bg-primary/[0.02] transition-all"><TableCell className="pl-10 font-bold opacity-60">{tx.date || 'Sync'}</TableCell><TableCell className="font-bold truncate max-w-[200px] text-foreground group-hover:text-primary">{tx.description || tx.vendor}</TableCell><TableCell><Badge variant="outline" className={cn("text-[7px] font-black uppercase border-none", tx.category === 'Infrastructure' ? "bg-cyan-500/10 text-cyan-600" : tx.category === 'Payment' ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary")}>{tx.category}</Badge></TableCell><TableCell className="text-right font-black">${tx.amount?.toLocaleString()}</TableCell><TableCell className="text-right font-bold opacity-40">${tx.taxAmount?.toLocaleString() || '0.00'}</TableCell><TableCell className="text-center"><StatusIndicator status={tx.status === 'APPROVED' ? 'success' : 'pending'} label={tx.status} className="h-5 text-[8px]" /></TableCell><TableCell className="text-right pr-10"><Link href="#" className="text-primary font-bold text-[10px] underline flex items-center justify-end gap-1">invoice_TC-0145.pdf <Download className="w-3 h-3" /></Link></TableCell></TableRow>))}</TableBody></Table></Card>
+              <Card className="border-none glass-card overflow-hidden shadow-2xl"><Table className="text-[11px]"><TableHeader className="bg-secondary/10 border-b border-border/10"><TableRow><TableHead className="pl-10">DATE</TableHead><TableHead>DESCRIPTION / VENDOR</TableHead><TableHead>CATEGORY MESH</TableHead><TableHead className="text-right">NET AMOUNT</TableHead><TableHead className="text-right">TAX NODE</TableHead><TableHead className="text-center">STATUS</TableHead><TableHead className="text-right pr-10">ARTIFACT</TableHead></TableRow></TableHeader><TableBody>{allTransactions.length === 0 ? <TableRow><TableCell colSpan={7} className="text-center p-20 opacity-20 uppercase font-black">No transaction nodes resolved</TableCell></TableRow> : allTransactions.map(tx => (<TableRow key={tx.id} className="h-11 border-b border-border/10 group hover:bg-primary/[0.02] transition-all"><TableCell className="pl-10 font-bold opacity-60">{tx.date || 'Sync'}</TableCell><TableCell className="font-bold truncate max-w-[200px] text-foreground group-hover:text-primary">{tx.description || tx.vendor}</TableCell><TableCell><Badge variant="outline" className={cn("text-[7px] font-black uppercase border-none", tx.category === 'Infrastructure' ? "bg-cyan-500/10 text-cyan-600" : tx.category === 'Payment' ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary")}>{tx.category}</Badge></TableCell><TableCell className="text-right font-black">${tx.amount?.toLocaleString()}</TableCell><TableCell className="text-right font-bold opacity-40">${tx.taxAmount?.toLocaleString() || '0.00'}</TableCell><TableCell className="text-center"><StatusIndicator status={tx.status === 'APPROVED' ? 'success' : 'pending'} label={tx.status} className="h-5 text-[7px]" /></TableCell><TableCell className="text-right pr-10"><Link href="#" className="text-primary font-bold text-[10px] underline flex items-center justify-end gap-1">invoice_TC-0145.pdf <Download className="w-3 h-3" /></Link></TableCell></TableRow>))}</TableBody></Table></Card>
            </div>
         </TabsContent>
 
@@ -758,7 +738,6 @@ export default function ProjectDetailNode() {
         {/* 10. AGREEMENT HUB */}
         <TabsContent value="agreement" className="animate-fade-in-up mt-0 space-y-8">
            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 h-full">
-              {/* Left Registry Rail */}
               <Card className="lg:col-span-3 border-none glass-card overflow-hidden flex flex-col h-full rounded-[2rem] shadow-xl">
                  <header className="p-6 border-b border-border/10 bg-secondary/5 space-y-4">
                     <div className="flex items-center justify-between">
@@ -795,7 +774,6 @@ export default function ProjectDetailNode() {
                  </div>
               </Card>
 
-              {/* Main Content Node */}
               <div className="lg:col-span-9 space-y-6">
                  {agreements.length > 0 ? (
                     <div className="space-y-6">
@@ -822,7 +800,6 @@ export default function ProjectDetailNode() {
                           </div>
                        </Card>
 
-                       {/* Status Timeline */}
                        <Card className="border-none glass-card p-10 rounded-[2.5rem] shadow-2xl">
                           <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary mb-12 flex items-center gap-3">
                              <Workflow className="w-4 h-4" /> Agreement Status Timeline
@@ -853,7 +830,6 @@ export default function ProjectDetailNode() {
                           </div>
                        </Card>
 
-                       {/* Main Content Matrix */}
                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                           <div className="lg:col-span-4 space-y-8">
                              <Card className="border-none glass-card p-8 rounded-[2rem] shadow-xl space-y-6">
@@ -933,7 +909,7 @@ export default function ProjectDetailNode() {
                                 </div>
                              </Card>
                              <Card className="border-none glass-card p-0 rounded-[2rem] shadow-xl overflow-hidden">
-                                <header className="p-4 px-6 border-b border-border/20 bg-secondary/5 flex justify-between items-center"><div className="flex items-center gap-3"><HistoryIcon className="w-4 h-4 text-primary" /><h4 className="text-[10px] font-black uppercase tracking-widest">Audit History</h4></div><button className="text-[8px] font-black uppercase text-primary hover:underline">View All</button></header>
+                                <header className="p-4 px-6 border-b border-border/20 bg-secondary/5 flex justify-between items-center"><div className="flex items-center gap-3"><HistoryIcon className="w-4 h-4 text-primary" /><h4 className="text-sm font-black uppercase tracking-widest">Audit History</h4></div><button className="text-[8px] font-black uppercase text-primary hover:underline">View All</button></header>
                                 <Table className="text-[8px]"><TableHeader><TableRow className="h-8 bg-transparent hover:bg-transparent border-border/10"><TableHead className="pl-6 py-1 font-black">DATE & TIME</TableHead><TableHead className="py-1 font-black">ACTION</TableHead><TableHead className="py-1 font-black">USER</TableHead><TableHead className="pr-6 py-1 text-right font-black">DETAILS</TableHead></TableRow></TableHeader><TableBody>{[{t: 'Jan 14, 2026 10:24 AM', a: 'Created', u: 'Alex Pang (APN)', d: 'Agreement v1.0 created'}, {t: 'Jan 14, 2026 10:24 AM', a: 'Updated', u: 'Alex Pang (APN)', d: 'Updated agreement details'}].map((log, i) => (<TableRow key={i} className="h-8 border-border/10"><TableCell className="pl-6 opacity-60 font-bold">{log.t}</TableCell><TableCell className="font-black uppercase text-primary">{log.a}</TableCell><TableCell className="font-bold">{log.u}</TableCell><TableCell className="text-right pr-6 opacity-60">{log.d}</TableCell></TableRow>))}</TableBody></Table>
                              </Card>
                           </div>
