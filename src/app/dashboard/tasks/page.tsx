@@ -66,7 +66,6 @@ import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { 
@@ -93,7 +92,7 @@ import { createTaskNode, updateTaskNode } from '@/app/actions/task-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
-const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'APPROVED', 'DONE'];
+const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 const TASK_PRIORITY_OPTIONS = [
   { id: 'LOW', label: 'LOW', color: 'bg-green-500/10 text-green-600 border-green-500/20' },
   { id: 'NORMAL', label: 'MEDIUM', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
@@ -372,7 +371,68 @@ export default function GlobalTaskRegistry() {
         <EmptyState icon={ClipboardList} title="No Tasks Resolved" description="No technical nodes match your query." />
       ) : (
         <Card className="border-none glass-card overflow-hidden shadow-2xl">
-          <Table><TableHeader><TableRow className="bg-secondary/5 border-b border-border/30"><TableHead className="pl-8 text-[9px] font-black uppercase">Task Node / ID</TableHead><TableHead className="text-[9px] font-black uppercase">Production Mission</TableHead><TableHead className="text-[9px] font-black uppercase">Personnel Mesh</TableHead><TableHead className="text-[9px] font-black uppercase text-center">Due Terminus</TableHead><TableHead className="text-[9px] font-black uppercase text-center">Intensity (h)</TableHead><TableHead className="text-[9px] font-black uppercase">Status</TableHead><TableHead className="text-right pr-8 text-[9px] font-black uppercase">Action</TableHead></TableRow></TableHeader><TableBody>{filteredTasks.map((t) => {const isOverdue = t.dueDate && isBefore(new Date(t.dueDate), startOfToday()) && !['DONE', 'APPROVED'].includes(t.status); return (<TableRow key={t.id} className="group hover:bg-primary/[0.02] border-b border-border/10 last:border-0 h-11"><TableCell className="pl-8"><div className="flex items-center gap-4"><div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border transition-all", ['URGENT', 'CRITICAL'].includes(t.priority) ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary")}><Layers className="w-5 h-5" /></div><div><p className="font-bold text-sm truncate max-w-[200px]">{t.title}</p><p className="text-[9px] font-mono opacity-40 uppercase">{t.displayId}</p></div></div></TableCell><TableCell><Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black">{projects.find(p => p.id === t.projectId)?.title || 'General'}</Badge></TableCell><TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{(staff.find(s => s.uid === uid)?.name || '?').charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell><TableCell className="text-center"><span className={cn("text-[10px] font-black uppercase", isOverdue ? "text-destructive" : "opacity-60")}>{t.dueDate ? format(new Date(t.dueDate), 'MMM dd') : '---'}</span></TableCell><TableCell className="text-center font-black text-xs text-primary">{t.trackedHours?.toFixed(1) || '0.0'}h</TableCell><TableCell><StatusIndicator status={t.status} label={t.status} /></TableCell><TableCell className="text-right pr-8"><div className="flex justify-end gap-2"><Button variant="ghost" size="icon" onClick={() => handleOpenDialog(t)} className="h-8 w-8 rounded-lg"><Edit3 className="w-3.5 h-3.5" /></Button><Link href={`/dashboard/projects/${t.projectId}`}><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ArrowUpRight className="w-3.5 h-3.5" /></Button></Link></div></TableCell></TableRow>)})}</TableBody></Table>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-secondary/5 border-b border-border/30">
+                  <TableHead className="pl-8 text-[9px] font-black uppercase">Task Node / ID</TableHead>
+                  <TableHead className="text-[9px] font-black uppercase">Production Mission</TableHead>
+                  <TableHead className="text-[9px] font-black uppercase">Personnel Mesh</TableHead>
+                  <TableHead className="text-[9px] font-black uppercase text-center">Due Terminus</TableHead>
+                  <TableHead className="text-[9px] font-black uppercase text-center">Intensity (h)</TableHead>
+                  <TableHead className="text-[9px] font-black uppercase">Status</TableHead>
+                  <TableHead className="text-right pr-8 text-[9px] font-black uppercase">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredTasks.map((t) => {
+                  const isOverdue = t.dueDate && isBefore(new Date(t.dueDate), startOfToday()) && !['DONE', 'APPROVED'].includes(t.status); 
+                  return (
+                    <TableRow key={t.id} className="group hover:bg-primary/[0.02] border-b border-border/10 last:border-0 h-11">
+                      <TableCell className="pl-8">
+                        <div className="flex items-center gap-4">
+                          <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border transition-all", ['URGENT', 'CRITICAL'].includes(t.priority) ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary")}>
+                            <Layers className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="font-bold text-sm truncate max-w-[200px]">{t.title}</p>
+                            <p className="text-[9px] font-mono opacity-40 uppercase">{t.displayId}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="text-[8px] bg-secondary/10 border-border/50 uppercase font-black">{projects.find(p => p.id === t.projectId)?.title || 'General'}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex -space-x-2">
+                          {t.assignees?.map((uid: string) => (
+                            <Avatar key={uid} className="h-7 w-7 border-2 border-background">
+                              <AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{(staff.find(s => s.uid === uid)?.name || '?').charAt(0)}</AvatarFallback>
+                            </Avatar>
+                          ))}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <span className={cn("text-[10px] font-black uppercase", isOverdue ? "text-destructive" : "opacity-60")}>
+                          {t.dueDate ? format(new Date(t.dueDate), 'MMM dd') : '---'}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-center font-black text-xs text-primary">{t.trackedHours?.toFixed(1) || '0.0'}h</TableCell>
+                      <TableCell><StatusIndicator status={t.status} label={t.status} /></TableCell>
+                      <TableCell className="text-right pr-8">
+                        <div className="flex justify-end gap-2">
+                          <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(t)} className="h-8 w-8 rounded-lg"><Edit3 className="w-3.5 h-3.5" /></Button>
+                          <Link href={`/dashboard/projects/${t.projectId}`}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ArrowUpRight className="w-3.5 h-3.5" /></Button>
+                          </Link>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         </Card>
       )}
 
@@ -426,7 +486,10 @@ export default function GlobalTaskRegistry() {
                    <Label className="text-[10px] font-black uppercase text-primary">Description <span className="text-destructive">*</span></Label>
                    <Card className="border-border/50 rounded-2xl overflow-hidden bg-background">
                       <div className="p-2 border-b bg-secondary/5 flex items-center gap-3">
-                         <Select defaultValue="normal"><SelectTrigger className="h-8 w-28 text-[9px] font-black uppercase border-none bg-transparent shadow-none"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="normal">Normal</SelectItem></SelectContent></Select>
+                         <Select defaultValue="normal">
+                            <SelectTrigger className="h-8 w-28 text-[9px] font-black uppercase border-none bg-transparent shadow-none"><SelectValue /></SelectTrigger>
+                            <SelectContent className="rounded-xl"><SelectItem value="normal">Normal</SelectItem></SelectContent>
+                         </Select>
                          <div className="h-4 w-px bg-border/40" />
                          <div className="flex gap-1">
                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><Bold className="w-3.5 h-3.5" /></Button>
@@ -754,3 +817,4 @@ export default function GlobalTaskRegistry() {
     </div>
   );
 }
+
