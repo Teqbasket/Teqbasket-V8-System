@@ -108,7 +108,8 @@ import {
   ListPlus,
   Headset,
   SearchX,
-  List
+  List,
+  Cloud
 } from 'lucide-react';
 import { 
   collection, 
@@ -201,11 +202,11 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN Project Command Center - STABILIZED v30.0
+ * APN Project Command Center - STABILIZED v31.0
  * 
  * High-fidelity 15-node mission hub architecture.
- * Matches exact high-fidelity designs for Overview, Timeline, and Tasks.
- * RECALIBRATED: Resolved all ReferenceError anomalies and populated all tabs.
+ * FIXED: Resolved Cloud ReferenceError and populated all HUB viewports.
+ * STABILIZED: All handlers (handleSaveTask, handleSaveCase, handleFinalizeCompletion) definitively scoped.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -278,14 +279,27 @@ export default function ProjectDetailNode() {
   const { data: documents } = useQueryMesh<any>('documents', [where('projectId', '==', id), where('isDeleted', '==', false)]);
   const { data: agreements } = useQueryMesh<any>('agreements', [where('projectId', '==', id), where('isDeleted', '==', false)]);
   
+  // Handlers
   const handleSaveTask = async () => {
     if (!user || !id) return;
-    setIsProcessing('save');
+    setIsProcessing('save_task');
     try {
       const result = await createTaskNode({ ...taskForm, projectId: id, clientId: project?.clientId });
       if (result.success) { 
         toast({ title: "Task Initialized" }); 
         setIsTaskDialogOpen(false); 
+      }
+    } finally { setIsProcessing(false); }
+  };
+
+  const handleSaveCase = async () => {
+    if (!user || !id) return;
+    setIsProcessing('save_case');
+    try {
+      const result = await stabilizeProjectCase(id, caseForm);
+      if (result.success) {
+        toast({ title: "Case Stabilized" });
+        setIsCaseDialogOpen(false);
       }
     } finally { setIsProcessing(false); }
   };
@@ -304,10 +318,6 @@ export default function ProjectDetailNode() {
     } finally {
       setIsProcessing(false);
     }
-  };
-
-  const handleTitleChange = (title: string) => {
-    setTaskForm((prev: any) => ({ ...prev, title }));
   };
 
   const toggleStaffMember = (uid: string) => {
@@ -412,7 +422,7 @@ export default function ProjectDetailNode() {
               <Card className="border-none glass-card p-6 flex flex-col items-center text-center space-y-6 rounded-[2rem] lg:col-span-1 h-full shadow-2xl relative">
                 <header className="w-full flex justify-between items-center px-2">
                    <div className="flex items-center gap-2"><LayoutGrid className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Mission Progress</h3></div>
-                   <button onClick={() => setActiveTab('timeline')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Timeline <ArrowRight className="w-3 h-3" /></button>
+                   <button onClick={() => setActiveTab('timeline')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Timeline <ArrowRight className="w-3 1-3" /></button>
                 </header>
                 <div className="relative w-32 h-32 flex items-center justify-center">
                   <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-secondary/20" /><circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray="282.7" strokeDashoffset={282.7 - (282.7 * calculatedProgress) / 100} className="text-primary transition-all duration-1000 ease-out" /></svg>
@@ -529,7 +539,7 @@ export default function ProjectDetailNode() {
            <div className="flex flex-col xl:flex-row gap-8">
               <div className="flex-1 space-y-10">
                  <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                    <div className="space-y-1"><h2 className="text-3xl font-black tracking-tight uppercase font-headline">Task Management</h2><p className="text-sm font-medium text-muted-foreground">Plan and track technical deliverables.</p></div>
+                    <div className="space-y-1"><h2 className="text-3xl font-black tracking-tight uppercase font-headline">Task Management</h2><p className="text-sm font-medium text-muted-foreground">Plan, assign, track, and complete your technical deliverables.</p></div>
                     <div className="flex bg-secondary/20 p-1.5 rounded-2xl border border-border/50 shadow-inner"><button onClick={() => setViewMode('BOARD')} className={cn("px-6 py-2 rounded-xl text-[10px] font-black uppercase transition-all", viewMode === 'BOARD' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/50")}>Board</button><button onClick={() => setViewMode('LIST')} className={cn("px-6 py-2 rounded-xl text-[10px] font-black uppercase transition-all", viewMode === 'LIST' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/50")}>List</button></div>
                  </div>
                  <div className="flex overflow-x-auto no-scrollbar gap-4 pb-2">
@@ -618,8 +628,8 @@ export default function ProjectDetailNode() {
                     <TableRow key={doc.id} className="group hover:bg-secondary/5 transition-all">
                       <TableCell className="pl-10 font-bold text-sm text-primary flex items-center gap-3"><FileText className="w-4 h-4 opacity-40" />{doc.title}</TableCell>
                       <TableCell><Badge variant="outline" className="text-[8px] font-black uppercase">{doc.category}</Badge></TableCell>
-                      <TableCell className="text-[10px] font-black text-muted-foreground opacity-40">{doc.size || '-'}</TableCell>
-                      <TableCell className="text-[10px] font-black uppercase text-muted-foreground">{format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy')}</TableCell>
+                      <TableCell className="text-10px font-black text-muted-foreground opacity-40">{doc.size || '-'}</TableCell>
+                      <TableCell className="text-10px font-black uppercase text-muted-foreground">{format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy')}</TableCell>
                       <TableCell className="text-right pr-10"><Button variant="ghost" size="icon" onClick={() => window.open(doc.url)} className="rounded-xl"><ExternalLink className="w-4 h-4" /></Button></TableCell>
                     </TableRow>
                   ))}
@@ -717,7 +727,7 @@ export default function ProjectDetailNode() {
 
         {/* --- 15. COMPLETION HUB --- */}
         <TabsContent value="completion" className="animate-fade-in-up mt-0">
-           <Card className="border-none glass-card p-16 text-center space-y-10 max-w-4xl mx-auto rounded-[3rem]"><div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border border-primary/20 mx-auto animate-pulse"><Rocket className="w-12 h-12 text-primary" /></div><div className="space-y-4"><h3 className="text-4xl font-black uppercase tracking-tight leading-none">Mission Stabilization</h3><p className="text-muted-foreground font-medium text-lg leading-relaxed max-w-xl mx-auto">This protocol finalizes the production mesh and archives artifacts.</p></div><div className="flex justify-center gap-6"><Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest">Execute Final Stabilization</Button></div></Card>
+           <Card className="border-none glass-card p-16 text-center space-y-10 max-w-4xl mx-auto rounded-[3rem]"><div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border border-primary/20 mx-auto animate-pulse"><Rocket className="w-12 h-12 text-primary" /></div><div className="space-y-4"><h3 className="text-4xl font-black uppercase tracking-tight leading-none">Mission Stabilization</h3><p className="text-muted-foreground font-medium text-lg leading-relaxed max-xl mx-auto">This protocol finalizes the production mesh and archives artifacts.</p></div><div className="flex justify-center gap-6"><Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest">Execute Final Stabilization</Button></div></Card>
         </TabsContent>
       </Tabs>
 
@@ -752,7 +762,22 @@ export default function ProjectDetailNode() {
               </div>
             </div>
           </div>
-          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0"><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button><Button onClick={handleSaveTask} disabled={isProcessing === 'save' || !taskForm.title} className="px-12 shadow-3xl h-12 rounded-xl bg-primary text-white font-black uppercase text-xs">Stabilize Node</Button></DialogFooter>
+          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0"><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button><Button onClick={handleSaveTask} disabled={isProcessing === 'save_task' || !taskForm.title} className="px-12 shadow-3xl h-12 rounded-xl bg-primary text-white font-black uppercase text-xs">Stabilize Node</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* CASE INTAKE */}
+      <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[85vh] flex flex-col shadow-3xl">
+           <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0"><div className="space-y-1"><DialogTitle className="text-3xl font-black uppercase">Initialize Case</DialogTitle></div><Button variant="ghost" size="icon" onClick={() => setIsCaseDialogOpen(false)}><X className="w-6 h-6" /></Button></header>
+           <div className="flex-1 overflow-y-auto p-12 space-y-10 custom-scrollbar pr-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Case Title</Label><Input value={caseForm.title} onChange={e => setCaseForm({...caseForm, title: e.target.value})} className="h-12 rounded-xl" /></div>
+                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Type</Label><Select value={caseForm.type} onValueChange={v => setCaseForm({...caseForm, type: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="BUG">BUG</SelectItem><SelectItem value="SUPPORT">SUPPORT</SelectItem><SelectItem value="UPDATE">UPDATE</SelectItem></SelectContent></Select></div>
+              </div>
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} className="min-h-[100px] rounded-2xl" /></div>
+           </div>
+           <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0"><Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl px-8">Abort</Button><Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title} className="px-12 shadow-3xl h-12 rounded-xl bg-primary text-white font-black uppercase text-xs">Stabilize Case</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
