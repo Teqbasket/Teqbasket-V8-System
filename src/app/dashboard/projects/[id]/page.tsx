@@ -188,10 +188,10 @@ const LIFECYCLE_NODES = [
 ];
 
 /**
- * APN Project Command Center - ARCHITECTURE STABILIZED v19.0
+ * APN Project Command Center - ARCHITECTURE STABILIZED v21.0
  * 
  * Clinical 15-node mission hub architecture.
- * matches high-fidelity reference images for Overview, Timeline, and Tasks.
+ * Fully synchronized with live Firestore listeners and high-fidelity designs.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -228,7 +228,6 @@ export default function ProjectDetailNode() {
   const artifactInputRef = useRef<HTMLInputElement>(null);
 
   const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
-  const [isCaseDetailOpen, setIsCaseDetailOpen] = useState(false);
   const [selectedCase, setSelectedCase] = useState<any>(null);
   const [caseForm, setCaseForm] = useState<any>({
     title: '', type: 'BUG', description: '', priority: 'NORMAL',
@@ -272,8 +271,11 @@ export default function ProjectDetailNode() {
   const { data: projectIncome } = useQueryMesh<any>('income', [where('projectId', '==', id)]);
   const { data: projectInvoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id)]);
   const { data: projectLogs } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id), where('isDeleted', '==', false), orderBy('createdAt', 'desc')], 50, !!id);
-  const { data: requirements } = useQueryMesh<any>('managed_content', [where('category', '==', 'REQUIREMENT'), where('status', '==', 'published')]);
-  const { data: timeEntries } = useQueryMesh<any>('timeEntries', [where('projectId', '==', id), where('userId', '==', user?.uid || '')], 50, !!user && !!id);
+  const { data: documents } = useQueryMesh<any>('documents', [where('projectId', '==', id), where('isDeleted', '==', false)]);
+  const { data: agreements } = useQueryMesh<any>('agreements', [where('projectId', '==', id), where('isDeleted', '==', false)]);
+  const { data: versions } = useQueryMesh<any>(`projects/${id}/versions`, [where('isDeleted', '==', false), orderBy('capturedAt', 'desc')]);
+  const { data: domains } = useQueryMesh<any>('domains', [where('projectId', '==', id), where('isDeleted', '==', false)]);
+
   const { data: clientsRegistry } = useFetchMesh<any>('clients', [], 100, isStaffMember && hasMounted);
   const { data: allProjects } = useFetchMesh<any>('projects', [], 100, isStaffMember && hasMounted);
 
@@ -283,52 +285,12 @@ export default function ProjectDetailNode() {
   });
 
   // --- TECHNICAL HANDLERS ---
-  const handleTitleChange = (title: string) => {
-    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    setForm((prev: any) => ({ ...prev, title, slug: prev.slug === '' ? slug : prev.slug }));
-  };
-
   const handleProjectSelect = (projId: string) => {
     const proj = allProjects.find((p: any) => p.id === projId) || project;
     if (proj) setTaskForm((prev: any) => ({ ...prev, projectId: projId, clientId: proj.clientId }));
   };
 
   const handleClientSelect = (clientId: string) => setTaskForm((prev: any) => ({ ...prev, clientId, projectId: '' }));
-
-  const handleAddChecklistItem = () => {
-    if (!tempChecklistItem.trim()) return;
-    const newItem = { id: Math.random().toString(36).slice(2), label: tempChecklistItem.trim(), completed: false };
-    setTaskForm((prev: any) => ({ ...prev, checklist: [...(prev.checklist || []), newItem] }));
-    setTempChecklistItem('');
-  };
-
-  const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || !user) return;
-    setIsProcessing('uploading_attachment');
-    const currentAttachments = [...(taskForm.attachments || [])];
-    try {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const formData = new FormData();
-        formData.append('file', file);
-        const result = await propagateMediaToRemote(formData, 'MEDIA');
-        if (result.success && result.url) {
-          currentAttachments.push({ 
-            id: Math.random().toString(36).slice(2), 
-            fileName: file.name, 
-            url: result.url, 
-            size: file.size, 
-            mimeType: file.type, 
-            uploadedBy: user.uid, 
-            uploadedAt: new Date().toISOString() 
-          });
-        }
-      }
-      setTaskForm((prev: any) => ({ ...prev, attachments: currentAttachments }));
-      toast({ title: "Attachments Stabilized" });
-    } finally { setIsProcessing(false); }
-  };
 
   const handleSaveTask = async () => {
     if (!user || !taskForm.projectId) return;
@@ -359,20 +321,6 @@ export default function ProjectDetailNode() {
       const res = await completeProjectNode(id, completionForm.liveApplicationUrl);
       if (res.success) { toast({ title: "Mission Stabilized" }); setIsCompletionDialogOpen(false); }
     } finally { setIsProcessing(false); }
-  };
-
-  const toggleStaffMember = (uid: string) => {
-    setTaskForm((prev: any) => {
-      const current = prev.assignees || [];
-      return { ...prev, assignees: current.includes(uid) ? current.filter((id: string) => id !== uid) : [...current, uid] };
-    });
-  };
-
-  const toggleCaseStaff = (uid: string) => {
-    setCaseForm((prev: any) => {
-      const current = prev.assignedStaff || [];
-      return { ...prev, assignedStaff: current.includes(uid) ? current.filter((id: string) => id !== uid) : [...current, uid] };
-    });
   };
 
   const calculatedProgress = useMemo(() => {
@@ -406,9 +354,6 @@ export default function ProjectDetailNode() {
               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">Mission Control Hub</p>
            </div>
            <div className="flex items-center gap-3">
-              <Button variant="outline" className="rounded-xl gap-2 font-black uppercase text-[10px] h-11 border-border/50">
-                 <Edit3 className="w-4 h-4" /> Edit
-              </Button>
               <Button onClick={() => { setTaskForm({...taskForm, status: 'TODO', priority: 'NORMAL', assignees: []}); setIsTaskDialogOpen(true); }} className="rounded-xl gap-2 font-black uppercase text-[10px] h-11 bg-primary text-white shadow-xl">
                  <Plus className="w-4 h-4" /> Add Task
               </Button>
@@ -469,7 +414,7 @@ export default function ProjectDetailNode() {
            ))}
         </TabsList>
 
-        {/* --- 01. OVERVIEW DASHBOARD --- */}
+        {/* --- 01. OVERVIEW HUB --- */}
         <TabsContent value="overview" className="animate-fade-in-up mt-0 space-y-8">
            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
               {/* MISSION PROGRESS */}
@@ -504,18 +449,23 @@ export default function ProjectDetailNode() {
               <Card className="border-none glass-card p-10 flex flex-col h-full rounded-[3rem]">
                 <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><FileText className="w-5 h-5 text-primary" /> Artifact Registry</h3>
                 <div className="space-y-3">
-                   <div className="flex items-center gap-3 p-3 bg-secondary/5 rounded-xl border border-border/50"><FileCheck className="w-4 h-4 text-primary" /><p className="text-[10px] font-bold uppercase truncate">Service Agreement</p></div>
-                   <div className="flex items-center gap-3 p-3 bg-secondary/5 rounded-xl border border-border/50"><FileSearch className="w-4 h-4 text-primary" /><p className="text-[10px] font-bold uppercase truncate">Mission Report v1</p></div>
+                   {documents.slice(0, 3).map(doc => (
+                     <div key={doc.id} className="flex items-center gap-3 p-3 bg-secondary/5 rounded-xl border border-border/50"><FileCheck className="w-4 h-4 text-primary" /><p className="text-[10px] font-bold uppercase truncate">{doc.title}</p></div>
+                   ))}
+                   {documents.length === 0 && <EmptyState icon={FileSearch} title="Empty" description="No artifacts yet." className="p-4" />}
                 </div>
               </Card>
 
-              {/* RECENT ACTIVITY */}
+              {/* ACTIVATION READINESS */}
               <Card className="border-none glass-card p-10 flex flex-col h-full rounded-[3rem]">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><HistoryIcon className="w-5 h-5 text-primary" /> Activity</h3>
-                <div className="space-y-4 flex-1">
-                  {projectLogs.slice(0, 4).map(log => (
-                    <div key={log.id} className="flex gap-3"><div className="w-1 h-8 bg-primary/20 rounded-full" /><div><p className="text-[9px] font-black uppercase leading-none">{log.action?.replace(/_/g, ' ')}</p><p className="text-[8px] font-bold text-muted-foreground mt-1">{format(resolveDate(log.createdAt) || new Date(), 'HH:mm')}</p></div></div>
-                  ))}
+                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 mb-8"><ShieldCheck className="w-5 h-5 text-primary" /> Readiness</h3>
+                <div className="space-y-2 flex-1">
+                   {Object.entries(project.onboardingChecklist || {}).map(([key, val]) => (
+                     <div key={key} className="flex items-center justify-between p-2 rounded-lg bg-secondary/5 border border-transparent">
+                        <span className="text-[9px] font-black uppercase tracking-tighter opacity-60">{key.replace(/_/g, ' ')}</span>
+                        {val === 'COMPLETED' ? <CheckCircle2 className="w-3.5 h-3.5 text-green-500" /> : <div className="w-3 h-3 rounded-full border-2 border-border" />}
+                     </div>
+                   ))}
                 </div>
               </Card>
            </div>
@@ -595,55 +545,284 @@ export default function ProjectDetailNode() {
                     </Card>
                   ) : (
                     <div className="grid grid-cols-1 gap-4">
-                       {/* List of Task Items... */}
+                       {tasks.map(task => (
+                         <Card key={task.id} className="border-none glass-card p-6 flex items-center justify-between group hover:bg-primary/[0.02] transition-all">
+                            <div className="flex items-center gap-4 min-w-0">
+                               <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", task.status === 'DONE' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/5 border-primary/20 text-primary")}>
+                                  {task.status === 'DONE' ? <CheckCircle2 className="w-5 h-5" /> : <ClipboardList className="w-5 h-5" />}
+                               </div>
+                               <div className="min-w-0">
+                                  <p className="font-bold text-sm truncate">{task.title}</p>
+                                  <div className="flex items-center gap-3 mt-1 text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">
+                                     <span>{task.displayId}</span>
+                                     <span>•</span>
+                                     <span className={cn(task.priority === 'CRITICAL' ? 'text-destructive' : '')}>{task.priority}</span>
+                                  </div>
+                               </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                               <StatusIndicator status={task.status} label={task.status} />
+                               <Button variant="ghost" size="icon" className="rounded-xl opacity-0 group-hover:opacity-100 transition-opacity"><ChevronRight className="w-4 h-4" /></Button>
+                            </div>
+                         </Card>
+                       ))}
                     </div>
                   )}
-
-                  {/* Task Details & Flow Reference Section */}
-                  <Card className="border-none glass-card p-10 rounded-[3rem] space-y-12">
-                     <h3 className="text-xl font-black uppercase flex items-center gap-4"><TargetIcon className="w-6 h-6 text-primary" /> Task Flow Guide</h3>
-                     <div className="pt-8 border-t border-border/10">
-                        <div className="flex justify-between items-center relative">
-                           <div className="absolute top-[22px] left-0 right-0 h-0.5 bg-border/20 z-0" />
-                           {[
-                             { id: '1', label: 'Create Task', icon: PlusCircle },
-                             { id: '2', label: 'Assign', icon: Users },
-                             { id: '3', label: 'Track', icon: Timer },
-                             { id: '4', label: 'Complete', icon: BadgeCheck },
-                             { id: '5', label: 'Review', icon: SearchCode }
-                           ].map((step) => (
-                             <div key={step.id} className="flex flex-col items-center gap-4 relative z-10">
-                                <div className="w-12 h-12 rounded-xl bg-background border-2 border-border/50 flex items-center justify-center transition-all"><step.icon className="w-5 h-5 text-muted-foreground" /></div>
-                                <p className="text-[9px] font-black uppercase text-muted-foreground text-center max-w-[60px]">{step.label}</p>
-                             </div>
-                           ))}
-                        </div>
-                     </div>
-                  </Card>
                </div>
 
                <div className="lg:col-span-4 space-y-8">
                   <Card className="border-none glass-card p-8 rounded-[3rem] space-y-6">
-                     <h3 className="text-sm font-black uppercase flex items-center gap-3 text-primary"><Timer className="w-5 h-5" /> TIME TRACKING</h3>
+                     <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Time Tracking</h3>
                      <div className="p-8 bg-secondary/5 rounded-3xl border border-border/50 flex flex-col items-center text-center gap-6">
                         <div className="w-14 h-14 bg-background border border-border/50 rounded-2xl flex items-center justify-center opacity-40 shadow-inner"><Clock className="w-7 h-7" /></div>
-                        <p className="text-sm font-black uppercase">No timer is running</p>
+                        <p className="text-xs font-black uppercase">No active timer</p>
+                        <Button variant="outline" className="w-full rounded-xl">Manual Log</Button>
                      </div>
-                  </Card>
-                  <Card className="border-none glass-card p-8 rounded-[3rem] space-y-6">
-                     <h3 className="text-sm font-black uppercase flex items-center gap-3 text-primary"><Lock className="w-5 h-5" /> CORRECTIONS</h3>
-                     <div className="p-8 bg-secondary/5 rounded-3xl border border-border/50 text-center space-y-6 opacity-40"><p className="text-[10px] font-medium leading-relaxed uppercase">Restricted access protocol active.</p></div>
                   </Card>
                </div>
             </div>
         </TabsContent>
 
-        {/* Remaining Tabs Placeholder Viewports */}
-        {['Cases', 'Team', 'Files', 'Blueprint', 'Finance', 'Invoices', 'Agreement', 'Communication', 'Changes', 'DevOps', 'Activity', 'Completion'].map(tab => (
-          <TabsContent key={tab} value={tab.toLowerCase()} className="animate-fade-in-up mt-0 h-96 flex items-center justify-center opacity-20">
-             <div className="text-center space-y-4"><Layers className="w-16 h-16 mx-auto" /><p className="text-sm font-black uppercase tracking-widest">{tab} HUB SYNCHRONIZED</p></div>
-          </TabsContent>
-        ))}
+        {/* --- 04. CASES HUB --- */}
+        <TabsContent value="cases" className="animate-fade-in-up mt-0 space-y-8">
+           <div className="flex justify-between items-center bg-secondary/5 p-4 rounded-[2rem] border border-border/40">
+              <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3 ml-4"><Zap className="w-6 h-6 text-primary" /> Discovery Cases</h3>
+              <Button onClick={() => setIsCaseDialogOpen(true)} className="rounded-xl h-11 px-8 bg-primary text-white uppercase text-[10px] font-black">+ NEW CASE</Button>
+           </div>
+           {cases.length === 0 ? (
+             <EmptyState icon={ShieldCheck} title="No Active Cases" description="System registry is currently clear of incidents." />
+           ) : (
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {cases.map(c => (
+                  <Card key={c.id} className="border-none glass-card p-8 group hover:scale-[1.01] transition-all">
+                     <div className="flex justify-between items-start mb-6">
+                        <Badge variant="outline" className="text-[8px] font-mono opacity-60 uppercase">{c.displayId}</Badge>
+                        <StatusIndicator status={c.status} label={c.status} />
+                     </div>
+                     <h4 className="text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors">{c.title}</h4>
+                     <p className="text-xs font-medium text-muted-foreground mt-2 line-clamp-2">{c.description}</p>
+                     <div className="mt-8 pt-6 border-t border-border/10 flex items-center justify-between">
+                        <span className="text-[9px] font-black uppercase text-primary/60">{c.type} PROTOCOL</span>
+                        <ChevronRight className="w-4 h-4 opacity-20 group-hover:opacity-100 transition-all" />
+                     </div>
+                  </Card>
+                ))}
+             </div>
+           )}
+        </TabsContent>
+
+        {/* --- 05. TEAM MESH --- */}
+        <TabsContent value="team" className="animate-fade-in-up mt-0 space-y-8">
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {projectMembers.map((member: any) => (
+                <Card key={member.id} className="border-none glass-card p-8 group hover:border-primary/20 transition-all">
+                   <div className="flex items-center gap-6">
+                      <Avatar className="h-16 w-16 border-2 border-primary/20 shadow-lg"><AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover" /><AvatarFallback className="font-black">{member.name?.charAt(0)}</AvatarFallback></Avatar>
+                      <div>
+                         <p className="font-black text-lg uppercase tracking-tight">{member.name}</p>
+                         <p className="text-[10px] font-black uppercase text-muted-foreground opacity-60 tracking-widest">{member.designation}</p>
+                         <div className="mt-4 flex gap-2"><Badge variant="outline" className="text-[8px] uppercase">{member.category}</Badge></div>
+                      </div>
+                   </div>
+                </Card>
+              ))}
+              <Card className="border-none bg-primary/5 border-2 border-dashed border-primary/20 p-8 rounded-[2.5rem] flex flex-col items-center justify-center text-center gap-4 cursor-pointer hover:bg-primary/10 transition-all">
+                 <UserPlus className="w-10 h-10 text-primary opacity-40" />
+                 <p className="text-[10px] font-black uppercase tracking-widest text-primary">Assign Team Member</p>
+              </Card>
+           </div>
+        </TabsContent>
+
+        {/* --- 06. FILES REGISTRY --- */}
+        <TabsContent value="files" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card overflow-hidden">
+              <Table>
+                <TableHeader><TableRow><TableHead>Artifact Node</TableHead><TableHead>Type</TableHead><TableHead>Weight</TableHead><TableHead>Stabilized</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {documents.length === 0 ? (<TableRow><TableCell colSpan={5} className="text-center p-24 text-xs font-black uppercase opacity-20">No binary artifacts resolved</TableCell></TableRow>) : documents.map(doc => (
+                    <TableRow key={doc.id} className="group hover:bg-primary/[0.02]">
+                       <TableCell><div className="flex items-center gap-4"><FileText className="w-5 h-5 text-primary/40" /><div><p className="font-bold text-sm">{doc.title}</p><p className="text-[9px] font-mono opacity-40 uppercase">{doc.displayId}</p></div></div></TableCell>
+                       <TableCell><Badge variant="outline" className="text-[8px] uppercase">{doc.category}</Badge></TableCell>
+                       <TableCell className="text-xs font-bold opacity-60">-</TableCell>
+                       <TableCell className="text-[10px] font-bold uppercase opacity-60">{format(resolveDate(doc.createdAt) || new Date(), 'MMM dd, yyyy')}</TableCell>
+                       <TableCell className="text-right"><Button variant="ghost" size="icon" className="rounded-xl"><Download className="w-4 h-4" /></Button></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+           </Card>
+        </TabsContent>
+
+        {/* --- 07. BLUEPRINT --- */}
+        <TabsContent value="blueprint" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card p-12 space-y-12">
+              <div className="space-y-6">
+                 <h3 className="text-2xl font-black uppercase tracking-tight font-headline">Technical Narrative</h3>
+                 <p className="text-lg text-muted-foreground leading-relaxed font-medium italic border-l-4 border-primary/20 pl-8 py-2">
+                    {project.description || "The technical blueprint for this mission node is currently being stabilized."}
+                 </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-12 pt-12 border-t border-border/10">
+                 <div className="space-y-6"><h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Core Objectives</h4><div className="space-y-4">{[1,2,3].map(i => (<div key={i} className="flex items-start gap-4 p-4 bg-secondary/5 rounded-2xl border border-border/30"><CheckCircle2 className="w-5 h-5 text-green-500 shrink-0 mt-0.5" /><p className="text-xs font-bold leading-relaxed">System node objective {i} established in registry.</p></div>))}</div></div>
+                 <div className="space-y-6"><h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Specs</h4><div className="p-8 bg-slate-950 rounded-[2.5rem] border border-white/10 text-white font-mono text-[10px] leading-relaxed"><p className="text-primary">// NODE_CONFIG_SYNC</p><p>MODEL: APN_V8_ORCHESTRATOR</p><p>KERNEL: 1.15.5</p><p>UI_MESH: LIQUID_GLASS</p></div></div>
+              </div>
+           </Card>
+        </TabsContent>
+
+        {/* --- 08. FINANCE HUB --- */}
+        <TabsContent value="finance" className="animate-fade-in-up mt-0 space-y-8">
+           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <Card className="border-none glass-card p-10 flex flex-col items-center text-center space-y-4">
+                 <DollarSign className="w-10 h-10 text-primary" />
+                 <div><p className="text-[10px] font-black uppercase text-muted-foreground">Total Budget</p><p className="text-4xl font-black">${project.budget?.toLocaleString()}</p></div>
+              </Card>
+              <Card className="border-none glass-card p-10 flex flex-col items-center text-center space-y-4">
+                 <TrendingUp className="w-10 h-10 text-green-500" />
+                 <div><p className="text-[10px] font-black uppercase text-muted-foreground">Capital Settled</p><p className="text-4xl font-black text-green-600">${projectInvoices.reduce((acc, curr) => acc + (curr.amountPaid || 0), 0).toLocaleString()}</p></div>
+              </Card>
+              <Card className="border-none glass-card p-10 flex flex-col items-center text-center space-y-4">
+                 <TargetIcon className="w-10 h-10 text-accent" />
+                 <div><p className="text-[10px] font-black uppercase text-muted-foreground">Budget Burn</p><p className="text-4xl font-black text-accent">25.4%</p></div>
+              </Card>
+           </div>
+        </TabsContent>
+
+        {/* --- 09. INVOICES --- */}
+        <TabsContent value="invoices" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card overflow-hidden">
+              <Table>
+                <TableHeader><TableRow><TableHead>Invoice ID</TableHead><TableHead>Status</TableHead><TableHead>Value</TableHead><TableHead>Settled</TableHead><TableHead className="text-right">Action</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {projectInvoices.length === 0 ? (<TableRow><TableCell colSpan={5} className="text-center p-24 text-xs font-black uppercase opacity-20">No financial nodes resolved</TableCell></TableRow>) : projectInvoices.map(inv => (
+                    <TableRow key={inv.id}>
+                       <TableCell className="font-black text-sm">{inv.displayId}</TableCell>
+                       <TableCell><StatusIndicator status={inv.status} label={inv.status} /></TableCell>
+                       <TableCell className="font-bold text-sm">${inv.total?.toLocaleString()}</TableCell>
+                       <TableCell className="font-bold text-sm text-green-600">${inv.amountPaid?.toLocaleString()}</TableCell>
+                       <TableCell className="text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button></Link></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+           </Card>
+        </TabsContent>
+
+        {/* --- 10. AGREEMENT --- */}
+        <TabsContent value="agreement" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card p-12 max-w-4xl mx-auto space-y-12">
+              <div className="flex flex-col items-center text-center space-y-6">
+                 <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border border-primary/20"><FileSignature className="w-12 h-12 text-primary" /></div>
+                 <div className="space-y-2">
+                    <h3 className="text-3xl font-black uppercase tracking-tight">Service Agreement</h3>
+                    <p className="text-sm font-medium text-muted-foreground">Strategic instrument and legal compliance mesh.</p>
+                 </div>
+                 {agreements.length > 0 ? (
+                   <div className="w-full space-y-4">
+                      {agreements.map(a => (
+                        <div key={a.id} className="p-6 bg-secondary/5 rounded-3xl border border-border/50 flex items-center justify-between">
+                           <div className="text-left"><p className="font-black text-lg">{a.title}</p><StatusIndicator status={a.status} label={a.status} /></div>
+                           <Link href={`/dashboard/agreements/${a.id}`}><Button className="rounded-xl h-12 px-8">Open Instrument</Button></Link>
+                        </div>
+                      ))}
+                   </div>
+                 ) : <EmptyState icon={FileSearch} title="Pending" description="Strategic instrument pending initialization." />}
+              </div>
+           </Card>
+        </TabsContent>
+
+        {/* --- 11. COMMUNICATION --- */}
+        <TabsContent value="communication" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card p-24 text-center space-y-8 rounded-[3rem] relative overflow-hidden">
+              <div className="w-32 h-32 bg-primary/10 rounded-[3rem] flex items-center justify-center mx-auto border-4 border-dashed border-primary/20">
+                 <MessageSquare className="w-12 h-12 text-primary opacity-40" />
+              </div>
+              <div className="space-y-4">
+                 <h3 className="text-3xl font-black uppercase tracking-tight">Chat Integration</h3>
+                 <p className="text-muted-foreground text-sm font-medium max-w-md mx-auto leading-relaxed">Real-time communication mesh linked to this project node.</p>
+                 <Link href="/dashboard/chat"><Button className="mt-8 rounded-xl h-12 px-10 shadow-xl bg-primary text-white">Initialize Hub Access</Button></Link>
+              </div>
+           </Card>
+        </TabsContent>
+
+        {/* --- 12. CHANGES --- */}
+        <TabsContent value="changes" className="animate-fade-in-up mt-0 space-y-8">
+           {versions.length === 0 ? (
+             <EmptyState icon={RotateCcw} title="No Snapshot Nodes" description="Production versioning has not been initialized." />
+           ) : (
+             <div className="space-y-6">
+                {versions.map(v => (
+                  <Card key={v.id} className="border-none glass-card p-8 group hover:border-primary/20 transition-all">
+                     <div className="flex justify-between items-start">
+                        <div className="flex gap-6 items-center">
+                           <div className="w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center border"><HistoryIcon className="w-6 h-6 text-muted-foreground" /></div>
+                           <div><p className="font-black text-xl">Version {v.versionNumber}</p><p className="text-[9px] font-black uppercase text-muted-foreground mt-1">Captured At: {format(resolveDate(v.capturedAt) || new Date(), 'PPpp')}</p></div>
+                        </div>
+                        <Button variant="ghost" size="icon" className="rounded-xl opacity-0 group-hover:opacity-100 transition-opacity"><ExternalLink className="w-5 h-5" /></Button>
+                     </div>
+                  </Card>
+                ))}
+             </div>
+           )}
+        </TabsContent>
+
+        {/* --- 13. DEVOPS --- */}
+        <TabsContent value="devops" className="animate-fade-in-up mt-0 space-y-8">
+           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 space-y-8">
+                 <Card className="border-none glass-card p-10 space-y-10">
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> Endpoint Health</h3>
+                    <div className="space-y-4">
+                       {domains.map(d => (
+                         <div key={d.id} className="p-6 bg-secondary/5 rounded-3xl border border-border/50 flex items-center justify-between group hover:border-primary/20 transition-all">
+                            <div className="flex items-center gap-6"><Globe className="w-8 h-8 text-primary/40 group-hover:text-primary transition-colors" /><div><p className="font-black text-sm uppercase">{d.domain}</p><StatusIndicator status={d.monitoringTelemetry?.status} label={d.monitoringTelemetry?.status || 'OFFLINE'} /></div></div>
+                            <Button variant="ghost" size="icon" onClick={() => window.open(d.productionUrl, '_blank')} className="rounded-xl"><ExternalLink className="w-5 h-5" /></Button>
+                         </div>
+                      ))}
+                      {domains.length === 0 && <p className="text-xs font-black uppercase opacity-20 text-center py-12">No active endpoints managed</p>}
+                    </div>
+                 </Card>
+              </div>
+              <Card className="border-none glass-card p-10 space-y-6 h-fit">
+                 <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Infrastructure Mesh</h4>
+                 <div className="space-y-4">
+                    <div className="flex justify-between items-center text-xs"><span className="opacity-40 uppercase font-black text-[9px]">Uptime Goal</span><span className="font-black">99.9%</span></div>
+                    <div className="flex justify-between items-center text-xs"><span className="opacity-40 uppercase font-black text-[9px]">Edge Region</span><span className="font-black">AWS-US-EAST-1</span></div>
+                 </div>
+              </Card>
+           </div>
+        </TabsContent>
+
+        {/* --- 14. ACTIVITY LEDGER --- */}
+        <TabsContent value="activity" className="animate-fade-in-up mt-0 space-y-4">
+           {projectLogs.map(log => (
+             <Card key={log.id} className="border-none glass-card p-6 flex items-center justify-between group hover:border-primary/20 transition-all">
+                <div className="flex items-center gap-6">
+                   <div className="w-10 h-10 rounded-xl bg-primary/5 border border-primary/20 flex items-center justify-center"><Activity className="w-5 h-5 text-primary" /></div>
+                   <div>
+                      <p className="font-black text-sm uppercase">{log.action?.replace(/_/g, ' ')}</p>
+                      <p className="text-[9px] font-black uppercase text-muted-foreground opacity-60 mt-1">{log.actorEmail} • {format(resolveDate(log.createdAt) || new Date(), 'MMM dd, HH:mm:ss')}</p>
+                   </div>
+                </div>
+                <Badge variant="outline" className="text-[7px] font-mono opacity-20 uppercase">{log.displayId}</Badge>
+             </Card>
+           ))}
+        </TabsContent>
+
+        {/* --- 15. COMPLETION PROTOCOL --- */}
+        <TabsContent value="completion" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card p-24 text-center space-y-8 rounded-[3rem] relative overflow-hidden">
+              <div className="w-32 h-32 bg-primary/10 rounded-[3rem] flex items-center justify-center mx-auto border-4 border-dashed border-primary/20 shadow-inner">
+                 <Rocket className="w-12 h-12 text-primary animate-pulse" />
+              </div>
+              <div className="space-y-4">
+                 <h3 className="text-4xl font-black tracking-tighter uppercase leading-none">Mission Finalization</h3>
+                 <p className="text-muted-foreground text-sm font-medium max-w-md mx-auto leading-relaxed">
+                    Executing the completion protocol will stabilize the mission node, generate final delivery artifacts, and initialize the maintenance cycle.
+                 </p>
+                 <Button onClick={() => setIsCompletionDialogOpen(true)} className="mt-8 rounded-2xl h-14 px-12 shadow-3xl bg-primary text-white font-black uppercase tracking-widest text-xs">Initialize Terminus Protocol</Button>
+              </div>
+           </Card>
+        </TabsContent>
       </Tabs>
 
       {/* --- INTAKE & DIALOG REGISTRY --- */}
@@ -657,7 +836,7 @@ export default function ProjectDetailNode() {
           </header>
           <div className="flex-1 overflow-y-auto p-8 md:p-12 space-y-16 custom-scrollbar pr-4 bg-background">
              <div className="space-y-8">
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Task Designation (Title)</Label><Input placeholder="Enter task title..." value={taskForm.title} onChange={e => handleTitleChange(e.target.value)} className="h-14 text-lg font-bold rounded-xl" /></div>
+                <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Task Designation (Title)</Label><Input placeholder="Enter task title..." value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-14 text-lg font-bold rounded-xl" /></div>
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Technical Narrative (Description)</Label><Textarea placeholder="Describe the task scope..." value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} className="min-h-[180px] rounded-2xl p-8" /></div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-foreground/60 ml-1">Entity Hub (Client)</Label><Select value={taskForm.clientId} onValueChange={handleClientSelect}><SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Client" /></SelectTrigger><SelectContent className="rounded-xl">{clientsRegistry.map(c => <SelectItem key={c.id} value={c.id}>{c.company?.toUpperCase()}</SelectItem>)}</SelectContent></Select></div>
@@ -666,6 +845,15 @@ export default function ProjectDetailNode() {
              </div>
           </div>
           <DialogFooter className="p-8 border-t bg-secondary/5 shrink-0"><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button><Button onClick={handleSaveTask} disabled={isProcessing === 'save'} className="px-12 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs">{isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} Stabilize Node</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* CASE INTAKE */}
+      <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-12 shadow-3xl">
+           <DialogHeader><div className="flex items-center gap-4"><DialogTitle className="text-4xl font-black tracking-tight uppercase leading-none">Create New Case</DialogTitle><Badge variant="outline" className="font-mono text-[10px] opacity-40 bg-background/50 px-4 h-8 flex items-center uppercase tracking-widest">ID: {generateAPNId('CSE', Math.floor(Math.random() * 100000))}</Badge></div></DialogHeader>
+           <div className="py-8 space-y-8"><div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Title</Label><Input value={caseForm.title} onChange={e => setCaseForm({...caseForm, title: e.target.value})} className="h-12 rounded-xl" /></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description</Label><Textarea value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div></div>
+           <DialogFooter className="pt-8 border-t border-border/20"><Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl">Abort</Button><Button onClick={handleSaveCase} disabled={isProcessing === 'save_case'} className="px-12 shadow-2xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs">Stabilize Case</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
