@@ -79,7 +79,7 @@ import {
   ShoppingCart,
   Star,
   StopCircle,
-  Target, 
+  Target as TargetIcon, 
   Timer,
   Trash2,
   TrendingDown,
@@ -111,7 +111,8 @@ import {
   List,
   Cloud,
   ShieldAlert,
-  Puzzle
+  Puzzle,
+  File as FileIcon
 } from 'lucide-react';
 import { 
   collection, 
@@ -197,7 +198,7 @@ const PROJECT_STATUSES = [
 const ICON_MAP: Record<string, any> = {
   Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
   Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
-  MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase, 
+  MessageSquare, FileText, Zap, Target: TargetIcon, Code, Binary, Briefcase, 
   Box, ClipboardList, FileCheck, Layout, Headset, Lock, PlusCircle, 
   Rocket, ShieldAlert, Puzzle, FileSearch, UserCheck, Mountain, Flag, Workflow, History: HistoryIcon, FileSignature
 };
@@ -419,7 +420,7 @@ export default function ProjectDetailNode() {
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] lg:col-span-1 h-full shadow-2xl">
                 <header className="w-full flex justify-between items-center mb-10"><div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Upcoming Milestones</h3></div></header>
-                <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6"><div className="w-24 h-24 bg-primary/5 rounded-[2.5rem] flex items-center justify-center border-2 border-dashed border-primary/10"><Mountain className="w-10 h-10 text-primary opacity-20" /></div><div className="space-y-2"><h4 className="text-sm font-black uppercase">No milestones added yet.</h4><p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[200px]">Add a milestone to define key delivery checkpoints.</p></div></div>
+                <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6"><div className="w-24 h-24 bg-primary/5 rounded-[2.5rem] flex items-center justify-center border-2 border-dashed border-primary/10 shadow-inner"><Mountain className="w-10 h-10 text-primary opacity-20" /></div><div className="space-y-2"><h4 className="text-sm font-black uppercase">No milestones added yet.</h4><p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[200px]">Add a milestone to define key delivery checkpoints.</p></div></div>
               </Card>
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] h-full shadow-2xl">
@@ -636,12 +637,13 @@ export default function ProjectDetailNode() {
         <TabsContent value="files" className="animate-fade-in-up mt-0">
            <Card className="border-none glass-card overflow-hidden">
               <Table>
-                <TableHeader><TableRow><TableHead className="pl-10">Artifact Node</TableHead><TableHead>Type</TableHead><TableHead>Stabilized</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead className="pl-10">Artifact Node</TableHead><TableHead>Type</TableHead><TableHead>Weight</TableHead><TableHead>Stabilized</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader>
                 <TableBody>
-                  {documents.length === 0 ? (<TableRow><TableCell colSpan={4} className="text-center p-24 text-xs font-black uppercase opacity-20">No artifacts resolved</TableCell></TableRow>) : documents.map(doc => (
+                  {documents.length === 0 ? (<TableRow><TableCell colSpan={5} className="text-center p-24 text-xs font-black uppercase opacity-20">No binary artifacts resolved</TableCell></TableRow>) : documents.map(doc => (
                     <TableRow key={doc.id} className="group">
-                      <TableCell className="pl-10 font-bold text-sm flex items-center gap-3"><FileText className="w-4 h-4 opacity-40" />{doc.title}</TableCell>
+                      <TableCell className="pl-10 font-bold text-sm flex items-center gap-3"><FileIcon className="w-5 h-5 text-primary opacity-40 shrink-0" />{doc.title}</TableCell>
                       <TableCell><Badge variant="outline" className="text-[8px] font-black uppercase">{doc.category}</Badge></TableCell>
+                      <TableCell className="text-xs font-bold opacity-40">---</TableCell>
                       <TableCell className="text-10px font-black uppercase text-muted-foreground">{format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy')}</TableCell>
                       <TableCell className="text-right pr-10"><Button variant="ghost" size="icon" className="rounded-xl"><Download className="w-4 h-4" /></Button></TableCell>
                     </TableRow>
@@ -688,7 +690,16 @@ export default function ProjectDetailNode() {
 
         {/* --- 10. AGREEMENT HUB --- */}
         <TabsContent value="agreement" className="animate-fade-in-up mt-0">
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">{agreements.length === 0 ? <EmptyState icon={FileSignature} title="No agreements resolved" description="No strategic instruments found." /> : agreements.map(agr => (<Card key={agr.id} className="p-8 bg-secondary/5 border-border/40 space-y-6 rounded-[2rem]"><h4 className="text-lg font-black uppercase truncate">{agr.title}</h4><Link href={`/dashboard/agreements/${agr.id}`} className="w-full"><Button variant="outline" className="w-full h-11 rounded-xl font-black uppercase text-[10px] gap-2">View Instrument <ArrowUpRight className="w-3.5 h-3.5" /></Button></Link></Card>))}</div>
+           <Card className="border-none glass-card p-12 max-w-4xl mx-auto space-y-12">
+              <div className="flex flex-col items-center text-center space-y-6">
+                 <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border border-primary/20"><FileSignature className="w-12 h-12 text-primary" /></div>
+                 <div className="space-y-2">
+                    <h3 className="text-3xl font-black uppercase tracking-tight">Service Agreement</h3>
+                    <p className="text-sm font-medium text-muted-foreground">Strategic instrument and legal compliance mesh.</p>
+                 </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">{agreements.length === 0 ? <div className="col-span-full py-12 text-center border-2 border-dashed rounded-3xl opacity-30"><p className="text-xs font-black uppercase">No agreements resolved</p></div> : agreements.map(agr => (<Card key={agr.id} className="p-8 bg-secondary/5 border-border/40 space-y-6 rounded-[2rem]"><h4 className="text-lg font-black uppercase truncate">{agr.title}</h4><Link href={`/dashboard/agreements/${agr.id}`} className="w-full"><Button variant="outline" className="w-full h-11 rounded-xl font-black uppercase text-[10px] gap-2">View Instrument <ArrowUpRight className="w-3.5 h-3.5" /></Button></Link></Card>))}</div>
+           </Card>
         </TabsContent>
 
         {/* --- 11. COMMUNICATION HUB --- */}
@@ -743,7 +754,7 @@ export default function ProjectDetailNode() {
         <DialogContent className="glass-card border-none max-md rounded-[2.5rem] p-12 text-center">
            <DialogHeader className="space-y-6"><Rocket className="w-12 h-12 text-primary mx-auto animate-pulse" /><DialogTitle className="text-4xl font-black uppercase">Mission Terminus</DialogTitle></DialogHeader>
            <div className="py-8 space-y-2 text-left"><Label className="text-[10px] font-black uppercase text-primary ml-1">Final Production URL</Label><Input placeholder="https://..." className="h-12 rounded-xl" value={completionForm.liveApplicationUrl} onChange={e => setCompletionForm({liveApplicationUrl: e.target.value})} /></div>
-           <DialogFooter className="gap-3"><Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} className="flex-1">Abort</Button><Button onClick={handleFinalizeCompletion} disabled={!completionForm.liveApplicationUrl} className="flex-1 bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">Confirm Stabilization</Button></DialogFooter>
+           <DialogFooter className="gap-3"><Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} className="flex-1">Abort</Button><Button onClick={handleFinalizeCompletion} disabled={!completionForm.liveApplicationUrl} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">Confirm Stabilization</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       
