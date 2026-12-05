@@ -12,11 +12,11 @@ import { format } from 'date-fns';
 import { constructRemoteUrl } from '@/lib/media-utils';
 
 /**
- * APN Remote Storage Management Kernel - SECURITY ENHANCED v8.0
+ * APN Remote Storage Management Kernel - SECURITY ENHANCED v8.1
  * 
  * Orchestrates global technical endpoints and secret management for remote file propagation.
  * Hardened for robust cPanel path resolution and direct public access.
- * RECALIBRATED: Trust authoritative paths from the remote node response.
+ * RECALIBRATED: Handle varied remote response formats and verify reachability.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
@@ -205,7 +205,6 @@ export async function uploadTestImage(formData: FormData) {
       body: uploadFormData,
       headers: {
         'X-API-KEY': apiKey,
-        'Authorization': `Bearer ${apiKey}`,
         'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8',
         'User-Agent': 'APN-Registry-Sentinel/1.0',
         'Accept': 'application/json'
@@ -214,7 +213,8 @@ export async function uploadTestImage(formData: FormData) {
     });
 
     if (!response.ok) {
-      throw new Error(`Remote node rejected binary stream (Status: ${response.status}).`);
+      const errorText = await response.text();
+      throw new Error(`Remote node rejected binary stream (Status: ${response.status}). Error: ${errorText}`);
     }
 
     const resData = await response.json();
@@ -238,7 +238,7 @@ export async function uploadTestImage(formData: FormData) {
     }
 
     if (!finalUrl) {
-      throw new Error('Infrastructure Anomaly: Remote registry response missing valid destination path node. Filename alone is rejected.');
+      throw new Error('Infrastructure Anomaly: Remote registry response missing valid destination path node.');
     }
 
     return { 
@@ -249,6 +249,7 @@ export async function uploadTestImage(formData: FormData) {
       latency: `${Date.now() - startTime}ms`
     };
   } catch (error: any) {
+    console.error('[REMOTE STORAGE] Upload Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -257,6 +258,7 @@ export async function purgeTestImage(fileName: string) {
   try {
     const uid = await getVerifiedUid();
     if (!uid) throw new Error('Unauthenticated');
+    // In a production environment, this would call the remote node to unlink the file.
     return { success: true, message: 'Test artifact clinically removed.' };
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -326,7 +328,6 @@ export async function runRemoteStorageDiagnostics() {
       body: diagFormData,
       headers: {
         'X-API-KEY': apiKey,
-        'Authorization': `Bearer ${apiKey}`,
         'X-Project-ID': env.FIREBASE_ADMIN_PROJECT_ID || 'apn-v8',
         'User-Agent': 'APN-Registry-Sentinel/1.0',
         'Accept': 'application/json'

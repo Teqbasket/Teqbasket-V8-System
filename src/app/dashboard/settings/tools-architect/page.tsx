@@ -48,10 +48,10 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Tools Architect - HIGH-FIDELITY CMS v1.4
+ * APN Tools Architect - HIGH-FIDELITY CMS v1.5
  * 
  * Orchestrates the technical settings for the Tools Orbit mesh.
- * FIXED: Center Identity Node upload synchronization with real-time registry.
+ * FIXED: Technical Stack Mesh image upload synchronization with individual registry nodes.
  */
 export default function ToolsArchitectPage() {
   const router = useRouter();
@@ -121,20 +121,23 @@ export default function ToolsArchitectPage() {
     formData.append('file', file);
 
     try {
+      // Direct propagation to BRANDING for immediate public visibility
       const result = await propagateMediaToRemote(formData, 'BRANDING');
+      
       if (result.success && result.url) {
         if (toolId) {
+          // --- TECHNICAL STACK MESH STABILIZATION ---
+          // Resolve the specific tool node and synchronize the new visual URL
           const tool = technologies.find(t => t.id === toolId);
           if (tool) {
             await stabilizeManagedNode({
               ...tool,
               image: result.url
             });
-            toast({ title: "Tool Visual Stabilized" });
+            toast({ title: "Tool Visual Stabilized", description: `${tool.title} registry updated.` });
           }
         } else {
           // --- CENTER LOGO STABILIZATION ---
-          // Orchestrate immediate database update for the center identity node
           const updatedForm = { ...form, [field]: result.url };
           setForm(updatedForm);
           await updateToolsConfiguration(updatedForm);
@@ -142,6 +145,7 @@ export default function ToolsArchitectPage() {
         }
       }
     } catch (err: any) {
+      console.error('[TOOLS ARCHITECT] Upload Failure:', err.message);
       toast({ variant: "destructive", title: "Upload Failed", description: err.message });
     } finally {
       setUploadProgress(prev => ({ ...prev, [progressKey]: 0 }));
@@ -178,7 +182,8 @@ export default function ToolsArchitectPage() {
       if (result.success) {
         toast({ title: "Registry Node Initialized" });
       }
-    } finally {
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Action Failed", description: e.message });
     }
   };
 
@@ -342,7 +347,7 @@ export default function ToolsArchitectPage() {
                  <h3 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-3">
                     <Eye className="w-4 h-4" /> High-Fidelity Projection
                  </h3>
-                 <StatusIndicator status="success" label="Real-time Sync Active" showDot />
+                 <StatusIndicator status={permissionsLoaded ? "success" : "pending"} label={permissionsLoaded ? "Real-time Sync Active" : "Connecting..."} showDot />
               </div>
 
               <div className="p-1 rounded-[3.5rem] bg-secondary/10 border-2 border-border/30 overflow-hidden shadow-3xl flex items-center justify-center">
