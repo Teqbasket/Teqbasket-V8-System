@@ -9,6 +9,7 @@ import Image from 'next/image';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * APN Tools Section - ARCHITECTURAL ORBIT v5.0 (SCALE OPTIMIZED)
@@ -146,7 +147,7 @@ export function ToolsSection({ configOverride, techOverride }: ToolsSectionProps
            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
               The Tools We Command
            </h2>
-           <p className="text-sm font-medium text-muted-foreground max-w-xl mx-auto uppercase tracking-widest opacity-60">
+           <p className="text-sm font-medium text-muted-foreground max-xl mx-auto uppercase tracking-widest opacity-60">
               Orchestrating production with planetary scale technologies.
            </p>
         </div>
