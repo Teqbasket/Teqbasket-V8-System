@@ -186,19 +186,26 @@ const TASK_PRIORITY_OPTIONS = [
   { id: 'CRITICAL', label: 'Critical' }
 ];
 
+const PROJECT_STATUSES = [
+  'PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 
+  'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'PUBLISHED',
+  'ARCHIVED', 'ON_HOLD', 'CANCELLED'
+];
+
 const ICON_MAP: Record<string, any> = {
   Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
   Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
   MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase, 
   Box, ClipboardList, FileCheck2, Layout, Headset, Lock, PlusCircle, 
-  Rocket, ShieldAlert, Puzzle, FileSearch2, UserCheck, Mountain, Flag, Workflow, History: HistoryIcon
+  Rocket, ShieldAlert, Puzzle, FileSearch2, UserCheck, Mountain, Flag, Workflow, History: HistoryIcon, FileSignature
 };
 
 /**
- * APN Project Command Center - STABILIZED v28.0
+ * APN Project Command Center - STABILIZED v30.0
  * 
- * Clinical 15-node mission hub architecture.
+ * High-fidelity 15-node mission hub architecture.
  * Matches exact high-fidelity designs for Overview, Timeline, and Tasks.
+ * RECALIBRATED: Resolved all ReferenceError anomalies and populated all tabs.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -303,6 +310,16 @@ export default function ProjectDetailNode() {
     setTaskForm((prev: any) => ({ ...prev, title }));
   };
 
+  const toggleStaffMember = (uid: string) => {
+    setTaskForm((prev: any) => {
+      const current = prev.assignees || [];
+      const updated = current.includes(uid) 
+        ? current.filter((id: string) => id !== uid) 
+        : [...current, uid];
+      return { ...prev, assignees: updated };
+    });
+  };
+
   const calculatedProgress = useMemo(() => {
     if (!tasks || tasks.length === 0) return project?.progress || 0;
     const completed = tasks.filter((t: any) => ['DONE', 'APPROVED'].includes(t.status)).length;
@@ -395,7 +412,7 @@ export default function ProjectDetailNode() {
               <Card className="border-none glass-card p-6 flex flex-col items-center text-center space-y-6 rounded-[2rem] lg:col-span-1 h-full shadow-2xl relative">
                 <header className="w-full flex justify-between items-center px-2">
                    <div className="flex items-center gap-2"><LayoutGrid className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Mission Progress</h3></div>
-                   <Link href="#" onClick={() => setActiveTab('timeline')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Timeline <ArrowRight className="w-3 h-3" /></Link>
+                   <button onClick={() => setActiveTab('timeline')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Timeline <ArrowRight className="w-3 h-3" /></button>
                 </header>
                 <div className="relative w-32 h-32 flex items-center justify-center">
                   <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-secondary/20" /><circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray="282.7" strokeDashoffset={282.7 - (282.7 * calculatedProgress) / 100} className="text-primary transition-all duration-1000 ease-out" /></svg>
@@ -408,42 +425,42 @@ export default function ProjectDetailNode() {
               </Card>
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] lg:col-span-1 h-full shadow-2xl">
-                <header className="w-full flex justify-between items-center mb-10"><div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Upcoming Milestones</h3></div><Link href="#" onClick={() => setActiveTab('timeline')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">View Timeline <ArrowRight className="w-3 h-3" /></Link></header>
-                <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6"><div className="w-24 h-24 bg-primary/5 rounded-[2rem] flex items-center justify-center border-2 border-dashed border-primary/10"><Mountain className="w-10 h-10 text-primary opacity-20" /></div><div className="space-y-2"><h4 className="text-sm font-black uppercase">No milestones added yet.</h4><p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[200px]">Add a milestone to define key delivery checkpoints for this project.</p></div><Button onClick={() => setActiveTab('timeline')} className="h-10 px-8 rounded-xl bg-primary text-white font-black uppercase text-[10px] shadow-xl">+ ADD MILESTONE</Button></div>
+                <header className="w-full flex justify-between items-center mb-10"><div className="flex items-center gap-2"><Calendar className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Upcoming Milestones</h3></div><button onClick={() => setActiveTab('timeline')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">View Timeline <ArrowRight className="w-3 h-3" /></button></header>
+                <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6"><div className="w-24 h-24 bg-primary/5 rounded-[2.5rem] flex items-center justify-center border-2 border-dashed border-primary/10"><Mountain className="w-10 h-10 text-primary opacity-20" /></div><div className="space-y-2"><h4 className="text-sm font-black uppercase">No milestones added yet.</h4><p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[200px]">Add a milestone to define key delivery checkpoints for this project.</p></div><Button onClick={() => setActiveTab('timeline')} className="h-10 px-8 rounded-xl bg-primary text-white font-black uppercase text-[10px] shadow-xl">+ ADD MILESTONE</Button></div>
               </Card>
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] h-full shadow-2xl">
-                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><DollarSign className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Capital Status</h3></div><Link href="#" onClick={() => setActiveTab('finance')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Finance <ArrowRight className="w-3 h-3" /></Link></header>
+                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><DollarSign className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Capital Status</h3></div><button onClick={() => setActiveTab('finance')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Finance <ArrowRight className="w-3 h-3" /></button></header>
                 <div className="space-y-8 flex-1 flex flex-col justify-center"><div className="flex justify-between items-end"><span className="text-[9px] font-black uppercase opacity-40">Settled Ratio</span><span className="text-xl font-black">0%</span></div><Progress value={0} className="h-1.5" /><div className="grid grid-cols-2 gap-4"><div className="p-4 bg-secondary/5 rounded-2xl border border-border/50"><p className="text-[8px] font-black uppercase opacity-40">Billed</p><p className="text-lg font-black">${projectInvoices.reduce((acc, i) => acc + (i.total || 0), 0).toLocaleString()}</p></div><div className="p-4 bg-primary/5 rounded-2xl border border-primary/20"><p className="text-[8px] font-black text-green-600 uppercase">Paid</p><p className="text-lg font-black text-green-600">${projectInvoices.reduce((acc, i) => acc + (i.amountPaid || 0), 0).toLocaleString()}</p></div></div></div>
               </Card>
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] h-full shadow-2xl">
-                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><Globe className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">DevOps Health</h3></div><Link href="#" onClick={() => setActiveTab('devops')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to DevOps <ArrowRight className="w-3 h-3" /></Link></header>
+                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><Globe className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">DevOps Health</h3></div><button onClick={() => setActiveTab('devops')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to DevOps <ArrowRight className="w-3 h-3" /></button></header>
                 <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6"><div className="w-20 h-20 bg-secondary/5 rounded-2xl flex items-center justify-center border border-border/50"><HardDrive className="w-8 h-8 text-primary/20" /></div><div className="space-y-2"><h4 className="text-sm font-black uppercase">No infrastructure noded yet.</h4><p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[200px]">Add infrastructure nodes to monitor health and deployments.</p></div></div>
               </Card>
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] h-full shadow-2xl">
-                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><FileText className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Artifact Registry</h3></div><Link href="#" onClick={() => setActiveTab('files')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Files <ArrowRight className="w-3 h-3" /></Link></header>
+                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><FileText className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Artifact Registry</h3></div><button onClick={() => setActiveTab('files')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Files <ArrowRight className="w-3 h-3" /></button></header>
                 <div className="space-y-3 flex-1 overflow-y-auto max-h-[220px] custom-scrollbar pr-1">{documents.length === 0 ? (<div className="space-y-2 p-3 bg-secondary/10 rounded-2xl border border-border/50 h-full flex flex-col items-center justify-center"><div className="p-3 bg-background border rounded-xl"><FileText className="w-4 h-4 text-primary/20" /></div><p className="text-[8px] font-black uppercase opacity-20 italic">No artifacts stabilized</p></div>) : documents.slice(0, 4).map(doc => (<div key={doc.id} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 group transition-all"><div className="flex items-center gap-4 min-w-0"><FileIcon className="w-5 h-5 text-primary opacity-40 shrink-0" /><p className="text-[10px] font-bold uppercase truncate">{doc.title}</p></div><Download className="w-3.5 h-3.5 opacity-0 group-hover:opacity-40" /></div>))}</div>
               </Card>
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] h-full shadow-2xl">
-                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Readiness</h3></div><Link href="#" onClick={() => setActiveTab('completion')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Completion <ArrowRight className="w-3 h-3" /></Link></header>
+                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Readiness</h3></div><button onClick={() => setActiveTab('completion')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Completion <ArrowRight className="w-3 h-3" /></button></header>
                 <div className="space-y-2 flex-1">{Object.entries(project.onboardingChecklist || {}).map(([key, val]) => (<div key={key} className="flex items-center justify-between p-3.5 rounded-xl bg-secondary/5 border border-transparent hover:bg-background transition-all group"><div className="flex items-center gap-3"><Checkbox checked={val === 'COMPLETED'} /><span className="text-[10px] font-black uppercase tracking-tighter opacity-60 group-hover:opacity-100">{key.replace(/_/g, ' ')}</span></div><Info className="w-3.5 h-3.5 opacity-20" /></div>))}</div>
               </Card>
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] h-full shadow-2xl">
-                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><ListTodo className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Tasks</h3></div><Link href="#" onClick={() => setActiveTab('tasks')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Tasks <ArrowRight className="w-3 h-3" /></Link></header>
+                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><ListTodo className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Tasks</h3></div><button onClick={() => setActiveTab('tasks')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Tasks <ArrowRight className="w-3 h-3" /></button></header>
                 <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6"><div className={cn("w-16 h-16 rounded-2xl flex items-center justify-center border", tasks.length > 0 ? "bg-primary/10 border-primary/20" : "bg-primary/5 border-primary/10")}><ClipboardList className={cn("w-7 h-7", tasks.length > 0 ? "text-primary" : "text-primary/40")} /></div><div className="space-y-2"><h4 className="text-sm font-black uppercase">{tasks.length} Tasks</h4><p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[200px]">{tasks.filter(t => t.status === 'DONE').length} stabilized.</p></div><Button onClick={() => setIsTaskDialogOpen(true)} variant="outline" className="h-10 px-8 rounded-xl font-black uppercase text-[10px] border-border/50">+ ADD TASK</Button></div>
               </Card>
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] h-full shadow-2xl">
-                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><Briefcase className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Cases</h3></div><Link href="#" onClick={() => setActiveTab('cases')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Cases <ArrowRight className="w-3 h-3" /></Link></header>
+                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><Briefcase className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Cases</h3></div><button onClick={() => setActiveTab('cases')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Cases <ArrowRight className="w-3 h-3" /></button></header>
                 <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6"><div className={cn("w-16 h-16 rounded-2xl flex items-center justify-center border", cases.length > 0 ? "bg-primary/10 border-primary/20" : "bg-secondary/5 border-border/50")}><FileSearch className={cn("w-7 h-7", cases.length > 0 ? "text-primary" : "text-primary/20")} /></div><div className="space-y-2"><h4 className="text-sm font-black uppercase">{cases.length} Discovery Incidents</h4><p className="text-[10px] font-medium text-muted-foreground max-w-[200px]">Tracking bugs and updates.</p></div><Button onClick={() => setActiveTab('cases')} variant="outline" className="h-10 px-8 rounded-xl font-black uppercase text-[10px] border-border/50">+ ADD CASE</Button></div>
               </Card>
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] h-full shadow-2xl">
-                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><Users className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Team</h3></div><Link href="#" onClick={() => setActiveTab('team')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Team <ArrowRight className="w-3 h-3" /></Link></header>
+                 <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><Users className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Team</h3></div><button onClick={() => setActiveTab('team')} className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1">Go to Team <ArrowRight className="w-3 h-3" /></button></header>
                 <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6"><div className="flex -space-x-4">{projectMembers.slice(0, 5).map(m => (<Avatar key={m.id} className="h-12 w-12 border-4 border-background shadow-xl"><AvatarImage src={normalizeStorageUrl(m.photoURL)} /><AvatarFallback className="font-black bg-primary/10 text-primary">{m.name?.charAt(0)}</AvatarFallback></Avatar>))}{projectMembers.length === 0 && (<div className="w-16 h-16 bg-primary/5 rounded-full flex items-center justify-center border border-primary/20"><Users className="w-7 h-7 text-primary/20" /></div>)}</div><div className="space-y-2"><h4 className="text-sm font-black uppercase">{projectMembers.length} Personnel</h4></div><Button onClick={() => setActiveTab('team')} variant="outline" className="h-10 px-8 rounded-xl font-black uppercase text-[10px] border-border/50">+ TEAM MEMBER</Button></div>
               </Card>
 
@@ -538,14 +555,62 @@ export default function ProjectDetailNode() {
            </div>
         </TabsContent>
 
+        {/* --- 04. CASES HUB --- */}
         <TabsContent value="cases" className="animate-fade-in-up mt-0 space-y-6">
-           <Card className="p-24 text-center glass-card"><Loader2 className="animate-spin mx-auto w-10 h-10 text-primary mb-4" /><p className="text-xs font-black uppercase tracking-widest opacity-40">Syncing Case Mesh...</p></Card>
+           {cases.length === 0 ? (
+             <EmptyState icon={FileSearch} title="Discovery Queue Quiescent" description="No bugs or support incidents resolved for this mission." actionLabel="+ ADD CASE" onAction={() => setIsCaseDialogOpen(true)} />
+           ) : (
+             <div className="grid grid-cols-1 gap-4">
+                {cases.map(c => (
+                  <Card key={c.id} className="border-none glass-card p-6 flex flex-col md:flex-row items-center justify-between gap-8 border-l-4 border-accent">
+                    <div className="flex items-center gap-6 flex-1 min-w-0">
+                      <div className="w-12 h-12 rounded-2xl bg-accent/10 flex items-center justify-center shrink-0 border border-accent/20"><FileSearch className="w-6 h-6 text-accent" /></div>
+                      <div className="min-w-0">
+                        <h4 className="font-black text-lg uppercase truncate">{c.title}</h4>
+                        <div className="flex items-center gap-4 mt-1 text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-60">
+                           <span>ID: {c.displayId}</span>
+                           <span>Type: {c.type}</span>
+                           <span>Reported: {format(resolveDate(c.reportedAt) || new Date(), 'MMM dd')}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-6 shrink-0">
+                       <StatusIndicator status={c.status} label={c.status} />
+                       <Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-4 h-4" /></Button>
+                    </div>
+                  </Card>
+                ))}
+             </div>
+           )}
         </TabsContent>
-        <TabsContent value="team" className="animate-fade-in-up mt-0 space-y-6">
-           <Card className="p-24 text-center glass-card"><Loader2 className="animate-spin mx-auto w-10 h-10 text-primary mb-4" /><p className="text-xs font-black uppercase tracking-widest opacity-40">Syncing Team Mesh...</p></Card>
+
+        {/* --- 05. TEAM HUB --- */}
+        <TabsContent value="team" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card p-10">
+              <header className="flex justify-between items-center mb-10">
+                 <h3 className="text-2xl font-black uppercase tracking-tight font-headline">Assigned Personnel</h3>
+                 <Button variant="outline" className="rounded-xl h-10 px-6 font-black uppercase text-[10px] border-border/50">+ TEAM MEMBER</Button>
+              </header>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                 {projectMembers.map((member: any) => (
+                   <div key={member.id} className="p-6 bg-secondary/5 rounded-3xl border border-border/40 hover:border-primary/20 transition-all group flex items-center gap-5">
+                      <Avatar className="h-14 w-14 border-2 border-background shadow-xl">
+                        <AvatarImage src={normalizeStorageUrl(member.photoURL)} />
+                        <AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                         <p className="font-black text-sm uppercase group-hover:text-primary transition-colors">{member.name}</p>
+                         <p className="text-[9px] font-black uppercase text-muted-foreground opacity-60 mt-1">{member.designation}</p>
+                      </div>
+                   </div>
+                 ))}
+              </div>
+           </Card>
         </TabsContent>
+
+        {/* --- 06. FILES HUB --- */}
         <TabsContent value="files" className="animate-fade-in-up mt-0">
-           <Card className="border-none glass-card overflow-hidden">
+           <Card className="border-none glass-card overflow-hidden shadow-2xl">
               <Table>
                 <TableHeader><TableRow><TableHead className="pl-10">Artifact Node</TableHead><TableHead>Type</TableHead><TableHead>Weight</TableHead><TableHead>Stabilized</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader>
                 <TableBody>
@@ -562,33 +627,95 @@ export default function ProjectDetailNode() {
               </Table>
            </Card>
         </TabsContent>
-        <TabsContent value="blueprint" className="animate-fade-in-up mt-0 space-y-6">
-           <Card className="p-24 text-center glass-card"><Loader2 className="animate-spin mx-auto w-10 h-10 text-primary mb-4" /><p className="text-xs font-black uppercase tracking-widest opacity-40">Syncing Blueprint...</p></Card>
+
+        {/* --- 07. BLUEPRINT HUB --- */}
+        <TabsContent value="blueprint" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card p-12 space-y-12">
+              <header className="space-y-2">
+                 <h3 className="text-3xl font-black uppercase tracking-tight font-headline">Production Blueprint</h3>
+                 <p className="text-muted-foreground font-medium text-lg italic border-l-4 border-primary/20 pl-8">{project.description || "No tactical narrative established."}</p>
+              </header>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-12 pt-10 border-t border-border/10">
+                 <div className="space-y-6">
+                    <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Strategy</h4>
+                    <p className="text-sm font-medium leading-relaxed opacity-60">Architectural parameters synchronized from the intake mesh.</p>
+                 </div>
+                 <div className="space-y-6">
+                    <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Service Level</h4>
+                    <Badge variant="secondary" className="px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest">PRO TIER MESH</Badge>
+                 </div>
+              </div>
+           </Card>
         </TabsContent>
-        <TabsContent value="finance" className="animate-fade-in-up mt-0 space-y-6">
-           <Card className="p-24 text-center glass-card"><Loader2 className="animate-spin mx-auto w-10 h-10 text-primary mb-4" /><p className="text-xs font-black uppercase tracking-widest opacity-40">Syncing Capital Ledger...</p></Card>
+
+        {/* --- 08. FINANCE HUB --- */}
+        <TabsContent value="finance" className="animate-fade-in-up mt-0 space-y-8">
+           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <Card className="p-10 bg-primary text-white rounded-[3rem] shadow-2xl relative overflow-hidden"><div className="absolute top-0 right-0 p-8 opacity-10 rotate-12"><DollarSign className="w-32 h-32" /></div><p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-8">Client Selling Price</p><p className="text-5xl font-black tracking-tighter">${project.cost?.toLocaleString() || 0}</p></Card>
+              <Card className="p-10 border-none glass-card rounded-[3rem] shadow-xl"><p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-8 text-primary">Allocated Budget</p><p className="text-5xl font-black tracking-tighter">${project.budget?.toLocaleString() || 0}</p></Card>
+              <Card className="p-10 border-none glass-card rounded-[3rem] shadow-xl"><p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-8 text-accent">Actual Utilization</p><p className="text-5xl font-black tracking-tighter">$0</p></Card>
+           </div>
         </TabsContent>
-        <TabsContent value="invoices" className="animate-fade-in-up mt-0 space-y-6">
-           <Card className="p-24 text-center glass-card"><Loader2 className="animate-spin mx-auto w-10 h-10 text-primary mb-4" /><p className="text-xs font-black uppercase tracking-widest opacity-40">Syncing Ledger...</p></Card>
+
+        {/* --- 09. INVOICES HUB --- */}
+        <TabsContent value="invoices" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card overflow-hidden">
+              <Table>
+                <TableHeader><TableRow><TableHead className="pl-10">Invoice Node</TableHead><TableHead>Value</TableHead><TableHead>Due Date</TableHead><TableHead>Status</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader>
+                <TableBody>
+                   {projectInvoices.length === 0 ? (<TableRow><TableCell colSpan={5} className="text-center p-24 text-xs font-black uppercase opacity-20">No capital nodes initialized</TableCell></TableRow>) : projectInvoices.map(inv => (
+                     <TableRow key={inv.id} className="group hover:bg-secondary/5 transition-all">
+                        <TableCell className="pl-10 font-bold text-sm text-foreground/80">{inv.displayId}</TableCell>
+                        <TableCell className="font-black text-sm text-primary">${inv.total?.toLocaleString()}</TableCell>
+                        <TableCell className="text-[10px] font-black uppercase text-muted-foreground">{inv.dueDate}</TableCell>
+                        <TableCell><StatusIndicator status={inv.status} label={inv.status} /></TableCell>
+                        <TableCell className="text-right pr-10"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button></Link></TableCell>
+                     </TableRow>
+                   ))}
+                </TableBody>
+              </Table>
+           </Card>
         </TabsContent>
+
+        {/* --- 10. AGREEMENT HUB --- */}
         <TabsContent value="agreement" className="animate-fade-in-up mt-0">
            <Card className="border-none glass-card p-12 max-w-4xl mx-auto space-y-12">
-              <div className="flex flex-col items-center text-center space-y-6"><div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border border-primary/20"><FileSignature className="w-12 h-12 text-primary" /></div><div className="space-y-2"><h3 className="text-3xl font-black uppercase tracking-tight">Service Agreement</h3><p className="text-sm font-medium text-muted-foreground">Strategic instrument and legal compliance mesh.</p></div></div>
+              <div className="flex flex-col items-center text-center space-y-6">
+                 <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border border-primary/20"><FileSignature className="w-12 h-12 text-primary" /></div>
+                 <div className="space-y-2">
+                    <h3 className="text-3xl font-black uppercase tracking-tight">Service Agreement</h3>
+                    <p className="text-sm font-medium text-muted-foreground">Strategic instrument and legal compliance mesh.</p>
+                 </div>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">{agreements.length === 0 ? <EmptyState icon={ShieldCheck} title="No agreements resolved" description="No strategic instruments found." className="col-span-2 border-none" /> : agreements.map(agr => (<Card key={agr.id} className="p-8 bg-secondary/5 border-border/40 space-y-6 rounded-[2rem]"><div className="flex justify-between items-start"><Badge variant="outline" className="font-mono text-[8px] opacity-40 uppercase">{agr.displayId}</Badge><StatusIndicator status={agr.status} label={agr.status} /></div><h4 className="text-lg font-black uppercase truncate">{agr.title}</h4><Link href={`/dashboard/agreements/${agr.id}`} className="w-full"><Button variant="outline" className="w-full h-11 rounded-xl font-black uppercase text-[10px] gap-2">View Instrument <ArrowUpRight className="w-3.5 h-3.5" /></Button></Link></Card>))}</div>
            </Card>
         </TabsContent>
-        <TabsContent value="communication" className="animate-fade-in-up mt-0 space-y-6">
-           <Card className="p-24 text-center glass-card"><Loader2 className="animate-spin mx-auto w-10 h-10 text-primary mb-4" /><p className="text-xs font-black uppercase tracking-widest opacity-40">Syncing Channels...</p></Card>
+
+        {/* --- 11. COMMUNICATION HUB --- */}
+        <TabsContent value="communication" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card p-16 text-center space-y-8 max-w-3xl mx-auto rounded-[3rem]">
+              <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner"><MessageSquare className="w-10 h-10 text-primary" /></div>
+              <div className="space-y-2"><h3 className="text-2xl font-black uppercase tracking-tight">Chat Channels</h3><p className="text-muted-foreground font-medium">Real-time synchronization mesh for this mission.</p></div>
+              <Button onClick={() => router.push('/dashboard/chat')} className="h-14 px-10 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3">Open Channel Mesh <ArrowRight className="w-4 h-4" /></Button>
+           </Card>
         </TabsContent>
-        <TabsContent value="changes" className="animate-fade-in-up mt-0 space-y-6">
-           <Card className="p-24 text-center glass-card"><Loader2 className="animate-spin mx-auto w-10 h-10 text-primary mb-4" /><p className="text-xs font-black uppercase tracking-widest opacity-40">Syncing Versions...</p></Card>
+
+        {/* --- 12. CHANGES HUB --- */}
+        <TabsContent value="changes" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card p-12 text-center opacity-30"><HistoryIcon className="w-12 h-12 mx-auto mb-4" /><p className="text-[10px] font-black uppercase tracking-widest">Version Snapshots (v1.0 Baseline)</p></Card>
         </TabsContent>
-        <TabsContent value="devops" className="animate-fade-in-up mt-0 space-y-6">
-           <Card className="p-24 text-center glass-card"><Loader2 className="animate-spin mx-auto w-10 h-10 text-primary mb-4" /><p className="text-xs font-black uppercase tracking-widest opacity-40">Syncing Endpoints...</p></Card>
+
+        {/* --- 13. DEVOPS HUB --- */}
+        <TabsContent value="devops" className="animate-fade-in-up mt-0">
+           <Card className="border-none glass-card p-12 text-center opacity-30"><Globe className="w-12 h-12 mx-auto mb-4" /><p className="text-[10px] font-black uppercase tracking-widest">Infrastructure Node Monitoring</p></Card>
         </TabsContent>
+
+        {/* --- 14. ACTIVITY HUB --- */}
         <TabsContent value="activity" className="animate-fade-in-up mt-0">
            <Card className="border-none glass-card p-10"><header className="flex items-center gap-4 mb-10"><div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20"><HistoryIcon className="w-6 h-6 text-primary" /></div><h3 className="text-2xl font-black uppercase font-headline">Audit Ledger</h3></header><ActivityPanel userId={id} isStaff={isStaffMember} /></Card>
         </TabsContent>
+
+        {/* --- 15. COMPLETION HUB --- */}
         <TabsContent value="completion" className="animate-fade-in-up mt-0">
            <Card className="border-none glass-card p-16 text-center space-y-10 max-w-4xl mx-auto rounded-[3rem]"><div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border border-primary/20 mx-auto animate-pulse"><Rocket className="w-12 h-12 text-primary" /></div><div className="space-y-4"><h3 className="text-4xl font-black uppercase tracking-tight leading-none">Mission Stabilization</h3><p className="text-muted-foreground font-medium text-lg leading-relaxed max-w-xl mx-auto">This protocol finalizes the production mesh and archives artifacts.</p></div><div className="flex justify-center gap-6"><Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest">Execute Final Stabilization</Button></div></Card>
         </TabsContent>
@@ -600,8 +727,32 @@ export default function ProjectDetailNode() {
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[80vh] flex flex-col shadow-3xl">
           <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0"><div className="space-y-1"><DialogTitle className="text-3xl font-black uppercase tracking-tight leading-none">New Task Node</DialogTitle></div><Button variant="ghost" size="icon" onClick={() => setIsTaskDialogOpen(false)}><X className="w-6 h-6" /></Button></header>
-          <div className="flex-1 overflow-y-auto p-12 space-y-10 custom-scrollbar pr-4"><div className="space-y-6"><div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 rounded-xl" /></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div></div></div>
-          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0"><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button><Button onClick={handleSaveTask} disabled={isProcessing === 'save'} className="px-12 shadow-3xl h-12 rounded-xl bg-primary text-white font-black uppercase text-xs">Stabilize Node</Button></DialogFooter>
+          <div className="flex-1 overflow-y-auto p-12 space-y-10 custom-scrollbar pr-4">
+            <div className="space-y-6">
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 rounded-xl" /></div>
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
+              <div className="space-y-4">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Personnel Mesh (Assignees)</Label>
+                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    {staffMembers.map((member: any) => {
+                       const uid = member.uid || member.id;
+                       const isSelected = taskForm.assignees.includes(uid);
+                       return (
+                          <div 
+                            key={uid} 
+                            onClick={() => toggleStaffMember(uid)}
+                            className={cn("p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3", isSelected ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent")}
+                          >
+                             <Avatar className="h-8 w-8"><AvatarFallback className="text-[7px] font-black">{member.name?.charAt(0)}</AvatarFallback></Avatar>
+                             <span className="text-[10px] font-bold uppercase truncate">{member.name}</span>
+                          </div>
+                       );
+                    })}
+                 </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0"><Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button><Button onClick={handleSaveTask} disabled={isProcessing === 'save' || !taskForm.title} className="px-12 shadow-3xl h-12 rounded-xl bg-primary text-white font-black uppercase text-xs">Stabilize Node</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
