@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { 
   Activity,
   AlertCircle,
+  AlertTriangle,
+  Archive,
   ArrowDownToLine,
   ArrowLeft,
   ArrowRight,
@@ -29,11 +31,12 @@ import {
   ClipboardCheck,
   ClipboardList,
   Clock,
+  Cloud,
   Code,
   Cpu,
   CreditCard,
   Database,
-  Download as DownloadIcon,
+  Download,
   DollarSign,
   Edit3, 
   ExternalLink,
@@ -103,7 +106,7 @@ import {
   ShoppingCart,
   Star,
   StopCircle,
-  Target as TargetIcon, 
+  Target,
   Terminal,
   Timer,
   Trash2,
@@ -186,6 +189,7 @@ import { startTimer, pauseTimer } from '@/app/actions/time-tracking';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { stabilizeProjectCase } from '@/app/actions/project-history-ops';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
+import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 const PROJECT_STATUSES = [
@@ -194,16 +198,12 @@ const PROJECT_STATUSES = [
   'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
-const ICON_MAP: Record<string, any> = {
-  Briefcase, Users, FileText, TrendingUp, TrendingDown, ClipboardCheck, Folder, Database, ShieldCheck, Zap, History: HistoryIcon, Rocket
-};
-
 /**
- * APN Project Command Center - STABILIZED v20.0
+ * APN Project Command Center - STABILIZED v25.0
  * 
  * DESIGN SYNCHRONIZED across all 15 nodes.
- * FIXED: ReferenceError for completionForm.
- * Optimized for "Small Length" compact professional aesthetic.
+ * Features re-engineered Overview, Timeline, Tasks, Cases, and Files Hubs.
+ * Enforced "Small Length" compact professional aesthetic.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -417,7 +417,7 @@ export default function ProjectDetailNode() {
            <div className="flex overflow-x-auto gap-3 pb-2">
               {TASK_STATUS_OPTIONS.map(s => (<Card key={s} className="p-6 min-w-[140px] flex flex-col items-center justify-center gap-2 border-none glass-card"><StatusIndicator status={s} label={s} showDot={false} className="text-[8px] h-5" /><p className="text-3xl font-black">{tasks.filter(t => t.status === s).length}</p></Card>))}
            </div>
-           <Card className="border-none glass-card overflow-hidden"><Table><TableHeader><TableRow><TableHead className="pl-10">Task Node</TableHead><TableHead>Assignees</TableHead><TableHead>Priority</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right pr-10">Status</TableHead></TableRow></TableHeader><TableBody>{tasks.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center p-20 opacity-20 uppercase font-black">No tasks resolved</TableCell></TableRow> : tasks.map(t => (<TableRow key={t.id}><TableCell className="pl-10"><p className="font-bold text-sm">{t.title}</p><p className="text-[9px] font-mono opacity-40">{t.displayId}</p></TableCell><TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{uid.charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell><TableCell><Badge variant={t.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="text-[8px] font-black">{t.priority}</Badge></TableCell><TableCell className="text-[10px] font-bold uppercase">{t.dueDate || 'TBD'}</TableCell><TableCell className="text-right pr-10"><StatusIndicator status={t.status} label={t.status} /></TableCell></TableRow>))}</TableBody></Table></Card>
+           <Card className="border-none glass-card overflow-hidden"><Table><TableHeader><TableRow><TableHead className="pl-10">Task Node</TableHead><TableHead>Assignees</TableHead><TableHead>Priority</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right pr-10">Status</TableHead></TableRow></TableHeader><TableBody>{tasks.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center p-20 opacity-20 uppercase font-black">No tasks resolved</TableCell></TableRow> : tasks.map(t => (<TableRow key={t.id}><TableCell className="pl-10"><p className="font-bold text-sm">{t.title}</p><p className="text-[9px] font-mono opacity-40">{t.displayId}</p></TableCell><TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{uid.charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell><TableCell><Badge variant={t.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="text-[8px] font-black">{t.priority}</Badge></TableCell><TableCell className="text-10px font-bold uppercase">{t.dueDate || 'TBD'}</TableCell><TableCell className="text-right pr-10"><StatusIndicator status={t.status} label={t.status} /></TableCell></TableRow>))}</TableBody></Table></Card>
         </TabsContent>
 
         <TabsContent value="cases" className="animate-fade-in-up mt-0 space-y-8">
@@ -443,11 +443,11 @@ export default function ProjectDetailNode() {
               </div>
            </header>
            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <div className="lg:col-span-5"><Card className="border-none glass-card bg-primary/[0.02] border-2 border-dashed border-primary/20 rounded-[2.5rem] p-10 flex flex-col items-center justify-center text-center gap-6 group hover:border-primary/40 transition-all cursor-pointer"><div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center border border-primary/20 shadow-inner group-hover:scale-110 transition-transform duration-500"><Upload className="w-8 h-8 text-primary" /></div><div className="space-y-2"><h3 className="text-base font-black uppercase tracking-widest text-primary">SECURE UPLOAD <span className="opacity-40">(ENCRYPTED)</span></h3><p className="text-xs font-medium text-muted-foreground">Drag & drop files here or <span className="text-primary font-bold underline">click to browse</span></p></div></Card></div>
+              <div className="lg:col-span-5"><Card className="border-none glass-card bg-primary/[0.02] border-2 border-dashed border-border/20 rounded-[2.5rem] p-10 flex flex-col items-center justify-center text-center gap-6 group hover:border-primary/40 transition-all cursor-pointer"><div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center border border-primary/20 shadow-inner group-hover:scale-110 transition-transform duration-500"><Upload className="w-8 h-8 text-primary" /></div><div className="space-y-2"><h3 className="text-base font-black uppercase tracking-widest text-primary">SECURE UPLOAD <span className="opacity-40">(ENCRYPTED)</span></h3><p className="text-xs font-medium text-muted-foreground">Drag & drop files here or <span className="text-primary font-bold underline">click to browse</span></p></div></Card></div>
               <div className="lg:col-span-7"><Card className="border-none glass-card bg-secondary/5 rounded-[2.5rem] p-8 h-full flex flex-col justify-center"><div className="flex items-center justify-between mb-8"><p className="text-xs font-black uppercase tracking-widest text-primary">Uploading 2 files...</p><span className="text-lg font-black">68%</span></div><div className="space-y-6">{[{ name: 'TEQBASKET_System_Design_v1.2.pdf', weight: '124.8 MB', progress: 92 }, { name: 'UI_Assets_Pack.zip', weight: '283.1 MB', progress: 46 }].map((u, i) => (<div key={i} className="space-y-2.5"><div className="flex justify-between items-center px-1"><div className="flex items-center gap-3"><FileIcon className="w-4 h-4 text-primary/40" /><span className="text-[11px] font-bold truncate max-w-[300px]">{u.name} <span className="opacity-40 font-medium ml-2">({u.weight})</span></span></div><div className="flex items-center gap-4"><span className="text-[10px] font-black text-primary">{u.progress}%</span><X className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive cursor-pointer" /></div></div><Progress value={u.progress} className="h-1 bg-background/50 shadow-inner" /></div>))}</div></Card></div>
            </div>
            <Card className="border-none glass-card p-5 rounded-2xl shadow-xl"><div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"><div className="lg:col-span-4 relative group"><Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40 group-focus-within:text-primary transition-all" /><Input placeholder="Search files..." className="pl-12 h-11 bg-background shadow-inner rounded-xl text-xs" /></div><div className="lg:col-span-8 flex flex-wrap items-center justify-end gap-3">{['Category', 'Uploader', 'Date', 'Version'].map(f => (<Select key={f}><SelectTrigger className="h-10 rounded-xl bg-background border-border/50 min-w-[140px] text-[10px] font-bold"><SelectValue placeholder={f} /></SelectTrigger><SelectContent className="rounded-xl"></SelectContent></Select>))}<Button variant="ghost" className="h-10 px-6 rounded-xl font-black uppercase text-[10px]">RESET</Button></div></div></Card>
-           <div className="space-y-4">{['BLUEPRINT', 'AGREEMENT', 'INVOICE', 'DELIVERABLE', 'SOURCE CODE', 'IMAGES', 'OTHER'].map(category => (<Card key={category} className="border-none glass-card overflow-hidden shadow-2xl rounded-[1.5rem]"><header className="p-4 px-8 border-b border-border/20 bg-secondary/5 flex items-center justify-between group cursor-pointer hover:bg-secondary/10 transition-all"><div className="flex items-center gap-4"><div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center"><Folder className="w-4 h-4 text-primary opacity-60" /></div><div className="flex items-center gap-3"><h3 className="text-xs font-black uppercase tracking-widest">{category}</h3><Badge variant="outline" className="text-[8px] font-black rounded-full h-5 px-2 bg-background border-primary/20 text-primary">{MOCK_FILES.filter(f => f.category === category).length || 0}</Badge></div></div><ChevronDown className="w-4 h-4 opacity-40" /></header><CardContent className="p-0"><Table className="text-[11px]"><TableHeader className="bg-transparent border-none"><TableRow className="hover:bg-transparent border-b border-border/10"><TableHead className="pl-10 h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">FILENAME</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">TYPE</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">SIZE</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VERSION</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">UPLOADED BY</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VISIBILITY</TableHead><TableHead className="h-10 py-1 text-right pr-10 text-[8px] font-black text-muted-foreground/60 uppercase">ACTIONS</TableHead></TableRow></TableHeader><TableBody>{MOCK_FILES.filter(f => f.category === category).map(file => (<TableRow key={file.id} className="hover:bg-primary/[0.02] border-b border-border/10 last:border-0 h-11"><TableCell className="pl-10 font-bold text-foreground">{file.name}</TableCell><TableCell className="text-[10px] font-black opacity-60 uppercase">{file.type}</TableCell><TableCell className="text-[10px] font-bold opacity-60">{file.size}</TableCell><TableCell><Badge variant="outline" className="text-[8px] font-bold">{file.version}</Badge></TableCell><TableCell className="text-[10px] font-bold opacity-60">{file.uploader}</TableCell><TableCell><Badge variant="outline" className="text-[8px] font-black uppercase border-none bg-green-500/10 text-green-600">{file.visibility}</Badge></TableCell><TableCell className="text-right pr-10"><div className="flex justify-end gap-1.5"><Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 text-[9px] font-black uppercase"><Eye className="w-3.5 h-3.5" /> Preview</Button><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><DownloadIcon className="w-3.5 h-3.5" /></Button></div></TableCell></TableRow>))}</TableBody></Table></CardContent></Card>))}</div>
+           <div className="space-y-4">{['BLUEPRINT', 'AGREEMENT', 'INVOICE', 'DELIVERABLE', 'SOURCE CODE', 'IMAGES', 'OTHER'].map(category => (<Card key={category} className="border-none glass-card overflow-hidden shadow-2xl rounded-[1.5rem]"><header className="p-4 px-8 border-b border-border/20 bg-secondary/5 flex items-center justify-between group cursor-pointer hover:bg-secondary/10 transition-all"><div className="flex items-center gap-4"><div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center"><Folder className="w-4 h-4 text-primary opacity-60" /></div><div className="flex items-center gap-3"><h3 className="text-xs font-black uppercase tracking-widest">{category}</h3><Badge variant="outline" className="text-[8px] font-black rounded-full h-5 px-2 bg-background border-primary/20 text-primary">{MOCK_FILES.filter(f => f.category === category).length || 0}</Badge></div></div><ChevronDown className="w-4 h-4 opacity-40" /></header><CardContent className="p-0"><Table className="text-[11px]"><TableHeader className="bg-transparent border-none"><TableRow className="hover:bg-transparent border-b border-border/10"><TableHead className="pl-10 h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">FILENAME</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">TYPE</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">SIZE</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VERSION</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">UPLOADED BY</TableHead><TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VISIBILITY</TableHead><TableHead className="h-10 py-1 text-right pr-10 text-[8px] font-black text-muted-foreground/60 uppercase">ACTIONS</TableHead></TableRow></TableHeader><TableBody>{MOCK_FILES.filter(f => f.category === category).map(file => (<TableRow key={file.id} className="hover:bg-primary/[0.02] border-b border-border/10 last:border-0 h-11"><TableCell className="pl-10 font-bold text-foreground">{file.name}</TableCell><TableCell className="text-[10px] font-black opacity-60 uppercase">{file.type}</TableCell><TableCell className="text-[10px] font-bold opacity-60">{file.size}</TableCell><TableCell><Badge variant="outline" className="text-[8px] font-bold">{file.version}</Badge></TableCell><TableCell className="text-[10px] font-bold opacity-60">{file.uploader}</TableCell><TableCell><Badge variant="outline" className="text-[8px] font-black uppercase border-none bg-green-500/10 text-green-600">{file.visibility}</Badge></TableCell><TableCell className="text-right pr-10"><div className="flex justify-end gap-1.5"><Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 text-[9px] font-black uppercase"><Eye className="w-3.5 h-3.5" /> Preview</Button><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><Download className="w-3.5 h-3.5" /></Button></div></TableCell></TableRow>))}</TableBody></Table></CardContent></Card>))}</div>
         </TabsContent>
 
         <TabsContent value="blueprint" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-12"><h3 className="text-3xl font-black uppercase tracking-tight font-headline mb-6">Technical Narrative</h3><p className="text-lg font-medium text-muted-foreground leading-relaxed border-l-4 border-primary/20 pl-8">{project?.description || "No tactical narrative established."}</p></Card></TabsContent>
