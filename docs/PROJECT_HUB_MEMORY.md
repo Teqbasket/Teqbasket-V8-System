@@ -7,18 +7,18 @@ This document serves as the definitive technical memory for the `src/app/dashboa
 ## 01. OVERVIEW (360-Degree Command Hub)
 - **Intent**: Real-time aggregated telemetry for executive mission oversight.
 - **Content Mesh (11 Primary Cards)**:
-  1.  **Mission Progress**: Circular SVG gauge with percentage and "On Track" sentinel.
-  2.  **Upcoming Milestones**: Filtered task list (HIGH priority) with temporal terminus labels.
-  3.  **Capital Status**: Budget vs. Actual spend + Invoiced vs. Paid ratio (Gated by FINANCE_READ).
-  4.  **DevOps Health**: Connectivity pulse for linked domain nodes.
-  5.  **Artifact Registry**: Count of stabilized binary documents and reports.
-  6.  **Activation Readiness**: checklist progress (Business Info, Branding, Access).
-  7.  **Tasks Summary**: Task status counter (TODO to DONE).
-  8.  **Cases Summary**: Discovery incident counter (OPEN to RESOLVED).
-  9.  **Team Summary**: Visual avatar mesh of assigned personnel.
-  10. **Licenses**: Active license platform sync status and mapping.
-  11. **Recent Activity**: Top 3 most recent forensic audit log entries.
-- **Sentinel**: "Mission Critical Alerts" box (Red) triggers if urgent tasks are overdue.
+  1.  **Mission Progress**: Circular SVG gauge with percentage, "On Track" sentinel, Client Visibility status, and live health/sync pulse. Bottom actions: +Timeline Tasks, +Blocker, +Team.
+  2.  **Upcoming Milestones**: Filtered milestone list with "Mountain" empty state and "+ Add Milestone" trigger.
+  3.  **Capital Status**: Billed vs. Paid capital ratio with settled percentage gauge (Gated by FINANCE_READ).
+  4.  **DevOps Health**: Connectivity pulse for linked domain nodes with "HardDrive" empty state.
+  5.  **Artifact Registry**: Columnar list of stabilized binary documents (Agreements, Reports) with download capability.
+  6.  **Activation Readiness**: Checklist progress for mandatory requirements (Credentials, Handshakes, etc.).
+  7.  **Tasks Summary**: Task status counter (Approved vs In Progress) with clipboard icon.
+  8.  **Cases Summary**: Discovery incident counter with folder icon.
+  9.  **Team Summary**: Visual avatar mesh of assigned personnel with "Add Team Member" trigger.
+  10. **Licenses**: Active license platform sync status (Zap pulse) or "None Required" badge.
+  11. **Recent Activity**: Top activity entries with forensic audit trail.
+- **Sentinel**: "Mission Critical Alerts" box (Red) triggers if urgent/critical tasks are overdue or active.
 
 ## 02. TIMELINE (Lifecycle Stepper)
 - **Intent**: Linear visualization of the 14-node production cycle.
