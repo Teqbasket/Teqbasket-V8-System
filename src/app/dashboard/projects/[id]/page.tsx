@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -101,6 +100,7 @@ import {
   SearchX,
   Send,
   SendHorizontal,
+  Server,
   Settings,
   Settings2,
   ShieldAlert,
@@ -189,7 +189,7 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Hub - DEFINITIVE ARCHITECTURE v8.0
+ * APN Project Command Hub - DEFINITIVE ARCHITECTURE v9.0
  * 
  * Orchestrates a complete 15-node mission mesh with zero technical anomalies.
  * Enforces "Small Length" high-density aesthetics across every viewport.
@@ -522,7 +522,7 @@ export default function ProjectDetailNode() {
            </div>
         </TabsContent>
 
-        {/* 06. FILES HUB (SMALL LENGTH) */}
+        {/* 06. FILES HUB */}
         <TabsContent value="files" className="animate-fade-in-up mt-0 space-y-6">
            <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 px-2">
               <div className="space-y-1">
@@ -602,7 +602,7 @@ export default function ProjectDetailNode() {
               <div className="col-span-full pt-12 border-t border-border/20 grid grid-cols-1 md:grid-cols-3 gap-8">
                  <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border"><Avatar className="h-12 w-12 border-2"><AvatarFallback className="font-black">PO</AvatarFallback></Avatar><div><p className="text-[10px] font-black uppercase opacity-40">Project Owner</p><p className="font-black text-sm uppercase">Administrative Lead</p></div></div>
                  <div className="flex items-center justify-between p-6 bg-secondary/5 rounded-[2rem] border"><div><p className="text-[10px] font-black uppercase opacity-40">Blueprint Approval</p><p className="font-black text-sm uppercase text-orange-600">Pending Approval</p></div><button className="text-[8px] font-black uppercase py-1 px-3 bg-primary text-white rounded-lg">Approve</button></div>
-                 <div className="border rounded-[2rem] overflow-hidden"><header className="p-3 bg-secondary/10 flex items-center gap-3"><History className="w-3.5 h-3.5 text-primary" /><span className="text-[9px] font-black uppercase">Version History</span></header><Table className="text-[9px]"><TableBody>{[{v: '1.2', d: 'Jan 20', e: 'System Fix'}, {v: '1.1', d: 'Jan 18', e: 'Initial Node'}].map(v => (<TableRow key={v.v} className="h-8"><TableCell className="pl-4 font-black">v{v.v}</TableCell><TableCell className="opacity-60">{v.d}</TableCell><TableCell className="truncate max-w-[80px]">{v.e}</TableCell><TableCell className="text-right pr-4"><Download className="w-2.5 h-2.5 ml-auto" /></TableCell></TableRow>))}</TableBody></Table></div>
+                 <div className="border rounded-[2rem] overflow-hidden"><header className="p-3 bg-secondary/10 flex items-center gap-3"><HistoryIcon className="w-3.5 h-3.5 text-primary" /><span className="text-[9px] font-black uppercase">Version History</span></header><Table className="text-[9px]"><TableBody>{[{v: '1.2', d: 'Jan 20', e: 'System Fix'}, {v: '1.1', d: 'Jan 18', e: 'Initial Node'}].map(v => (<TableRow key={v.v} className="h-8"><TableCell className="pl-4 font-black">v{v.v}</TableCell><TableCell className="opacity-60">{v.d}</TableCell><TableCell className="truncate max-w-[80px]">{v.e}</TableCell><TableCell className="text-right pr-4"><Download className="w-2.5 h-2.5 ml-auto" /></TableCell></TableRow>))}</TableBody></Table></div>
               </div>
            </div>
         </TabsContent>
@@ -638,9 +638,25 @@ export default function ProjectDetailNode() {
         <TabsContent value="invoices" className="animate-fade-in-up mt-0"><Card className="border-none glass-card overflow-hidden"><Table><TableHeader><TableRow><TableHead className="pl-10">Invoice Node</TableHead><TableHead>Value</TableHead><TableHead>Status</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader><TableBody>{projectInvoices.map(inv => (<TableRow key={inv.id} className="h-11"><TableCell className="pl-10 font-bold text-sm">{inv.displayId}</TableCell><TableCell className="font-black text-sm text-primary">${inv.total?.toLocaleString()}</TableCell><TableCell><StatusIndicator status={inv.status} label={inv.status} /></TableCell><TableCell className="text-right pr-10"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button></Link></TableCell></TableRow>))}</TableBody></Table></Card></TabsContent>
         <TabsContent value="agreement" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-12 text-center space-y-8 rounded-[3rem]">{agreements.length === 0 ? <p className="text-xs font-black opacity-40">No signed agreement resolved</p> : agreements.map(a => (<div key={a.id} className="p-8 bg-secondary/5 rounded-3xl border border-border/40 flex justify-between items-center"><div><p className="font-black text-lg uppercase">{a.title}</p><p className="text-[9px] font-mono opacity-60">{a.displayId}</p></div><Link href={`/dashboard/agreements/${a.id}`}><Button variant="outline" className="rounded-xl font-black uppercase text-xs">View instrument</Button></Link></div>))}</Card></TabsContent>
         <TabsContent value="communication" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-16 text-center space-y-8 rounded-[3rem]"><MessageSquare className="w-10 h-10 text-primary mx-auto" /><p className="text-lg font-black uppercase">Chat Channels Synchronized</p><Button onClick={() => router.push('/dashboard/chat')} className="h-14 px-10 rounded-[1.5rem] bg-primary text-white font-black uppercase text-xs tracking-widest gap-3">Open Channel Mesh <ArrowRight className="w-4 h-4" /></Button></Card></TabsContent>
-        <TabsContent value="changes" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-12 text-center opacity-30"><HistoryIcon className="w-12 h-12 mx-auto mb-4" /><p className="text-[10px] font-black uppercase tracking-widest">Version Snapshots Registry</p></Card></TabsContent>
-        <TabsContent value="devops" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-12 text-center opacity-30"><Globe className="w-12 h-12 mx-auto mb-4" /><p className="text-[10px] font-black uppercase tracking-widest">Infrastructure Monitoring Active</p></Card></TabsContent>
-        <TabsContent value="activity" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-10"><HistoryIcon className="w-10 h-10 text-primary mb-6" /><h3 className="text-xl font-black uppercase">Registry Activity Log</h3><div className="space-y-4">No activity nodes resolved in current mesh.</div></Card></TabsContent>
+        
+        {/* 12. CHANGES HUB */}
+        <TabsContent value="changes" className="animate-fade-in-up mt-0 space-y-8">
+           <Card className="border-none glass-card p-10"><div className="flex items-center gap-4 mb-8"><div className="p-3 bg-primary/10 rounded-xl"><HistoryIcon className="w-6 h-6 text-primary" /></div><h3 className="text-xl font-black uppercase">Version Snapshots Registry</h3></div><div className="space-y-4">{[{v: '1.2.0', d: 'Jan 24, 2026', e: 'Stabilized database mesh.', s: 'LIVE'}, {v: '1.1.5', d: 'Jan 20, 2026', e: 'Refined UI patterns.', s: 'ARCHIVED'}].map(v => (<div key={v.v} className="p-6 bg-secondary/5 border border-border/30 rounded-2xl flex items-center justify-between group hover:border-primary/20 transition-all"><div><div className="flex items-center gap-3"><span className="font-black text-lg">v{v.v}</span><Badge variant="outline" className="text-[7px] font-black">{v.s}</Badge></div><p className="text-xs font-medium text-muted-foreground mt-1">{v.e}</p></div><div className="text-right"><p className="text-[9px] font-black uppercase opacity-40">{v.d}</p><Button variant="ghost" size="sm" className="h-8 px-4 text-[9px] font-black uppercase gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-all">Compare <ArrowUpRight className="w-3 h-3" /></Button></div></div>))}</div></Card>
+        </TabsContent>
+
+        {/* 13. DEVOPS HUB */}
+        <TabsContent value="devops" className="animate-fade-in-up mt-0 space-y-8">
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <Card className="border-none glass-card p-10 space-y-6 rounded-[2rem]"><div className="flex items-center gap-4"><div className="w-12 h-12 bg-green-500/10 rounded-2xl flex items-center justify-center"><Globe className="w-6 h-6 text-green-600" /></div><h4 className="text-xl font-black uppercase">Infrastructure Mesh</h4></div><div className="space-y-4"><div className="p-4 bg-background border border-border/50 rounded-2xl flex justify-between items-center"><p className="text-xs font-black uppercase">Primary Endpoint</p><StatusIndicator status="UP" label="HEALTHY" /></div><div className="p-4 bg-background border border-border/50 rounded-2xl flex justify-between items-center"><p className="text-xs font-black uppercase">Mesh Latency</p><span className="text-xs font-black text-primary">42ms</span></div></div></Card>
+              <Card className="border-none glass-card p-10 space-y-6 rounded-[2rem]"><div className="flex items-center gap-4"><div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center"><Server className="w-6 h-6 text-primary" /></div><h4 className="text-xl font-black uppercase">Node Monitoring</h4></div><div className="space-y-4">{['SSL/TLS Handshake', 'Database Sync', 'Binary Store'].map(node => (<div key={node} className="flex items-center justify-between text-xs font-bold"><span className="opacity-60">{node}</span><div className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /><span className="text-[10px] font-black uppercase">STABLE</span></div></div>))}</div></Card>
+           </div>
+        </TabsContent>
+
+        {/* 14. ACTIVITY HUB */}
+        <TabsContent value="activity" className="animate-fade-in-up mt-0 space-y-8">
+           <Card className="border-none glass-card overflow-hidden"><header className="p-8 border-b border-border/20 bg-secondary/5 flex items-center gap-4"><Activity className="w-6 h-6 text-primary" /><h3 className="text-xl font-black uppercase">Forensic Audit Ledger</h3></header><Table className="text-[11px]"><TableBody>{[{a: 'PROJECT_ACTIVATED', u: 'cto@apn.ca', d: 'Jan 24 14:12'}, {a: 'TRANSACTION_SETTLED', u: 'cfo@apn.ca', d: 'Jan 22 10:05'}, {a: 'FILE_PROPAGATED', u: 'agent@apn.ca', d: 'Jan 21 09:45'}].map((log, i) => (<TableRow key={i} className="h-11 hover:bg-secondary/5 border-b border-border/10 last:border-0"><TableCell className="pl-10"><div className="flex items-center gap-3"><div className="w-2 h-2 rounded-full bg-primary/20" /><span className="font-black uppercase tracking-tight">{log.a}</span></div></TableCell><TableCell className="opacity-60 font-bold">{log.u}</TableCell><TableCell className="text-right pr-10 text-[9px] font-black uppercase opacity-40">{log.d}</TableCell></TableRow>))}</TableBody></Table></Card>
+        </TabsContent>
+
         <TabsContent value="completion" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-16 text-center space-y-10 rounded-[3rem]"><Rocket className="w-12 h-12 text-primary mx-auto animate-pulse" /><h3 className="text-4xl font-black uppercase tracking-tight">Mission Stabilization</h3><Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] bg-primary text-white font-black uppercase text-xs tracking-widest">Execute Final Stabilization</Button></Card></TabsContent>
       </Tabs>
 
