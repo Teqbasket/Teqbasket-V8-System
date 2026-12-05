@@ -456,48 +456,244 @@ export default function ProjectDetailNode() {
         </TabsContent>
 
         {/* --- 02. TIMELINE HUB --- */}
-        <TabsContent value="timeline" className="animate-fade-in-up space-y-12 mt-0">
-          <Card className="border-none glass-card p-10 overflow-x-auto no-scrollbar rounded-[3rem] shadow-2xl">
-             <div className="min-w-[1200px] space-y-10">
-                <div className="flex justify-between items-center px-4"><h3 className="text-xl font-black uppercase tracking-tight font-headline">Project Lifecycle</h3><div className="flex gap-8 text-[9px] font-black uppercase tracking-widest text-muted-foreground"><div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full border-2 border-primary" /> Current</div><div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-primary/20" /> Upcoming</div><div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-green-500" /> Completed</div></div></div>
-                <div className="relative flex justify-between items-center px-10 py-6"><div className="absolute left-10 right-10 h-0.5 bg-border/40 top-1/2 -translate-y-1/2 z-0" />
-                   {[
-                     'PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'DOCUMENTS', 'PORTFOLIO_DRAFT', 'REVIEW_REQUEST', 'MONITORING', 'MAINTENANCE'
-                   ].map((stepLabel, idx) => {
-                     const isCurrent = project.status === stepLabel;
-                     const stepIndex = [
-                       'PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'DOCUMENTS', 'PORTFOLIO_DRAFT', 'REVIEW_REQUEST', 'MONITORING', 'MAINTENANCE'
-                     ].indexOf(project.status);
-                     const isPassed = idx < stepIndex;
-                     return (
-                       <div key={stepLabel} className="relative z-10 flex flex-col items-center gap-4 group"><div className={cn("w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all duration-700", isCurrent ? "bg-primary border-primary scale-125 shadow-xl shadow-primary/30" : isPassed ? "bg-green-500 border-green-500" : "bg-background border-border/60")}>{isPassed ? <Check className="w-4 h-4 text-white" /> : <div className={cn("w-2 h-2 rounded-full", isCurrent ? "bg-white animate-pulse" : "bg-border/40")} />}</div><span className={cn("text-[8px] font-black uppercase tracking-widest text-center max-w-[80px] leading-tight transition-colors", isCurrent ? "text-primary" : "text-muted-foreground opacity-60 group-hover:opacity-100")}>{stepLabel.replace(/_/g, ' ')}</span></div>
-                     );
-                   })}
+        <TabsContent value="timeline" className="animate-fade-in-up space-y-6 mt-0">
+          {/* PROJECT LIFECYCLE */}
+          <Card className="border-none glass-card p-8 rounded-[2rem] shadow-xl overflow-hidden">
+            <div className="flex justify-between items-start mb-10">
+              <div className="flex gap-4">
+                <div className="p-3 bg-secondary/50 rounded-xl border border-border/50">
+                  <Workflow className="w-6 h-6 text-primary" />
                 </div>
-             </div>
-          </Card>
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-             <div className="lg:col-span-3 grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="space-y-1">
+                  <h3 className="text-xl font-black uppercase tracking-tight">Project Lifecycle</h3>
+                  <p className="text-xs font-medium text-muted-foreground">Track the project's end-to-end lifecycle from planning to archival.</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground opacity-60">
+                <Info className="w-3.5 h-3.5" />
+                Lifecycle is standard and applies to all projects.
+              </div>
+            </div>
+
+            <div className="relative px-12 py-12">
+              <div className="absolute left-16 right-16 h-1 bg-secondary/30 top-1/2 -translate-y-1/2 z-0" />
+              <div className="flex justify-between relative z-10">
                 {[
-                  { label: 'Start Date', val: project.startDate, icon: Calendar },
-                  { label: 'Target Date', val: project.targetDate, icon: Flag, color: 'text-primary' },
-                  { label: 'Completion', val: project.actualCompletionDate, icon: CheckCircle2, color: 'text-green-500' },
-                  { label: 'Next Milestone', val: 'Discovery Sync', icon: Workflow, color: 'text-accent' }
-                ].map((stat, i) => (
-                  <Card key={i} className="border-none glass-card p-6 rounded-2xl flex items-center gap-4"><div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/10"><stat.icon className={cn("w-5 h-5", stat.color || "text-primary")} /></div><div><p className="text-[8px] font-black uppercase text-muted-foreground opacity-60 tracking-widest">{stat.label}</p><p className="text-xs font-bold">{typeof stat.val === 'string' ? stat.val : (stat.val ? format(resolveDate(stat.val)!, 'MMM dd, yyyy') : '---')}</p></div></Card>
-                ))}
-             </div>
-             <div className="lg:col-span-1"><Button className="w-full h-full min-h-[80px] rounded-2xl gap-3 font-black uppercase text-xs tracking-widest bg-primary text-white shadow-2xl"><Plus className="w-5 h-5" /> Add Milestone</Button></div>
-             <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-8">
-                <Card className="border-none glass-card rounded-[3rem] overflow-hidden"><CardHeader className="p-10 pb-4 border-b border-border/10 bg-secondary/5 flex flex-row items-center justify-between"><div className="flex items-center gap-3"><Calendar className="w-6 h-6 text-primary" /><CardTitle className="text-xl font-black uppercase">Schedule</CardTitle></div></CardHeader><CardContent className="p-0 flex flex-col items-center justify-center min-h-[400px] text-center space-y-6"><div className="w-24 h-24 bg-primary/5 rounded-[2.5rem] flex items-center justify-center border-2 border-dashed border-primary/10 shadow-inner"><Mountain className="w-10 h-10 text-primary opacity-20" /></div><div className="space-y-2"><p className="text-lg font-black uppercase">No milestones added yet.</p></div></CardContent></Card>
-                <Card className="border-none glass-card rounded-[3rem] overflow-hidden"><CardHeader className="p-10 pb-4 border-b border-border/10 bg-secondary/5"><div className="flex items-center gap-3"><Activity className="w-6 h-6 text-primary" /><CardTitle className="text-xl font-black uppercase">Events</CardTitle></div></CardHeader><CardContent className="p-0 flex flex-col items-center justify-center min-h-[400px] text-center space-y-6"><div className="w-24 h-24 bg-secondary/10 rounded-[2.5rem] flex items-center justify-center"><MessageSquare className="w-10 h-10 text-primary opacity-20" /></div><p className="text-[10px] font-black uppercase text-muted-foreground opacity-40">No events recorded</p></CardContent></Card>
-             </div>
-             <div className="lg:col-span-1 space-y-8">
-                <Card className="border-none glass-card p-10 space-y-8 rounded-[3rem] shadow-2xl"><h3 className="text-sm font-black uppercase tracking-[0.25em] text-primary flex items-center gap-2"><Bell className="w-4 h-4" /> Reminders</h3><div className="space-y-6">
-                      {[14, 7, 3, 1].map(days => (
-                        <div key={days} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all group"><div className="flex items-center gap-4"><div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center text-[10px] font-black">{days}d</div><span className="text-[10px] font-bold text-muted-foreground uppercase">{days} Day Alert</span></div><Badge variant="outline" className="text-[7px] font-black opacity-30 group-hover:opacity-100">CONFIGURABLE</Badge></div>
+                  'PLANNING', 'APPROVED', 'ACTIVE', 'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 
+                  'COMPLETED', 'PUBLISHED', 'ARCHIVED', 'ON_HOLD', 'CANCELLED'
+                ].map((status, idx) => {
+                  const isCurrent = project?.status === status;
+                  const statusIdx = ['PLANNING', 'APPROVED', 'ACTIVE', 'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'PUBLISHED', 'ARCHIVED', 'ON_HOLD', 'CANCELLED'].indexOf(project?.status || 'PLANNING');
+                  const isPassed = idx < statusIdx;
+                  
+                  return (
+                    <div key={status} className="flex flex-col items-center gap-3">
+                      <div className={cn(
+                        "w-10 h-10 rounded-full border-4 flex items-center justify-center transition-all duration-700",
+                        isCurrent ? "bg-green-500 border-green-200 scale-125 shadow-xl shadow-green-500/20" : 
+                        isPassed ? "bg-green-500 border-green-500" : "bg-background border-border/60"
+                      )}>
+                        {isPassed ? <Check className="w-5 h-5 text-white" /> : <div className={cn("w-2 h-2 rounded-full", isCurrent ? "bg-white" : "bg-border")} />}
+                      </div>
+                      <span className={cn("text-[9px] font-black uppercase tracking-widest text-center max-w-[80px] leading-tight", isCurrent ? "text-green-600" : "text-muted-foreground opacity-60")}>
+                        {status.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-8 pt-8 border-t border-border/10 justify-center">
+               <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full bg-green-500" />
+                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Current Stage ({project?.status})</span>
+               </div>
+               <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full border-2 border-border" />
+                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Upcoming Stage</span>
+               </div>
+               <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full bg-green-500 flex items-center justify-center">
+                     <Check className="w-2 h-2 text-white" />
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Completion Stage</span>
+               </div>
+            </div>
+          </Card>
+
+          {/* DATE RIBBON */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            {[
+              { label: 'START DATE', val: project?.startDate, icon: Calendar },
+              { label: 'TARGET DATE', val: project?.targetDate, icon: TargetIcon, isBold: true },
+              { label: 'ACTUAL COMPLETION DATE', val: project?.actualCompletionDate, icon: CheckCircle2 },
+              { label: 'NEXT MILESTONE', val: 'Not set', icon: Flag }
+            ].map((item, i) => (
+              <Card key={i} className="border-none glass-card p-6 rounded-2xl flex items-center gap-4">
+                <item.icon className="w-5 h-5 text-primary opacity-60" />
+                <div className="space-y-0.5">
+                   <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{item.label}</p>
+                   <p className={cn("text-xs font-bold", item.isBold && "text-sm font-black")}>
+                     {typeof item.val === 'string' ? item.val : (item.val ? format(resolveDate(item.val)!, 'MMM dd, yyyy') : 'Not set')}
+                   </p>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          {/* MILESTONES (GANTT / SCHEDULE) */}
+          <Card className="border-none glass-card rounded-[2rem] overflow-hidden shadow-2xl">
+            <CardHeader className="p-8 border-b border-border/10 bg-secondary/5 flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="flex gap-4">
+                <div className="p-3 bg-primary/10 rounded-xl">
+                   <Calendar className="w-6 h-6 text-primary" />
+                </div>
+                <div className="space-y-1">
+                   <CardTitle className="text-xl font-black uppercase">Milestones (Gantt / Schedule)</CardTitle>
+                   <p className="text-xs font-medium text-muted-foreground">Plan, track, and manage key milestones, owners, and dependencies.</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Button className="h-10 px-6 rounded-xl gap-2 font-black uppercase text-[10px] bg-primary text-white shadow-xl">+ Add Milestone</Button>
+                <Button variant="outline" className="h-10 px-6 rounded-xl gap-2 font-black uppercase text-[10px] border-border/50"><Edit3 className="w-3.5 h-3.5" /> Edit</Button>
+                <Button variant="outline" className="h-10 px-4 rounded-xl border-border/50 font-black uppercase text-[10px]">More <ChevronDown className="ml-2 w-4 h-4" /></Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-secondary/10 hover:bg-secondary/10">
+                    <TableHead className="pl-8 uppercase">Milestone</TableHead>
+                    <TableHead className="uppercase">Owner</TableHead>
+                    <TableHead className="uppercase">Planned Date</TableHead>
+                    <TableHead className="uppercase">Status</TableHead>
+                    <TableHead className="uppercase">Dependencies</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                   <TableRow>
+                      <TableCell colSpan={5} className="p-20 text-center">
+                         <div className="flex flex-col items-center justify-center space-y-6">
+                            <div className="w-24 h-24 bg-secondary/5 rounded-2xl flex items-center justify-center border-2 border-dashed border-border/50">
+                               <div className="relative">
+                                  <Calendar className="w-10 h-10 text-primary opacity-20" />
+                                  <PlusCircle className="absolute -bottom-1 -right-1 w-5 h-5 text-green-500" />
+                               </div>
+                            </div>
+                            <div className="space-y-2">
+                               <p className="text-lg font-black uppercase">No milestones added yet</p>
+                               <p className="text-xs font-medium text-muted-foreground max-w-sm mx-auto">
+                                  Create milestones to define the project schedule, track progress, and manage dependencies.
+                               </p>
+                            </div>
+                            <Button className="h-11 px-10 rounded-2xl gap-3 bg-primary text-white font-black uppercase text-[10px]">+ Add Milestone</Button>
+                         </div>
+                      </TableCell>
+                   </TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* TWO COLUMN ROW */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+             {/* TIMELINE EVENTS */}
+             <Card className="border-none glass-card rounded-[2rem] overflow-hidden shadow-xl flex flex-col">
+                <CardHeader className="p-8 border-b border-border/10 bg-secondary/5 flex flex-row items-center justify-between">
+                   <div className="flex gap-4">
+                      <div className="p-3 bg-primary/10 rounded-xl">
+                         <Layers className="w-6 h-6 text-primary" />
+                      </div>
+                      <div className="space-y-1">
+                         <CardTitle className="text-xl font-black uppercase">Timeline Events</CardTitle>
+                         <p className="text-[10px] font-medium text-muted-foreground max-w-[280px] leading-relaxed">
+                            Chronological record of key project activities...
+                         </p>
+                      </div>
+                   </div>
+                   <Button variant="outline" className="h-9 px-4 rounded-xl border-border/50 font-black uppercase text-[9px]">More <ChevronDown className="ml-1.5 w-3.5 h-3.5" /></Button>
+                </CardHeader>
+                <CardContent className="flex-1 p-16 flex flex-col items-center justify-center text-center space-y-6">
+                   <div className="w-20 h-20 bg-secondary/5 rounded-full flex items-center justify-center border-2 border-dashed border-border/50 opacity-40">
+                      <MessageSquare className="w-10 h-10 text-muted-foreground" />
+                   </div>
+                   <div className="space-y-2">
+                      <p className="text-base font-black uppercase">No timeline events yet</p>
+                      <p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[240px]">
+                         Project events will appear here, such as project creation, activation, team assignments, status changes, updates, and communications.
+                      </p>
+                   </div>
+                </CardContent>
+             </Card>
+
+             {/* DEADLINE REMINDER SCHEDULE */}
+             <Card className="border-none glass-card rounded-[2rem] overflow-hidden shadow-xl">
+                <CardHeader className="p-8 border-b border-border/10 bg-secondary/5 flex flex-row items-center justify-between">
+                   <div className="flex gap-4">
+                      <div className="p-3 bg-primary/10 rounded-xl">
+                         <Bell className="w-6 h-6 text-primary" />
+                      </div>
+                      <div className="space-y-1">
+                         <CardTitle className="text-xl font-black uppercase">Deadline Reminder Schedule</CardTitle>
+                         <p className="text-[10px] font-medium text-muted-foreground">Automated reminders for the guide's deadlines.</p>
+                      </div>
+                   </div>
+                   <Button variant="outline" className="h-9 px-4 rounded-xl border-border/50 font-black uppercase text-[9px] gap-2"><Edit3 className="w-3.5 h-3.5" /> Edit</Button>
+                </CardHeader>
+                <CardContent className="p-8 space-y-6">
+                   <div className="p-4 bg-primary/5 rounded-xl border border-primary/20 flex items-center gap-3">
+                      <Info className="w-4 h-4 text-primary" />
+                      <p className="text-[10px] font-bold text-primary uppercase tracking-widest">Reminders start after a target date is set.</p>
+                   </div>
+                   
+                   <div className="space-y-3 relative">
+                      <div className="absolute left-[19px] top-4 bottom-4 w-0.5 bg-border/40" />
+                      {[
+                        { days: 14, label: '14 DAYS BEFORE' },
+                        { days: 7, label: '7 DAYS BEFORE' },
+                        { days: 3, label: '3 DAYS BEFORE' },
+                        { days: 1, label: '1 DAY BEFORE' },
+                        { days: 0, label: 'DUE DATE', color: 'text-green-500', bg: 'bg-green-500/10', border: 'border-green-500/20' },
+                        { days: -1, label: 'OVERDUE', color: 'text-destructive', bg: 'bg-destructive/5', border: 'border-destructive/20' }
+                      ].map((rem, i) => (
+                        <div key={i} className="relative z-10 flex items-center justify-between p-4 bg-background/50 rounded-2xl border border-border/50">
+                           <div className="flex items-center gap-4">
+                              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", rem.bg || "bg-secondary/10", rem.border || "border-border/50")}>
+                                 <Calendar className={cn("w-5 h-5", rem.color || "text-muted-foreground")} />
+                              </div>
+                              <span className={cn("text-[10px] font-black uppercase tracking-widest", rem.color || "text-foreground")}>{rem.label}</span>
+                           </div>
+                           <Badge variant="outline" className="text-[7px] font-black px-3 h-5 bg-secondary/20">CONFIGURABLE</Badge>
+                        </div>
                       ))}
-                   </div></Card>
+                   </div>
+
+                   <div className="p-4 bg-green-500/5 rounded-xl border border-green-500/20 flex gap-4">
+                      <ShieldCheck className="w-5 h-5 text-green-600 shrink-0" />
+                      <p className="text-[9px] font-bold text-green-700 leading-relaxed uppercase tracking-widest">
+                         Reminders are configured and delivered according to your user and channel preferences (e.g., in-app, email, etc.).
+                      </p>
+                   </div>
+                </CardContent>
+             </Card>
+          </div>
+
+          {/* ACTIVATION READINESS (Bottom Left) */}
+          <div className="grid grid-cols-1 md:grid-cols-3">
+             <Card className="border-none glass-card p-6 rounded-[2rem] shadow-lg">
+                <h4 className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 mb-6"><TargetIcon className="w-4 h-4 text-primary" /> Activation Readiness</h4>
+                <div className="space-y-2">
+                   {['TEST — SECURITY CREDENTIALS', 'TEST — DOMAIN HANDSHAKE', 'TEST — SECURITY CREDENTIALS', 'TEST — SECURITY CREDENTIALS'].map((test, i) => (
+                     <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-secondary/5 border border-transparent hover:border-border/50 transition-all group">
+                        <span className="text-[9px] font-black uppercase opacity-60 group-hover:opacity-100">{test}</span>
+                        <div className="w-4 h-4 rounded-full border-2 border-border" />
+                     </div>
+                   ))}
+                </div>
+             </Card>
+             <div className="col-span-2 flex items-center justify-center p-12 opacity-30 select-none">
+                <p className="text-[8px] font-black uppercase tracking-[0.6em]">APN BUSINESS OS • GLOBAL MISSION REGISTRY • PROTECTED IDENTITY MESH</p>
              </div>
           </div>
         </TabsContent>
@@ -751,14 +947,14 @@ export default function ProjectDetailNode() {
       </Dialog>
 
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-        <DialogContent className="glass-card border-none max-md rounded-[2.5rem] p-12 text-center">
+        <DialogContent className="glass-card border-none max-md rounded-[2.5rem] p-12 text-center shadow-3xl">
            <DialogHeader className="space-y-6"><Rocket className="w-12 h-12 text-primary mx-auto animate-pulse" /><DialogTitle className="text-4xl font-black uppercase">Mission Terminus</DialogTitle></DialogHeader>
            <div className="py-8 space-y-2 text-left"><Label className="text-[10px] font-black uppercase text-primary ml-1">Final Production URL</Label><Input placeholder="https://..." className="h-12 rounded-xl" value={completionForm.liveApplicationUrl} onChange={e => setCompletionForm({liveApplicationUrl: e.target.value})} /></div>
            <DialogFooter className="gap-3"><Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} className="flex-1">Abort</Button><Button onClick={handleFinalizeCompletion} disabled={!completionForm.liveApplicationUrl} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">Confirm Stabilization</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       
-      <div className="pt-20 text-center opacity-30 select-none border-t border-border/20">
+      <div className="pt-20 text-center opacity-30 select-none border-t border-border/10">
          <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
          <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4 leading-loose">APN BUSINESS OS • GLOBAL MISSION REGISTRY • PROTECTED IDENTITY MESH</p>
       </div>
