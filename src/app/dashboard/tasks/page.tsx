@@ -51,6 +51,11 @@ import {
   MessageSquare,
   Code,
   Binary,
+  Check,
+  ChevronDown,
+  Info,
+  ShieldAlert,
+  Rocket,
   File as FileIcon
 } from 'lucide-react';
 import Link from 'next/link';
@@ -88,11 +93,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'APPROVED', 'DONE'];
 const TASK_PRIORITY_OPTIONS = [
-  { id: 'LOW', label: 'Low' },
-  { id: 'NORMAL', label: 'Medium' },
-  { id: 'HIGH', label: 'High' },
-  { id: 'URGENT', label: 'Urgent' },
-  { id: 'CRITICAL', label: 'Critical' }
+  { id: 'LOW', label: 'LOW', color: 'bg-green-500/10 text-green-600 border-green-500/20' },
+  { id: 'NORMAL', label: 'MEDIUM', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
+  { id: 'HIGH', label: 'HIGH', color: 'bg-orange-500/10 text-orange-600 border-orange-500/20' },
+  { id: 'URGENT', label: 'URGENT', color: 'bg-destructive text-destructive-foreground border-destructive/20' }
 ];
 
 const ICON_MAP: Record<string, any> = {
@@ -112,6 +116,7 @@ export default function GlobalTaskRegistry() {
   const [isProcessing, setIsProcessing] = useState<string | boolean>(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [checklistInput, setChecklistInput] = useState('');
   const attachmentInputRef = useRef<HTMLInputElement>(null);
 
   const { user } = useUser();
@@ -121,6 +126,7 @@ export default function GlobalTaskRegistry() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
+  // --- REGISTRY CONSTRAINTS ---
   const taskConstraints = useMemo(() => {
     if (!profile || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
@@ -133,19 +139,23 @@ export default function GlobalTaskRegistry() {
   const { data: tasks, loading: loadingTasks, error: errorTasks } = useQueryMesh<any>('tasks', taskConstraints, 200, permissionsLoaded);
   const { data: projects, loading: loadingProjects } = useFetchMesh<any>('projects', [], 100, permissionsLoaded);
   const { data: staff, loading: loadingStaff } = useFetchMesh<any>('staff_members', [], 100, isStaffMember);
+  const { data: clients } = useFetchMesh<any>('clients', [], 100, isStaffMember);
 
   const [form, setForm] = useState({
     title: '',
     description: '',
     projectId: '',
     clientId: '',
+    systemId: 'CORE',
     priority: 'NORMAL',
     status: 'TODO',
     assignees: [] as string[],
     estimatedHours: '',
     startDate: '',
     dueDate: '',
-    attachments: [] as any[]
+    checklist: [] as { id: string; label: string; completed: boolean }[],
+    attachments: [] as any[],
+    dependencies: [] as string[]
   });
 
   const workloadMesh = useMemo(() => {
@@ -162,10 +172,6 @@ export default function GlobalTaskRegistry() {
 
   const activeProject = useMemo(() => projects.find(p => p.id === form.projectId), [projects, form.projectId]);
 
-  const handleTitleChange = (title: string) => {
-    setForm((prev: any) => ({ ...prev, title }));
-  };
-
   const handleOpenDialog = (task: any = null) => {
     if (task) {
       setSelectedTask(task);
@@ -174,19 +180,23 @@ export default function GlobalTaskRegistry() {
         description: task.description || '',
         projectId: task.projectId || '',
         clientId: task.clientId || '',
+        systemId: task.systemId || 'CORE',
         priority: task.priority || 'NORMAL',
         status: task.status || 'TODO',
         assignees: task.assignees || [],
         estimatedHours: task.estimatedHours?.toString() || '',
         startDate: task.startDate || '',
         dueDate: task.dueDate || '',
-        attachments: task.attachments || []
+        checklist: task.checklist || [],
+        attachments: task.attachments || [],
+        dependencies: task.dependencies || []
       });
     } else {
       setSelectedTask(null);
       setForm({
-        title: '', description: '', projectId: '', clientId: '', priority: 'NORMAL', status: 'TODO',
-        assignees: [], estimatedHours: '', startDate: '', dueDate: '', attachments: []
+        title: '', description: '', projectId: '', clientId: '', systemId: 'CORE',
+        priority: 'NORMAL', status: 'TODO', assignees: [], estimatedHours: '',
+        startDate: '', dueDate: '', checklist: [], attachments: [], dependencies: []
       });
     }
     setIsDialogOpen(true);
@@ -211,7 +221,7 @@ export default function GlobalTaskRegistry() {
         : await createTaskNode(payload);
 
       if (result.success) {
-        toast({ title: selectedTask ? "Task Node Updated" : "Task Initialized", description: "Registry synchronized successfully." });
+        toast({ title: selectedTask ? "Task Node Updated" : "Task Initialized" });
         setIsDialogOpen(false);
       } else {
         toast({ variant: "destructive", title: "Action Failed", description: result.error });
@@ -219,6 +229,15 @@ export default function GlobalTaskRegistry() {
     } finally {
       setIsProcessing(null);
     }
+  };
+
+  const addChecklistItem = () => {
+    if (!checklistInput.trim()) return;
+    setForm(prev => ({
+      ...prev,
+      checklist: [...prev.checklist, { id: Math.random().toString(36).slice(2), label: checklistInput.trim(), completed: false }]
+    }));
+    setChecklistInput('');
   };
 
   const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -242,10 +261,8 @@ export default function GlobalTaskRegistry() {
           uploadedAt: new Date().toISOString()
         };
         setForm(prev => ({ ...prev, attachments: [...prev.attachments, attachment] }));
-        toast({ title: "Artifact Synchronized" });
+        toast({ title: "Artifact Stabilized" });
       }
-    } catch (err: any) {
-      toast({ variant: 'destructive', title: 'Upload Failed', description: err.message });
     } finally {
       setUploadProgress(0);
       if (attachmentInputRef.current) attachmentInputRef.current.value = '';
@@ -254,71 +271,41 @@ export default function GlobalTaskRegistry() {
 
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
-      const matchesSearch = task.title?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          task.displayId?.toLowerCase().includes(searchQuery.toLowerCase());
-      
+      const matchesSearch = (task.title || '').toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          (task.displayId || '').toLowerCase().includes(searchQuery.toLowerCase());
       const matchesProject = projectFilter === 'ALL' || task.projectId === projectFilter;
       const matchesStatus = statusFilter === 'ALL' || task.status === statusFilter;
       const matchesPriority = priorityFilter === 'ALL' || task.priority === priorityFilter;
       const matchesAssignee = assigneeFilter === 'ALL' || task.assignees?.includes(assigneeFilter);
-
       return matchesSearch && matchesProject && matchesStatus && matchesPriority && matchesAssignee;
     });
   }, [tasks, searchQuery, projectFilter, statusFilter, priorityFilter, assigneeFilter]);
 
-  const renderDiagnosticPanel = (error: any) => {
-    if (!error || !isStaffMember) return null;
-    const msg = error.message || '';
-    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+  const taskIDPreview = useMemo(() => {
+    const year = new Date().getFullYear();
+    const count = (tasks.length + 1).toString().padStart(4, '0');
+    const projectPart = activeProject?.displayId?.split('-').pop() || '000000';
+    return `APN-TSK-${year}-${projectPart}-${count}`;
+  }, [tasks, activeProject]);
 
-    return (
-      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
-        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
-           <Terminal className="w-6 h-6 text-destructive" />
-           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
-        </div>
-        <div className="p-4 bg-background/5 rounded-xl border border-border/50">
-           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
-        </div>
-        <div className="flex gap-4">
-           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase">
-              <Copy className="w-4 h-4" /> Copy Error Details
-           </Button>
-        </div>
-      </div>
-    );
-  };
+  const workloadStatus = useMemo(() => {
+    const totalAssigned = form.assignees.length;
+    if (totalAssigned === 0) return { status: 'pending', msg: 'Awaiting personnel assignment.' };
+    
+    const overloaded = form.assignees.some(uid => (workloadMesh[uid] || 0) >= 3);
+    if (overloaded) return { status: 'warning', msg: 'Personnel capacity threshold reached.' };
+    
+    return { status: 'success', msg: 'No workload issues. Assignees are within acceptable workload.' };
+  }, [form.assignees, workloadMesh]);
 
-  const toggleStaffMember = (uid: string) => {
-    setForm(prev => {
-      const current = prev.assignees || [];
-      const updated = current.includes(uid) 
-        ? current.filter(id => id !== uid) 
-        : [...current, uid];
-      return { ...prev, assignees: updated };
-    });
-  };
-
-  if (!permissionsLoaded || loadingTasks || loadingProjects || (isStaffMember && loadingStaff)) {
-    return (
-      <div className="flex flex-col items-center justify-center p-24 space-y-4">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Synchronizing Global Task Mesh...</p>
-      </div>
-    );
-  }
+  if (!permissionsLoaded) return <div className="flex items-center justify-center p-24"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>;
 
   return (
     <div className="space-y-8 md:space-y-12 pb-32 animate-fade-in-up">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">
-            Global Tasks
-          </h1>
-          <p className="text-muted-foreground text-lg font-medium max-xl">
-            Technical delivery monitoring across the entire production mesh.
-          </p>
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">Global Tasks</h1>
+          <p className="text-muted-foreground text-sm md:text-lg font-medium max-xl">Technical delivery monitoring across the entire production mesh.</p>
         </div>
         <div className="flex gap-4">
           <Button variant="outline" onClick={() => window.location.reload()} className="gap-2 h-12 rounded-2xl border-primary/20 text-primary">
@@ -334,353 +321,395 @@ export default function GlobalTaskRegistry() {
 
       <Card className="border-none glass-card p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div className="relative col-span-1 lg:col-span-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input 
-              placeholder="Query task..." 
-              className="pl-12 h-11 rounded-xl bg-background/50 border-border/50"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          <Select value={projectFilter} onValueChange={setProjectFilter}>
-            <SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50">
-              <SelectValue placeholder="All Projects" />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-               <SelectItem value="ALL">ALL PROJECTS</SelectItem>
-               {projects.map(p => <SelectItem key={p.id} value={p.id}>{(p.title || 'Untitled Project').toUpperCase()}</SelectItem>)}
-            </SelectContent>
-          </Select>
-
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50">
-              <SelectValue placeholder="All Statuses" />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-               <SelectItem value="ALL">ALL STATUSES</SelectItem>
-               {TASK_STATUS_OPTIONS.map(s => (
-                 <SelectItem key={s} value={s}>{s}</SelectItem>
-               ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-            <SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50">
-              <SelectValue placeholder="All Priorities" />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-               <SelectItem value="ALL">ALL PRIORITIES</SelectItem>
-               {TASK_PRIORITY_OPTIONS.map(p => (
-                 <SelectItem key={p.id} value={p.id}>{p.label?.toUpperCase()}</SelectItem>
-               ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={assigneeFilter} onValueChange={setAssigneeFilter}>
-            <SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50">
-              <SelectValue placeholder="All Assignees" />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-               <SelectItem value="ALL">ALL ASSIGNEES</SelectItem>
-               {staff.map(s => <SelectItem key={s.uid} value={s.uid}>{(s.name || 'Unknown').toUpperCase()}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <div className="relative"><Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Query task..." className="pl-12 h-11 rounded-xl bg-background/50 border-border/50" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
+          <Select value={projectFilter} onValueChange={setProjectFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Projects" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL PROJECTS</SelectItem>{projects.map(p => <SelectItem key={p.id} value={p.id}>{(p.title || 'Untitled').toUpperCase()}</SelectItem>)}</SelectContent></Select>
+          <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Statuses" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL STATUSES</SelectItem>{TASK_STATUS_OPTIONS.map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}</SelectContent></Select>
+          <Select value={priorityFilter} onValueChange={setPriorityFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Priorities" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL PRIORITIES</SelectItem>{TASK_PRIORITY_OPTIONS.map(p => (<SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>))}</SelectContent></Select>
+          <Select value={assigneeFilter} onValueChange={setAssigneeFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Assignees" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL ASSIGNEES</SelectItem>{staff.map(s => <SelectItem key={s.uid} value={s.uid}>{(s.name || 'Unknown').toUpperCase()}</SelectItem>)}</SelectContent></Select>
         </div>
       </Card>
 
-      {errorTasks ? (
-        <div className="py-24 text-center">
-           <AlertCircle className="w-16 h-16 text-destructive mx-auto mb-6" />
-           <h3 className="text-xl font-black uppercase tracking-tight text-destructive">Registry Sync Interrupted</h3>
-           {renderDiagnosticPanel(errorTasks)}
-        </div>
+      {loadingTasks ? (
+        <div className="flex flex-col items-center justify-center p-24 gap-4 opacity-40"><Loader2 className="w-12 h-12 animate-spin text-primary" /><p className="text-[10px] font-black uppercase tracking-widest">Syncing Mesh...</p></div>
       ) : filteredTasks.length === 0 ? (
-        <EmptyState icon={ClipboardList} title="No Tasks Resolved" description="The current parameters do not match any technical nodes in the registry." />
+        <EmptyState icon={ClipboardList} title="No Tasks Resolved" description="No technical nodes match your query." />
       ) : (
         <Card className="border-none glass-card overflow-hidden shadow-2xl">
-          <div className="overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left">
-              <thead className="bg-secondary/5 border-b border-border/30">
-                <tr>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground pl-8">Task Node / ID</th>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Production Mission</th>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Personnel Mesh</th>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Temporal Terminus</th>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Intensity (Hours)</th>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Status</th>
-                  <th className="p-6 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground pr-8">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/20">
-                {filteredTasks.map((task) => {
-                  const projectNode = projects.find(p => p.id === task.projectId);
-                  const isOverdue = task.dueDate && isBefore(new Date(task.dueDate), startOfToday()) && !['DONE', 'APPROVED'].includes(task.status);
-                  
-                  return (
-                    <tr key={task.id} className="group hover:bg-primary/[0.02] transition-all">
-                      <td className="p-6 pl-8">
-                        <div className="flex items-center gap-4">
-                           <div className={cn(
-                             "w-10 h-10 rounded-xl flex items-center justify-center border transition-all duration-500",
-                             task.priority === 'CRITICAL' || task.priority === 'URGENT' ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary"
-                           )}>
-                              {task.priority === 'CRITICAL' ? <Zap className="w-5 h-5 fill-current" /> : <Layers className="w-5 h-5" />}
-                           </div>
-                           <div className="min-w-0">
-                              <p className="font-bold text-sm truncate max-w-[240px] group-hover:text-primary transition-colors">{task.title}</p>
-                              <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest mt-1">{task.displayId}</p>
-                           </div>
-                        </div>
-                      </td>
-                      <td className="p-6">
-                         {projectNode ? (
-                           <Link href={`/dashboard/projects/${projectNode.id}`}>
-                             <Badge variant="outline" className="bg-background/50 border-border/50 text-[8px] font-black uppercase hover:border-primary transition-all">
-                                {projectNode.title}
-                             </Badge>
-                           </Link>
-                         ) : (
-                           <span className="text-[10px] font-black text-muted-foreground opacity-30 uppercase">Standalone</span>
-                         )}
-                      </td>
-                      <td className="p-6">
-                         <div className="flex -space-x-2 overflow-hidden">
-                            {task.assignees?.map((uid: string) => {
-                               const member = staff.find(s => s.uid === uid || s.id === uid);
-                               return (
-                                 <Avatar key={uid} className="h-7 w-7 border-2 border-background shadow-lg" title={member?.name}>
-                                    <AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{member?.name?.charAt(0)}</AvatarFallback>
-                                 </Avatar>
-                               );
-                            })}
-                         </div>
-                      </td>
-                      <td className="p-6 text-center">
-                         <div className={cn("space-y-0.5", isOverdue ? "text-destructive" : "text-muted-foreground")}>
-                            <p className="text-[10px] font-black uppercase">
-                               {task.dueDate ? format(new Date(task.dueDate), 'MMM dd') : '---'}
-                            </p>
-                            {isOverdue && <p className="text-[7px] font-black uppercase tracking-tighter animate-pulse">Terminus Reached</p>}
-                         </div>
-                      </td>
-                      <td className="p-6 text-center">
-                         <div className="space-y-0.5">
-                            <p className="text-[11px] font-black text-foreground/80">{task.trackedHours?.toFixed(1) || '0.0'}h / {task.estimatedHours || '0'}h</p>
-                            <div className="w-16 h-1 bg-secondary/20 rounded-full overflow-hidden mx-auto mt-1">
-                               <div className="h-full bg-primary" style={{ width: `${Math.min(100, (task.trackedHours / (task.estimatedHours || 1)) * 100)}%` }} />
-                            </div>
-                         </div>
-                      </td>
-                      <td className="p-6">
-                         <div className="flex flex-col gap-1">
-                            <StatusIndicator status={task.status} label={task.status} />
-                            <p className="text-[7px] font-black uppercase tracking-widest opacity-40 ml-1">{task.reviewState || 'PENDING'}</p>
-                         </div>
-                      </td>
-                      <td className="p-6 text-right pr-8">
-                         <div className="flex justify-end gap-2">
-                           {isStaffMember && (
-                             <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(task)} className="rounded-xl h-9 w-9 border border-border/50">
-                                <Edit3 className="w-4 h-4" />
-                             </Button>
-                           )}
-                           <Link href={`/dashboard/projects/${task.projectId}`}>
-                              <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 hover:bg-primary hover:text-white transition-all">
-                                 <ArrowUpRight className="w-4 h-4" />
-                              </Button>
-                           </Link>
-                         </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <Table><TableHeader><TableRow className="bg-secondary/5 border-b border-border/30"><TableHead className="pl-8 text-[9px] font-black uppercase">Task Node / ID</TableHead><TableHead className="text-[9px] font-black uppercase">Production Mission</TableHead><TableHead className="text-[9px] font-black uppercase">Personnel Mesh</TableHead><TableHead className="text-[9px] font-black uppercase text-center">Due Terminus</TableHead><TableHead className="text-[9px] font-black uppercase text-center">Intensity (h)</TableHead><TableHead className="text-[9px] font-black uppercase">Status</TableHead><TableHead className="text-right pr-8 text-[9px] font-black uppercase">Action</TableHead></TableRow></TableHeader><TableBody>{filteredTasks.map((t) => {const isOverdue = t.dueDate && isBefore(new Date(t.dueDate), startOfToday()) && !['DONE', 'APPROVED'].includes(t.status); return (<TableRow key={t.id} className="group hover:bg-primary/[0.02] border-b border-border/10 last:border-0 h-11"><TableCell className="pl-8"><div className="flex items-center gap-4"><div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border transition-all", ['URGENT', 'CRITICAL'].includes(t.priority) ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary")}><Layers className="w-5 h-5" /></div><div><p className="font-bold text-sm truncate max-w-[200px]">{t.title}</p><p className="text-[9px] font-mono opacity-40 uppercase">{t.displayId}</p></div></div></TableCell><TableCell><Badge variant="outline" className="text-[8px] bg-secondary/5 uppercase font-black">{projects.find(p => p.id === t.projectId)?.title || 'General'}</Badge></TableCell><TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{(staff.find(s => s.uid === uid)?.name || '?').charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell><TableCell className="text-center"><span className={cn("text-[10px] font-black uppercase", isOverdue ? "text-destructive" : "opacity-60")}>{t.dueDate ? format(new Date(t.dueDate), 'MMM dd') : '---'}</span></TableCell><TableCell className="text-center font-black text-xs text-primary">{t.trackedHours?.toFixed(1) || '0.0'}h</TableCell><TableCell><StatusIndicator status={t.status} label={t.status} /></TableCell><TableCell className="text-right pr-8"><div className="flex justify-end gap-2"><Button variant="ghost" size="icon" onClick={() => handleOpenDialog(t)} className="h-8 w-8 rounded-lg"><Edit3 className="w-3.5 h-3.5" /></Button><Link href={`/dashboard/projects/${t.projectId}`}><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ArrowUpRight className="w-3.5 h-3.5" /></Button></Link></div></TableCell></TableRow>)})}</TableBody></Table>
         </Card>
       )}
 
+      {/* --- ADD NEW TASK DIALOG (IMAGE-MATCHED DESIGN) --- */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
-          <header className="p-8 border-b bg-secondary/5 flex justify-between items-center shrink-0">
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh] shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
+          <header className="p-8 border-b bg-background flex justify-between items-center shrink-0">
              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20">
-                   <Target className="w-7 h-7 text-primary" />
+                <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-border/50">
+                   <ClipboardList className="w-7 h-7 text-foreground" />
                 </div>
                 <div>
-                   <DialogTitle className="text-2xl font-black uppercase tracking-tight">{selectedTask ? 'Edit Task Node' : 'Initialize Mission Task'}</DialogTitle>
-                   <DialogDescription className="text-xs font-medium text-muted-foreground">Orchestrate a technical deliverable for the production mesh.</DialogDescription>
+                   <DialogTitle className="text-2xl font-black uppercase tracking-tight font-headline">Create New Task</DialogTitle>
+                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Add a new task to {activeProject?.title || 'Registry'}.</p>
                 </div>
              </div>
-             <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)}><X className="w-6 h-6" /></Button>
+             <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)} className="rounded-xl h-10 w-10"><X className="w-6 h-6" /></Button>
           </header>
 
-          <div className="flex-1 py-8 px-8 md:px-12 space-y-10 overflow-y-auto custom-scrollbar pr-4">
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                <div className="space-y-8">
-                   <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><FileText className="w-4 h-4" /> Technical Blueprint</h3>
+          <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-12">
+             <div className="p-5 bg-green-500/5 rounded-2xl border border-green-500/20 flex gap-4 animate-fade-in-up">
+                <Info className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
+                <p className="text-[11px] font-medium text-green-800/80 leading-relaxed">
+                   After creation, the task detail page will provide timer, comments / task chat, submission report and review flow.
+                </p>
+             </div>
+
+             {/* Section 1: Task Information */}
+             <div className="space-y-8">
+                <div className="flex items-center gap-3"><LayoutGrid className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Task Information</h3></div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Task Title</Label>
-                      <Input placeholder="e.g. Logic Mesh Refinement" value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-12 rounded-xl font-bold" />
+                      <div className="flex items-center gap-2">
+                         <Label className="text-[10px] font-black uppercase opacity-60">Task ID (Auto-generated)</Label>
+                         <HelpCircle className="w-3 h-3 opacity-20" />
+                      </div>
+                      <div className="flex gap-2">
+                         <Input value={taskIDPreview} disabled className="h-11 bg-secondary/10 border-border/50 font-mono text-[10px] font-black uppercase text-primary/60" />
+                         <Button variant="outline" className="rounded-xl h-11 px-4 font-black uppercase text-[8px] tracking-widest border-border/50">PREVIEW</Button>
+                      </div>
                    </div>
                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Mission (Project)</Label>
-                      <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
-                         <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Link to Project" /></SelectTrigger>
+                      <Label className="text-[10px] font-black uppercase text-primary">Task Title <span className="text-destructive">*</span></Label>
+                      <Input placeholder="Enter a clear and concise task title" value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-11 rounded-xl bg-background border-border shadow-inner" />
+                      <div className="flex justify-end"><span className="text-[8px] font-black text-muted-foreground uppercase opacity-40">{form.title.length} / 120</span></div>
+                   </div>
+                </div>
+
+                <div className="space-y-3">
+                   <Label className="text-[10px] font-black uppercase text-primary">Description <span className="text-destructive">*</span></Label>
+                   <Card className="border-border/50 rounded-2xl overflow-hidden bg-background">
+                      <div className="p-2 border-b bg-secondary/5 flex items-center gap-3">
+                         <Select defaultValue="normal"><SelectTrigger className="h-8 w-28 text-[9px] font-black uppercase border-none bg-transparent shadow-none"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="normal">Normal</SelectItem></SelectContent></Select>
+                         <div className="h-4 w-px bg-border/40" />
+                         <div className="flex gap-1">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><Bold className="w-3.5 h-3.5" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><Italic className="w-3.5 h-3.5" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg underline"><FileText className="w-3.5 h-3.5" /></Button>
+                         </div>
+                         <div className="h-4 w-px bg-border/40" />
+                         <div className="flex gap-1">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><List className="w-3.5 h-3.5" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ListTodo className="w-3.5 h-3.5" /></Button>
+                         </div>
+                         <div className="h-4 w-px bg-border/40" />
+                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><LinkIcon className="w-3.5 h-3.5" /></Button>
+                      </div>
+                      <Textarea 
+                        placeholder="Provide detailed description, scope, requirements and acceptance notes..." 
+                        value={form.description}
+                        onChange={e => setForm({...form, description: e.target.value.slice(0, 2000)})}
+                        className="min-h-[120px] border-none bg-transparent shadow-none focus-visible:ring-0 text-xs font-medium leading-relaxed p-6"
+                      />
+                      <div className="p-3 border-t bg-secondary/5 flex justify-end">
+                         <span className="text-[8px] font-black text-muted-foreground uppercase opacity-40">{form.description.length} / 2,000</span>
+                      </div>
+                   </Card>
+                </div>
+             </div>
+
+             {/* Section 2: Linkage & Scope */}
+             <div className="space-y-8 pt-8 border-t border-border/10">
+                <div className="flex items-center gap-3"><Zap className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Linkage & Scope</h3></div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Client <span className="text-destructive">*</span></Label>
+                      <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
+                         <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/50">
+                            <div className="flex items-center gap-3"><User className="w-4 h-4 opacity-40" /><SelectValue placeholder="Select Client Entity" /></div>
+                         </SelectTrigger>
                          <SelectContent className="rounded-xl">
-                            {projects.map(p => <SelectItem key={p.id} value={p.id}>{p.title?.toUpperCase()}</SelectItem>)}
+                            {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
                          </SelectContent>
                       </Select>
                    </div>
                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Description</Label>
-                      <Textarea placeholder="Define objectives..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" />
+                      <Label className="text-[10px] font-black uppercase opacity-60">Project <span className="text-destructive">*</span></Label>
+                      <Select value={form.projectId} onValueChange={v => setForm({...form, projectId: v})}>
+                         <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/50">
+                            <div className="flex items-center gap-3"><Briefcase className="w-4 h-4 opacity-40" /><SelectValue placeholder="Select Associated Project" /></div>
+                         </SelectTrigger>
+                         <SelectContent className="rounded-xl">
+                            <SelectGroup>
+                               <SelectLabel>ACTIVE MISSIONS</SelectLabel>
+                               {projects.filter(p => !form.clientId || p.clientId === form.clientId).map(p => (
+                                 <SelectItem key={p.id} value={p.id}>{p.title?.toUpperCase()} ({p.displayId})</SelectItem>
+                               ))}
+                            </SelectGroup>
+                         </SelectContent>
+                      </Select>
                    </div>
+                </div>
 
-                   <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Protocol</Label>
-                         <Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}>
-                            <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                            <SelectContent className="rounded-xl">
-                               {TASK_PRIORITY_OPTIONS.map(opt => <SelectItem key={opt.id} value={opt.id}>{opt.label?.toUpperCase()}</SelectItem>)}
-                            </SelectContent>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase opacity-60">Project Area / Portal / System <span className="text-destructive">*</span></Label>
+                   <Select value={form.systemId} onValueChange={v => setForm({...form, systemId: v})}>
+                      <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/50">
+                         <div className="flex items-center gap-3"><LayoutGrid className="w-4 h-4 opacity-40" /><SelectValue placeholder="Select project area, portal or system" /></div>
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                         <SelectItem value="CORE">PLANETARY CORE ARCHITECTURE</SelectItem>
+                         <SelectItem value="UI">USER INTERFACE MESH</SelectItem>
+                         <SelectItem value="DB">DATABASE REGISTRY</SelectItem>
+                         <SelectItem value="AUTH">IDENTITY PROTOCOL</SelectItem>
+                      </SelectContent>
+                   </Select>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                   <div className="space-y-4">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Assignees <span className="text-destructive">*</span></Label>
+                      <div className="p-4 rounded-2xl bg-secondary/10 border border-border/50 space-y-4">
+                         <div className="flex flex-wrap gap-2 min-h-8">
+                            {form.assignees.length === 0 ? (
+                               <p className="text-[9px] font-black text-muted-foreground uppercase opacity-40 py-2">No assignees selected</p>
+                            ) : form.assignees.map(uid => (
+                              <Badge key={uid} variant="secondary" className="bg-background rounded-lg border border-border/50 px-2 py-1 gap-2 text-[9px] font-black">
+                                 {staff.find(s => s.uid === uid)?.name}
+                                 <X className="w-3 h-3 cursor-pointer hover:text-destructive" onClick={() => toggleStaffMember(uid)} />
+                              </Badge>
+                            ))}
+                         </div>
+                         <Select onValueChange={toggleStaffMember}>
+                            <SelectTrigger className="h-10 bg-background rounded-xl border-border/50"><div className="flex items-center gap-2"><Users className="w-3.5 h-3.5 opacity-40" /><span>Add Personnel...</span></div></SelectTrigger>
+                            <SelectContent className="rounded-xl">{staff.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name} ({s.designation})</SelectItem>)}</SelectContent>
                          </Select>
+                         <div className="p-3 bg-primary/5 border border-primary/20 rounded-xl flex gap-3">
+                            <Info className="w-3.5 h-3.5 text-primary shrink-0" />
+                            <p className="text-[9px] font-medium text-primary leading-tight">Default: Project Team. You can override and assign to authorized users only.</p>
+                         </div>
                       </div>
-                      <div className="space-y-2">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Active Status</Label>
-                         <Select value={form.status} onValueChange={v => setForm({...form, status: v})}>
-                            <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                            <SelectContent className="rounded-xl">
-                               {TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                            </SelectContent>
-                         </Select>
+                   </div>
+                   <div className="space-y-4">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Workload</Label>
+                      <div className={cn(
+                        "p-6 rounded-[1.5rem] border-2 flex flex-col justify-center gap-4 transition-all duration-500 h-[140px]",
+                        workloadStatus.status === 'success' ? "bg-green-500/5 border-green-500/20" : "bg-orange-500/5 border-orange-500/20"
+                      )}>
+                         <div className="flex items-center gap-4">
+                            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", workloadStatus.status === 'success' ? "bg-green-500 text-white border-green-400" : "bg-orange-500 text-white border-orange-400")}>
+                               {workloadStatus.status === 'success' ? <Check className="w-5 h-5" strokeWidth={4} /> : <TriangleAlert className="w-5 h-5" />}
+                            </div>
+                            <div className="space-y-1">
+                               <p className="text-sm font-black uppercase tracking-tight leading-none">{workloadStatus.msg.split('.')[0]}.</p>
+                               <p className="text-[9px] font-medium opacity-60 uppercase leading-none">{workloadStatus.msg.split('.')[1]}</p>
+                            </div>
+                         </div>
                       </div>
                    </div>
                 </div>
 
-                <div className="space-y-8">
-                   <h3 className="text-xs font-black uppercase tracking-[0.3em] text-accent flex items-center gap-3"><Users className="w-4 h-4" /> Personnel Mesh</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                    <div className="space-y-4">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Mission Assignees</Label>
-                      <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-[2rem] border border-border/50 max-h-[280px] overflow-y-auto custom-scrollbar">
-                         {staff.map(member => {
-                           const uid = member.uid || member.id;
-                           const isSelected = form.assignees.includes(uid);
-                           const isProjectMember = activeProject?.team?.includes(uid);
-                           const taskCount = workloadMesh[uid] || 0;
-                           const isOverloaded = taskCount >= 3;
-
-                           return (
-                            <div 
-                              key={uid} 
-                              onClick={() => {
-                                const current = form.assignees;
-                                const updated = isSelected ? current.filter(id => id !== uid) : [...current, uid];
-                                setForm({...form, assignees: updated});
-                              }} 
-                              className={cn(
-                                "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group relative overflow-hidden", 
-                                isSelected ? "bg-primary/10 border-primary shadow-sm" : "bg-background/50 border-transparent hover:border-border/50"
-                              )}
-                            >
-                              <div className="flex items-center gap-4 min-w-0">
-                                 <Avatar className="h-9 w-9 border border-border/50">
-                                    <AvatarImage src={member.photoURL} />
-                                    <AvatarFallback className="text-[10px] font-black bg-primary/5 text-primary">{(member.name || '?').charAt(0)}</AvatarFallback>
-                                 </Avatar>
-                                 <div className="min-w-0">
-                                    <div className="flex items-center gap-2">
-                                       <p className="text-xs font-bold truncate leading-none">{member.name}</p>
-                                       {isOverloaded && <TriangleAlert className="w-3 h-3 text-orange-500 animate-pulse" title="High Workload Warning" />}
-                                    </div>
-                                    <div className="flex items-center gap-2 mt-1">
-                                       <span className="text-[8px] font-black uppercase text-muted-foreground opacity-60 truncate">{member.designation}</span>
-                                       {!isProjectMember && form.projectId && <Badge variant="outline" className="text-[6px] h-3 px-1 border-orange-500/20 text-orange-600">OVERRIDE</Badge>}
-                                    </div>
-                                 </div>
-                              </div>
-                              <div className="flex items-center gap-3 shrink-0">
-                                 {taskCount > 0 && <span className={cn("text-[9px] font-black uppercase", isOverloaded ? "text-orange-600" : "text-muted-foreground opacity-40")}>{taskCount} ACTIVE</span>}
-                                 <Checkbox checked={isSelected} />
-                              </div>
-                            </div>
-                           );
-                         })}
+                      <Label className="text-[10px] font-black uppercase opacity-60">Priority <span className="text-destructive">*</span></Label>
+                      <div className="flex bg-secondary/10 p-1 rounded-2xl border border-border/50">
+                         {TASK_PRIORITY_OPTIONS.map(opt => (
+                           <button
+                             key={opt.id}
+                             type="button"
+                             onClick={() => setForm({...form, priority: opt.id})}
+                             className={cn(
+                               "flex-1 py-3 px-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all",
+                               form.priority === opt.id ? opt.color + " shadow-lg" : "text-muted-foreground opacity-40 hover:opacity-100"
+                             )}
+                           >
+                              {opt.label}
+                           </button>
+                         ))}
+                      </div>
+                      <div className="flex items-center gap-3 p-3 bg-secondary/5 border border-border/50 rounded-xl">
+                         <Info className="w-3.5 h-3.5 text-primary opacity-40 shrink-0" />
+                         <p className="text-[9px] font-medium text-muted-foreground">URGENT is for critical, time-sensitive work that requires immediate attention.</p>
                       </div>
                    </div>
-
-                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-border/10">
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Start Terminus</Label>
-                         <Input type="date" value={form.startDate} onChange={e => setForm({...form, startDate: e.target.value})} className="h-10 text-xs rounded-xl" />
-                      </div>
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Due Terminus</Label>
-                         <Input type="date" value={form.dueDate} onChange={e => setForm({...form, dueDate: e.target.value})} className="h-10 text-xs rounded-xl" />
-                      </div>
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Est. Hours</Label>
-                         <Input type="number" placeholder="0.0" value={form.estimatedHours} onChange={e => setForm({...form, estimatedHours: e.target.value})} className="h-10 text-xs rounded-xl" />
+                   <div className="space-y-4">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Status <span className="text-destructive">*</span></Label>
+                      <Select value={form.status} onValueChange={v => setForm({...form, status: v})}>
+                         <SelectTrigger className="h-12 rounded-2xl bg-secondary/10 border-border/50 font-black uppercase text-[10px]"><SelectValue /></SelectTrigger>
+                         <SelectContent className="rounded-xl">
+                            {TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                         </SelectContent>
+                      </Select>
+                      <div className="flex items-center gap-3 p-3 bg-secondary/5 border border-border/50 rounded-xl">
+                         <Info className="w-3.5 h-3.5 text-primary opacity-40 shrink-0" />
+                         <p className="text-[9px] font-medium text-muted-foreground">Initial status for a new task. Progress and review states are managed in the task workflow.</p>
                       </div>
                    </div>
+                </div>
 
-                   <div className="space-y-4 pt-6 border-t border-border/10">
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                         <Paperclip className="w-3.5 h-3.5" /> Technical Artifacts
-                      </h4>
-                      <div className="grid grid-cols-1 gap-2">
-                        {form.attachments.map((file, idx) => (
-                          <div key={idx} className="flex items-center justify-between p-3 bg-primary/5 rounded-xl border border-primary/20 animate-fade-in-up">
-                              <div className="flex items-center gap-3 truncate">
-                                <FileIcon className="w-4 h-4 text-primary opacity-40" />
-                                <span className="text-[10px] font-bold truncate">{file.fileName}</span>
-                              </div>
-                              <button onClick={() => setForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="text-destructive hover:bg-destructive/10 p-1 rounded-lg">
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                          </div>
-                        ))}
-                        <div 
-                          onClick={() => attachmentInputRef.current?.click()}
-                          className="flex items-center justify-center p-3 rounded-xl border-2 border-dashed border-border/50 bg-secondary/5 hover:bg-secondary/10 hover:border-primary/30 transition-all cursor-pointer group"
-                        >
-                            {uploadProgress > 0 ? (
-                              <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                            ) : (
-                              <div className="flex items-center gap-2 text-[10px] font-black uppercase opacity-40 group-hover:opacity-100 transition-opacity">
-                                <Plus className="w-3.5 h-3.5" /> Add Artifact
-                              </div>
-                            )}
-                            <input type="file" ref={attachmentInputRef} className="hidden" onChange={handleAttachmentUpload} />
-                        </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Start Date <span className="text-destructive">*</span></Label>
+                      <div className="relative group">
+                         <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                         <Input type="date" value={form.startDate} onChange={e => setForm({...form, startDate: e.target.value})} className="pl-10 h-11 rounded-xl bg-secondary/10 border-border/50 text-[10px] font-bold uppercase" />
                       </div>
                    </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Due Date <span className="text-destructive">*</span></Label>
+                      <div className="relative group">
+                         <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                         <Input type="date" value={form.dueDate} onChange={e => setForm({...form, dueDate: e.target.value})} className="pl-10 h-11 rounded-xl bg-secondary/10 border-border/50 text-[10px] font-bold uppercase" />
+                      </div>
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Estimated Hours <span className="text-destructive">*</span></Label>
+                      <div className="relative group">
+                         <Clock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                         <Input type="number" placeholder="e.g. 8.0" value={form.estimatedHours} onChange={e => setForm({...form, estimatedHours: e.target.value})} className="pl-10 h-11 rounded-xl bg-secondary/10 border-border/50 text-[10px] font-bold" />
+                      </div>
+                   </div>
+                </div>
+
+                <div className="space-y-2">
+                   <div className="flex items-center gap-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Dependencies</Label>
+                      <Info className="w-3 h-3 opacity-20" />
+                   </div>
+                   <Select value={form.dependencies[0]} onValueChange={v => setForm({...form, dependencies: [v]})}>
+                      <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/50"><SelectValue placeholder="Select dependent task(s)" /></SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                         {tasks.filter(t => t.id !== form.id).map(t => <SelectItem key={t.id} value={t.id}>{t.displayId} - {t.title}</SelectItem>)}
+                      </SelectContent>
+                   </Select>
+                   <p className="text-[9px] font-bold text-muted-foreground uppercase opacity-40 ml-1 mt-1">This task may depend on the completion of other task(s).</p>
                 </div>
              </div>
 
-             <div className="p-8 bg-primary/5 rounded-[3rem] border border-primary/20 flex gap-6 shadow-inner items-center">
-                <ShieldCheck className="w-10 h-10 text-primary shrink-0 opacity-40" />
-                <div className="space-y-1">
-                   <p className="text-xs font-black uppercase tracking-widest text-primary">Mission Integrity Active</p>
-                   <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                      Stabilizing this task will notify all assignees and record the transition in the forensic audit ledger.
-                   </p>
+             {/* Section 3: Checklist */}
+             <div className="space-y-6 pt-8 border-t border-border/10">
+                <div className="flex items-center gap-3"><ListTodo className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Checklist</h3></div>
+                
+                <div className="flex gap-3">
+                   <div className="w-10 h-10 rounded-xl bg-secondary/10 border border-border/50 flex items-center justify-center shrink-0">
+                      <Checkbox disabled className="opacity-40" />
+                   </div>
+                   <Input 
+                    placeholder="Add checklist item and press Enter..." 
+                    className="h-10 rounded-xl bg-secondary/10 border-border/50 flex-1"
+                    value={checklistInput}
+                    onChange={e => setChecklistInput(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && addChecklistItem()}
+                   />
+                   <Button variant="outline" size="icon" onClick={addChecklistItem} className="h-10 w-10 rounded-xl border-border/50"><Plus className="w-4 h-4" /></Button>
+                </div>
+
+                <div className="space-y-2 pl-4">
+                   {form.checklist.map((item, idx) => (
+                      <div key={item.id} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-transparent hover:border-border/30 group transition-all">
+                         <div className="flex items-center gap-4">
+                            <Checkbox checked={item.completed} />
+                            <span className="text-xs font-medium">{item.label}</span>
+                         </div>
+                         <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-destructive opacity-0 group-hover:opacity-100" onClick={() => setForm({...form, checklist: form.checklist.filter(c => c.id !== item.id)})}>
+                            <X className="w-3.5 h-3.5" />
+                         </Button>
+                      </div>
+                   ))}
+                </div>
+             </div>
+
+             {/* Section 4: File Attachments */}
+             <div className="space-y-6 pt-8 border-t border-border/10">
+                <div className="flex items-center gap-3"><Paperclip className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">File Attachments</h3></div>
+                
+                <div 
+                   onClick={() => attachmentInputRef.current?.click()}
+                   className="p-10 border-2 border-dashed border-border/50 rounded-[2.5rem] bg-secondary/5 flex flex-col items-center justify-center text-center gap-4 group hover:border-primary/40 transition-all cursor-pointer relative overflow-hidden"
+                >
+                   {uploadProgress > 0 ? (
+                      <div className="absolute inset-0 bg-background/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4 z-20">
+                         <Loader2 className="w-10 h-10 animate-spin text-primary" />
+                         <span className="text-[10px] font-black">{Math.round(uploadProgress)}%</span>
+                      </div>
+                   ) : (
+                      <>
+                        <Upload className="w-10 h-10 text-muted-foreground opacity-30 group-hover:scale-110 group-hover:text-primary transition-all duration-500" />
+                        <div className="space-y-1">
+                           <p className="text-sm font-black uppercase tracking-widest text-foreground/80">Drag & drop files here, or click to <span className="text-primary underline">browse</span></p>
+                           <p className="text-[9px] font-bold text-muted-foreground uppercase opacity-60">Max 100 MB per file. Allowed: PDF, DOCX, XLSX, PPTX, PNG, JPG, ZIP</p>
+                        </div>
+                      </>
+                   )}
+                   <input type="file" ref={attachmentInputRef} className="hidden" onChange={handleAttachmentUpload} />
+                </div>
+
+                {form.attachments.length > 0 && (
+                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {form.attachments.map((file, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-2xl animate-fade-in-up group/at">
+                           <div className="flex items-center gap-3 min-w-0">
+                              <FileIcon className="w-5 h-5 text-primary shrink-0 opacity-60" />
+                              <p className="text-[10px] font-bold truncate">{file.fileName}</p>
+                           </div>
+                           <button onClick={() => setForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="p-1.5 rounded-lg text-destructive hover:bg-destructive/10">
+                              <X className="w-3.5 h-3.5" />
+                           </button>
+                        </div>
+                      ))}
+                   </div>
+                )}
+             </div>
+
+             {/* Section 5: Record & Workflow */}
+             <div className="space-y-8 pt-8 border-t border-border/10">
+                <div className="flex items-center gap-3"><Settings2 className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Record & Workflow</h3></div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                   <div className="space-y-2">
+                      <div className="flex items-center gap-2"><Label className="text-[10px] font-black uppercase opacity-60">Creator</Label><Info className="w-3 h-3 opacity-20" /></div>
+                      <div className="flex items-center gap-4 p-3 bg-secondary/5 rounded-xl border border-border/50">
+                         <User className="w-4 h-4 opacity-30" />
+                         <span className="text-xs font-bold text-muted-foreground">Current User (Auto)</span>
+                      </div>
+                   </div>
+                   <div className="space-y-2">
+                      <div className="flex items-center gap-2"><Label className="text-[10px] font-black uppercase opacity-60">Review State</Label><Info className="w-3 h-3 opacity-20" /></div>
+                      <div className="flex items-center gap-4 p-3 bg-secondary/5 rounded-xl border border-border/50">
+                         <Lock className="w-4 h-4 opacity-30" />
+                         <span className="text-xs font-bold text-muted-foreground">Controlled by Review Workflow</span>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="p-8 bg-green-500/5 rounded-[2.5rem] border border-green-500/10 space-y-6 relative overflow-hidden">
+                   <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none rotate-12"><ShieldCheck className="w-12 h-12 text-green-600" /></div>
+                   <div className="flex items-center justify-between relative z-10">
+                      <div className="flex items-center gap-3">
+                         <ShieldCheck className="w-5 h-5 text-green-600" />
+                         <p className="text-sm font-black uppercase tracking-tight text-green-700">Permission Constraints</p>
+                      </div>
+                      <Badge variant="success" className="text-[8px] font-black uppercase px-3 h-6 bg-green-600 border-none text-white">ENFORCED</Badge>
+                   </div>
+                   <ul className="space-y-3 relative z-10 list-disc pl-8">
+                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Create tasks: Project Member or higher.</li>
+                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Assign tasks: To Project Team by default, or to authorized users with <span className="font-black text-green-700">Assign Override</span> permission.</li>
+                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Edit review state: Not allowed here. Review state is controlled by the project's review workflow.</li>
+                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Inherit Linkage: The task will be created under {activeProject?.title || 'Selected Project'}.</li>
+                   </ul>
                 </div>
              </div>
           </div>
 
-          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 gap-3 shrink-0">
-             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== false} className="rounded-xl h-12 px-8">Abort</Button>
+          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0 gap-6 flex justify-between items-center">
+             <Button variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-2xl h-14 px-10 font-black uppercase text-xs tracking-widest border-border/50">CANCEL</Button>
              <Button 
-              onClick={handleSave} 
-              disabled={isProcessing !== false || !form.title || !form.projectId || uploadProgress > 0}
-              className="px-12 shadow-3xl h-12 rounded-xl font-black uppercase text-xs tracking-widest bg-primary text-white"
+                onClick={handleSave} 
+                disabled={isProcessing !== null || !form.title || !form.projectId} 
+                className="px-16 shadow-3xl h-14 rounded-2xl bg-[#082A52] text-white font-black uppercase text-xs tracking-widest gap-4 group"
              >
-                {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                {selectedTask ? 'Synchronize Registry' : 'Stabilize Task Node'}
+                {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+                SAVE TASK
              </Button>
           </DialogFooter>
         </DialogContent>
