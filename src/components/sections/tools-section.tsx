@@ -12,11 +12,12 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Tools Section - ARCHITECTURAL ORBIT v5.0 (SCALE OPTIMIZED)
+ * APN Tools Section - ARCHITECTURAL ORBIT v5.1
  * 
  * Orchestrates a high-fidelity, large-scale orbit mesh for technical discovery.
  * RECALIBRATED: Increased radius and node size for a cinematic "Big" presence.
  * STABILIZED: Enforced real-time synchronization with clinical registry nodes.
+ * CLEANED: Removed technical security footer as requested.
  */
 
 interface ToolsSectionProps {
@@ -237,18 +238,6 @@ export function ToolsSection({ configOverride, techOverride }: ToolsSectionProps
                 <span className="text-[10px] font-black uppercase tracking-widest">{isPaused ? 'Resume' : 'Pause'}</span>
               </button>
            </div>
-        </div>
-
-        {/* Security Terminus */}
-        <div className="mt-32 flex flex-col items-center justify-center gap-6 opacity-30 select-none">
-           <div className="flex items-center gap-8">
-              <div className="h-px w-24 bg-border" />
-              <ShieldCheck className="w-6 h-6 text-primary" />
-              <div className="h-px w-24 bg-border" />
-           </div>
-           <p className="text-[9px] font-black uppercase tracking-[0.5em] text-center max-w-sm leading-relaxed">
-              APN-TECH-REGISTRY-V8 • GLOBAL SCALE INFRASTRUCTURE • STABILIZED MESH
-           </p>
         </div>
       </div>
     </section>
