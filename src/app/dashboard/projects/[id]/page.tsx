@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -29,7 +30,7 @@ import {
   Code,
   Cpu,
   CreditCard,
-  Download,
+  Download as DownloadIcon,
   DollarSign,
   Edit3, 
   ExternalLink,
@@ -117,7 +118,13 @@ import {
   CheckSquare,
   FolderOpen,
   Hourglass,
-  UserCircle
+  UserCircle,
+  Folder,
+  FileSearch2,
+  ArrowDownToLine,
+  FileQuestion,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -202,10 +209,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Center - STABILIZED v16.0
+ * APN Project Command Center - STABILIZED v17.0
  * 
- * Perfect design match for Overview, Timeline, Tasks, Cases hubs.
- * Bypassing Team hub and initializing high-fidelity Files registry.
+ * DESIGN SYNCHRONIZED: Overview, Timeline, Tasks, Cases, and Files.
+ * Forensicially matching high-fidelity design specifications.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -350,6 +357,17 @@ export default function ProjectDetailNode() {
     });
   }, [cases, caseSearchQuery, caseStatusFilter, casePriorityFilter]);
 
+  // --- 06. FILES HUB DATA MESH ---
+  const MOCK_FILES = [
+    { id: '1', name: 'TEQBASKET_System_Blueprint_v2.0.pdf', type: 'PDF', size: '8.7 MB', version: 'v2.0', uploader: 'Maria Santos', date: 'Jan 18, 2026 10:24', visibility: 'TEAM ONLY', category: 'BLUEPRINT' },
+    { id: '2', name: 'Service_Agreement_Teqbasket_APN.pdf', type: 'PDF', size: '1.9 MB', version: 'v1.1', uploader: 'John Dela Cruz', date: 'Jan 12, 2026 15:06', visibility: 'CONFIDENTIAL', category: 'AGREEMENT' },
+    { id: '3', name: 'INV-2026-001_Teqbasket_Platform.pdf', type: 'PDF', size: '624 KB', version: 'v1.0', uploader: 'Rhea Lim', date: 'Jan 14, 2026 09:17', visibility: 'FINANCE ONLY', category: 'INVOICE' },
+    { id: '4', name: 'D01_MVP_Build_Package_v1.0.zip', type: 'ZIP', size: '428.3 MB', version: 'v1.0', uploader: 'Alvin Cruz', date: 'Jan 20, 2026 16:40', visibility: 'PROJECT TEAM', category: 'DELIVERABLE' },
+    { id: '5', name: 'teqbasket-platform-repo-v0.3.1.zip', type: 'ZIP', size: '2.36 GB', version: 'v0.3.1', uploader: 'Elia Bautista', date: 'Jan 21, 2026 11:33', visibility: 'DEVELOPERS', category: 'SOURCE CODE' },
+    { id: '6', name: 'Teqbasket_Homepage_Mockup.png', type: 'PNG', size: '4.1 MB', version: 'v1.0', uploader: 'Maria Santos', date: 'Jan 19, 2026 14:02', visibility: 'TEAM ONLY', category: 'IMAGES' },
+    { id: '7', name: 'Project_Kickoff_Notes.docx', type: 'DOCX', size: '312 KB', version: 'v1.0', uploader: 'John Dela Cruz', date: 'Jan 10, 2026 10:11', visibility: 'INTERNAL', category: 'OTHER' },
+  ];
+
   if (projectLoading || !permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
   return (
@@ -409,7 +427,6 @@ export default function ProjectDetailNode() {
              { id: 'timeline', label: 'Timeline' }, 
              { id: 'tasks', label: 'Tasks' }, 
              { id: 'cases', label: 'Cases' }, 
-             { id: 'team', label: 'Team' }, 
              { id: 'files', label: 'Files' }, 
              { id: 'blueprint', label: 'Blueprint' }, 
              { id: 'finance', label: 'Finance', permission: APN_PERMISSIONS.FINANCE_READ }, 
@@ -459,7 +476,7 @@ export default function ProjectDetailNode() {
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] h-full shadow-2xl">
                  <header className="w-full flex justify-between items-center mb-8"><div className="flex items-center gap-2"><FileText className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Artifact Registry</h3></div></header>
-                <div className="space-y-3 flex-1 overflow-y-auto max-h-[220px] custom-scrollbar pr-1">{documents.length === 0 ? (<div className="space-y-2 p-3 bg-secondary/10 rounded-2xl border border-border/50 h-full flex flex-col items-center justify-center"><div className="p-3 bg-background border rounded-xl"><FileText className="w-4 h-4 text-primary/20" /></div><p className="text-[8px] font-black uppercase opacity-20 italic">No artifacts stabilized</p></div>) : documents.slice(0, 4).map(doc => (<div key={doc.id} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 group transition-all"><div className="flex items-center gap-4 min-w-0"><FileIcon className="w-5 h-5 text-primary opacity-40 shrink-0" /><p className="text-[10px] font-bold uppercase truncate">{doc.title}</p></div><Download className="w-3.5 h-3.5 opacity-0 group-hover:opacity-40" /></div>))}</div>
+                <div className="space-y-3 flex-1 overflow-y-auto max-h-[220px] custom-scrollbar pr-1">{documents.length === 0 ? (<div className="space-y-2 p-3 bg-secondary/10 rounded-2xl border border-border/50 h-full flex flex-col items-center justify-center"><div className="p-3 bg-background border rounded-xl"><FileText className="w-4 h-4 text-primary/20" /></div><p className="text-[8px] font-black uppercase opacity-20 italic">No artifacts stabilized</p></div>) : documents.slice(0, 4).map(doc => (<div key={doc.id} className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 group transition-all"><div className="flex items-center gap-4 min-w-0"><FileIcon className="w-5 h-5 text-primary opacity-40 shrink-0" /><p className="text-[10px] font-bold uppercase truncate">{doc.title}</p></div><DownloadIcon className="w-3.5 h-3.5 opacity-0 group-hover:opacity-40" /></div>))}</div>
               </Card>
 
               <Card className="border-none glass-card p-6 flex flex-col rounded-[2rem] h-full shadow-2xl">
@@ -492,10 +509,6 @@ export default function ProjectDetailNode() {
                   <p className="text-xs font-medium text-muted-foreground">Track the project's end-to-end lifecycle from planning to archival.</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground opacity-60">
-                <Info className="w-3.5 h-3.5" />
-                Lifecycle is standard and applies to all projects.
-              </div>
             </div>
 
             <div className="relative px-12 py-12">
@@ -526,23 +539,6 @@ export default function ProjectDetailNode() {
                 })}
               </div>
             </div>
-
-            <div className="flex items-center gap-8 pt-8 border-t border-border/10 justify-center">
-               <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-green-500" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Current Stage ({project?.status})</span>
-               </div>
-               <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full border-2 border-border" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Upcoming Stage</span>
-               </div>
-               <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-green-500 flex items-center justify-center">
-                     <Check className="w-2 h-2 text-white" />
-                  </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Completion Stage</span>
-               </div>
-            </div>
           </Card>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -572,48 +568,16 @@ export default function ProjectDetailNode() {
                 </div>
                 <div className="space-y-1">
                    <CardTitle className="text-xl font-black uppercase">Milestones (Gantt / Schedule)</CardTitle>
-                   <p className="text-xs font-medium text-muted-foreground">Plan, track, and manage key milestones, owners, and dependencies.</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <Button className="h-10 px-6 rounded-xl gap-2 font-black uppercase text-[10px] bg-primary text-white shadow-xl">+ Add Milestone</Button>
-                <Button variant="outline" className="h-10 px-6 rounded-xl gap-2 font-black uppercase text-[10px] border-border/50"><Edit3 className="w-3.5 h-3.5" /> Edit</Button>
-                <Button variant="outline" className="h-10 px-4 rounded-xl border-border/50 font-black uppercase text-[10px]">More <ChevronDown className="ml-2 w-4 h-4" /></Button>
-              </div>
             </CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-secondary/10 hover:bg-secondary/10">
-                    <TableHead className="pl-8 uppercase">Milestone</TableHead>
-                    <TableHead className="uppercase">Owner</TableHead>
-                    <TableHead className="uppercase">Planned Date</TableHead>
-                    <TableHead className="uppercase">Status</TableHead>
-                    <TableHead className="uppercase">Dependencies</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                   <TableRow>
-                      <TableCell colSpan={5} className="p-20 text-center">
-                         <div className="flex flex-col items-center justify-center space-y-6">
-                            <div className="w-24 h-24 bg-secondary/5 rounded-2xl flex items-center justify-center border-2 border-dashed border-border/50">
-                               <div className="relative">
-                                  <Calendar className="w-10 h-10 text-primary opacity-20" />
-                                  <PlusCircle className="absolute -bottom-1 -right-1 w-5 h-5 text-green-500" />
-                               </div>
-                            </div>
-                            <div className="space-y-2">
-                               <p className="text-lg font-black uppercase">No milestones added yet</p>
-                               <p className="text-xs font-medium text-muted-foreground max-sm mx-auto">
-                                  Create milestones to define the project schedule, track progress, and manage dependencies.
-                               </p>
-                            </div>
-                            <Button className="h-11 px-10 rounded-2xl gap-3 bg-primary text-white font-black uppercase text-[10px]">+ Add Milestone</Button>
-                         </div>
-                      </TableCell>
-                   </TableRow>
-                </TableBody>
-              </Table>
+            <CardContent className="p-20 text-center">
+                <div className="flex flex-col items-center justify-center space-y-6">
+                  <div className="w-24 h-24 bg-secondary/5 rounded-2xl flex items-center justify-center border-2 border-dashed border-border/50">
+                    <Mountain className="w-10 h-10 text-primary opacity-20" />
+                  </div>
+                  <p className="text-lg font-black uppercase">No milestones added yet</p>
+                </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -623,460 +587,236 @@ export default function ProjectDetailNode() {
            <header className="flex flex-col md:flex-row items-center justify-between gap-6 px-2">
               <div className="space-y-1">
                  <h2 className="text-4xl font-black tracking-tighter text-gradient leading-[0.9] uppercase font-headline">Tasks</h2>
-                 <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-widest">Plan, assign, track, review and complete project work.</p>
-              </div>
-              <div className="flex items-center gap-4">
-                 <div className="flex bg-secondary/30 p-1.5 rounded-2xl border border-border/50 shadow-inner">
-                    <button onClick={() => setViewMode('BOARD')} className={cn("px-6 py-2 rounded-xl text-[10px] font-black uppercase transition-all", viewMode === 'BOARD' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/50")}>Board</button>
-                    <button onClick={() => setViewMode('LIST')} className={cn("px-6 py-2 rounded-xl text-[10px] font-black uppercase transition-all", viewMode === 'LIST' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/50")}>List</button>
-                 </div>
-                 <div className="flex gap-2">
-                    <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl border-border/50"><Download className="w-5 h-5 text-muted-foreground" /></Button>
-                    <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl border-border/50"><MoreVertical className="w-5 h-5 text-muted-foreground" /></Button>
-                    <Button onClick={() => setIsTaskDialogOpen(true)} className="h-12 px-8 rounded-2xl gap-3 bg-[#082A52] text-white font-black uppercase text-xs shadow-2xl">
-                       <Plus className="w-5 h-5" /> ADD TASK
-                    </Button>
-                 </div>
               </div>
            </header>
 
            {/* 8-Node Status Ribbon */}
            <div className="flex overflow-x-auto no-scrollbar gap-4 pb-2">
               {TASK_STATUS_OPTIONS.map(status => (
-                 <Card key={status} className="border-none glass-card p-6 min-w-[150px] flex flex-col gap-2 shrink-0 group hover:border-primary/40 transition-all cursor-default">
+                 <Card key={status} className="border-none glass-card p-6 min-w-[150px] flex flex-col gap-2 shrink-0">
                     <div className="flex items-center gap-2 mb-2">
-                       <div className={cn("w-1.5 h-1.5 rounded-full", 
-                          status === 'DONE' ? "bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)]" : 
-                          status === 'BLOCKED' ? "bg-red-500" : "bg-primary/40"
-                       )} />
+                       <div className={cn("w-1.5 h-1.5 rounded-full", status === 'DONE' ? "bg-green-500" : "bg-primary/40")} />
                        <p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.2em]">{status.replace(/_/g, ' ')}</p>
                     </div>
-                    <p className="text-4xl font-black tracking-tighter leading-none">{tasks.filter(t => t.status === status).length}</p>
+                    <p className="text-4xl font-black tracking-tighter">{tasks.filter(t => t.status === status).length}</p>
                  </Card>
               ))}
-           </div>
-
-           {/* Filter Bar Mesh */}
-           <Card className="border-none glass-card p-6 rounded-[2rem] shadow-xl">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-                 <div className="lg:col-span-5 relative">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
-                    <Input placeholder="Search Tasks (ID, Title, description...)" className="pl-12 h-12 bg-background/50 border-border/50 rounded-2xl" value={taskSearchQuery} onChange={e => setTaskSearchQuery(e.target.value)} />
-                 </div>
-                 <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <Select value={taskStatusFilter} onValueChange={setTaskStatusFilter}><SelectTrigger className="h-12 rounded-xl bg-background/50 border-border/50"><SelectValue placeholder="All Statuses" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">All Statuses</SelectItem>{TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
-                    <Select><SelectTrigger className="h-12 rounded-xl bg-background/50 border-border/50"><SelectValue placeholder="All Priorities" /></SelectTrigger><SelectContent className="rounded-xl">{TASK_PRIORITY_OPTIONS.map(p => <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>)}</SelectContent></Select>
-                    <Select><SelectTrigger className="h-12 rounded-xl bg-background/50 border-border/50"><SelectValue placeholder="All Assignees" /></SelectTrigger><SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}</SelectContent></Select>
-                 </div>
-                 <div className="lg:col-span-1 flex justify-end">
-                    <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl border border-border/50"><Filter className="w-5 h-5 text-muted-foreground" /></Button>
-                 </div>
-              </div>
-           </Card>
-
-           {/* Tab-like Pill Filters */}
-           <div className="flex overflow-x-auto no-scrollbar gap-2.5 pb-2">
-              <Badge className="px-6 py-2.5 rounded-xl bg-primary text-white font-black uppercase text-[9px] tracking-widest gap-2 cursor-pointer shadow-lg">ALL ({tasks.length})</Badge>
-              {TASK_STATUS_OPTIONS.map(status => (
-                <Badge key={status} variant="outline" className="px-6 py-2.5 rounded-xl border-border/50 bg-secondary/5 text-muted-foreground font-black uppercase text-[9px] tracking-widest hover:border-primary/40 hover:text-primary cursor-pointer transition-all">
-                   {status.replace(/_/g, ' ')} ({tasks.filter(t => t.status === status).length})
-                </Badge>
-              ))}
-           </div>
-
-           {/* Main Discovery Dual-Pane */}
-           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-              <div className="lg:col-span-8">
-                 <Card className="border-none glass-card rounded-[3.5rem] overflow-hidden min-h-[500px] flex flex-col">
-                    <CardContent className="flex-1 flex flex-col items-center justify-center p-20 text-center space-y-8">
-                       <div className="w-32 h-32 bg-primary/5 rounded-[2.5rem] flex items-center justify-center border-4 border-dashed border-primary/10 relative group">
-                          <ClipboardList className="w-16 h-16 text-primary opacity-20 group-hover:scale-110 transition-transform duration-700" />
-                          <div className="absolute -bottom-2 -right-2 p-2 bg-background border rounded-xl shadow-xl"><Plus className="w-4 h-4 text-green-500" /></div>
-                       </div>
-                       <div className="space-y-4">
-                          <h3 className="text-4xl font-black tracking-tight uppercase font-headline">No tasks created yet</h3>
-                          <p className="text-base font-medium text-muted-foreground max-sm mx-auto leading-relaxed">
-                             This project doesn't have any tasks. Add a task to define work, assign it to the project team, track time and manage review & completion.
-                          </p>
-                       </div>
-                       <Button onClick={() => setIsTaskDialogOpen(true)} className="h-14 px-12 rounded-[1.8rem] bg-primary text-white font-black uppercase text-xs tracking-widest shadow-3xl gap-3">
-                          <Plus className="w-5 h-5" /> ADD TASK
-                       </Button>
-                    </CardContent>
-                 </Card>
-              </div>
-
-              <aside className="lg:col-span-4 space-y-10">
-                 {/* TIME TRACKING HUD */}
-                 <Card className="border-none glass-card p-10 rounded-[3rem] shadow-3xl bg-primary/[0.02] border border-primary/10 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none rotate-12"><Timer className="w-32 h-32" /></div>
-                    <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-primary flex items-center gap-3 mb-10"><Timer className="w-4 h-4" /> TIME TRACKING</h3>
-                    <div className="flex flex-col items-center gap-8 py-4 relative z-10">
-                       <div className="w-16 h-16 rounded-full bg-background border border-border/50 flex items-center justify-center shadow-inner"><Clock className="w-8 h-8 text-primary/30" /></div>
-                       <div className="text-center space-y-2">
-                          <p className="font-black text-xl leading-none">No timer is running</p>
-                          <p className="text-[10px] font-medium text-muted-foreground leading-relaxed max-w-[200px]">Start a task timer from a task or create a task to begin tracking time.</p>
-                       </div>
-                       <div className="flex gap-2 w-full pt-4">
-                          <Button className="flex-1 h-11 rounded-xl bg-green-600 text-white font-black text-[9px] uppercase tracking-widest shadow-xl gap-2"><Play className="w-3 h-3 fill-current" /> Start</Button>
-                          <Button variant="outline" className="flex-1 h-11 rounded-xl font-black text-[9px] uppercase opacity-40 cursor-not-allowed">Pause</Button>
-                          <Button variant="outline" className="flex-1 h-11 rounded-xl font-black text-[9px] uppercase opacity-40 cursor-not-allowed">Resume</Button>
-                          <Button variant="outline" className="flex-1 h-11 rounded-xl font-black text-[9px] uppercase opacity-40 cursor-not-allowed">Stop</Button>
-                       </div>
-                    </div>
-                 </Card>
-
-                 {/* TIME CORRECTIONS */}
-                 <Card className="border-none glass-card p-8 rounded-[2.5rem] space-y-6 shadow-xl">
-                    <div className="flex justify-between items-center"><h3 className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3"><FileEdit className="w-4 h-4 text-primary" /> TIME CORRECTIONS</h3><Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] gap-1.5 px-3"><Lock className="w-2.5 h-2.5" /> Permission Restricted</Badge></div>
-                    <p className="text-[10px] font-medium text-muted-foreground leading-relaxed">Manual time corrections are restricted and available to authorized users only.</p>
-                    <Button variant="outline" className="w-full h-12 rounded-2xl font-black uppercase text-[10px] tracking-widest gap-3 shadow-xl border-border/60"><Lock className="w-4 h-4" /> REQUEST TIME CORRECTION</Button>
-                 </Card>
-
-                 {/* AUDIT HISTORY */}
-                 <Card className="border-none glass-card p-8 rounded-[2.5rem] space-y-8 shadow-xl">
-                    <h3 className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3"><HistoryIcon className="w-4 h-4 text-primary" /> AUDIT HISTORY</h3>
-                    <div className="py-12 text-center opacity-40 space-y-4">
-                       <RotateCcw className="w-10 h-10 mx-auto text-muted-foreground" />
-                       <div className="space-y-1"><p className="text-xs font-black uppercase">No audit history yet</p><p className="text-[8px] font-medium leading-relaxed">Time tracking and manual corrections will be recorded here.</p></div>
-                    </div>
-                 </Card>
-
-                 {/* PENDING REVIEW */}
-                 <Card className="border-none glass-card p-8 rounded-[2.5rem] shadow-xl">
-                    <header className="flex justify-between items-center mb-10"><h3 className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3"><ClipboardCheck className="w-4 h-4 text-primary" /> PENDING REVIEW (0)</h3><Link href="#" className="text-[9px] font-black text-primary uppercase flex items-center gap-1.5 group">VIEW ALL <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-all" /></Link></header>
-                    <div className="py-12 text-center opacity-40 space-y-4">
-                       <div className="p-4 rounded-2xl bg-secondary/10 w-fit mx-auto border-2 border-dashed"><FileIcon className="w-8 h-8" /></div>
-                       <div className="space-y-1"><p className="text-xs font-black uppercase">No items for review</p><p className="text-[8px] font-medium leading-relaxed max-w-[180px] mx-auto">Completed or submitted tasks will appear here for approval.</p></div>
-                    </div>
-                 </Card>
-
-                 {/* ACTIVITY */}
-                 <Card className="border-none glass-card p-8 rounded-[2.5rem] space-y-8 shadow-xl">
-                    <header className="flex justify-between items-center mb-10"><h3 className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3"><Zap className="w-4 h-4 text-primary" /> ACTIVITY</h3><Link href="#" className="text-[9px] font-black text-primary uppercase flex items-center gap-1.5 group">VIEW ALL <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-all" /></Link></header>
-                    <div className="py-12 text-center opacity-40 space-y-4">
-                       <div className="w-12 h-12 rounded-full border-2 border-dashed border-border flex items-center justify-center mx-auto"><Activity className="w-6 h-6" /></div>
-                       <div className="space-y-1"><p className="text-xs font-black uppercase">No activity yet</p><p className="text-[8px] font-medium leading-relaxed max-w-[180px] mx-auto">Task activities, updates and review actions will appear here.</p></div>
-                    </div>
-                 </Card>
-              </aside>
            </div>
         </TabsContent>
 
         {/* --- 04. CASES HUB --- */}
         <TabsContent value="cases" className="animate-fade-in-up mt-0 space-y-10">
-           <header className="flex flex-col md:flex-row items-center justify-between gap-6 px-2">
-              <div className="space-y-1">
-                 <h2 className="text-4xl font-black tracking-tighter text-gradient leading-[0.9] uppercase font-headline">Project Cases</h2>
-                 <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-widest">Track, manage, and collaborate on project-related cases for {project?.title}.</p>
-              </div>
-              <Button onClick={() => setIsCaseDialogOpen(true)} className="h-12 px-8 rounded-2xl gap-3 bg-[#082A52] text-white font-black uppercase text-xs shadow-2xl">
-                 <Plus className="w-5 h-5" /> CREATE CASE
-              </Button>
-           </header>
-
            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-              <div className={cn("space-y-8 transition-all duration-700", selectedCaseId ? "lg:col-span-7" : "lg:col-span-12")}>
-                 {/* Filter Mesh */}
-                 <Card className="border-none glass-card p-6 rounded-[2rem] shadow-xl">
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-                       <div className="lg:col-span-5 relative">
-                          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
-                          <Input placeholder="Search cases (ID, title, keyword...)" className="pl-12 h-12 bg-background/50 border-border/50 rounded-2xl" value={caseSearchQuery} onChange={e => setCaseSearchQuery(e.target.value)} />
-                       </div>
-                       <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <Select value={caseStatusFilter} onValueChange={setCaseStatusFilter}><SelectTrigger className="h-12 rounded-xl bg-background/50 border-border/50"><SelectValue placeholder="All Statuses" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">All Statuses</SelectItem><SelectItem value="OPEN">Open</SelectItem><SelectItem value="IN_PROGRESS">In Progress</SelectItem><SelectItem value="WAITING">Waiting</SelectItem><SelectItem value="RESOLVED">Resolved</SelectItem><SelectItem value="CLOSED">Closed</SelectItem></SelectContent></Select>
-                          <Select value={casePriorityFilter} onValueChange={setCasePriorityFilter}><SelectTrigger className="h-12 rounded-xl bg-background/50 border-border/50"><SelectValue placeholder="All Priorities" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">All Priorities</SelectItem><SelectItem value="LOW">Low</SelectItem><SelectItem value="NORMAL">Normal</SelectItem><SelectItem value="HIGH">High</SelectItem><SelectItem value="CRITICAL">Critical</SelectItem></SelectContent></Select>
-                       </div>
-                    </div>
-                 </Card>
-
-                 {/* Status Matrix */}
-                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    {[
-                      { label: 'Open', icon: FolderOpen, status: 'OPEN', color: 'bg-primary/10 border-primary/20 text-primary' },
-                      { label: 'In Progress', icon: Loader2, status: 'IN_PROGRESS', color: 'bg-cyan-500/10 border-cyan-500/20 text-cyan-600', spin: true },
-                      { label: 'Waiting', icon: Hourglass, status: 'WAITING', color: 'bg-orange-500/10 border-orange-500/20 text-orange-600' },
-                      { label: 'Resolved', icon: CheckCircle2, status: 'RESOLVED', color: 'bg-green-500/10 border-green-500/20 text-green-600' }
-                    ].map(node => (
-                      <Card key={node.label} className="border-none glass-card p-6 flex flex-col gap-2 rounded-[2rem] group hover:border-primary/40 transition-all">
-                         <div className="flex items-center gap-3 mb-2">
-                            <div className={cn("p-2.5 rounded-xl border flex items-center justify-center", node.color)}>
-                               <node.icon className={cn("w-5 h-5", node.spin && "animate-spin")} />
-                            </div>
-                            <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{node.label}</p>
-                         </div>
-                         <p className="text-4xl font-black tracking-tighter leading-none">{cases.filter(c => c.status === node.status).length}</p>
-                      </Card>
-                    ))}
-                 </div>
-
-                 {/* Registry Table */}
+              <div className={cn("space-y-8 lg:col-span-12")}>
                  <Card className="border-none glass-card rounded-[2.5rem] overflow-hidden shadow-2xl">
                     <Table>
                        <TableHeader>
-                          <TableRow className="bg-secondary/5 hover:bg-secondary/5">
+                          <TableRow className="bg-secondary/5">
                              <TableHead className="pl-8 uppercase">Case ID</TableHead>
                              <TableHead className="uppercase">Title</TableHead>
-                             <TableHead className="uppercase">Category</TableHead>
                              <TableHead className="uppercase">Priority</TableHead>
                              <TableHead className="uppercase">Status</TableHead>
-                             <TableHead className="uppercase">Assignee</TableHead>
-                             <TableHead className="uppercase">Updated</TableHead>
-                             <TableHead className="text-right pr-8 uppercase">Action</TableHead>
                           </TableRow>
                        </TableHeader>
                        <TableBody>
                           {filteredCases.length === 0 ? (
-                            <TableRow><TableCell colSpan={8} className="p-20 text-center text-xs font-black uppercase opacity-20">No matching cases resolved</TableCell></TableRow>
+                            <TableRow><TableCell colSpan={4} className="p-20 text-center opacity-20 uppercase">No cases resolved</TableCell></TableRow>
                           ) : filteredCases.map(c => (
-                            <TableRow key={c.id} className={cn("group transition-all", selectedCaseId === c.id ? "bg-primary/[0.03]" : "")}>
-                               <TableCell className="pl-8 font-mono text-[10px] font-black text-muted-foreground">{c.displayId}</TableCell>
-                               <TableCell className="font-bold text-sm text-primary group-hover:underline cursor-pointer" onClick={() => setSelectedCaseId(c.id)}>{c.title}</TableCell>
-                               <TableCell>
-                                  <Badge variant="outline" className="text-[8px] font-black uppercase gap-1.5 px-2 bg-secondary/20">
-                                     <Settings2 className="w-3 h-3 opacity-40" /> {c.type}
-                                  </Badge>
-                               </TableCell>
-                               <TableCell><Badge variant={c.priority === 'HIGH' || c.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="text-[8px] font-black h-5">{c.priority}</Badge></TableCell>
-                               <TableCell><StatusIndicator status={c.status} label={c.status} className="h-5" /></TableCell>
-                               <TableCell>
-                                  <div className="flex items-center gap-2">
-                                     <Avatar className="h-6 w-6 border-2 border-background shadow-md">
-                                        <AvatarFallback className="text-[8px] font-black">N</AvatarFallback>
-                                     </Avatar>
-                                     <span className="text-[10px] font-bold text-muted-foreground whitespace-nowrap">Unassigned</span>
-                                  </div>
-                               </TableCell>
-                               <TableCell className="text-[9px] font-black uppercase opacity-60">{format(resolveDate(c.updatedAt) || new Date(), 'MMM dd, HH:mm')}</TableCell>
-                               <TableCell className="text-right pr-8">
-                                  <Button variant="ghost" size="sm" onClick={() => setSelectedCaseId(c.id)} className="h-8 rounded-xl gap-2 font-black uppercase text-[8px] tracking-widest text-primary border border-primary/20 hover:bg-primary hover:text-white">
-                                     <Eye className="w-3.5 h-3.5" /> View
-                                  </Button>
-                               </TableCell>
+                            <TableRow key={c.id}>
+                               <TableCell className="pl-8 font-mono text-[10px] font-black">{c.displayId}</TableCell>
+                               <TableCell className="font-bold text-sm">{c.title}</TableCell>
+                               <TableCell><Badge variant="secondary" className="text-[8px] font-black">{c.priority}</Badge></TableCell>
+                               <TableCell><StatusIndicator status={c.status} label={c.status} /></TableCell>
                             </TableRow>
                           ))}
                        </TableBody>
                     </Table>
-                    <CardFooter className="p-6 border-t border-border/10 justify-between items-center bg-secondary/5">
-                       <p className="text-[10px] font-bold text-muted-foreground">Showing 1-{filteredCases.length} of {cases.length} cases</p>
-                       <div className="flex gap-2">
-                          <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" disabled><ChevronLeft className="w-4 h-4" /></Button>
-                          <Button size="sm" className="h-8 w-8 rounded-lg font-black text-xs">1</Button>
-                          <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" disabled><ChevronRight className="w-4 h-4" /></Button>
-                       </div>
-                    </CardFooter>
                  </Card>
               </div>
-
-              {/* Detail Interaction Pane */}
-              <AnimatePresence>
-                 {selectedCase && (
-                   <motion.div 
-                    initial={{ opacity: 0, x: 20 }} 
-                    animate={{ opacity: 1, x: 0 }} 
-                    exit={{ opacity: 0, x: 20 }}
-                    className="lg:col-span-5"
-                   >
-                      <Card className="border-none glass-card flex flex-col h-full rounded-[3rem] overflow-hidden shadow-3xl border-l-4 border-primary">
-                         <header className="p-8 border-b border-border/10 bg-secondary/5 flex justify-between items-start">
-                            <div className="space-y-4 flex-1 pr-4">
-                               <div className="flex items-center gap-3">
-                                  <Badge variant="outline" className="font-mono text-[10px] font-black bg-primary/10 text-primary border-primary/30">{selectedCase.displayId}</Badge>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl opacity-40 hover:opacity-100"><ExternalLink className="w-4 h-4" /></Button>
-                               </div>
-                               <h3 className="text-2xl font-black tracking-tight leading-[1.1]">{selectedCase.title}</h3>
-                               <div className="flex flex-wrap gap-2">
-                                  <StatusIndicator status={selectedCase.status} label={selectedCase.status} />
-                                  <Badge variant={selectedCase.priority === 'HIGH' || selectedCase.priority === 'CRITICAL' ? 'destructive' : 'warning'} className="text-[8px] font-black">{selectedCase.priority}</Badge>
-                                  <Badge variant="outline" className="text-[8px] font-black gap-2 uppercase tracking-widest border-border/60"><Settings2 className="w-3 h-3 opacity-40" /> {selectedCase.type}</Badge>
-                               </div>
-                            </div>
-                            <Button variant="ghost" size="icon" onClick={() => setSelectedCaseId(null)} className="h-10 w-10 rounded-xl hover:bg-destructive/10 hover:text-destructive"><X className="w-6 h-6" /></Button>
-                         </header>
-
-                         <CardContent className="flex-1 overflow-y-auto p-8 custom-scrollbar space-y-12">
-                            <div className="space-y-8">
-                               <div className="space-y-4">
-                                  <div className="flex items-center gap-3"><FileText className="w-4.5 h-4.5 text-primary opacity-60" /><h4 className="text-[11px] font-black uppercase tracking-widest">Description</h4></div>
-                                  <p className="text-xs font-medium text-muted-foreground leading-relaxed pl-8">
-                                     {selectedCase.description || "Technical narrative pending stabilization."}
-                                  </p>
-                               </div>
-
-                               <div className="grid grid-cols-2 gap-8 pt-4">
-                                  <div className="space-y-4">
-                                     <div className="flex items-center gap-3"><UserCircle className="w-4.5 h-4.5 text-primary opacity-60" /><h4 className="text-[11px] font-black uppercase tracking-widest">Requester</h4></div>
-                                     <div className="pl-8"><p className="text-xs font-bold">{client?.company || 'Teqbasket (Client)'}</p></div>
-                                  </div>
-                                  <div className="space-y-4">
-                                     <div className="flex items-center gap-3"><Calendar className="w-4.5 h-4.5 text-primary opacity-60" /><h4 className="text-[11px] font-black uppercase tracking-widest">Registry Timeline</h4></div>
-                                     <div className="pl-8 space-y-2">
-                                        <div className="flex justify-between items-center text-[10px]"><span className="opacity-40 font-black">Created</span><span className="font-bold">{format(resolveDate(selectedCase.createdAt) || new Date(), 'MMM dd, yyyy HH:mm')}</span></div>
-                                        <div className="flex justify-between items-center text-[10px]"><span className="opacity-40 font-black">Updated</span><span className="font-bold text-primary">{format(resolveDate(selectedCase.updatedAt) || new Date(), 'MMM dd, yyyy HH:mm')}</span></div>
-                                     </div>
-                                  </div>
-                               </div>
-
-                               <div className="space-y-4 pt-4 border-t border-border/10">
-                                  <div className="flex items-center gap-3"><CheckSquare className="w-4.5 h-4.5 text-primary opacity-60" /><h4 className="text-[11px] font-black uppercase tracking-widest">Project Task</h4></div>
-                                  <div className="pl-8"><Link href="#" className="text-xs font-black text-primary flex items-center gap-2 hover:underline">TASK-2026-0456 — Set up payment gateway <ExternalLink className="w-3 h-3" /></Link></div>
-                               </div>
-
-                               <div className="space-y-4 pt-4 border-t border-border/10">
-                                  <div className="flex items-center gap-3"><Paperclip className="w-4.5 h-4.5 text-primary opacity-60" /><h4 className="text-[11px] font-black uppercase tracking-widest">Project Files</h4></div>
-                                  <div className="pl-8"><Link href="#" className="text-xs font-black text-primary flex items-center gap-2 hover:underline">Teqbasket_PaymentGateway_Spec_v1.2.pdf (1.4 MB) <ExternalLink className="w-3 h-3" /></Link></div>
-                               </div>
-                            </div>
-
-                            <Tabs defaultValue="activity" className="pt-8 border-t border-border/10">
-                               <TabsList className="bg-transparent gap-8 p-0 h-10 border-b border-border/10 rounded-none w-full justify-start mb-8">
-                                  <TabsTrigger value="activity" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black text-[10px] uppercase gap-2 px-0"><MessageSquare className="w-4 h-4" /> Comments & Activity</TabsTrigger>
-                                  <TabsTrigger value="timeline" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent font-black text-[10px] uppercase gap-2 px-0"><List className="w-4 h-4" /> Activity Timeline</TabsTrigger>
-                               </TabsList>
-                               <TabsContent value="activity" className="space-y-8 mt-0 animate-fade-in-up">
-                                  <div className="space-y-10 relative pl-4">
-                                     <div className="absolute left-[23px] top-4 bottom-4 w-px bg-border/40" />
-                                     
-                                     {/* Interaction Feed Nodes */}
-                                     <div className="relative flex gap-6">
-                                        <Avatar className="h-10 w-10 border-2 border-background shadow-xl shrink-0 z-10"><AvatarFallback className="font-black bg-primary/10 text-primary">NS</AvatarFallback></Avatar>
-                                        <div className="space-y-1.5 flex-1 bg-secondary/5 p-4 rounded-2xl border border-border/40">
-                                           <div className="flex justify-between items-center">
-                                              <p className="text-[10px] font-black uppercase">Nattapon S. (APN) <span className="opacity-40 font-bold ml-2">Jan 26, 2026 10:24</span></p>
-                                           </div>
-                                           <p className="text-xs leading-relaxed text-muted-foreground font-medium">Configuring Omise on staging now. Will run a test payment and share the result by EOD.</p>
-                                        </div>
-                                     </div>
-
-                                     <div className="relative flex gap-6">
-                                        <Avatar className="h-10 w-10 border-2 border-background shadow-xl shrink-0 z-10"><AvatarFallback className="font-black bg-accent/10 text-accent">TB</AvatarFallback></Avatar>
-                                        <div className="space-y-1.5 flex-1 bg-secondary/5 p-4 rounded-2xl border border-border/40">
-                                           <div className="flex justify-between items-center">
-                                              <p className="text-[10px] font-black uppercase">Teqbasket (Client) <span className="opacity-40 font-bold ml-2">Jan 25, 2026 11:07</span></p>
-                                           </div>
-                                           <p className="text-xs leading-relaxed text-muted-foreground font-medium">Thanks. Please also confirm the supported payment methods (credit/debit card, promptpay) for the go-live setup.</p>
-                                        </div>
-                                     </div>
-
-                                     <div className="relative flex items-center gap-6">
-                                        <div className="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center shrink-0 z-10"><Check className="w-5 h-5 text-white" /></div>
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Case updated to <span className="text-foreground">In Progress</span> by <span className="text-foreground">Nattapon S.</span> <span className="ml-4 opacity-40 font-bold">Jan 25, 2026 09:50</span></p>
-                                     </div>
-
-                                     <div className="relative flex items-center gap-6">
-                                        <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center shrink-0 z-10"><Plus className="w-5 h-5 text-muted-foreground" /></div>
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Case created by <span className="text-foreground">Teqbasket (Client)</span> <span className="ml-4 opacity-40 font-bold">Jan 24, 2026 14:20</span></p>
-                                     </div>
-                                  </div>
-                               </TabsContent>
-                            </Tabs>
-                         </CardContent>
-
-                         <footer className="p-8 border-t border-border/20 bg-secondary/10 flex flex-col sm:flex-row items-center gap-4 shrink-0">
-                            <div className="flex-1 w-full sm:w-auto">
-                               <Select defaultValue={selectedCase.status}><SelectTrigger className="h-12 rounded-xl bg-background shadow-inner"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="OPEN">Open</SelectItem><SelectItem value="IN_PROGRESS">In Progress</SelectItem><SelectItem value="WAITING">Waiting</SelectItem><SelectItem value="RESOLVED">Resolved</SelectItem></SelectContent></Select>
-                            </div>
-                            <Button className="h-12 px-8 rounded-xl gap-3 bg-primary text-white font-black uppercase text-[10px] tracking-[0.15em] shadow-xl w-full sm:w-auto">
-                               <CheckCircle2 className="w-4 h-4" /> Update Status
-                            </Button>
-                         </footer>
-                      </Card>
-                   </motion.div>
-                 )}
-              </AnimatePresence>
            </div>
         </TabsContent>
 
-        {/* --- 05. TEAM HUB --- */}
-        <TabsContent value="team" className="animate-fade-in-up mt-0">
-           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {projectMembers.map((member: any) => (
-                <div key={member.id} className="p-6 bg-secondary/5 rounded-3xl border border-border/40 flex items-center gap-5">
-                   <Avatar className="h-14 w-14 border-2 border-background shadow-xl"><AvatarImage src={normalizeStorageUrl(member.photoURL)} /><AvatarFallback className="font-black bg-primary/10 text-primary">{member.name?.charAt(0)}</AvatarFallback></Avatar>
-                   <div><p className="font-black text-sm uppercase">{member.name}</p><p className="text-[9px] font-black uppercase text-muted-foreground opacity-60">{member.designation}</p></div>
-                </div>
-              ))}
-           </div>
-        </TabsContent>
-
-        {/* --- 06. FILES HUB --- */}
-        <TabsContent value="files" className="animate-fade-in-up mt-0 space-y-10">
-           <header className="flex flex-col md:flex-row items-center justify-between gap-6 px-2">
-              <div className="space-y-1">
-                 <h2 className="text-4xl font-black tracking-tighter text-gradient leading-[0.9] uppercase font-headline">Binary Artifacts</h2>
-                 <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-widest">Secure registry for all project-related documents and technical assets.</p>
+        {/* --- 05. FILES HUB (BINARY ARTIFACT REGISTRY) --- */}
+        <TabsContent value="files" className="animate-fade-in-up mt-0 space-y-8">
+           {/* Section Header Mesh */}
+           <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 px-2">
+              <div className="space-y-2">
+                 <div className="flex items-center gap-3">
+                    <FileSearch2 className="w-7 h-7 text-primary" />
+                    <h2 className="text-3xl font-black tracking-tighter text-gradient leading-none uppercase font-headline">Project File Registry</h2>
+                 </div>
+                 <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">
+                    Centralized repository for <span className="font-black text-foreground">PLATINUM : TEQBASKET ({project?.displayId})</span>
+                 </p>
               </div>
-              <div className="flex gap-4">
-                 <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl border-border/50"><Filter className="w-5 h-5 text-muted-foreground" /></Button>
-                 <Button className="h-12 px-8 rounded-2xl gap-3 bg-[#082A52] text-white font-black uppercase text-xs shadow-2xl">
-                    <Plus className="w-5 h-5" /> ADD FILE
-                 </Button>
+              <div className="flex flex-col items-end gap-3">
+                 <div className="flex items-center gap-8">
+                    <div className="flex items-center gap-3">
+                       <FileIcon className="w-4 h-4 text-primary/40" />
+                       <span className="text-[11px] font-bold"><span className="font-black">72</span> Files</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                       <Database className="w-4 h-4 text-primary/40" />
+                       <span className="text-[11px] font-bold"><span className="font-black">8.64 GB</span> Used</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                       <span className="text-[11px] font-bold opacity-60"><span className="font-black">50 GB</span> Allocated</span>
+                    </div>
+                 </div>
+                 <div className="w-64 space-y-1">
+                    <Progress value={17} className="h-1.5 bg-secondary/30" />
+                    <div className="flex justify-end"><span className="text-[9px] font-black text-primary">17%</span></div>
+                 </div>
               </div>
            </header>
 
-           <Card className="border-none glass-card p-6 rounded-[2rem] shadow-xl">
-              <div className="relative max-w-md">
-                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
-                 <Input placeholder="Search artifacts..." className="pl-12 h-12 bg-background/50 border-border/50 rounded-2xl" />
+           {/* Secure Upload Mesh */}
+           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-5">
+                 <Card className="border-none glass-card bg-primary/[0.02] border-2 border-dashed border-primary/20 rounded-[2.5rem] p-10 flex flex-col items-center justify-center text-center gap-6 group hover:border-primary/40 transition-all cursor-pointer">
+                    <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center border border-primary/20 shadow-inner group-hover:scale-110 transition-transform duration-500">
+                       <Upload className="w-8 h-8 text-primary" />
+                    </div>
+                    <div className="space-y-2">
+                       <h3 className="text-base font-black uppercase tracking-widest text-primary">SECURE UPLOAD <span className="opacity-40">(ENCRYPTED)</span></h3>
+                       <p className="text-xs font-medium text-muted-foreground">Drag & drop files here or <span className="text-primary font-bold underline">click to browse</span></p>
+                       <p className="text-[8px] font-bold text-muted-foreground uppercase opacity-40">Allowed: PDF, DOCX, XLSX, PPTX, ZIP, IMG, and more (max 2 GB per file)</p>
+                    </div>
+                 </Card>
+              </div>
+              <div className="lg:col-span-7">
+                 <Card className="border-none glass-card bg-secondary/5 rounded-[2.5rem] p-8 h-full flex flex-col justify-center">
+                    <div className="flex items-center justify-between mb-8">
+                       <p className="text-xs font-black uppercase tracking-widest text-primary">Uploading 2 files...</p>
+                       <span className="text-lg font-black">68%</span>
+                    </div>
+                    <div className="space-y-6">
+                       {[
+                         { name: 'TEQBASKET_System_Design_v1.2.pdf', weight: '124.8 MB', progress: 92 },
+                         { name: 'UI_Assets_Pack.zip', weight: '283.1 MB', progress: 46 }
+                       ].map((u, i) => (
+                         <div key={i} className="space-y-2.5">
+                            <div className="flex justify-between items-center px-1">
+                               <div className="flex items-center gap-3">
+                                  <FileIcon className="w-4 h-4 text-primary/40" />
+                                  <span className="text-[11px] font-bold truncate max-w-[300px]">{u.name} <span className="opacity-40 font-medium ml-2">({u.weight})</span></span>
+                               </div>
+                               <div className="flex items-center gap-4">
+                                  <span className="text-[10px] font-black text-primary">{u.progress}%</span>
+                                  <X className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive cursor-pointer" />
+                               </div>
+                            </div>
+                            <Progress value={u.progress} className="h-1 bg-background/50 shadow-inner" />
+                         </div>
+                       ))}
+                    </div>
+                 </Card>
+              </div>
+           </div>
+
+           {/* Discovery Control Mesh */}
+           <Card className="border-none glass-card p-5 rounded-2xl shadow-xl">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                 <div className="lg:col-span-4 relative group">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40 group-focus-within:text-primary transition-all" />
+                    <Input placeholder="Search files by name or keyword..." className="pl-12 h-11 bg-background shadow-inner rounded-xl text-xs font-medium" />
+                 </div>
+                 <div className="lg:col-span-8 flex flex-wrap items-center justify-end gap-3">
+                    <div className="flex flex-col gap-1.5"><Label className="text-[8px] font-black uppercase text-muted-foreground ml-1">Category</Label><Select><SelectTrigger className="h-10 rounded-xl bg-background border-border/50 min-w-[140px] text-[10px] font-bold"><SelectValue placeholder="All Categories" /></SelectTrigger><SelectContent className="rounded-xl"></SelectContent></Select></div>
+                    <div className="flex flex-col gap-1.5"><Label className="text-[8px] font-black uppercase text-muted-foreground ml-1">Uploader</Label><Select><SelectTrigger className="h-10 rounded-xl bg-background border-border/50 min-w-[140px] text-[10px] font-bold"><SelectValue placeholder="All Uploaders" /></SelectTrigger><SelectContent className="rounded-xl"></SelectContent></Select></div>
+                    <div className="flex flex-col gap-1.5"><Label className="text-[8px] font-black uppercase text-muted-foreground ml-1">Date</Label><Select><SelectTrigger className="h-10 rounded-xl bg-background border-border/50 min-w-[140px] text-[10px] font-bold gap-2"><Calendar className="w-3 h-3 opacity-40" /><SelectValue placeholder="All Dates" /></SelectTrigger><SelectContent className="rounded-xl"></SelectContent></Select></div>
+                    <div className="flex flex-col gap-1.5"><Label className="text-[8px] font-black uppercase text-muted-foreground ml-1">Version</Label><Select><SelectTrigger className="h-10 rounded-xl bg-background border-border/50 min-w-[120px] text-[10px] font-bold"><SelectValue placeholder="All Versions" /></SelectTrigger><SelectContent className="rounded-xl"></SelectContent></Select></div>
+                    <Button variant="ghost" className="h-10 px-6 rounded-xl font-black uppercase text-[10px] tracking-widest mt-4">RESET</Button>
+                 </div>
               </div>
            </Card>
 
-           <Card className="border-none glass-card overflow-hidden rounded-[2.5rem] shadow-2xl">
-              <Table>
-                <TableHeader>
-                   <TableRow className="bg-secondary/5 hover:bg-secondary/5">
-                      <TableHead className="pl-10 uppercase">Artifact Node</TableHead>
-                      <TableHead className="uppercase">Technical Type</TableHead>
-                      <TableHead className="uppercase">Weight</TableHead>
-                      <TableHead className="uppercase">Status</TableHead>
-                      <TableHead className="uppercase">Stabilized</TableHead>
-                      <TableHead className="text-right pr-10 uppercase">Action</TableHead>
-                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {documents.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center p-24">
-                         <div className="flex flex-col items-center justify-center space-y-4 opacity-20">
-                            <FileSearch className="w-16 h-16" />
-                            <p className="text-xs font-black uppercase tracking-widest">No binary artifacts resolved in this mesh</p>
+           {/* Categorized File Ledger (Small Length / Compact) */}
+           <div className="space-y-4">
+              {['BLUEPRINT', 'AGREEMENT', 'INVOICE', 'DELIVERABLE', 'SOURCE CODE', 'IMAGES', 'OTHER'].map(category => (
+                <Card key={category} className="border-none glass-card overflow-hidden shadow-2xl rounded-[1.5rem]">
+                   <header className="p-4 px-8 border-b border-border/20 bg-secondary/5 flex items-center justify-between group cursor-pointer hover:bg-secondary/10 transition-all">
+                      <div className="flex items-center gap-4">
+                         <div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center"><Folder className="w-4 h-4 text-primary opacity-60" /></div>
+                         <div className="flex items-center gap-3">
+                            <h3 className="text-xs font-black uppercase tracking-widest">{category}</h3>
+                            <Badge variant="outline" className="text-[8px] font-black rounded-full h-5 px-2 bg-background border-primary/20 text-primary">
+                               {MOCK_FILES.filter(f => f.category === category).length || 0}
+                            </Badge>
                          </div>
-                      </TableCell>
-                    </TableRow>
-                  ) : documents.map(doc => (
-                    <TableRow key={doc.id} className="group hover:bg-primary/[0.02] transition-all">
-                      <TableCell className="pl-10">
-                         <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/20 shrink-0">
-                               <FileIcon className="w-5 h-5 text-primary opacity-60" />
-                            </div>
-                            <p className="font-bold text-sm truncate max-w-[250px]">{doc.title}</p>
-                         </div>
-                      </TableCell>
-                      <TableCell>
-                         <Badge variant="outline" className="text-[8px] font-black uppercase bg-secondary/10 border-border/40">
-                           {doc.category || 'GENERAL'}
-                         </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs font-bold opacity-40">---</TableCell>
-                      <TableCell>
-                         <StatusIndicator status="STABILIZED" label="STABILIZED" className="h-5" />
-                      </TableCell>
-                      <TableCell className="text-[10px] font-black uppercase text-muted-foreground">
-                         {doc.createdAt ? format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy') : 'Recently'}
-                      </TableCell>
-                      <TableCell className="text-right pr-10">
-                         <div className="flex justify-end gap-2">
-                            <Button variant="ghost" size="icon" onClick={() => window.open(doc.url, '_blank')} className="rounded-xl h-9 w-9"><Download className="w-4 h-4" /></Button>
-                            <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9 opacity-40 hover:opacity-100"><MoreVertical className="w-4 h-4" /></Button>
-                         </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-           </Card>
+                      </div>
+                      <ChevronDown className="w-4 h-4 opacity-40" />
+                   </header>
+                   <CardContent className="p-0">
+                      <Table className="text-[11px]">
+                         <TableHeader className="bg-transparent border-none">
+                            <TableRow className="hover:bg-transparent border-b border-border/10">
+                               <TableHead className="pl-10 h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">FILENAME</TableHead>
+                               <TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">TYPE</TableHead>
+                               <TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">SIZE</TableHead>
+                               <TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VERSION</TableHead>
+                               <TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">UPLOADED BY</TableHead>
+                               <TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">UPLOADED ON</TableHead>
+                               <TableHead className="h-10 py-1 text-[8px] font-black text-muted-foreground/60 uppercase">VISIBILITY / ACCESS</TableHead>
+                               <TableHead className="h-10 py-1 text-right pr-10 text-[8px] font-black text-muted-foreground/60 uppercase">ACTIONS</TableHead>
+                            </TableRow>
+                         </TableHeader>
+                         <TableBody>
+                            {MOCK_FILES.filter(f => f.category === category).length === 0 ? (
+                               <TableRow><TableCell colSpan={8} className="p-12 text-center text-[9px] font-black uppercase opacity-20">Registry section quiescent</TableCell></TableRow>
+                            ) : MOCK_FILES.filter(f => f.category === category).map(file => (
+                               <TableRow key={file.id} className="hover:bg-primary/[0.02] border-b border-border/10 last:border-0 transition-all group h-12">
+                                  <TableCell className="pl-10">
+                                     <div className="flex items-center gap-3">
+                                        {file.type === 'PDF' ? <FileText className="w-4 h-4 text-destructive" /> : file.type === 'ZIP' ? <Box className="w-4 h-4 text-orange-500" /> : file.type === 'PNG' ? <ImageIcon className="w-4 h-4 text-blue-500" /> : <FileIcon className="w-4 h-4 text-primary" />}
+                                        <p className="font-bold text-foreground group-hover:text-primary transition-colors truncate max-w-[200px]">{file.name}</p>
+                                     </div>
+                                  </TableCell>
+                                  <TableCell className="text-[10px] font-black opacity-60 uppercase">{file.type}</TableCell>
+                                  <TableCell className="text-[10px] font-bold opacity-60">{file.size}</TableCell>
+                                  <TableCell><Badge variant="outline" className="text-[8px] bg-primary/5 text-primary border-primary/20 h-5 px-1.5 font-bold uppercase">{file.version}</Badge></TableCell>
+                                  <TableCell>
+                                     <div className="flex items-center gap-2.5">
+                                        <Avatar className="h-6 w-6 border border-border/50 shadow-sm"><AvatarFallback className="text-[8px] font-black bg-primary/10 text-primary">{file.uploader.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar>
+                                        <span className="text-[10px] font-bold text-foreground/80">{file.uploader}</span>
+                                     </div>
+                                  </TableCell>
+                                  <TableCell className="text-[10px] font-bold opacity-40">{file.date}</TableCell>
+                                  <TableCell>
+                                     <Badge variant="outline" className={cn(
+                                       "text-[8px] font-black uppercase gap-1.5 px-3 h-6 border-none shadow-sm",
+                                       file.visibility === 'CONFIDENTIAL' ? "bg-red-500/10 text-red-600" : 
+                                       file.visibility === 'DEVELOPERS' ? "bg-cyan-500/10 text-cyan-600" : 
+                                       file.visibility === 'FINANCE ONLY' ? "bg-orange-500/10 text-orange-600" : 
+                                       "bg-green-500/10 text-green-600"
+                                     )}>
+                                        {file.visibility.includes('CONFIDENTIAL') || file.visibility.includes('ONLY') ? <Lock className="w-3 h-3" /> : <Users className="w-3 h-3" />}
+                                        {file.visibility}
+                                     </Badge>
+                                  </TableCell>
+                                  <TableCell className="text-right pr-10">
+                                     <div className="flex justify-end gap-1.5">
+                                        <Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 text-[9px] font-black uppercase hover:bg-primary hover:text-white transition-all"><Eye className="w-3.5 h-3.5" /> Preview</Button>
+                                        <Button variant="ghost" size="sm" className="h-8 px-3 rounded-lg gap-2 text-[9px] font-black uppercase border border-border/50 hover:bg-secondary/50"><ArrowDownToLine className="w-3.5 h-3.5" /> Download</Button>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><MoreVertical className="w-3.5 h-3.5 opacity-40" /></Button>
+                                     </div>
+                                  </TableCell>
+                               </TableRow>
+                            ))}
+                         </TableBody>
+                      </Table>
+                   </CardContent>
+                </Card>
+              ))}
+           </div>
+
+           <footer className="pt-10 flex flex-col md:flex-row items-center justify-between gap-6 opacity-60">
+              <p className="text-[10px] font-black uppercase text-muted-foreground">Showing 7 categories • 72 files total</p>
+              <div className="flex items-center gap-10">
+                 <div className="flex items-center gap-3"><span className="text-[10px] font-black uppercase text-muted-foreground">Rows per page:</span><Select defaultValue="10"><SelectTrigger className="h-9 w-20 rounded-xl bg-secondary/10 border-border/50 text-[10px] font-black"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="10">10</SelectItem><SelectItem value="25">25</SelectItem><SelectItem value="50">50</SelectItem></SelectContent></Select></div>
+                 <div className="flex items-center gap-6"><p className="text-[10px] font-black uppercase text-muted-foreground">1 - 10 of 72</p><div className="flex gap-1.5"><Button variant="outline" size="icon" className="h-9 w-9 rounded-xl border-border/40 opacity-40" disabled><ChevronLeft className="w-4 h-4" /></Button><Button className="h-9 w-9 rounded-xl font-black text-xs shadow-xl">1</Button><Button variant="outline" size="icon" className="h-9 w-9 rounded-xl border-border/40"><ChevronRight className="w-4 h-4" /></Button></div></div>
+              </div>
+           </footer>
         </TabsContent>
 
         {/* --- 07. BLUEPRINT HUB --- */}
