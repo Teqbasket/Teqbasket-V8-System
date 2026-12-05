@@ -21,9 +21,9 @@ This document serves as the definitive technical memory for the `src/app/dashboa
 
 ## 02. TIMELINE (Lifecycle & Milestones)
 - **Intent**: Temporal orchestration of the production cycle and milestone tracking.
-- **Project Lifecycle**: 14-node horizontal stepper (PLANNING to CANCELLED) with status coloring.
+- **Project Lifecycle**: 14-node horizontal stepper (PLANNING to MAINTENANCE) with status coloring.
 - **Date Ribbon**: 4-column stats bar (Start, Target, Completion, Next Milestone).
-- **Milestones**: Gantt-style schedule mesh with "Add Milestone" and "Edit" protocols. Features "Calendar Plus" illustration empty state.
+- **Milestones**: Gantt-style schedule mesh with "Add Milestone" and "Edit" protocols. Features "Mountain" empty state.
 - **Timeline Events**: Chronological record of key project activities with Speech Bubble empty state.
 - **Deadline Reminder Schedule**: Automated 14, 7, 3, 1-day reminder mesh with "Configurable" status and terminus alerts.
 
@@ -40,21 +40,14 @@ This document serves as the definitive technical memory for the `src/app/dashboa
 
 ## 04. CASES (Discovery Incident Hub)
 - **Intent**: Lifecycle support for bugs, updates, and post-handover requests.
-- **Intake Engine**: 7-section high-fidelity dialog:
-  - 01: Case Info (ID, Title, Type).
-  - 02: Contact (Liaison details).
-  - 03: Resolution (Fix summary).
-  - 04: History (Versions).
-  - 05: Storage (100GB file ingestion).
-  - 06: Capital (Finance gating).
-  - 07: Activity (Audit timeline).
+- **Intake Engine**: 7-section high-fidelity dialog and list viewport.
 
 ## 05. TEAM (Personnel Mesh)
 - **Intent**: Visualization of the organizational mesh assigned to the mission.
 - **Telemetry**: Avatar cards with live neural presence indicators.
 
 ## 06. FILES (Binary Artifact Registry)
-- **Intent**: Unified access node for all project-linked documents and media.
+- **Intent**: Unified access node for all project-linked documents and media via Table registry.
 
 ## 07. BLUEPRINT (Technical Narrative)
 - **Intent**: Core mission documentation and service module specifications.
@@ -69,7 +62,7 @@ This document serves as the definitive technical memory for the `src/app/dashboa
 - **Intent**: Legal compliance and signature mesh for Master Service Agreements.
 
 ## 11. COMMUNICATION (Chat Channels)
-- **Intent**: Real-time synchronization mesh with unread badge telemetry.
+- **Intent**: Real-time synchronization mesh with chat hub linkage.
 
 ## 12. CHANGES (Version Snapshots)
 - **Intent**: Production versioning and historical state stabilization.
@@ -81,7 +74,7 @@ This document serves as the definitive technical memory for the `src/app/dashboa
 - **Intent**: Immutable history of all state changes for this project.
 
 ## 15. COMPLETION (Terminal Protocol)
-- **Intent**: Handover, archival, and support initialization.
+- **Intent**: Handover, archival, and final stabilization protocol.
 
 ---
 *Authorized by APN Intelligence Kernel • Registry Hub Memory Stabilized*
