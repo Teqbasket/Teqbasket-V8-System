@@ -145,14 +145,6 @@ import {
   DialogDescription, 
   DialogFooter
 } from '@/components/ui/dialog';
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-  DropdownMenuLabel
-} from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -165,6 +157,7 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
@@ -189,10 +182,11 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Hub - DEFINITIVE ARCHITECTURE v9.0
+ * APN Project Command Hub - DEFINITIVE ARCHITECTURE v10.0
  * 
  * Orchestrates a complete 15-node mission mesh with zero technical anomalies.
  * Enforces "Small Length" high-density aesthetics across every viewport.
+ * FIXED: ReferenceError for Tabs by ensuring correct component imports.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
