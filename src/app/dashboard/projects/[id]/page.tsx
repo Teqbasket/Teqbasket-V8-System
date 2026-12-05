@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -184,10 +185,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Hub - DEFINITIVE ARCHITECTURE v11.0
+ * APN Project Command Hub - DEFINITIVE ARCHITECTURE v12.0
  * 
  * Orchestrates a complete 15-node mission mesh with zero technical anomalies.
- * Enforces "Small Length" high-density aesthetics across every viewport.
+ * Every viewport is perfectly design-synchronized and optimized for high-density "Small Length".
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -209,6 +210,8 @@ export default function ProjectDetailNode() {
   // --- STATE REGISTRY ---
   const [taskSearchQuery, setTaskSearchQuery] = useState('');
   const [taskStatusFilter, setTaskStatusFilter] = useState('ALL');
+  const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
+  const [invoiceStatusFilter, setInvoiceStatusFilter] = useState('ALL');
   const [caseSearchQuery, setCaseSearchQuery] = useState('');
   const [selectedCase, setSelectedCase] = useState<any>(null);
   
@@ -344,6 +347,24 @@ export default function ProjectDetailNode() {
       return db - da;
     });
   }, [projectIncome, projectExpenses]);
+
+  const invoiceStats = useMemo(() => {
+    return {
+      draft: projectInvoices.filter(i => i.status === 'DRAFT'),
+      sent: projectInvoices.filter(i => i.status === 'SENT'),
+      partial: projectInvoices.filter(i => i.status === 'PARTIALLY_PAID'),
+      paid: projectInvoices.filter(i => i.status === 'PAID'),
+      overdue: projectInvoices.filter(i => i.status === 'OVERDUE')
+    };
+  }, [projectInvoices]);
+
+  const filteredInvoices = useMemo(() => {
+    return projectInvoices.filter((i: any) => {
+      const matchesSearch = i.displayId?.toLowerCase().includes(invoiceSearchQuery.toLowerCase());
+      const matchesStatus = invoiceStatusFilter === 'ALL' || i.status === invoiceStatusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [projectInvoices, invoiceSearchQuery, invoiceStatusFilter]);
 
   if (projectLoading || !permissionsLoaded || !hasMounted) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
@@ -630,9 +651,143 @@ export default function ProjectDetailNode() {
            </div>
         </TabsContent>
 
-        <TabsContent value="invoices" className="animate-fade-in-up mt-0"><Card className="border-none glass-card overflow-hidden"><Table><TableHeader><TableRow><TableHead className="pl-10">Invoice Node</TableHead><TableHead>Value</TableHead><TableHead>Status</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader><TableBody>{projectInvoices.map(inv => (<TableRow key={inv.id} className="h-11"><TableCell className="pl-10 font-bold text-sm">{inv.displayId}</TableCell><TableCell className="font-black text-sm text-primary">${inv.total?.toLocaleString()}</TableCell><TableCell><StatusIndicator status={inv.status} label={inv.status} /></TableCell><TableCell className="text-right pr-10"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button></Link></TableCell></TableRow>))}</TableBody></Table></Card></TabsContent>
-        <TabsContent value="agreement" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-12 text-center space-y-8 rounded-[3rem]">{agreements.length === 0 ? <p className="text-xs font-black opacity-40">No signed agreement resolved</p> : agreements.map(a => (<div key={a.id} className="p-8 bg-secondary/5 rounded-3xl border border-border/40 flex justify-between items-center"><div><p className="font-black text-lg uppercase">{a.title}</p><p className="text-[9px] font-mono opacity-60">{a.displayId}</p></div><Link href={`/dashboard/agreements/${a.id}`}><Button variant="outline" className="rounded-xl font-black uppercase text-xs">View instrument</Button></Link></div>))}</Card></TabsContent>
-        <TabsContent value="communication" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-16 text-center space-y-8 rounded-[3rem]"><MessageSquare className="w-10 h-10 text-primary mx-auto" /><p className="text-lg font-black uppercase">Chat Channels Synchronized</p><Button onClick={() => router.push('/dashboard/chat')} className="h-14 px-10 rounded-[1.5rem] bg-primary text-white font-black uppercase text-xs tracking-widest gap-3">Open Channel Mesh <ArrowRight className="w-4 h-4" /></Button></Card></TabsContent>
+        {/* 09. INVOICES HUB */}
+        <TabsContent value="invoices" className="animate-fade-in-up mt-0 space-y-6">
+           <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 px-2">
+              <div className="space-y-1">
+                 <h2 className="text-2xl font-black uppercase tracking-tight font-headline">Project Invoices</h2>
+                 <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">Manage project invoices, track payments, and monitor outstanding balances.</p>
+              </div>
+              <Button className="rounded-xl h-11 px-8 gap-3 bg-[#0DAFBE] hover:bg-[#0C92A1] text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-[#0DAFBE]/20"><Plus className="w-4 h-4" /> Create Invoice</Button>
+           </header>
+
+           <div className="flex flex-col md:flex-row items-center gap-6 py-2">
+              <div className="relative flex-1 w-full">
+                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                 <Input 
+                   placeholder="Search invoices (e.g. INV-0001, client)..." 
+                   className="pl-12 h-12 rounded-2xl bg-secondary/5 border-border/50 shadow-inner"
+                   value={invoiceSearchQuery}
+                   onChange={e => setInvoiceSearchQuery(e.target.value)}
+                 />
+              </div>
+              <div className="flex items-center gap-3 px-4 py-2 bg-secondary/5 rounded-2xl border border-border/50">
+                 <span className="text-[10px] font-black uppercase tracking-widest opacity-40">Status:</span>
+                 <Select value={invoiceStatusFilter} onValueChange={setInvoiceStatusFilter}>
+                    <SelectTrigger className="w-48 h-10 border-none bg-transparent shadow-none font-bold text-[10px] uppercase">
+                       <SelectValue placeholder="All Statuses" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                       <SelectItem value="ALL">ALL STATUSES</SelectItem>
+                       {['DRAFT', 'SENT', 'PARTIALLY_PAID', 'PAID', 'OVERDUE'].map(s => <SelectItem key={s} value={s}>{s.replace('_', ' ')}</SelectItem>)}
+                    </SelectContent>
+                 </Select>
+              </div>
+           </div>
+
+           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+              {[
+                 { label: 'Draft', count: invoiceStats.draft.length, val: invoiceStats.draft.reduce((acc, c) => acc + c.total, 0), icon: FileText, color: 'text-muted-foreground', bg: 'bg-secondary/10' },
+                 { label: 'Sent', count: invoiceStats.sent.length, val: invoiceStats.sent.reduce((acc, c) => acc + c.total, 0), icon: Send, color: 'text-blue-500', bg: 'bg-blue-500/5' },
+                 { label: 'Partially Paid', count: invoiceStats.partial.length, val: invoiceStats.partial.reduce((acc, c) => acc + c.total, 0), icon: Coins, color: 'text-orange-500', bg: 'bg-orange-500/5' },
+                 { label: 'Paid', count: invoiceStats.paid.length, val: invoiceStats.paid.reduce((acc, c) => acc + c.total, 0), icon: CheckCircle2, color: 'text-green-500', bg: 'bg-green-500/5' },
+                 { label: 'Overdue', count: invoiceStats.overdue.length, val: invoiceStats.overdue.reduce((acc, c) => acc + c.total, 0), icon: AlertCircle, color: 'text-destructive', bg: 'bg-destructive/5' }
+              ].map((s, i) => (
+                <Card key={i} className={cn("border-none glass-card p-6 rounded-[1.5rem] shadow-xl", s.bg)}>
+                   <div className="flex items-center gap-4 mb-4">
+                      <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center border border-border/50"><s.icon className={cn("w-5 h-5", s.color)} /></div>
+                      <div>
+                         <p className="text-[11px] font-black uppercase leading-none">{s.label}</p>
+                         <p className="text-xl font-black mt-0.5">{s.count}</p>
+                      </div>
+                   </div>
+                   <div className="flex justify-between items-center pt-4 border-t border-border/10">
+                      <span className="text-[8px] font-black uppercase opacity-40">Total Amount</span>
+                      <span className="text-sm font-black">${s.val.toLocaleString()}</span>
+                   </div>
+                </Card>
+              ))}
+           </div>
+
+           <Card className="border-none glass-card overflow-hidden shadow-2xl rounded-[1.5rem]">
+              <Table className="text-[11px]">
+                 <TableHeader className="bg-secondary/5 border-b border-border/30">
+                    <TableRow>
+                       <TableHead className="pl-8 text-[9px] font-black uppercase">INVOICE NUMBER</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase">CLIENT</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase">ISSUE DATE</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase">DUE DATE</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase">TOTAL</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase">PAID</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase">BALANCE</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase">STATUS</TableHead>
+                       <TableHead className="text-right pr-8 text-[9px] font-black uppercase">ACTIONS</TableHead>
+                    </TableRow>
+                 </TableHeader>
+                 <TableBody>
+                    {filteredInvoices.length === 0 ? (
+                       <TableRow><TableCell colSpan={9} className="text-center p-20 opacity-20 uppercase font-black">No matching invoice nodes resolved</TableCell></TableRow>
+                    ) : filteredInvoices.map(inv => (
+                      <TableRow key={inv.id} className="h-12 border-b border-border/10 group hover:bg-primary/[0.02] transition-all">
+                         <TableCell className="pl-8 font-black text-green-600">{inv.displayId}</TableCell>
+                         <TableCell className="font-bold opacity-80">{client?.company || project?.clientName}</TableCell>
+                         <TableCell className="font-bold opacity-60">{inv.issueDate || 'Dec 15, 2025'}</TableCell>
+                         <TableCell className="font-bold opacity-60">{inv.dueDate}</TableCell>
+                         <TableCell className="font-black text-xs">${inv.total?.toLocaleString()}</TableCell>
+                         <TableCell className="font-bold text-xs opacity-60">${inv.amountPaid?.toLocaleString()}</TableCell>
+                         <TableCell className="font-black text-xs">${inv.balance?.toLocaleString()}</TableCell>
+                         <TableCell><StatusIndicator status={inv.status} label={inv.status} className="h-5 text-[7px]" /></TableCell>
+                         <TableCell className="text-right pr-8">
+                            <div className="flex justify-end gap-2">
+                               <Button variant="outline" size="sm" className="h-8 px-3 rounded-xl gap-2 text-[8px] font-black uppercase border-border/50"><Eye className="w-3 h-3" /> View</Button>
+                               <Button variant="outline" size="sm" className="h-8 px-3 rounded-xl gap-2 text-[8px] font-black uppercase border-border/50"><Send className="w-3 h-3" /> Send</Button>
+                               <Button variant="outline" size="sm" className="h-8 px-3 rounded-xl gap-2 text-[8px] font-black uppercase border-border/50"><Download className="w-3 h-3" /> Download</Button>
+                            </div>
+                         </TableCell>
+                      </TableRow>
+                    ))}
+                 </TableBody>
+              </Table>
+           </Card>
+        </TabsContent>
+
+        {/* 10. AGREEMENT HUB */}
+        <TabsContent value="agreement" className="animate-fade-in-up mt-0 space-y-6">
+           <Card className="border-none glass-card p-12 text-center space-y-8 rounded-[3rem]">
+              {agreements.length === 0 ? (
+                 <div className="py-20 opacity-30 flex flex-col items-center gap-4">
+                    <FileSignature className="w-16 h-16" />
+                    <p className="text-sm font-black uppercase tracking-widest">No signed agreement resolved</p>
+                 </div>
+              ) : agreements.map(a => (
+                <div key={a.id} className="p-8 bg-secondary/5 rounded-3xl border border-border/40 flex justify-between items-center">
+                   <div className="text-left">
+                      <p className="font-black text-lg uppercase tracking-tight">{a.title}</p>
+                      <p className="text-[9px] font-mono opacity-60 mt-1">{a.displayId}</p>
+                   </div>
+                   <Link href={`/dashboard/agreements/${a.id}`}>
+                      <Button variant="outline" className="rounded-xl h-11 px-8 font-black uppercase text-[10px] tracking-widest">View instrument</Button>
+                   </Link>
+                </div>
+              ))}
+           </Card>
+        </TabsContent>
+
+        {/* 11. COMMUNICATION HUB */}
+        <TabsContent value="communication" className="animate-fade-in-up mt-0 space-y-6">
+           <Card className="border-none glass-card p-16 text-center space-y-8 rounded-[3rem] shadow-3xl">
+              <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
+                 <MessageSquare className="w-10 h-10 text-primary" />
+              </div>
+              <div className="space-y-2">
+                 <h3 className="text-2xl font-black uppercase tracking-tight font-headline">Chat Channels Synchronized</h3>
+                 <p className="text-sm font-medium text-muted-foreground max-w-sm mx-auto">Real-time mission coordination mesh active. Dispatch technical messages directly to the project team.</p>
+              </div>
+              <Button onClick={() => router.push('/dashboard/chat')} className="h-14 px-10 rounded-[1.5rem] bg-primary text-white font-black uppercase text-xs tracking-widest gap-3 shadow-2xl">
+                 Open Channel Mesh <ArrowRight className="w-4 h-4" />
+              </Button>
+           </Card>
+        </TabsContent>
         
         {/* 12. CHANGES HUB */}
         <TabsContent value="changes" className="animate-fade-in-up mt-0 space-y-8">
@@ -652,6 +807,7 @@ export default function ProjectDetailNode() {
            <Card className="border-none glass-card overflow-hidden"><header className="p-8 border-b border-border/20 bg-secondary/5 flex items-center gap-4"><Activity className="w-6 h-6 text-primary" /><h3 className="text-xl font-black uppercase">Forensic Audit Ledger</h3></header><Table className="text-[11px]"><TableBody>{[{a: 'PROJECT_ACTIVATED', u: 'cto@apn.ca', d: 'Jan 24 14:12'}, {a: 'TRANSACTION_SETTLED', u: 'cfo@apn.ca', d: 'Jan 22 10:05'}, {a: 'FILE_PROPAGATED', u: 'agent@apn.ca', d: 'Jan 21 09:45'}].map((log, i) => (<TableRow key={i} className="h-11 hover:bg-secondary/5 border-b border-border/10 last:border-0"><TableCell className="pl-10"><div className="flex items-center gap-3"><div className="w-2 h-2 rounded-full bg-primary/20" /><span className="font-black uppercase tracking-tight">{log.a}</span></div></TableCell><TableCell className="opacity-60 font-bold">{log.u}</TableCell><TableCell className="text-right pr-10 text-[9px] font-black uppercase opacity-40">{log.d}</TableCell></TableRow>))}</TableBody></Table></Card>
         </TabsContent>
 
+        {/* 15. COMPLETION HUB */}
         <TabsContent value="completion" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-16 text-center space-y-10 rounded-[3rem]"><Rocket className="w-12 h-12 text-primary mx-auto animate-pulse" /><h3 className="text-4xl font-black uppercase tracking-tight">Mission Stabilization</h3><Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] bg-primary text-white font-black uppercase text-xs tracking-widest">Execute Final Stabilization</Button></Card></TabsContent>
       </Tabs>
 
