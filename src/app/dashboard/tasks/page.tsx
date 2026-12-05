@@ -91,6 +91,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { createTaskNode, updateTaskNode } from '@/app/actions/task-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
+import { where, orderBy } from 'firebase/firestore';
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 const TASK_PRIORITY_OPTIONS = [
@@ -436,7 +437,7 @@ export default function GlobalTaskRegistry() {
         </Card>
       )}
 
-      {/* --- ADD NEW TASK DIALOG (IMAGE-MATCHED DESIGN) --- */}
+      {/* --- ADD NEW TASK DIALOG --- */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh] shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
           <header className="p-8 border-b bg-background flex justify-between items-center shrink-0">
@@ -817,4 +818,3 @@ export default function GlobalTaskRegistry() {
     </div>
   );
 }
-
