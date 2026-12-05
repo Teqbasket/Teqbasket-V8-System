@@ -11,6 +11,7 @@
 The Project Hub is a 15-node discovery mesh that orchestrates the entire production lifecycle.
 
 ### 📋 Registry Tabs & Content
+Detailed specifications for each tab are archived in `docs/PROJECT_HUB_MEMORY.md`.
 1.  **Overview**: 360-degree command dashboard (Progress, Milestones, Finance, DevOps, Artifacts, Readiness, Tasks, Cases, Team, Licenses, Activity).
 2.  **Timeline**: 11-node lifecycle stepper, temporal telemetry ribbon, and automated reminder schedule (14, 7, 3, 1d).
 3.  **Tasks**: Technical deliverable mesh (TODO to DONE) with integrated time-tracking, review flow, and high-fidelity intake dialog.
@@ -44,6 +45,7 @@ The Project Hub is a 15-node discovery mesh that orchestrates the entire product
 - **Overview Hub**: Explainable health signals and aggregated registry summaries.
 
 ## 💎 Recent Calibrations
+- **Mission Hub Memory**: Created `docs/PROJECT_HUB_MEMORY.md` to archive the high-fidelity specification of all 15 navigation nodes.
 - **Icon Registry Mesh**: Fixed multiple ReferenceErrors for `Hash`, `Type`, `LinkIcon`, and `Settings2`.
 - **Task Hub Synchronization**: Stabilized the Tasks tab with high-fidelity UI matching the corporate reference specification.
 - **Logical Node Alignment**: Resolved `handleSave`, `handleCorrection`, and `handleTitleChange` ReferenceErrors.
