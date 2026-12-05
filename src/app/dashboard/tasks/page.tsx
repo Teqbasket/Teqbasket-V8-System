@@ -59,6 +59,9 @@ import {
   Bold,
   Italic,
   HelpCircle,
+  List,
+  ListTodo,
+  Link as LinkIcon,
   File as FileIcon
 } from 'lucide-react';
 import Link from 'next/link';
