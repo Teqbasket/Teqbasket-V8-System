@@ -105,8 +105,8 @@ import {
   Terminal,
   Timer,
   Trash2,
-  TrendingDown,
   TrendingUp,
+  TrendingDown,
   TriangleAlert,
   Type,
   Upload,
@@ -145,6 +145,15 @@ import {
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue,
+  SelectGroup,
+  SelectLabel
+} from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -178,6 +187,15 @@ const PROJECT_STATUSES = [
   'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'PUBLISHED',
   'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
+
+const ICON_MAP: Record<string, any> = {
+  Meeting: MessageSquare,
+  Professional: Briefcase,
+  Infrastructure: Server,
+  Payment: Coins,
+  Travel: Globe,
+  Other: Box
+};
 
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -972,7 +990,7 @@ export default function ProjectDetailNode() {
         {/* 11. COMMUNICATION HUB */}
         <TabsContent value="communication" className="animate-fade-in-up mt-0 space-y-6">
            <Card className="border-none glass-card p-16 text-center space-y-8 rounded-[3rem] shadow-3xl">
-              <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
+              <div className="w-24 h-24 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
                  <MessageSquare className="w-10 h-10 text-primary" />
               </div>
               <div className="space-y-2">
@@ -1045,4 +1063,3 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
-
