@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -130,20 +131,6 @@ import {
   ArrowDownToLine,
   ChevronUp
 } from 'lucide-react';
-import { 
-  collection, 
-  query, 
-  orderBy, 
-  onSnapshot, 
-  doc, 
-  updateDoc, 
-  addDoc, 
-  serverTimestamp, 
-  where, 
-  limit as firestoreLimit 
-} from 'firebase/firestore';
-import { db } from '@/core/firebase/client';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -192,6 +179,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { stabilizeProjectCase } from '@/app/actions/project-history-ops';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
+import { where, orderBy } from 'firebase/firestore';
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 const PROJECT_STATUSES = [
@@ -201,7 +189,7 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Hub - DEFINITIVE ARCHITECTURE v7.0
+ * APN Project Command Hub - DEFINITIVE ARCHITECTURE v8.0
  * 
  * Orchestrates a complete 15-node mission mesh with zero technical anomalies.
  * Enforces "Small Length" high-density aesthetics across every viewport.
@@ -571,40 +559,80 @@ export default function ProjectDetailNode() {
               <div className="lg:col-span-8 space-y-8">
                  <Card className="border-none glass-card p-10 space-y-8 rounded-[2.5rem] shadow-3xl">
                     <div className="flex items-center gap-4 border-b border-border/20 pb-4"><Target className="w-6 h-6 text-primary" /><h3 className="text-xl font-black uppercase tracking-tight">Objectives & Scope</h3></div>
-                    <div className="space-y-4">
-                       <h4 className="text-xs font-black uppercase tracking-[0.25em] text-primary">Objectives</h4>
-                       <ul className="space-y-3 list-none pl-2">
-                          <li className="flex items-start gap-4 text-sm font-medium text-foreground/80"><div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" /> Launch TEQBASKET (PLATINUM) on APN platform.</li>
-                       </ul>
+                    <div className="space-y-10">
+                       <div className="space-y-4">
+                          <h4 className="text-xs font-black uppercase tracking-[0.25em] text-primary">Primary Mission Objectives</h4>
+                          <ul className="space-y-4 list-none">
+                             <li className="flex items-start gap-4 text-sm font-medium text-foreground/80"><div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" /> Launch TEQBASKET (PLATINUM) on APN platform with zero-latency discovery.</li>
+                             <li className="flex items-start gap-4 text-sm font-medium text-foreground/80"><div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" /> Stabilize multi-currency payment mesh and global tax resolution.</li>
+                             <li className="flex items-start gap-4 text-sm font-medium text-foreground/80"><div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" /> Implement 100GB binary ingestion mesh for project artifacts.</li>
+                          </ul>
+                       </div>
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                          <div className="space-y-4"><h4 className="text-[10px] font-black uppercase text-green-600 tracking-widest">In-Scope Nodes</h4><div className="space-y-2">{['Frontend Interface', 'Database Mesh', 'API Integration', 'Cloud Hosting'].map(i => (<div key={i} className="flex items-center gap-3 text-xs font-bold text-muted-foreground"><CheckCircle2 className="w-4 h-4 text-green-500" /> {i}</div>))}</div></div>
+                          <div className="space-y-4"><h4 className="text-[10px] font-black uppercase text-destructive tracking-widest">Out-of-Scope</h4><div className="space-y-2">{['Mobile Native App', 'Marketing Missions', 'Content Creation'].map(i => (<div key={i} className="flex items-center gap-3 text-xs font-bold text-muted-foreground"><XCircle className="w-4 h-4 text-destructive/40" /> {i}</div>))}</div></div>
+                       </div>
                     </div>
                  </Card>
                  <Card className="border-none glass-card p-10 space-y-8 rounded-[2.5rem] shadow-3xl">
                     <div className="flex items-center gap-4 border-b border-border/20 pb-4"><Layout className="w-6 h-6 text-primary" /><h3 className="text-xl font-black uppercase tracking-tight">Architecture & Stack</h3></div>
-                    <div className="p-8 bg-secondary/5 rounded-3xl border border-border/30 shadow-inner flex items-center justify-between"><div className="flex flex-col items-center gap-2"><Monitor className="w-6 h-6 text-primary" /><span className="text-[8px] font-black">APN Web</span></div><ChevronRight className="w-4 h-4 opacity-20" /><div className="flex flex-col items-center gap-2"><Cpu className="w-6 h-6 text-primary" /><span className="text-[8px] font-black">Service</span></div><ChevronRight className="w-4 h-4 opacity-20" /><div className="flex flex-col items-center gap-2"><Database className="w-6 h-6 text-primary" /><span className="text-[8px] font-black">Data Mesh</span></div></div>
+                    <div className="p-10 bg-secondary/5 rounded-3xl border border-border/30 shadow-inner flex flex-col md:flex-row items-center justify-between gap-8">
+                       <div className="flex flex-col items-center gap-3"><div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center border shadow-xl"><Monitor className="w-8 h-8 text-primary" /></div><span className="text-[10px] font-black uppercase">APN Web Node</span></div>
+                       <div className="flex-1 h-[2px] bg-gradient-to-r from-primary/40 to-accent/40 relative hidden md:block"><div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-4 py-1 rounded-full border border-border/50 text-[8px] font-black uppercase">HTTPS/TLS</div></div>
+                       <div className="flex flex-col items-center gap-3"><div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center border shadow-xl"><Cpu className="w-8 h-8 text-accent" /></div><span className="text-[10px] font-black uppercase">Basket Service</span></div>
+                       <div className="flex-1 h-[2px] bg-gradient-to-r from-accent/40 to-primary/40 relative hidden md:block"><div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-4 py-1 rounded-full border border-border/50 text-[8px] font-black uppercase">Firestore</div></div>
+                       <div className="flex flex-col items-center gap-3"><div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center border shadow-xl"><Database className="w-8 h-8 text-primary" /></div><span className="text-[10px] font-black uppercase">APN Data Mesh</span></div>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+                       {['Next.js 15', 'React 19', 'Tailwind', 'Genkit', 'Firebase', 'Stripe'].map(t => (<Badge key={t} variant="outline" className="justify-center h-9 rounded-xl font-black text-[9px] uppercase tracking-widest">{t}</Badge>))}
+                    </div>
+                 </Card>
+                 <Card className="border-none glass-card p-0 rounded-[2.5rem] shadow-3xl overflow-hidden">
+                    <header className="p-8 border-b border-border/20 bg-secondary/5 flex justify-between items-center"><h3 className="text-xl font-black uppercase tracking-tight">Milestones Schedule</h3><Button variant="ghost" size="sm" className="gap-2 text-[9px] font-black uppercase tracking-widest"><Plus className="w-3 h-3" /> Add milestone</Button></header>
+                    <Table><TableHeader><TableRow><TableHead className="pl-10">Milestone</TableHead><TableHead>Terminus (Due)</TableHead><TableHead>Status</TableHead><TableHead className="text-right pr-10">Action</TableHead></TableRow></TableHeader><TableBody>{[{id: '1', name: 'UI Mesh Prototype', date: 'Jan 15, 2026', status: 'Planning'}, {id: '2', name: 'Database Ingestion Sync', date: 'Jan 28, 2026', status: 'Not Started'}].map(m => (<TableRow key={m.id} className="h-11"><TableCell className="pl-10 font-bold text-xs">{m.name}</TableCell><TableCell className="text-[10px] font-bold uppercase opacity-60">{m.date}</TableCell><TableCell><Badge variant="secondary" className="text-[7px] font-black uppercase px-2 h-5">{m.status}</Badge></TableCell><TableCell className="text-right pr-10"><Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><Edit3 className="w-3.5 h-3.5" /></Button></TableCell></TableRow>))}</TableBody></Table>
                  </Card>
               </div>
-              <div className="lg:col-span-4 space-y-6"><Card className="border-none glass-card p-8 rounded-[2rem] shadow-xl"><div className="flex items-center gap-3 mb-6"><Box className="w-5 h-5 text-primary" /><h4 className="text-sm font-black uppercase">Requirements</h4></div><div className="space-y-4">{['FR-01: Basket Management', 'FR-02: Platinum Rules', 'NFR-01: Performance Mesh'].map(r => (<div key={r} className="flex gap-3 items-start"><div className="w-1 h-1 rounded-full bg-green-500 mt-2" /><p className="text-xs font-medium">{r}</p></div>))}</div></Card></div>
+              <div className="lg:col-span-4 space-y-6">
+                 <Card className="border-none glass-card p-8 rounded-[2rem] shadow-xl"><div className="flex items-center gap-3 mb-8"><Box className="w-5 h-5 text-primary" /><h4 className="text-sm font-black uppercase tracking-widest">Requirements</h4></div><div className="space-y-6">{[{id: 'FR-01', t: 'Basket Management', d: 'Add, update, and remove items.'}, {id: 'FR-02', t: 'Platinum Rules', d: 'Exclusive discount mesh.'}, {id: 'NFR-01', t: 'Performance Mesh', d: 'Sub-200ms node latency.'}].map(r => (<div key={r.id} className="space-y-1"><div className="flex justify-between items-center"><span className="text-[8px] font-black text-primary uppercase">{r.id}</span><CheckCircle2 className="w-3 h-3 text-green-500" /></div><p className="text-xs font-black uppercase">{r.t}</p><p className="text-[10px] font-medium text-muted-foreground">{r.d}</p></div>))}</div></Card>
+                 <Card className="border-none glass-card p-8 rounded-[2rem] shadow-xl"><div className="flex items-center gap-3 mb-6"><Target className="w-5 h-5 text-primary" /><h4 className="text-sm font-black uppercase tracking-widest">Deliverables</h4></div><div className="space-y-4">{['Clinical Documentation', 'Production Deployment', 'Source Code Access'].map(d => (<div key={d} className="flex gap-4 items-start"><div className="w-1 h-1 rounded-full bg-primary mt-2" /><p className="text-xs font-bold">{d}</p></div>))}</div></Card>
+                 <Card className="border-none glass-card p-8 rounded-[2rem] shadow-xl"><div className="flex items-center gap-3 mb-6"><Workflow className="w-5 h-5 text-primary" /><h4 className="text-sm font-black uppercase tracking-widest">Workflow</h4></div><p className="text-[10px] font-medium leading-relaxed">Discovery -> Prototype -> Stabilization -> Verification -> Terminus</p></Card>
+                 <Card className="border-none glass-card p-8 rounded-[2rem] shadow-xl"><div className="flex items-center gap-3 mb-6"><ShieldCheck className="w-5 h-5 text-primary" /><h4 className="text-sm font-black uppercase tracking-widest">Acceptance Criteria</h4></div><div className="space-y-3">{['Pass all security pings', 'Mobile mesh operational', 'API handshake verified'].map(c => (<div key={c} className="flex gap-3 text-[10px] font-medium text-muted-foreground"><div className="w-1 h-1 rounded-full bg-border mt-1.5" /> {c}</div>))}</div></Card>
+                 <Card className="border-none glass-card p-8 rounded-[2rem] shadow-xl"><div className="flex items-center gap-3 mb-6"><LinkIcon className="w-5 h-5 text-primary" /><h4 className="text-sm font-black uppercase tracking-widest">References</h4></div><div className="space-y-2"><Link href="#" className="text-primary text-[10px] font-bold block">Functional Spec v1.0</Link><Link href="#" className="text-primary text-[10px] font-bold block">Business Rule Mesh</Link></div></Card>
+              </div>
+              <div className="col-span-full pt-12 border-t border-border/20 grid grid-cols-1 md:grid-cols-3 gap-8">
+                 <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border"><Avatar className="h-12 w-12 border-2"><AvatarFallback className="font-black">PO</AvatarFallback></Avatar><div><p className="text-[10px] font-black uppercase opacity-40">Project Owner</p><p className="font-black text-sm uppercase">Administrative Lead</p></div></div>
+                 <div className="flex items-center justify-between p-6 bg-secondary/5 rounded-[2rem] border"><div><p className="text-[10px] font-black uppercase opacity-40">Blueprint Approval</p><p className="font-black text-sm uppercase text-orange-600">Pending Approval</p></div><button className="text-[8px] font-black uppercase py-1 px-3 bg-primary text-white rounded-lg">Approve</button></div>
+                 <div className="border rounded-[2rem] overflow-hidden"><header className="p-3 bg-secondary/10 flex items-center gap-3"><History className="w-3.5 h-3.5 text-primary" /><span className="text-[9px] font-black uppercase">Version History</span></header><Table className="text-[9px]"><TableBody>{[{v: '1.2', d: 'Jan 20', e: 'System Fix'}, {v: '1.1', d: 'Jan 18', e: 'Initial Node'}].map(v => (<TableRow key={v.v} className="h-8"><TableCell className="pl-4 font-black">v{v.v}</TableCell><TableCell className="opacity-60">{v.d}</TableCell><TableCell className="truncate max-w-[80px]">{v.e}</TableCell><TableCell className="text-right pr-4"><Download className="w-2.5 h-2.5 ml-auto" /></TableCell></TableRow>))}</TableBody></Table></div>
+              </div>
            </div>
         </TabsContent>
 
         {/* 08. FINANCE HUB */}
         <TabsContent value="finance" className="animate-fade-in-up mt-0 space-y-12">
+           <header className="flex justify-between items-center px-2">
+              <div className="space-y-1"><h3 className="text-2xl font-black uppercase tracking-tight font-headline">Strategic Capital Matrix</h3><p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">Aggregate telemetry for mission: <span className="font-black text-foreground">{project?.displayId}</span></p></div>
+              <div className="flex items-center gap-3 bg-primary/5 border border-primary/20 rounded-2xl px-6 py-2.5 shadow-inner"><Lock className="w-4 h-4 text-primary" /><span className="text-[10px] font-black uppercase tracking-widest text-primary">Finance Visibility Active</span></div>
+           </header>
            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
               {[
                  { label: 'Budget', val: finMetrics.budget, icon: Wallet, color: 'text-primary' },
-                 { label: 'Invoiced', val: finMetrics.invoiced, icon: FileText, color: 'text-primary', sub: `${finMetrics.invoicedPerc.toFixed(1)}%` },
-                 { label: 'Paid', val: finMetrics.paid, icon: Coins, color: 'text-primary', sub: `${finMetrics.paidPerc.toFixed(1)}%` },
-                 { label: 'Expenses', val: finMetrics.expenses, icon: Receipt, color: 'text-primary', sub: `${finMetrics.expensesPerc.toFixed(1)}%` },
-                 { label: 'Balance', val: finMetrics.balance, icon: Scale, color: 'text-green-500', sub: `${finMetrics.balancePerc.toFixed(1)}%` },
-                 { label: 'Margin', val: finMetrics.margin, icon: TrendingUp, color: 'text-green-500', sub: `${finMetrics.marginPerc.toFixed(1)}%` }
+                 { label: 'Invoiced', val: finMetrics.invoiced, icon: FileText, color: 'text-primary', sub: `${finMetrics.invoicedPerc.toFixed(1)}% of Budget` },
+                 { label: 'Paid', val: finMetrics.paid, icon: Coins, color: 'text-primary', sub: `${finMetrics.paidPerc.toFixed(1)}% of Budget` },
+                 { label: 'Expenses', val: finMetrics.expenses, icon: Receipt, color: 'text-primary', sub: `${finMetrics.expensesPerc.toFixed(1)}% of Budget` },
+                 { label: 'Balance', val: finMetrics.balance, icon: Scale, color: 'text-green-500', sub: `${finMetrics.balancePerc.toFixed(1)}% of Invoiced` },
+                 { label: 'Margin', val: finMetrics.margin, icon: TrendingUp, color: 'text-green-500', sub: `${finMetrics.marginPerc.toFixed(1)}% Yield` }
               ].map((m, i) => (
-                <Card key={i} className="border-none glass-card p-6 flex flex-col items-center justify-center text-center gap-2 rounded-[1.5rem] shadow-xl">
+                <Card key={i} className="border-none glass-card p-6 flex flex-col items-center justify-center text-center gap-2 rounded-[1.5rem] shadow-xl group hover:border-primary/30 transition-all duration-500">
                    <div className="flex items-center gap-2 mb-2">{React.createElement(m.icon, { className: cn("w-4 h-4", m.color) })}<span className="text-[10px] font-black uppercase tracking-widest opacity-60">{m.label}</span></div>
                    <p className="text-xl font-black tracking-tighter">${m.val.toLocaleString()}</p>
+                   {m.sub && <p className="text-[8px] font-bold text-muted-foreground uppercase opacity-40">{m.sub}</p>}
                 </Card>
               ))}
            </div>
-           <Card className="border-none glass-card overflow-hidden"><Table className="text-[11px]"><TableHeader className="bg-secondary/10 border-b border-border/10"><TableRow><TableHead className="pl-10">DATE</TableHead><TableHead>DESCRIPTION</TableHead><TableHead>CATEGORY</TableHead><TableHead className="text-right">AMOUNT</TableHead><TableHead className="text-center">STATUS</TableHead><TableHead className="text-right pr-10">RECEIPT</TableHead></TableRow></TableHeader><TableBody>{allTransactions.map(tx => (<TableRow key={tx.id} className="h-11 border-b border-border/10"><TableCell className="pl-10 font-bold">{tx.date || 'Sync'}</TableCell><TableCell className="font-bold truncate max-w-[200px]">{tx.description || tx.purpose}</TableCell><TableCell><Badge variant="outline" className="text-[7px]">{tx.category}</Badge></TableCell><TableCell className="text-right font-black">${tx.amount?.toLocaleString()}</TableCell><TableCell className="text-center"><StatusIndicator status={tx.status === 'APPROVED' ? 'success' : 'pending'} label={tx.status} className="h-5 text-[8px]" /></TableCell><TableCell className="text-right pr-10"><Link href="#" className="text-primary font-bold text-[10px] underline">receipt.pdf</Link></TableCell></TableRow>))}</TableBody></Table></Card>
+           <div className="space-y-6">
+              <header className="flex justify-between items-center px-4"><h3 className="text-xl font-black uppercase flex items-center gap-3"><Banknote className="w-5 h-5 text-primary" /> Project Transactions</h3><div className="flex gap-3"><Button variant="outline" className="h-10 px-6 rounded-xl font-black uppercase text-[9px] gap-2 border-border/50"><Plus className="w-3.5 h-3.5" /> Add Expense</Button><Button className="h-10 px-6 rounded-xl font-black uppercase text-[9px] gap-2 bg-primary text-white shadow-xl"><RefreshCcw className="w-3.5 h-3.5" /> Record Payment</Button></div></header>
+              <Card className="border-none glass-card overflow-hidden shadow-2xl"><Table className="text-[11px]"><TableHeader className="bg-secondary/10 border-b border-border/10"><TableRow><TableHead className="pl-10">DATE</TableHead><TableHead>DESCRIPTION / VENDOR</TableHead><TableHead>CATEGORY MESH</TableHead><TableHead className="text-right">NET AMOUNT</TableHead><TableHead className="text-right">TAX NODE</TableHead><TableHead className="text-center">STATUS</TableHead><TableHead className="text-right pr-10">ARTIFACT</TableHead></TableRow></TableHeader><TableBody>{allTransactions.length === 0 ? <TableRow><TableCell colSpan={7} className="text-center p-20 opacity-20 uppercase font-black">No transaction nodes resolved</TableCell></TableRow> : allTransactions.map(tx => (<TableRow key={tx.id} className="h-11 border-b border-border/10 group hover:bg-primary/[0.02] transition-all"><TableCell className="pl-10 font-bold opacity-60">{tx.date || 'Sync'}</TableCell><TableCell className="font-bold truncate max-w-[200px] text-foreground group-hover:text-primary">{tx.description || tx.vendor}</TableCell><TableCell><Badge variant="outline" className={cn("text-[7px] font-black uppercase border-none", tx.category === 'Infrastructure' ? "bg-cyan-500/10 text-cyan-600" : tx.category === 'Payment' ? "bg-green-500/10 text-green-600" : "bg-primary/10 text-primary")}>{tx.category}</Badge></TableCell><TableCell className="text-right font-black">${tx.amount?.toLocaleString()}</TableCell><TableCell className="text-right font-bold opacity-40">${tx.taxAmount?.toLocaleString() || '0.00'}</TableCell><TableCell className="text-center"><StatusIndicator status={tx.status === 'APPROVED' ? 'success' : 'pending'} label={tx.status} className="h-5 text-[8px]" /></TableCell><TableCell className="text-right pr-10"><Link href="#" className="text-primary font-bold text-[10px] underline flex items-center justify-end gap-1">invoice_TC-0145.pdf <Download className="w-3 h-3" /></Link></TableCell></TableRow>))}</TableBody></Table></Card>
+           </div>
         </TabsContent>
 
         <TabsContent value="invoices" className="animate-fade-in-up mt-0"><Card className="border-none glass-card overflow-hidden"><Table><TableHeader><TableRow><TableHead className="pl-10">Invoice Node</TableHead><TableHead>Value</TableHead><TableHead>Status</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader><TableBody>{projectInvoices.map(inv => (<TableRow key={inv.id} className="h-11"><TableCell className="pl-10 font-bold text-sm">{inv.displayId}</TableCell><TableCell className="font-black text-sm text-primary">${inv.total?.toLocaleString()}</TableCell><TableCell><StatusIndicator status={inv.status} label={inv.status} /></TableCell><TableCell className="text-right pr-10"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button></Link></TableCell></TableRow>))}</TableBody></Table></Card></TabsContent>
