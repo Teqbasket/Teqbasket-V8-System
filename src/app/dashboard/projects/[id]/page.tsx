@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -22,6 +21,7 @@ import {
   Calendar,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
@@ -119,6 +119,7 @@ import {
   Hourglass,
   UserCircle
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   collection, 
   query, 
@@ -133,7 +134,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -201,8 +202,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Center - PERFECT DESIGN MATCH v14.0
- * Re-engineered to implement high-fidelity Overview, Timeline, Tasks and Cases hubs.
+ * APN Project Command Center - STABILIZED v15.0
+ * 
+ * Perfect design match for Overview, Timeline, Tasks and Cases hubs.
+ * Fixed ReferenceError: CardFooter is not defined.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -749,7 +752,7 @@ export default function ProjectDetailNode() {
                  </Card>
 
                  {/* ACTIVITY */}
-                 <Card className="border-none glass-card p-8 rounded-[2.5rem] shadow-xl">
+                 <Card className="border-none glass-card p-8 rounded-[2.5rem] space-y-8 shadow-xl">
                     <header className="flex justify-between items-center mb-10"><h3 className="text-[10px] font-black uppercase tracking-widest flex items-center gap-3"><Zap className="w-4 h-4 text-primary" /> ACTIVITY</h3><Link href="#" className="text-[9px] font-black text-primary uppercase flex items-center gap-1.5 group">VIEW ALL <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-all" /></Link></header>
                     <div className="py-12 text-center opacity-40 space-y-4">
                        <div className="w-12 h-12 rounded-full border-2 border-dashed border-border flex items-center justify-center mx-auto"><Activity className="w-6 h-6" /></div>
