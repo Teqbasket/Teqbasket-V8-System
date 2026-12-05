@@ -48,10 +48,10 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Tools Architect - STABILIZED v2.0
+ * APN Tools Architect - STABILIZED v3.1
  * 
  * Orchestrates the technical settings for the Tools Orbit mesh.
- * HARDENED: Implements Local Preview Mesh to resolve upload display anomalies.
+ * HARDENED: Implements Local Preview Mesh and resolves 'server-only' boundary errors.
  * RECALIBRATED: SCRUBS Firestore objects before server action propagation.
  */
 export default function ToolsArchitectPage() {
@@ -102,7 +102,9 @@ export default function ToolsArchitectPage() {
   // Clean local previews on unmount
   useEffect(() => {
     return () => {
-      Object.values(localPreviewMesh).forEach(url => URL.revokeObjectURL(url));
+      Object.values(localPreviewMesh).forEach(url => {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+      });
     };
   }, [localPreviewMesh]);
 
@@ -125,7 +127,7 @@ export default function ToolsArchitectPage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    const progressKey = toolId ? `tool-${toolId}` : field;
+    const progressKey = toolId ? toolId : field;
     
     // 1. Establish Local Preview Handshake
     const previewUrl = URL.createObjectURL(file);
@@ -339,7 +341,7 @@ export default function ToolsArchitectPage() {
                  ) : (
                    <div className="grid grid-cols-1 gap-3">
                       {technologies.map((tool: any) => {
-                        const progressKey = `tool-${tool.id}`;
+                        const progressKey = tool.id;
                         const displayUrl = localPreviewMesh[progressKey] || normalizeStorageUrl(tool.image);
                         const isError = brokenImages[progressKey];
                         const progress = uploadProgress[progressKey] || 0;
@@ -399,7 +401,9 @@ export default function ToolsArchitectPage() {
         <div className="xl:col-span-5 space-y-8">
            <div className="sticky top-24 space-y-8">
               <div className="flex items-center justify-between px-2">
-                 <h3 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-3"><Eye className="w-4 h-4" /> High-Fidelity Projection</h3>
+                 <h3 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-3">
+                    <Eye className="w-4 h-4" /> High-Fidelity Projection
+                 </h3>
                  <StatusIndicator status={permissionsLoaded ? "success" : "pending"} label={permissionsLoaded ? "Real-time Sync Active" : "Connecting..."} showDot />
               </div>
               <div className="p-1 rounded-[3.5rem] bg-secondary/10 border-2 border-border/30 overflow-hidden shadow-3xl flex items-center justify-center">

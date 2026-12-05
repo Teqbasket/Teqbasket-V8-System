@@ -12,17 +12,19 @@ import * as admin from 'firebase-admin';
 import type { MediaPermission, MediaAsset } from '@/types/domain';
 
 /**
- * APN Remote Media Propagation Kernel - SECURITY HARDENED v28.0
+ * APN Remote Media Propagation Kernel - SERVER AUTHORITATIVE v30.0
  * 
  * Orchestrates categorized binary streams with public/private isolation.
  * Optimized for large asset ingestion via chunked multi-part mesh.
- * RECALIBRATED: Enforce absolute URL resolution for all propagation paths.
+ * HARDENED: Reconstructed FormData initialization for robust remote handshakes.
+ * ENFORCED: Strict server-side execution to satisfy 'server-only' constraints.
  */
 
 const CONFIG_DOC_ID = 'remote-storage-configuration';
 
 async function resolveActiveApiKey() {
   try {
+    if (!adminDb) return env.CPANEL_REMOTE_API_KEY || null;
     const doc = await adminDb.collection('managed_content').doc(CONFIG_DOC_ID).get();
     if (doc.exists) {
       const encryptedKey = doc.data()?.remoteApiKey;
@@ -170,7 +172,7 @@ export async function verifyAndResolveAssetNode(assetId: string, requiredRight: 
 
 /**
  * DISPATCH NODE: Primary binary uploader for all technical categories.
- * Recalibrated to resolve absolute URLs from remote responses.
+ * RECALIBRATED: Reconstructed FormData and resolved absolute URLs for stabilization.
  */
 export async function propagateMediaToRemote(
   formData: FormData, 
@@ -192,11 +194,18 @@ export async function propagateMediaToRemote(
 
     const uploadUrl = constructRemoteUrl(config.publicBaseUrl, config.uploadEndpoint);
     
-    if (!formData.has('apiKey')) formData.append('apiKey', apiKey);
+    // --- TECHNICAL HANDSHAKE INITIALIZATION ---
+    const uploadFormData = new FormData();
+    uploadFormData.append('action', 'upload');
+    uploadFormData.append('file', file);
+    uploadFormData.append('apiKey', apiKey);
+    uploadFormData.append('sub_path', `public/uploads/${category.toLowerCase()}`);
+    uploadFormData.append('is_public', '1');
+    uploadFormData.append('stored_name', `${Date.now()}_${file.name.toLowerCase().replace(/[^a-z0-9.]/g, '_')}`);
 
     const response = await fetch(uploadUrl, {
       method: 'POST',
-      body: formData,
+      body: uploadFormData,
       headers: {
         'X-API-KEY': apiKey,
         'User-Agent': 'APN-Registry-Sentinel/1.0',
@@ -205,10 +214,13 @@ export async function propagateMediaToRemote(
       }
     });
 
-    if (!response.ok) throw new Error(`Remote node rejection (${response.status}).`);
+    if (!response.ok) {
+       const errorText = await response.text();
+       throw new Error(`Remote node rejected binary stream (Status: ${response.status}). Error: ${errorText}`);
+    }
 
     const resData = await response.json();
-    if (!resData.success) throw new Error(resData.message || 'Registry error.');
+    if (!resData.success) throw new Error(resData.message || resData.error || 'Remote registry report failure.');
 
     // --- ABSOLUTE URL RESOLUTION MESH ---
     let finalUrl = '';
@@ -228,7 +240,7 @@ export async function propagateMediaToRemote(
     }
 
     if (!finalUrl) {
-      finalUrl = resData.url || '';
+      throw new Error('Infrastructure Anomaly: Remote response missing valid destination path node.');
     }
 
     const serial = Math.floor(Math.random() * 1000000);
@@ -253,6 +265,7 @@ export async function propagateMediaToRemote(
 
     return { success: true, id: docRef.id, url: finalUrl };
   } catch (error: any) {
+    console.error('[MEDIA OPS] Propagation failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -389,8 +402,9 @@ export async function duplicateAssetNode(id: string) {
     id: newRef.id,
     displayId: generateAPNId('DOC', serial),
     fileName: `Copy of ${data.fileName}`,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    createdAt: admin.firestore.Timestamp.now(),
+    updatedAt: admin.firestore.Timestamp.now(),
+    isDeleted: false
   });
 
   return { success: true, id: newRef.id };
