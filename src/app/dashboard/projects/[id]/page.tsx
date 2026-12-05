@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -73,8 +74,6 @@ import {
   Loader2, 
   LogOut,
   Maximize2,
-  Megaphone,
-  MessageSquare,
   Minimize2,
   Monitor,
   MonitorCheck,
@@ -126,7 +125,10 @@ import {
   ArrowDownToLine as DownloadIcon,
   Link as LinkIcon,
   ArrowLeftRight,
-  ShieldCheck as ShieldCheckIcon
+  ShieldCheck as ShieldCheckIcon,
+  Wallet,
+  Coins,
+  Scale
 } from 'lucide-react';
 import { 
   collection, 
@@ -201,12 +203,12 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Command Center - CONSOLIDATED v28.0
+ * APN Project Command Center - CONSOLIDATED v29.0
  * 
  * DESIGN SYNCHRONIZED across all 15 nodes.
  * Features: High-density "Small Length" aesthetic, 100GB Ingestion Mesh, 
  * and forensic 15-hub discovery. 
- * UPDATED: Blueprint tab re-engineered to match high-fidelity reference exactly.
+ * UPDATED: Finance tab re-engineered to match high-fidelity reference exactly.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -264,7 +266,9 @@ export default function ProjectDetailNode() {
   const { data: tasks, loading: tasksLoading } = useQueryMesh<any>('tasks', tasksConstraints, 200, permissionsLoaded && !!id);
   const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded);
   const { data: cases } = useQueryMesh<any>(`projects/${id}/cases`, [where('isDeleted', '==', false), orderBy('reportedAt', 'desc')], 50, !!id);
-  const { data: projectInvoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id)]);
+  const { data: projectInvoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id), where('isDeleted', '==', false)]);
+  const { data: projectIncome } = useQueryMesh<any>('income', [where('projectId', '==', id), where('isDeleted', '==', false)]);
+  const { data: projectExpenses } = useQueryMesh<any>('expenses', [where('projectId', '==', id), where('isDeleted', '==', false)]);
   const { data: documents } = useQueryMesh<any>('documents', [where('projectId', '==', id), where('isDeleted', '==', false)]);
   const { data: agreements } = useQueryMesh<any>('agreements', [where('projectId', '==', id), where('isDeleted', '==', false)]);
 
@@ -327,6 +331,41 @@ export default function ProjectDetailNode() {
     if (!project?.team || staffMembers.length === 0) return [];
     return staffMembers.filter((s: any) => project.team.includes(s.uid || s.id));
   }, [project?.team, staffMembers]);
+
+  // --- FINANCIAL CALCULATION MESH ---
+  const finMetrics = useMemo(() => {
+    const budget = project?.budget || 0;
+    const invoiced = projectInvoices.reduce((acc, curr) => acc + (curr.total || 0), 0);
+    const paid = projectIncome.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0), 0);
+    const expenses = projectExpenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0), 0);
+    const balance = invoiced - paid;
+    const margin = paid - expenses;
+    
+    return {
+      budget,
+      invoiced,
+      invoicedPerc: budget > 0 ? (invoiced / budget) * 100 : 0,
+      paid,
+      paidPerc: budget > 0 ? (paid / budget) * 100 : 0,
+      expenses,
+      expensesPerc: budget > 0 ? (expenses / budget) * 100 : 0,
+      balance,
+      balancePerc: budget > 0 ? (balance / budget) * 100 : 0,
+      margin,
+      marginPerc: invoiced > 0 ? (margin / invoiced) * 100 : 0
+    };
+  }, [project, projectInvoices, projectIncome, projectExpenses]);
+
+  const allTransactions = useMemo(() => {
+    const list: any[] = [];
+    projectIncome.forEach(i => list.push({ ...i, transactionType: 'PAYMENT', category: 'Payment (Invoiced)' }));
+    projectExpenses.forEach(e => list.push({ ...e, transactionType: 'EXPENSE' }));
+    return list.sort((a, b) => {
+      const da = resolveDate(a.createdAt || a.date)?.getTime() || 0;
+      const db = resolveDate(b.createdAt || b.date)?.getTime() || 0;
+      return db - da;
+    });
+  }, [projectIncome, projectExpenses]);
 
   if (projectLoading || !permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
@@ -451,7 +490,7 @@ export default function ProjectDetailNode() {
 
         <TabsContent value="files" className="animate-fade-in-up mt-0 space-y-8">
            <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 px-2">
-              <div className="space-y-2">
+              <div className="space-y-1">
                  <div className="flex items-center gap-3"><FileSearch2 className="w-7 h-7 text-primary" /><h2 className="text-3xl font-black tracking-tighter text-gradient leading-none uppercase font-headline">Project File Registry</h2></div>
                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">Centralized repository for <span className="font-black text-foreground">{project?.displayId}</span></p>
               </div>
@@ -620,7 +659,115 @@ export default function ProjectDetailNode() {
            </div>
         </TabsContent>
 
-        <TabsContent value="finance" className="animate-fade-in-up mt-0 space-y-8"><div className="grid grid-cols-1 md:grid-cols-3 gap-8"><Card className="p-10 bg-primary text-white rounded-[3rem] shadow-2xl relative overflow-hidden"><p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-8">Client Selling Price</p><p className="text-5xl font-black tracking-tighter">${project?.cost?.toLocaleString() || 0}</p></Card><Card className="p-10 border-none glass-card rounded-[3rem] shadow-xl"><p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-8 text-primary">Allocated Budget</p><p className="text-5xl font-black tracking-tighter">${project?.budget?.toLocaleString() || 0}</p></Card></div></TabsContent>
+        <TabsContent value="finance" className="animate-fade-in-up mt-0 space-y-12">
+           <header className="flex justify-between items-start px-2">
+              <div className="space-y-1">
+                 <div className="flex items-center gap-3">
+                    <Banknote className="w-7 h-7 text-primary" />
+                    <h2 className="text-3xl font-black uppercase tracking-tight font-headline">Finance Hub</h2>
+                 </div>
+                 <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">Project financials, transactions and performance.</p>
+              </div>
+              <Badge variant="outline" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest border-primary/20 bg-primary/5 text-primary">
+                 <Lock className="w-3 h-3" /> Finance Visibility: Finance & Project Manager <Info className="w-3 h-3 ml-1 opacity-40" />
+              </Badge>
+           </header>
+
+           {/* 1. Capital Matrix */}
+           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+              {[
+                 { label: 'Budget', val: finMetrics.budget, icon: Wallet, color: 'text-primary' },
+                 { label: 'Invoiced', val: finMetrics.invoiced, icon: FileText, color: 'text-primary', sub: `${finMetrics.invoicedPerc.toFixed(1)}% of Budget` },
+                 { label: 'Paid', val: finMetrics.paid, icon: Coins, color: 'text-primary', sub: `${finMetrics.paidPerc.toFixed(1)}% of Budget` },
+                 { label: 'Expenses', val: finMetrics.expenses, icon: Receipt, color: 'text-primary', sub: `${finMetrics.expensesPerc.toFixed(1)}% of Budget` },
+                 { label: 'Remaining Balance', val: finMetrics.balance, icon: Scale, color: 'text-green-500', sub: `${finMetrics.balancePerc.toFixed(1)}% of Budget` },
+                 { label: 'Gross Margin', val: finMetrics.margin, icon: BarChart3, color: 'text-green-500', sub: `${finMetrics.marginPerc.toFixed(1)}% of Invoiced` }
+              ].map((m, i) => (
+                <Card key={i} className="border-none glass-card p-6 flex flex-col items-center justify-center text-center gap-2 rounded-[1.5rem] shadow-xl hover:scale-[1.03] transition-all">
+                   <div className="flex items-center gap-2 mb-2">
+                      <m.icon className={cn("w-4 h-4", m.color)} />
+                      <span className="text-[10px] font-black uppercase tracking-widest opacity-60">{m.label}</span>
+                   </div>
+                   <p className="text-xl font-black tracking-tighter">${m.val.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                   {m.sub && <p className="text-[9px] font-bold text-muted-foreground uppercase opacity-40">{m.sub}</p>}
+                </Card>
+              ))}
+           </div>
+
+           {/* 2. Transaction Registry */}
+           <div className="space-y-6">
+              <header className="flex justify-between items-center px-4">
+                 <div className="flex items-center gap-3">
+                    <ListTodo className="w-6 h-6 text-primary" />
+                    <div className="space-y-0.5">
+                       <h3 className="text-xl font-black uppercase tracking-tight">Project Transactions</h3>
+                       <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">All project-related financial transactions (expenses and payments).</p>
+                    </div>
+                 </div>
+                 <div className="flex gap-3">
+                    <Button variant="outline" className="h-10 px-6 rounded-xl gap-2 font-black uppercase text-[10px] border-primary/20 text-primary">
+                       <Plus className="w-3.5 h-3.5" /> Add Expense
+                    </Button>
+                    <Button className="h-10 px-6 rounded-xl gap-2 font-black uppercase text-[10px] bg-primary text-white shadow-xl">
+                       <CreditCard className="w-3.5 h-3.5" /> Record Payment
+                    </Button>
+                 </div>
+              </header>
+
+              <Card className="border-none glass-card overflow-hidden shadow-2xl rounded-[2rem]">
+                 <Table className="text-[11px]">
+                    <TableHeader className="bg-secondary/10 border-b border-border/10 h-11">
+                       <TableRow className="hover:bg-transparent">
+                          <TableHead className="pl-10 text-[9px] font-black">DATE</TableHead>
+                          <TableHead className="text-[9px] font-black">DESCRIPTION</TableHead>
+                          <TableHead className="text-[9px] font-black">CATEGORY</TableHead>
+                          <TableHead className="text-[9px] font-black">VENDOR</TableHead>
+                          <TableHead className="text-right text-[9px] font-black">AMOUNT</TableHead>
+                          <TableHead className="text-center text-[9px] font-black">APPROVAL STATUS</TableHead>
+                          <TableHead className="text-right pr-10 text-[9px] font-black">RECEIPT</TableHead>
+                       </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                       {allTransactions.length === 0 ? (
+                         <TableRow><TableCell colSpan={7} className="text-center p-24 opacity-30 uppercase font-black">No transactions resolved in this mesh</TableCell></TableRow>
+                       ) : allTransactions.map((tx) => (
+                         <TableRow key={tx.id} className="h-11 hover:bg-primary/[0.02] border-b border-border/10 last:border-0">
+                            <TableCell className="pl-10 font-bold text-muted-foreground">
+                               {tx.date ? format(new Date(tx.date), 'MMM dd, yyyy') : '---'}
+                            </TableCell>
+                            <TableCell className="font-bold text-foreground truncate max-w-[200px]">{tx.description || tx.purpose}</TableCell>
+                            <TableCell>
+                               <Badge variant="outline" className={cn(
+                                 "text-[7px] font-black uppercase px-3 py-1 rounded-full border-none",
+                                 tx.category?.includes('Payment') ? "bg-green-500/10 text-green-600" : 
+                                 tx.category?.includes('Professional') ? "bg-primary/10 text-primary" :
+                                 tx.category?.includes('Infrastructure') ? "bg-purple-500/10 text-purple-600" :
+                                 "bg-blue-500/10 text-blue-600"
+                               )}>
+                                 {tx.category || 'General'}
+                               </Badge>
+                            </TableCell>
+                            <TableCell className="font-bold opacity-60">{tx.vendor || '---'}</TableCell>
+                            <TableCell className="text-right font-black text-sm">${tx.amount?.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
+                            <TableCell className="text-center">
+                               <StatusIndicator status={tx.status === 'APPROVED' ? 'success' : 'pending'} label={tx.status === 'APPROVED' ? 'Approved' : 'Pending Approval'} className="h-5 text-[8px]" />
+                            </TableCell>
+                            <TableCell className="text-right pr-10">
+                               <div className="flex justify-end">
+                                  <Link href="#" className="flex items-center gap-2 text-primary hover:underline font-bold">
+                                     <LinkIcon className="w-3 h-3" />
+                                     <span className="text-[10px]">receipt_{tx.id.slice(0,6)}.pdf</span>
+                                  </Link>
+                               </div>
+                            </TableCell>
+                         </TableRow>
+                       ))}
+                    </TableBody>
+                 </Table>
+              </Card>
+           </div>
+        </TabsContent>
+
         <TabsContent value="invoices" className="animate-fade-in-up mt-0"><Card className="border-none glass-card overflow-hidden"><Table><TableHeader><TableRow><TableHead className="pl-10">Invoice Node</TableHead><TableHead>Value</TableHead><TableHead>Status</TableHead><TableHead className="text-right pr-10">Actions</TableHead></TableRow></TableHeader><TableBody>{projectInvoices.length === 0 ? (<TableRow><TableCell colSpan={4} className="text-center p-24 text-xs font-black uppercase opacity-20">No invoices resolved</TableCell></TableRow>) : projectInvoices.map(inv => (<TableRow key={inv.id} className="h-11"><TableCell className="pl-10 font-bold text-sm">{inv.displayId}</TableCell><TableCell className="font-black text-sm text-primary">${inv.total?.toLocaleString()}</TableCell><TableCell><StatusIndicator status={inv.status} label={inv.status} /></TableCell><TableCell className="text-right pr-10"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button></Link></TableCell></TableRow>))}</TableBody></Table></Card></TabsContent>
         <TabsContent value="agreement" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-12 text-center space-y-8 rounded-[3rem]">{agreements.length === 0 ? <p className="text-xs font-black opacity-40">No signed agreement resolved</p> : agreements.map(a => (<div key={a.id} className="p-8 bg-secondary/5 rounded-3xl border border-border/40 flex justify-between items-center"><div><p className="font-black text-lg uppercase">{a.title}</p><p className="text-[9px] font-mono opacity-60">{a.displayId}</p></div><Link href={`/dashboard/agreements/${a.id}`}><Button variant="outline" className="rounded-xl font-black uppercase text-xs">View instrument</Button></Link></div>))}</Card></TabsContent>
         <TabsContent value="communication" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-16 text-center space-y-8 rounded-[3rem]"><MessageSquare className="w-10 h-10 text-primary mx-auto" /><p className="text-lg font-black uppercase">Chat Channels Synchronized</p><Button onClick={() => router.push('/dashboard/chat')} className="h-14 px-10 rounded-[1.5rem] bg-primary text-white font-black uppercase text-xs tracking-widest gap-3">Open Channel Mesh <ArrowRight className="w-4 h-4" /></Button></Card></TabsContent>
@@ -687,4 +834,3 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
-
