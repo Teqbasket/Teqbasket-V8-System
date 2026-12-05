@@ -194,11 +194,15 @@ const PROJECT_STATUSES = [
   'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
+const ICON_MAP: Record<string, any> = {
+  Briefcase, Users, FileText, TrendingUp, TrendingDown, ClipboardCheck, Folder, Database, ShieldCheck, Zap, History: HistoryIcon, Rocket
+};
+
 /**
- * APN Project Command Center - STABILIZED v18.0
+ * APN Project Command Center - STABILIZED v20.0
  * 
  * DESIGN SYNCHRONIZED across all 15 nodes.
- * Resolved ReferenceError: Database is not defined.
+ * FIXED: ReferenceError for completionForm.
  * Optimized for "Small Length" compact professional aesthetic.
  */
 export default function ProjectDetailNode() {
@@ -237,6 +241,8 @@ export default function ProjectDetailNode() {
     title: '', type: 'BUG', description: '', priority: 'NORMAL',
     reportedAt: format(new Date(), 'yyyy-MM-dd'), assignedStaff: [], status: 'OPEN'
   });
+
+  const [completionForm, setCompletionForm] = useState({ liveApplicationUrl: '' });
 
   // Data Mesh Synchronization
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
@@ -292,6 +298,20 @@ export default function ProjectDetailNode() {
         setIsCaseDialogOpen(false);
       }
     } finally { setIsProcessing(false); }
+  };
+
+  const handleFinalizeCompletion = async () => {
+    if (!user || !id || !completionForm.liveApplicationUrl) return;
+    setIsProcessing('finalize_completion');
+    try {
+      const result = await completeProjectNode(id, completionForm.liveApplicationUrl);
+      if (result.success) {
+        toast({ title: "Mission Stabilized", description: "Project node moved to COMPLETED status." });
+        setIsCompletionDialogOpen(false);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const calculatedProgress = useMemo(() => {
@@ -397,7 +417,7 @@ export default function ProjectDetailNode() {
            <div className="flex overflow-x-auto gap-3 pb-2">
               {TASK_STATUS_OPTIONS.map(s => (<Card key={s} className="p-6 min-w-[140px] flex flex-col items-center justify-center gap-2 border-none glass-card"><StatusIndicator status={s} label={s} showDot={false} className="text-[8px] h-5" /><p className="text-3xl font-black">{tasks.filter(t => t.status === s).length}</p></Card>))}
            </div>
-           <Card className="border-none glass-card overflow-hidden"><Table><TableHeader><TableRow><TableHead className="pl-10">Task Node</TableHead><TableHead>Assignees</TableHead><TableHead>Priority</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right pr-10">Status</TableHead></TableRow></TableHeader><TableBody>{tasks.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center p-20 opacity-20 uppercase font-black">No tasks resolved</TableCell></TableRow> : tasks.map(t => (<TableRow key={t.id}><TableCell className="pl-10"><p className="font-bold text-sm">{t.title}</p><p className="text-[9px] font-mono opacity-40">{t.displayId}</p></TableCell><TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[8px] font-black bg-primary/10 text-primary">{uid.charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell><TableCell><Badge variant={t.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="text-[8px] font-black">{t.priority}</Badge></TableCell><TableCell className="text-[10px] font-bold uppercase">{t.dueDate || 'TBD'}</TableCell><TableCell className="text-right pr-10"><StatusIndicator status={t.status} label={t.status} /></TableCell></TableRow>))}</TableBody></Table></Card>
+           <Card className="border-none glass-card overflow-hidden"><Table><TableHeader><TableRow><TableHead className="pl-10">Task Node</TableHead><TableHead>Assignees</TableHead><TableHead>Priority</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right pr-10">Status</TableHead></TableRow></TableHeader><TableBody>{tasks.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center p-20 opacity-20 uppercase font-black">No tasks resolved</TableCell></TableRow> : tasks.map(t => (<TableRow key={t.id}><TableCell className="pl-10"><p className="font-bold text-sm">{t.title}</p><p className="text-[9px] font-mono opacity-40">{t.displayId}</p></TableCell><TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{uid.charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell><TableCell><Badge variant={t.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="text-[8px] font-black">{t.priority}</Badge></TableCell><TableCell className="text-[10px] font-bold uppercase">{t.dueDate || 'TBD'}</TableCell><TableCell className="text-right pr-10"><StatusIndicator status={t.status} label={t.status} /></TableCell></TableRow>))}</TableBody></Table></Card>
         </TabsContent>
 
         <TabsContent value="cases" className="animate-fade-in-up mt-0 space-y-8">
