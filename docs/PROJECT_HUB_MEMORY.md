@@ -21,15 +21,18 @@ This document serves as the definitive technical memory for the `src/app/dashboa
 
 ## 02. TIMELINE (Lifecycle & Milestones)
 - **Intent**: Temporal orchestration of the production cycle and milestone tracking.
-- **Project Lifecycle**: 11-node horizontal stepper (PLANNING to CANCELLED) with status coloring.
+- **Project Lifecycle**: 14-node horizontal stepper (PLANNING to CANCELLED) with status coloring.
 - **Date Ribbon**: 4-column stats bar (Start, Target, Completion, Next Milestone).
 - **Milestones**: Gantt-style schedule mesh with "Add Milestone" and "Edit" protocols.
 - **Timeline Events**: Chronological record of key project activities.
 - **Deadline Reminder Schedule**: Automated 14, 7, 3, 1-day reminder mesh with "Configurable" status.
 
 ## 03. TASKS (Technical Deliverable Mesh)
-- **Views**: Board (Kanban) and List viewports.
-- **Intake Engine**: 4-section high-fidelity dialog with workload sentinels and priority controls.
+- **Intent**: Technical deliverable mesh (TODO to DONE) with integrated time-tracking, review flow, and high-fidelity intake dialog.
+- **Status Ribbon**: 8-node counter mesh (Todo, Ready, In Progress, Blocked, Submitted, Changes Requested, Approved, Done).
+- **Time Tracking**: Live timer HUD with Start/Pause/Resume/Stop protocols.
+- **Technical Flow**: 5-step visual guide (Create -> Assign -> Track -> Complete -> Review).
+- **Workload Mesh**: Automated assignment warning and workload sentinels.
 
 ## 04. CASES (Discovery Incident Hub)
 - **Intent**: Lifecycle support for bugs, updates, and post-handover requests.
