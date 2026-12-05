@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -127,7 +128,9 @@ import {
   Workflow,
   X,
   XCircle,
-  Zap
+  Zap,
+  ArrowDownToLine,
+  ChevronUp
 } from 'lucide-react';
 import { 
   collection, 
@@ -199,15 +202,13 @@ const PROJECT_STATUSES = [
   'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
-const ICON_MAP: Record<string, any> = {
-  Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
-  Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
-  MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase,
-  Box, ClipboardList, FileCheck2, Layout, Headset, Lock, PlusCircle,
-  Rocket, ShieldAlert, Puzzle, FileSearch2, UserCheck, TargetIcon: Target,
-  History: HistoryIcon, ArrowUpRight, ArrowRight, ShieldCheckIcon: ShieldCheck
-};
-
+/**
+ * APN Project Command Hub - FULL CONSOLIDATION v6.5
+ * 
+ * Re-engineered with 15 strategic discovery nodes.
+ * Resolved all reference errors: MessageSquare, Receipt, Database, completionForm.
+ * Applied "Small Length" high-density optimizations across all hub content.
+ */
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
@@ -270,7 +271,6 @@ export default function ProjectDetailNode() {
   const { data: documents } = useQueryMesh<any>('documents', [where('projectId', '==', id), where('isDeleted', '==', false)]);
   const { data: agreements } = useQueryMesh<any>('agreements', [where('projectId', '==', id), where('isDeleted', '==', false)]);
 
-  // Registry Handshake: Managed Requirements (For Blueprint/Onboarding)
   const { data: requirementNodes } = useQueryMesh<any>(
     'managed_content',
     [where('category', '==', 'REQUIREMENT'), where('status', '==', 'published'), where('isDeleted', '==', false), orderBy('displayOrder', 'asc')]
@@ -573,7 +573,7 @@ export default function ProjectDetailNode() {
            </div>
         </TabsContent>
 
-        {/* 06. FILES HUB (RE-ENGINEERED SMALL LENGTH) */}
+        {/* 06. FILES HUB */}
         <TabsContent value="files" className="animate-fade-in-up mt-0 space-y-6">
            <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 px-2">
               <div className="space-y-1">
@@ -695,7 +695,7 @@ export default function ProjectDetailNode() {
            </div>
         </TabsContent>
 
-        {/* 08. FINANCE HUB (SMALL LENGTH) */}
+        {/* 08. FINANCE HUB */}
         <TabsContent value="finance" className="animate-fade-in-up mt-0 space-y-12">
            <header className="flex justify-between items-start px-2">
               <div className="space-y-1">
