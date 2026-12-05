@@ -16,7 +16,7 @@ import {
   Zap, 
   Loader2,
   X,
-  History,
+  History as HistoryIcon,
   MoreVertical,
   ChevronRight,
   User,
@@ -34,7 +34,7 @@ import {
   PlusCircle,
   Paperclip,
   Upload,
-  ImageIcon,
+  Image as ImageIcon,
   TriangleAlert,
   Edit3,
   Trash2,
@@ -719,7 +719,7 @@ export default function GlobalTaskRegistry() {
                 </div>
 
                 <div className="space-y-2 pl-4">
-                   {form.checklist.map((item, idx) => (
+                   {form.checklist.map((item) => (
                       <div key={item.id} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-transparent hover:border-border/30 group transition-all">
                          <div className="flex items-center gap-4">
                             <Checkbox checked={item.completed} />
@@ -760,11 +760,11 @@ export default function GlobalTaskRegistry() {
 
                 {form.attachments.length > 0 && (
                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {form.attachments.map((file, idx) => (
+                      {form.attachments.map((attachment, idx) => (
                         <div key={idx} className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-2xl animate-fade-in-up group/at">
                            <div className="flex items-center gap-3 min-w-0">
                               <FileIcon className="w-5 h-5 text-primary shrink-0 opacity-60" />
-                              <p className="text-[10px] font-bold truncate">{file.fileName}</p>
+                              <p className="text-[10px] font-bold truncate">{attachment.fileName}</p>
                            </div>
                            <button onClick={() => setForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="p-1.5 rounded-lg text-destructive hover:bg-destructive/10">
                               <X className="w-3.5 h-3.5" />
