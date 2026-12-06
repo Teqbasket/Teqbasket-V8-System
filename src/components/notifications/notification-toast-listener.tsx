@@ -9,7 +9,7 @@ import { markNotificationAsRead } from '@/app/actions/notification-ops';
 import { Button } from '@/components/ui/button';
 
 /**
- * APN Notification Discovery Sentinel - STABILIZED v1.2
+ * APN Notification Discovery Sentinel - STABILIZED v1.4
  * 
  * Orchestrates real-time dashboard toasts for urgent incoming alerts.
  * Monitors the provided notification mesh and projects the latest critical nodes.
@@ -35,8 +35,6 @@ export function NotificationToastListener({ notifications }: NotificationToastLi
     
     // 3. Priority Sentinel: Immediately project urgent/critical nodes
     if (['critical', 'warning'].includes(latest.severity)) {
-       const Icon = latest.severity === 'critical' ? TriangleAlert : Zap;
-       
        toast({
          variant: latest.severity === 'critical' ? 'destructive' : 'default',
          title: latest.title,
