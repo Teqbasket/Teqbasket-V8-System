@@ -13,12 +13,13 @@ import { RequirementsShowcase } from '@/components/sections/requirements-showcas
 import { PartnerMarquee } from '@/components/sections/partner-marquee';
 import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
+import { ClientsOrbitSection } from '@/components/sections/clients-orbit-section';
 import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 
 /**
  * APN Home Page - High-Fidelity Entry Node
  * Orchestrates technical discovery sections in a unified production mesh.
- * RECALIBRATED: Moved ToolsSection immediately below Our Solutions.
+ * RECALIBRATED: Injected "Our Clients" kinetic mesh immediately following Pricing.
  */
 export default function Home() {
   const { data: heroData } = useDocMesh<any>('managed_content', 'hero-configuration');
@@ -36,7 +37,7 @@ export default function Home() {
           {/* PHASE 3: SERVICES (Our Solutions) */}
           <CoreCapabilities />
 
-          {/* PHASE 4: TOOLS WE USE - RELOCATED IMMEDIATELY BELOW SOLUTIONS */}
+          {/* PHASE 4: TOOLS WE USE */}
           <ToolsSection />
 
           {/* DYNAMIC REGISTRY PROJECTION: HOME MESH */}
@@ -60,7 +61,10 @@ export default function Home() {
           {/* PHASE 8: PRICING */}
           <PricingShowcase />
 
-          {/* PHASE 9: OUR WORK */}
+          {/* PHASE 9: OUR CLIENTS (NEW KINETIC MESH) */}
+          <ClientsOrbitSection />
+
+          {/* PHASE 10: OUR WORK */}
           <div className="-mt-12 md:-mt-20">
             <ProjectsShowcase />
           </div>

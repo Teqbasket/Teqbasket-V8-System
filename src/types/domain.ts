@@ -1,4 +1,3 @@
-
 import { ApnPermission } from '@/core/security/permissions';
 
 /**
@@ -600,7 +599,7 @@ export interface FinancialEntry extends BaseEntity {
 // DYNAMIC CMS & CONTENT MESH
 // =========================================================================
 
-export type ManagedCategory = 'SERVICE' | 'SERVICE_CATEGORY' | 'ADDON' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO' | 'PORTFOLIO_PAGE' | 'TECHNOLOGY' | 'REQUIREMENT' | 'PACKAGES' | 'PACKAGE_CATEGORY' | 'FINANCE_CATEGORY' | 'EXPENSE_ITEM' | 'COURSE_CATEGORY' | 'BLOCK' | 'LAYOUT_TEMPLATE' | 'ABOUT' | 'TEAM' | 'SERVICES_PAGE' | 'INDUSTRIES_PAGE' | 'PRICING_PAGE' | 'FAQ' | 'FAQ_CATEGORY';
+export type ManagedCategory = 'SERVICE' | 'SERVICE_CATEGORY' | 'ADDON' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO' | 'PORTFOLIO_PAGE' | 'TECHNOLOGY' | 'REQUIREMENT' | 'PACKAGES' | 'PACKAGE_CATEGORY' | 'FINANCE_CATEGORY' | 'EXPENSE_ITEM' | 'COURSE_CATEGORY' | 'BLOCK' | 'LAYOUT_TEMPLATE' | 'ABOUT' | 'TEAM' | 'SERVICES_PAGE' | 'INDUSTRIES_PAGE' | 'PRICING_PAGE' | 'FAQ' | 'FAQ_CATEGORY' | 'CLIENT_LOGOS' | 'CLIENT_LOGOS_PAGE';
 export type ManagedStatus = 'draft' | 'pending_review' | 'approved' | 'published' | 'archived';
 export type ToolCategory = 'Frontend' | 'Backend' | 'Database' | 'Cloud' | 'DevOps' | 'Payments' | 'Design' | 'Analytics' | 'Communication' | 'AI';
 export type PricingMode = 'AUTO_CONVERSION' | 'MANUAL_COUNTRY';
