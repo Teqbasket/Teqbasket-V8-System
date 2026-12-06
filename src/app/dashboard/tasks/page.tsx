@@ -33,7 +33,7 @@ import {
   PlusCircle as LucidePlusCircle, 
   Paperclip as LucidePaperclip, 
   Upload as LucideUpload, 
-  Image as LucideImage, 
+  Image as LucideImageIcon, 
   TriangleAlert as LucideTriangleAlert, 
   Edit3 as LucideEdit3, 
   Trash2 as LucideTrash2, 
@@ -67,6 +67,7 @@ import {
   Share2 as LucideShare2,
   Eye as LucideEye
 } from 'lucide-react';
+import NextImage from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -115,6 +116,30 @@ const TASK_PRIORITY_OPTIONS = [
   { id: 'URGENT', label: 'URGENT', color: 'bg-destructive text-destructive-foreground border-destructive/20' }
 ];
 
+const ICON_MAP: Record<string, any> = {
+  Globe: LucideGlobe, 
+  Smartphone: LucideSmartphone, 
+  BarChart3: LucideBarChart3, 
+  Monitor: LucideMonitor, 
+  LayoutGrid: LucideLayoutGrid, 
+  Cloud: LucideCloud, 
+  ShoppingCart: LucideShoppingCart, 
+  Palette: LucidePalette, 
+  Search: LucideSearch, 
+  RefreshCcw: LucideRefreshCcw, 
+  ShieldCheck: LucideShieldCheck, 
+  Megaphone: LucideMegaphone, 
+  Cpu: LucideCpu, 
+  Layers: LucideLayers, 
+  MessageSquare: LucideMessageSquare, 
+  FileText: LucideFileText, 
+  Zap: LucideZap, 
+  Target: LucideTarget, 
+  Code: LucideCode, 
+  Binary: LucideBinary, 
+  Briefcase: LucideBriefcase
+};
+
 export default function GlobalTaskRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
   const [projectFilter, setProjectFilter] = useState('ALL');
@@ -136,7 +161,6 @@ export default function GlobalTaskRegistry() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // --- REGISTRY CONSTRAINTS MESH ---
   const taskConstraints = useMemo(() => {
     if (!profile || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
@@ -329,7 +353,7 @@ export default function GlobalTaskRegistry() {
   }, [form.assignees, workloadMesh]);
 
   const isSaveDisabled = useMemo(() => {
-    return isProcessing !== null || !form.title.trim() || !form.projectId || !form.description.trim();
+    return !!isProcessing || !form.title.trim() || !form.projectId || !form.description.trim();
   }, [isProcessing, form.title, form.projectId, form.description]);
 
   return (
@@ -462,7 +486,7 @@ export default function GlobalTaskRegistry() {
                 </div>
                 <div>
                    <DialogTitle className="text-2xl font-black uppercase tracking-tight font-headline">Task Ingestion Hub</DialogTitle>
-                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Stabilize new technical node for {activeProject?.title || 'Registry'}.</p>
+                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Stabilize technical node for {activeProject?.title || 'Registry'}.</p>
                 </div>
              </div>
              <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)} className="rounded-xl h-10 w-10"><LucideX className="h-6 w-6" /></Button>
@@ -787,7 +811,7 @@ export default function GlobalTaskRegistry() {
           </div>
 
           <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0 gap-6 flex justify-between items-center">
-             <Button variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-2xl h-14 px-10 font-black uppercase text-xs tracking-widest border-border/50 bg-background/50">CANCEL</Button>
+             <Button variant="outline" onClick={() => setIsDialogOpen(false)} disabled={!!isProcessing} className="rounded-2xl h-14 px-10 font-black uppercase text-xs tracking-widest border-border/50 bg-background/50">CANCEL</Button>
              <Button 
                 onClick={handleSave} 
                 disabled={isSaveDisabled} 
@@ -800,25 +824,5 @@ export default function GlobalTaskRegistry() {
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function StatusIndicator({ status, label, className }: { status: string, label: string, className?: string }) {
-  const config: any = {
-    TODO: { variant: 'secondary', dot: 'bg-muted-foreground/40' },
-    READY: { variant: 'info', dot: 'bg-cyan-500 animate-pulse' },
-    IN_PROGRESS: { variant: 'warning', dot: 'bg-orange-500 animate-pulse' },
-    BLOCKED: { variant: 'destructive', dot: 'bg-red-500 animate-pulse' },
-    SUBMITTED: { variant: 'info', dot: 'bg-blue-500 animate-pulse' },
-    CHANGES_REQUESTED: { variant: 'warning', dot: 'bg-orange-500' },
-    APPROVED: { variant: 'success', dot: 'bg-green-500' },
-    DONE: { variant: 'success', dot: 'bg-green-500' },
-  }[status.toUpperCase()] || { variant: 'outline', dot: 'bg-muted' };
-
-  return (
-    <Badge variant={config.variant} className={cn("gap-2 px-3 py-1 font-black text-[7px] uppercase tracking-tighter", className)}>
-       <div className={cn("w-1 h-1 rounded-full", config.dot)} />
-       {label}
-    </Badge>
   );
 }
