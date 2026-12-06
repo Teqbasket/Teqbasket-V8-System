@@ -5,14 +5,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
   Cpu, 
-  ChevronRight, 
   Menu,
   X,
   User,
   Zap,
   ShieldCheck,
-  ArrowRight,
-  Rocket
+  ArrowRight
 } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -25,14 +23,13 @@ import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { useTheme } from 'next-themes';
 import { normalizeStorageUrl } from '@/lib/media-utils';
-import { VisitorChatWidget } from '@/components/chat/visitor-chat-widget';
 
 /**
- * APN Public Layout Shell - BRAND HARDENED v12.5
+ * APN Public Layout Shell - BRAND HARDENED v13.0
  * 
  * High-fidelity navigation ribbon with theme-aware synchronization.
- * Recalibrated for direct public URL propagation mesh.
- * Integrated Visitor Intelligence Node.
+ * DECOMMISSIONED: Public Visitor Chatbot removed per technical directive.
+ * RESTRICTED: Communication mesh now constrained to internal platform nodes.
  */
 export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -230,8 +227,6 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
       )}
 
       <main className="flex-1">{children}</main>
-
-      <VisitorChatWidget />
 
       {/* GLOBAL PRE-FOOTER COMMAND BAR */}
       <div className="relative z-50 -mb-8 md:-mb-12">
