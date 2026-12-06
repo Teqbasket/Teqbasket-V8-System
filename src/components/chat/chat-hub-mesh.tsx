@@ -47,7 +47,9 @@ import {
   Zap,
   Play,
   Pause,
-  Volume2
+  Volume2,
+  Info,
+  Target
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -708,7 +710,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                          <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-2">Mission Ops</DropdownMenuLabel>
                          <DropdownMenuItem onClick={() => setIsTransferDialogOpen(true)} className="rounded-xl gap-3 font-bold text-xs"><ChevronRight className="w-4 h-4" /> Transfer Mission</DropdownMenuItem>
                          {hasPermission(APN_PERMISSIONS.USERS_LOCK) && (
-                            <DropdownMenuItem onClick={() => handleReassignNode(user?.uid || '')} className="rounded-xl gap-3 font-bold text-xs"><Gavel className="w-4 h-4" /> Admin Reassign</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setIsReassignDialogOpen(true)} className="rounded-xl gap-3 font-bold text-xs"><Gavel className="w-4 h-4" /> Admin Reassign</DropdownMenuItem>
                          )}
                          <DropdownMenuSeparator className="bg-border/30" />
                          <DropdownMenuItem onClick={handleCloseNode} className="rounded-xl gap-3 font-bold text-xs text-destructive"><Archive className="w-4 h-4" /> Close Mission</DropdownMenuItem>
@@ -1068,7 +1070,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                   placeholder="Provide context for the new orchestrator..." 
                   value={transferNote}
                   onChange={e => setTransferNote(e.target.value)}
-                  className="min-h-[100px] rounded-2xl"
+                  className="min-h-[120px] rounded-2xl"
                 />
              </div>
 
