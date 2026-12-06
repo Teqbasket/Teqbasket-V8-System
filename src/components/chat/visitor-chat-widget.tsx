@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
@@ -39,28 +38,31 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { initiateVisitorHandoff } from '@/app/actions/handoff-ops';
 import { stabilizeNewsletterContact } from '@/app/actions/newsletter';
-import { closeMission } from '@/app/actions/chat-ops';
+import { closeMission, initializeChatRoom, sendVisitorMessage } from '@/app/actions/chat-ops';
 import { submitPublicReview } from '@/app/actions/review-management';
 import { db } from '@/core/firebase/client';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot, collection, query, orderBy, limit } from 'firebase/firestore';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Visitor Chat Widget - STABILIZED v7.5
+ * APN Visitor Chat Widget - REAL-TIME PERSISTENCE v8.0
  * 
- * Orchestrates technical discovery with clinical error handling.
- * HARDENED: Definitively resolves "Unexpected token '<'" by verifying Content-Type.
+ * Orchestrates technical discovery with clinical Firestore synchronization.
+ * Definitive fix for "Ecosystem communication interrupted" by pivoting to Server Actions.
  */
 
 interface Message {
+  id?: string;
   role: 'user' | 'model';
   content: string;
+  timestamp?: any;
 }
 
 const BOOKING_STORAGE_KEY = 'apn_booking_draft';
 const SESSION_ID_KEY = 'apn_visitor_session_id';
+const ROOM_ID_KEY = 'apn_visitor_active_room_id';
 
 export function VisitorChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -100,6 +102,7 @@ export function VisitorChatWidget() {
 
   const { data: agentProfile } = useDocMesh<any>('staff_members', responderId || '');
 
+  // 1. SESSION INITIALIZATION
   useEffect(() => {
     let sid = localStorage.getItem(SESSION_ID_KEY);
     if (!sid) {
@@ -107,57 +110,84 @@ export function VisitorChatWidget() {
       localStorage.setItem(SESSION_ID_KEY, sid);
     }
     setSessionId(sid);
+
+    const rid = localStorage.getItem(ROOM_ID_KEY);
+    if (rid) setActiveRoomId(rid);
   }, []);
 
+  // 2. REAL-TIME REGISTRY LISTENER
   useEffect(() => {
     if (!activeRoomId || !db) return;
 
-    const unsub = onSnapshot(doc(db, 'chatRooms', activeRoomId), (snap) => {
-      if (snap.exists()) {
-        const data = snap.data();
-        const status = data.metadata?.handoffStatus;
-        const respId = data.metadata?.responderId;
-        
-        if (respId) setResponderId(respId);
-        
-        if (status === 'ACCEPTED') {
-          setIsHandoffActive(true);
-          setIsWaitingForHuman(false);
-        }
+    let isMounted = true;
 
-        if (status === 'CLOSED') {
-          setIsHandoffActive(false);
-          setIsWaitingForHuman(false);
-          
-          if (!data.metadata?.visitorEmail && !feedbackSubmitted) {
-             setShowFeedbackForm(true);
-          } else if (newsletterStatus === 'IDLE') {
-             setShowNewsletterInvite(true);
-          }
-        }
+    // Room Status Monitor
+    const unsubRoom = onSnapshot(doc(db, 'chatRooms', activeRoomId), (snap) => {
+      if (!isMounted || !snap.exists()) return;
+      const data = snap.data();
+      const status = data.metadata?.handoffStatus;
+      const respId = data.metadata?.responderId;
+      
+      if (respId) setResponderId(respId);
+      
+      if (status === 'ACCEPTED') {
+        setIsHandoffActive(true);
+        setIsWaitingForHuman(false);
+      }
 
-        if (status === 'PENDING' && data.metadata?.requestedAt) {
-          const start = data.metadata.requestedAt.toDate().getTime();
-          const elapsed = Math.floor((Date.now() - start) / 1000);
-          const remaining = Math.max(0, 120 - elapsed);
-          setTimeLeft(remaining);
-          
-          if (remaining <= 0) {
-            setIsWaitingForHuman(false);
-            setIsFollowUpMode(true);
-          }
-        }
+      if (status === 'CLOSED') {
+        setIsHandoffActive(false);
+        setIsWaitingForHuman(false);
+        if (!data.metadata?.visitorEmail && !feedbackSubmitted) setShowFeedbackForm(true);
+        else if (newsletterStatus === 'IDLE') setShowNewsletterInvite(true);
+      }
+
+      if (status === 'PENDING' && data.metadata?.requestedAt) {
+        const start = data.metadata.requestedAt.toDate().getTime();
+        const elapsed = Math.floor((Date.now() - start) / 1000);
+        const remaining = Math.max(0, 120 - elapsed);
+        setTimeLeft(remaining);
+      }
+      
+      if (data.metadata?.bookingDraft) {
+        setBookingDraft(data.metadata.bookingDraft);
+      }
+
+      if (data.metadata?.handoffSummary) {
+        setHandoffSummary(data.metadata.handoffSummary);
       }
     });
 
-    return () => unsub();
-  }, [activeRoomId, newsletterStatus, feedbackSubmitted]);
+    // Messages Sync
+    const q = query(
+      collection(db, 'chatRooms', activeRoomId, 'messages'),
+      orderBy('timestamp', 'asc'),
+      limit(100)
+    );
 
-  useEffect(() => {
-    if (bookingDraft?.email && !newsletterEmail) {
-      setNewsletterEmail(bookingDraft.email);
-    }
-  }, [bookingDraft, newsletterEmail]);
+    const unsubMessages = onSnapshot(q, (snap) => {
+      if (!isMounted) return;
+      const remoteMsgs = snap.docs.map(doc => {
+        const d = doc.data();
+        return {
+          id: doc.id,
+          role: d.senderId === 'visitor' ? 'user' : 'model',
+          content: d.content,
+          timestamp: d.timestamp
+        } as Message;
+      });
+
+      if (remoteMsgs.length > 0) {
+        setMessages(remoteMsgs);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      unsubRoom();
+      unsubMessages();
+    };
+  }, [activeRoomId, newsletterStatus, feedbackSubmitted]);
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -177,66 +207,51 @@ export function VisitorChatWidget() {
   }, [messages, isLoading, handoffMode, bookingDraft, isWaitingForHuman, isFollowUpMode, isHandoffActive, showNewsletterInvite, showFeedbackForm]);
 
   const handleAction = (label: string, value: string) => {
-    const userMsg: Message = { role: 'user', content: label };
-    setMessages(prev => [...prev, userMsg]);
-    processQuery(value, [...messages, userMsg]);
+    setInput(value);
+    // Explicitly call send logic
+    setTimeout(() => document.getElementById('visitor-chat-form')?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })), 10);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
-    const userMsg: Message = { role: 'user', content: input.trim() };
-    setMessages(prev => [...prev, userMsg]);
+    const content = input.trim();
     setInput('');
-    
-    if (isHandoffActive || isWaitingForHuman) return;
-
-    processQuery(userMsg.content, [...messages, userMsg]);
-  };
-
-  const processQuery = async (userInput: string, history: Message[]) => {
     setIsLoading(true);
-    setBookingDraft(null);
+
     try {
-      const res = await fetch('/api/chat/visitor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          history: history.map(m => ({ role: m.role === 'model' ? 'model' : 'user', content: m.content })), 
-          userInput 
-        }),
+      // 1. Ensure Room Node exists
+      let roomId = activeRoomId;
+      if (!roomId) {
+        const roomResult = await initializeChatRoom({
+          type: 'VISITOR',
+          participants: [],
+          visitorSessionId: sessionId
+        });
+        if (roomResult.success && roomResult.roomId) {
+          roomId = roomResult.roomId;
+          setActiveRoomId(roomId);
+          localStorage.setItem(ROOM_ID_KEY, roomId);
+        } else {
+          throw new Error("Registry Handshake Failure");
+        }
+      }
+
+      // 2. Dispatch to Intelligence Mesh
+      // The server action handles persistence and AI generation in one technical cycle
+      const result = await sendVisitorMessage({
+        roomId: roomId!,
+        sessionId,
+        content,
+        history: messages.map(m => ({ role: m.role, content: m.content }))
       });
 
-      // --- SECURE RESPONSE VERIFICATION ---
-      const contentType = res.headers.get("content-type");
-      if (contentType && contentType.includes("application/json")) {
-        const data = await res.json();
-        
-        if (!res.ok) {
-          throw new Error(data.response || 'Mesh synchronization failure.');
-        }
+      if (!result.success) throw new Error(result.error);
 
-        if (data.suggestedAction === 'TALK' && data.handoffSummary) {
-          setHandoffSummary(data.handoffSummary);
-          setHandoffMode(true);
-        }
-
-        if (data.bookingDraft) {
-          setBookingDraft(data.bookingDraft);
-        }
-        
-        setMessages(prev => [...prev, { role: 'model', content: data.response }]);
-      } else {
-        // Server returned HTML (e.g. 500 error page or timeout)
-        throw new Error("Ecosystem communication interrupted. Please retry the mission.");
-      }
     } catch (e: any) {
-      console.error('[CHAT WIDGET] Mission Error:', e.message);
-      setMessages(prev => [...prev, { 
-        role: 'model', 
-        content: e.message || "A technical anomaly has interrupted the discovery mesh." 
-      }]);
+      toast({ variant: 'destructive', title: "Mesh Anomaly", description: e.message });
+      setMessages(prev => [...prev, { role: 'model', content: "Ecosystem communication interrupted. Please retry the mission." }]);
     } finally {
       setIsLoading(false);
     }
@@ -265,13 +280,8 @@ export function VisitorChatWidget() {
       });
 
       if (result.success && result.roomId) {
-        setActiveRoomId(result.roomId);
         setIsWaitingForHuman(true);
         setHandoffMode(false);
-        setMessages(prev => [...prev, { 
-          role: 'model', 
-          content: "Technical brief stabilized. Connecting to an available technical orchestrator..." 
-        }]);
       }
     } finally {
       setIsLoading(false);
@@ -316,12 +326,10 @@ export function VisitorChatWidget() {
 
       if (result.success) {
         setNewsletterStatus('SUCCESS');
-        toast({ title: 'Subscription Stabilized', description: 'Your identity is now part of our intelligence mesh.' });
+        toast({ title: 'Subscription Stabilized' });
       } else {
         toast({ variant: 'destructive', title: 'Registry Error', description: result.error });
       }
-    } catch (e: any) {
-      toast({ variant: 'destructive', title: 'Connection Anomaly' });
     } finally {
       setIsNewsletterProcessing(false);
     }
@@ -359,9 +367,7 @@ export function VisitorChatWidget() {
                      <div className="flex items-center gap-3 animate-fade-in-up">
                         <Avatar className="h-10 w-10 border-2 border-white/20 rounded-xl shadow-xl overflow-hidden shrink-0">
                            <AvatarImage src={normalizeStorageUrl(agentProfile.photoURL)} className="object-cover" />
-                           <AvatarFallback className="text-xs font-black bg-white/20 text-white">
-                              {agentProfile.name?.charAt(0)}
-                           </AvatarFallback>
+                           <AvatarFallback className="text-xs font-black bg-white/20 text-white">{agentProfile.name?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
                            <h3 className="font-black text-[11px] uppercase tracking-widest leading-none truncate">{agentProfile.name}</h3>
@@ -370,15 +376,13 @@ export function VisitorChatWidget() {
                      </div>
                   ) : (
                     <div className="flex items-center gap-4">
-                       <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/10 shadow-xl">
-                          <Cpu className="w-6 h-6 text-white" />
-                       </div>
+                       <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/10 shadow-xl"><Cpu className="w-6 h-6 text-white" /></div>
                        <div>
                           <h3 className="font-black text-[11px] uppercase tracking-[0.3em] leading-none">APN Assistant</h3>
                           <div className="flex items-center gap-1.5 mt-1.5">
                              <div className={cn("w-1.5 h-1.5 rounded-full animate-pulse", isHandoffActive ? "bg-green-500" : "bg-orange-500")} />
                              <span className="text-[7px] font-black uppercase tracking-widest opacity-60">
-                                {isHandoffActive ? 'Orchestrator Connected' : isWaitingForHuman ? 'Connecting...' : 'Identity Synced'}
+                                {isHandoffActive ? 'Orchestrator Connected' : isWaitingForHuman ? 'Connecting...' : 'Registry Live'}
                              </span>
                           </div>
                        </div>
@@ -400,7 +404,7 @@ export function VisitorChatWidget() {
             <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar" ref={scrollRef}>
                {messages.map((msg, idx) => (
                  <motion.div 
-                    key={idx}
+                    key={msg.id || idx}
                     initial={{ opacity: 0, x: msg.role === 'user' ? 10 : -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     className={cn("flex flex-col gap-1.5", msg.role === 'user' ? "items-end" : "items-start")}
@@ -420,7 +424,7 @@ export function VisitorChatWidget() {
                        <div className="flex items-center gap-3"><ClipboardList className="w-5 h-5 text-primary" /><p className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Handoff Brief</p></div>
                        <Textarea value={handoffSummary} onChange={e => setHandoffSummary(e.target.value)} className="min-h-[120px] bg-background/50 border-primary/10 text-xs font-medium leading-relaxed resize-none rounded-2xl" />
                        <div className="flex gap-2">
-                          <Button variant="ghost" onClick={() => setHandoffMode(false)} className="flex-1 h-10 text-[9px] font-black uppercase tracking-widest gap-2"><Undo2 className="w-3.5 h-3.5" /> Abort</Button>
+                          <Button variant="ghost" onClick={() => setHandoffMode(false)} className="flex-1 h-10 text-[9px] font-black uppercase tracking-widest gap-2">Abort</Button>
                           <Button onClick={handleConfirmHandoff} disabled={isLoading} className="flex-2 h-10 bg-primary text-white font-black uppercase text-[9px] tracking-widest gap-2 shadow-lg">
                              {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserCheck className="w-3.5 h-3.5" />} Confirm Handoff
                           </Button>
@@ -437,7 +441,7 @@ export function VisitorChatWidget() {
                      </div>
                      <div className="text-center space-y-1">
                         <p className="text-[10px] font-black uppercase tracking-widest text-primary">Synchronizing with Team</p>
-                        <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed">Please remain active. A technical orchestrator is resolving your mission.</p>
+                        <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed">A technical orchestrator is resolving your mission.</p>
                      </div>
                   </div>
                )}
@@ -445,29 +449,9 @@ export function VisitorChatWidget() {
                {isFollowUpMode && (
                   <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-4">
                      <div className="p-6 bg-orange-500/5 rounded-[2.5rem] border border-orange-500/20 space-y-6">
-                        <div className="flex items-center gap-3">
-                           <Clock className="w-5 h-5 text-orange-600" />
-                           <p className="text-[10px] font-black uppercase tracking-widest text-orange-800">Connection Terminus Reached</p>
-                        </div>
-                        <p className="text-xs font-medium text-muted-foreground leading-relaxed">
-                           Our team is currently managing high mission density. Your request has been marked for <span className="font-bold text-orange-700 underline">IMMEDIATE FOLLOW-UP</span>.
-                        </p>
-                        
-                        {bookingDraft?.preferredContactMethod ? (
-                          <div className="p-4 bg-background/80 rounded-2xl border border-orange-500/20 flex items-center gap-3">
-                             <CheckCircle2 className="w-4 h-4 text-green-600" />
-                             <p className="text-[9px] font-black uppercase tracking-widest">Awaiting Contact via {bookingDraft.preferredContactMethod}</p>
-                          </div>
-                        ) : (
-                          <div className="space-y-4">
-                             <p className="text-[9px] font-black uppercase tracking-widest opacity-60">Establish Contact Node:</p>
-                             <div className="flex gap-2">
-                                <Button size="sm" variant="outline" onClick={() => handleAction('Contact me via Email', 'Follow up with me via email')} className="flex-1 rounded-xl h-9 text-[8px] font-black gap-2"><Mail className="w-3 h-3" /> EMAIL</Button>
-                                <Button size="sm" variant="outline" onClick={() => handleAction('Contact me via Phone', 'Follow up with me via phone')} className="flex-1 rounded-xl h-9 text-[8px] font-black gap-2"><Phone className="w-3 h-3" /> PHONE</Button>
-                             </div>
-                          </div>
-                        )}
-                        <Button onClick={handleFinalizeBooking} className="w-full h-11 bg-orange-600 text-white rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 shadow-xl">Finalize Booking Hub Draft <ArrowRight className="w-3.5 h-3.5" /></Button>
+                        <div className="flex items-center gap-3"><Clock className="w-5 h-5 text-orange-600" /><p className="text-[10px] font-black uppercase tracking-widest text-orange-800">Connection Terminus Reached</p></div>
+                        <p className="text-xs font-medium text-muted-foreground leading-relaxed">Our team is busy. Your request is marked for <span className="font-bold text-orange-700 underline">FOLLOW-UP</span>.</p>
+                        <Button onClick={handleFinalizeBooking} className="w-full h-11 bg-orange-600 text-white rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">Finalize Draft <ArrowRight className="w-3.5 h-3.5" /></Button>
                      </div>
                   </motion.div>
                )}
@@ -475,11 +459,7 @@ export function VisitorChatWidget() {
                {showFeedbackForm && (
                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
                     <Card className="border-none bg-accent/5 border-2 border-accent/20 rounded-[2rem] p-8 space-y-6">
-                       <div className="text-center space-y-2">
-                          <h4 className="text-lg font-black uppercase tracking-tight">Mission Experience</h4>
-                          <p className="text-[10px] font-medium text-muted-foreground uppercase">Please record your clinical sentiment.</p>
-                       </div>
-                       
+                       <h4 className="text-lg font-black uppercase text-center">Mission Experience</h4>
                        <div className="flex items-center justify-center gap-4">
                           {[1,2,3,4,5].map(star => (
                             <button key={star} onClick={() => setFeedbackRating(star)} className="focus:outline-none transition-transform active:scale-90">
@@ -487,17 +467,10 @@ export function VisitorChatWidget() {
                             </button>
                           ))}
                        </div>
-
-                       <Textarea 
-                        placeholder="Technical comments..." 
-                        value={feedbackText}
-                        onChange={e => setFeedbackText(e.target.value)}
-                        className="min-h-[120px] text-xs rounded-2xl bg-background/50" 
-                       />
-
+                       <Textarea placeholder="Technical comments..." value={feedbackText} onChange={e => setFeedbackText(e.target.value)} className="min-h-[120px] text-xs rounded-2xl bg-background/50" />
                        <div className="flex gap-3">
-                          <Button variant="ghost" onClick={() => { setShowFeedbackForm(false); setShowNewsletterInvite(true); }} className="flex-1 h-11 text-[10px] font-black uppercase tracking-widest">Skip</Button>
-                          <Button onClick={handleFeedbackSubmit} disabled={isLoading || feedbackRating === 0} className="flex-2 h-11 bg-accent text-accent-foreground font-black uppercase text-[10px] tracking-widest shadow-lg">Stabilize Feedback</Button>
+                          <Button variant="ghost" onClick={() => { setShowFeedbackForm(false); setShowNewsletterInvite(true); }} className="flex-1 h-11 text-[10px] font-black uppercase">Skip</Button>
+                          <Button onClick={handleFeedbackSubmit} disabled={isLoading || feedbackRating === 0} className="flex-2 h-11 bg-accent text-accent-foreground font-black uppercase text-[10px] shadow-lg">Stabilize Feedback</Button>
                        </div>
                     </Card>
                  </motion.div>
@@ -506,55 +479,24 @@ export function VisitorChatWidget() {
                {showNewsletterInvite && (
                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
                     <Card className="border-none bg-primary/5 border-2 border-primary/20 rounded-[2rem] p-8 space-y-6 overflow-hidden relative group">
-                       <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none group-hover:rotate-12 transition-all">
-                          <BellRing className="w-20 h-20" />
-                       </div>
-                       <div className="space-y-2">
-                          <div className="flex items-center gap-3">
-                             <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20">
-                                <Mail className="w-4 h-4 text-primary" />
-                             </div>
-                             <h4 className="text-lg font-black uppercase tracking-tight">Stay Synchronized</h4>
-                          </div>
-                          <p className="text-xs font-medium text-muted-foreground leading-relaxed">
-                             Join our intelligence mesh for technical insights, project ecosystem updates, and strategic discovery reports.
-                          </p>
-                       </div>
-
+                       <h4 className="text-lg font-black uppercase tracking-tight">Stay Synchronized</h4>
+                       <p className="text-xs font-medium text-muted-foreground leading-relaxed">Join our mesh for technical insights and ecosystem updates.</p>
                        {newsletterStatus === 'SUCCESS' ? (
                          <div className="p-4 bg-green-500/10 border border-green-500/20 rounded-2xl flex items-center gap-3 animate-fade-in-up">
                             <CheckCircle2 className="w-5 h-5 text-green-600" />
-                            <p className="text-[10px] font-black uppercase tracking-widest text-green-700">Identity node stabilized. Welcome.</p>
+                            <p className="text-[10px] font-black uppercase tracking-widest text-green-700">Identity node stabilized.</p>
                          </div>
                        ) : (
                          <div className="space-y-4">
-                            <div className="space-y-1">
-                               <Label className="text-[8px] font-black uppercase tracking-widest opacity-40 ml-1">Email Destination</Label>
-                               <Input 
-                                 placeholder="name@entity.com" 
-                                 className="h-10 text-xs rounded-xl bg-background" 
-                                 value={newsletterEmail}
-                                 onChange={e => setNewsletterEmail(e.target.value)}
-                               />
-                            </div>
+                            <Input placeholder="name@entity.com" className="h-10 text-xs rounded-xl bg-background" value={newsletterEmail} onChange={e => setNewsletterEmail(e.target.value)} />
                             <div className="flex gap-2">
-                               <Button variant="ghost" onClick={() => setShowNewsletterInvite(false)} className="flex-1 h-10 text-[9px] font-black uppercase tracking-widest">Skip</Button>
-                               <Button onClick={handleNewsletterSignup} disabled={isNewsletterProcessing || !newsletterEmail} className="flex-2 h-10 bg-primary text-white font-black uppercase text-[9px] tracking-widest shadow-xl">
-                                  {isNewsletterProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : <ShieldCheck className="w-3.5 h-3.5 mr-2" />}
-                                  Join Mission
-                               </Button>
+                               <Button variant="ghost" onClick={() => setShowNewsletterInvite(false)} className="flex-1 h-10 text-[9px] font-black uppercase">Skip</Button>
+                               <Button onClick={handleNewsletterSignup} disabled={isNewsletterProcessing || !newsletterEmail} className="flex-2 h-10 bg-primary text-white font-black uppercase text-[9px] shadow-xl">Join Mission</Button>
                             </div>
                          </div>
                        )}
                     </Card>
                  </motion.div>
-               )}
-
-               {isHandoffActive && (
-                  <div className="p-4 bg-green-500/5 rounded-2xl border border-green-500/20 flex items-center gap-3 animate-fade-in-up">
-                     <ShieldCheck className="w-5 h-5 text-green-600" />
-                     <p className="text-[9px] font-bold text-green-700 uppercase tracking-widest">A technical orchestrator has joined this mesh.</p>
-                  </div>
                )}
 
                {isLoading && !handoffMode && (
@@ -576,7 +518,7 @@ export function VisitorChatWidget() {
             <footer className="p-4 border-t border-border/20 bg-secondary/10 shrink-0">
                {!showNewsletterInvite && !showFeedbackForm ? (
                  <>
-                   <form onSubmit={handleSubmit} className="relative">
+                   <form id="visitor-chat-form" onSubmit={handleSubmit} className="relative">
                       <Input placeholder={isHandoffActive ? "Reply to team..." : "Type a message..."} value={input} onChange={e => setInput(e.target.value)} className="h-12 pr-12 rounded-xl bg-background border-border/50 font-bold text-xs" disabled={isLoading} />
                       <Button type="submit" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-lg shadow-lg" disabled={isLoading || !input.trim()}><SendHorizontal className="w-4 h-4" /></Button>
                    </form>

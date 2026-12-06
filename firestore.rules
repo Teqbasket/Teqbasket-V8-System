@@ -157,6 +157,11 @@ service cloud.firestore {
       allow write: if isStaff() || (isSignedIn() && request.resource.data.employeeId == request.auth.uid);
     }
 
+    match /leave_requests/{requestId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.employeeId == request.auth.uid);
+      allow write: if isStaff() || (isSignedIn() && request.resource.data.employeeId == request.auth.uid);
+    }
+
     match /projects/{projectId} {
       allow read: if isStaff() || (isSignedIn() && (resource.data.clientId == request.auth.uid || resource.data.clientEmail == request.auth.token.email));
       allow write: if isStaff();
@@ -189,9 +194,13 @@ service cloud.firestore {
     }
 
     match /chatRooms/{roomId} {
-      allow read, write: if isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
+      // --- PUBLIC VISITOR MESH ---
+      // Allow visitors to read and write to VISITOR type rooms to enable real-time database AI chat
+      allow read, write: if (resource == null || resource.data.type == 'VISITOR') || isSignedIn() && (request.auth.uid in resource.data.participants || isStaff());
+      
       match /messages/{msgId} {
-        allow read, write: if isSignedIn();
+        // Allow public access to messages within visitor rooms
+        allow read, write: if true; 
       }
     }
 

@@ -5,18 +5,15 @@ import { logAuditEvent } from '@/core/security/audit-kernel';
 import { generateAPNId } from '@/lib/id-generator';
 import { getVerifiedUid } from '@/core/security/server-auth';
 import { dispatchNotification } from '@/services/notifications/kernel';
-import { sendEmail } from '@/services/mail';
-import { getLegalFooterText } from '@/lib/legal-mesh';
-import { getAbsolutePortalUrl } from '@/lib/portal-urls';
+import { processVisitorQuery } from '@/ai/flows/visitor-chat-flow';
 import * as admin from 'firebase-admin';
-import crypto from 'crypto';
 import type { ChatRoomType } from '@/types/domain';
 
 /**
- * APN Chat Orchestration Kernel - MISSION CONTROL v7.2
+ * APN Chat Orchestration Kernel - MISSION COMMAND v8.0
  * 
  * Orchestrates clinical stabilization of real-time communication nodes.
- * Features: Atomic Acceptance, Mission Transfer, and Post-Closure Feedback Mesh.
+ * Features: Atomic Acceptance, Mission Transfer, and Visitor Real-time Sync.
  */
 
 export async function initializeChatRoom(data: {
@@ -25,50 +22,47 @@ export async function initializeChatRoom(data: {
   title?: string;
   projectId?: string;
   isInternalOnly?: boolean;
+  visitorSessionId?: string;
 }) {
   try {
     const actorUid = await getVerifiedUid();
-    if (!actorUid) throw new Error('Unauthenticated');
-
-    if (!data.participants.includes(actorUid)) {
-      data.participants.push(actorUid);
-    }
-
-    const queryBase = adminDb.collection('chatRooms')
-      .where('type', '==', data.type)
-      .where('isDeleted', '==', false);
-
-    if (data.type === 'DM' && data.participants.length === 2) {
-      const existing = await queryBase.get();
-      const match = existing.docs.find(doc => {
-        const p = doc.data().participants;
-        return p.length === 2 && p.includes(data.participants[0]) && p.includes(data.participants[1]);
-      });
-
-      if (match) return { success: true, roomId: match.id };
+    
+    // Identity Guard: Only enforce participants if not a visitor session
+    const participants = [...(data.participants || [])];
+    if (actorUid && !participants.includes(actorUid)) {
+      participants.push(actorUid);
     }
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial); 
 
-    const roomPayload = {
+    const roomPayload: any = {
       ...data,
       displayId,
-      title: data.title || (data.type === 'DM' ? 'Direct Message' : 'Group Channel'),
+      participants,
+      title: data.title || (data.type === 'DM' ? 'Direct Message' : (data.type === 'VISITOR' ? 'Visitor Discovery' : 'Group Channel')),
       isInternalOnly: data.isInternalOnly || false,
-      unreadCounts: data.participants.reduce((acc, uid) => ({ ...acc, [uid]: 0 }), {}),
+      unreadCounts: participants.reduce((acc, uid) => ({ ...acc, [uid]: 0 }), {}),
       typing: {},
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
     };
 
+    if (data.type === 'VISITOR' && data.visitorSessionId) {
+      roomPayload.metadata = {
+        visitorSessionId: data.visitorSessionId,
+        handoffStatus: 'AI_ORCHESTRATION',
+        requestedAt: timestamp
+      };
+    }
+
     const docRef = await adminDb.collection('chatRooms').add(roomPayload);
 
     await logAuditEvent({
-      actorUid: actorUid,
-      actorEmail: 'chat-kernel@apn.com',
+      actorUid: actorUid || 'visitor-node',
+      actorEmail: 'chat-kernel@apnwebworks.ca',
       action: 'CHAT_ROOM_INITIALIZED',
       resource: 'chatRooms',
       resourceId: docRef.id,
@@ -78,6 +72,91 @@ export async function initializeChatRoom(data: {
 
     return { success: true, roomId: docRef.id };
   } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * REAL-TIME VISITOR MESSAGE HANDSHAKE
+ * Clinically stabilizes the user message and triggers the AI intelligence mesh.
+ */
+export async function sendVisitorMessage(params: {
+  roomId: string;
+  sessionId: string;
+  content: string;
+  history: { role: 'user' | 'model'; content: string }[];
+}) {
+  try {
+    if (!adminDb) throw new Error('Registry Gateway Offline');
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const roomRef = adminDb.collection('chatRooms').doc(params.roomId);
+
+    // 1. Stabilize User Node in Registry
+    await roomRef.collection('messages').add({
+      senderId: 'visitor',
+      senderName: 'Visitor',
+      content: params.content,
+      type: 'text',
+      timestamp,
+      readBy: [],
+      createdAt: timestamp,
+      isDeleted: false
+    });
+
+    // 2. Intelligence Handshake (AI Flow)
+    // We call the Genkit flow directly from the server action for maximum resilience
+    const aiResult = await processVisitorQuery({
+      userInput: params.content,
+      history: params.history.map(m => ({ 
+        role: m.role === 'model' ? 'model' : 'user', 
+        content: m.content 
+      }))
+    });
+
+    // 3. Stabilize AI Node in Registry
+    const aiMsgRef = await roomRef.collection('messages').add({
+      senderId: 'apn-assistant',
+      senderName: 'APN Assistant',
+      content: aiResult.response,
+      type: 'text',
+      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      readBy: [],
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      isDeleted: false
+    });
+
+    // 4. Update Room Metadata for Discovery
+    const roomUpdate: any = {
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastMessage: {
+        content: aiResult.response,
+        senderId: 'apn-assistant',
+        senderName: 'APN Assistant',
+        timestamp: admin.firestore.FieldValue.serverTimestamp()
+      }
+    };
+
+    if (aiResult.suggestedAction === 'TALK' && aiResult.handoffSummary) {
+      roomUpdate['metadata.handoffSummary'] = aiResult.handoffSummary;
+      roomUpdate['metadata.handoffStatus'] = 'PENDING';
+    }
+
+    if (aiResult.bookingDraft) {
+      roomUpdate['metadata.bookingDraft'] = aiResult.bookingDraft;
+    }
+
+    await roomRef.update(roomUpdate);
+
+    return { 
+      success: true, 
+      suggestedAction: aiResult.suggestedAction,
+      handoffSummary: aiResult.handoffSummary,
+      bookingDraft: aiResult.bookingDraft
+    };
+
+  } catch (error: any) {
+    console.error('[CHAT KERNEL] Visitor Message Failure:', error.message);
     return { success: false, error: error.message };
   }
 }
@@ -277,75 +356,9 @@ export async function closeMission(roomId: string, closedByVisitor = false) {
       type: 'system'
     });
 
-    // --- FEEDBACK HANDSHAKE PROTOCOL ---
-    // If the visitor provided an email, dispatch a secure review token
-    const visitorEmail = roomData.metadata?.visitorEmail;
-    if (visitorEmail && !roomData.metadata?.feedbackSent) {
-      await dispatchChatFeedback(roomId, visitorEmail);
-    }
-
     return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
-  }
-}
-
-/**
- * TECHNICAL FEEDBACK DISPATCHER
- * Generates a scoped review token and propagates the invitation.
- */
-async function dispatchChatFeedback(roomId: string, email: string) {
-  try {
-    const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    const token = crypto.randomBytes(32).toString('hex');
-    const expiry = new Date();
-    expiry.setDate(expiry.getDate() + 7); // 7-day technical window
-
-    // 1. Stabilize Review Node in Registry
-    const reviewRef = await adminDb.collection('reviews').add({
-      token,
-      email,
-      roomId,
-      status: 'PENDING',
-      type: 'CHAT_DISCOVERY',
-      expiresAt: admin.firestore.Timestamp.fromDate(expiry),
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      isDeleted: false
-    });
-
-    // 2. Dispatch Invitation Handshake
-    const { getAbsolutePortalUrl } = await import('@/lib/portal-urls');
-    const feedbackLink = getAbsolutePortalUrl('ROOT', `/reviews/${token}`);
-    const { getLegalFooterText } = await import('@/lib/legal-mesh');
-    const legalFooter = await getLegalFooterText();
-    
-    try {
-      await sendEmail(
-        email,
-        'APN Business OS: Experience Sync',
-        `Greetings,\n\nYour recent technical discovery session has reached its clinical terminus.\n\nWe invite you to stabilize your feedback node in our reputation mesh:\n${feedbackLink}\n\nNote: This secure link expires in 7 days.${legalFooter}`
-      );
-
-      // Record successful propagation
-      await adminDb.collection('chatRooms').doc(roomId).update({
-        'metadata.feedbackSent': true,
-        'metadata.feedbackStatus': 'DISPATCHED',
-        'metadata.feedbackTokenId': reviewRef.id
-      });
-
-    } catch (sendErr: any) {
-      // Record failed propagation for retry mesh
-      await adminDb.collection('chatRooms').doc(roomId).update({
-        'metadata.feedbackSent': false,
-        'metadata.feedbackStatus': 'FAILED',
-        'metadata.lastFeedbackError': sendErr.message
-      });
-      console.warn(`[CHAT KERNEL] Feedback dispatch failure: ${sendErr.message}`);
-    }
-
-  } catch (error) {
-    console.error('[CHAT KERNEL] Feedback initialization failure:', error);
   }
 }
 

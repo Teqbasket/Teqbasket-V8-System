@@ -178,6 +178,14 @@ const visitorChatFlow = ai.defineFlow(
     outputSchema: VisitorChatOutputSchema,
   },
   async input => {
+    // SECURITY GUARD: Verify API key before initialization
+    if (!process.env.GOOGLE_GENAI_API_KEY) {
+       return {
+         response: "The technical intelligence mesh is currently offline (Registry Secret Node missing). Please contact our team directly for assistance.",
+         suggestedAction: 'TALK'
+       };
+    }
+
     const { output } = await visitorChatPrompt(input);
     if (!output) {
       throw new Error('AI Mesh failed to generate a valid discovery output.');
