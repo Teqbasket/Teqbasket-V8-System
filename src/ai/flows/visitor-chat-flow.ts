@@ -9,6 +9,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { adminDb } from '@/core/firebase/admin';
+import { env } from '@/core/config/env';
 
 const MessageSchema = z.object({
   role: z.enum(['user', 'model', 'system']),
@@ -178,19 +179,31 @@ const visitorChatFlow = ai.defineFlow(
     outputSchema: VisitorChatOutputSchema,
   },
   async input => {
-    // SECURITY GUARD: Verify API key before initialization
-    if (!process.env.GOOGLE_GENAI_API_KEY) {
+    // SECURE HANDSHAKE: Resolve API Key from the environment kernel
+    // We check both the primary and fallback nodes to ensure absolute connectivity.
+    const apiKey = env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+       console.warn('[AI KERNEL] Mission Aborted: Registry Secret Node (API Key) not resolved.');
        return {
-         response: "The technical intelligence mesh is currently offline (Registry Secret Node missing). Please contact our team directly for assistance.",
+         response: "The technical intelligence mesh is currently offline (Registry Secret Node missing). Please contact our team directly for assistance. Ensure GOOGLE_GENAI_API_KEY is stabilized in the environment registry.",
          suggestedAction: 'TALK'
        };
     }
 
-    const { output } = await visitorChatPrompt(input);
-    if (!output) {
-      throw new Error('AI Mesh failed to generate a valid discovery output.');
+    try {
+      const { output } = await visitorChatPrompt(input);
+      if (!output) {
+        throw new Error('AI Mesh failed to generate a valid discovery output.');
+      }
+      return output;
+    } catch (error: any) {
+      console.error('[AI KERNEL] Generation Anomaly:', error.message);
+      return {
+        response: `TECHNICAL ANOMALY: The intelligence mesh encountered an error during resolution: ${error.message}. Please try again or speak with a human orchestrator.`,
+        suggestedAction: 'TALK'
+      };
     }
-    return output;
   }
 );
 
