@@ -123,8 +123,7 @@ import {
   FilePlus2 as LucideFilePlus2,
   Gavel as LucideGavel,
   Phone as LucidePhone,
-  ArrowDownRight as LucideArrowDownRight,
-  ShieldX as LucideShieldX
+  ArrowDownRight as LucideArrowDownRight
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -237,10 +236,10 @@ function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; cl
 }
 
 /**
- * APN Project Details Hub - STABILIZED v17.1
+ * APN Project Details Hub - STABILIZED v17.2
  * 
  * Clinical 15-node discovery mesh with 7-section high-fidelity Case Hub.
- * HARDENED: Resolved Turbopack build error by wrapping early return in braces.
+ * HARDENED: Resolved build error by wrapping early return in braces.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -420,7 +419,11 @@ export default function ProjectDetailNode() {
   }, [project, projectInvoices, projectIncome]);
 
   if (projectLoading || !permissionsLoaded || !hasMounted) {
-     return <div className="flex justify-center p-24"><LucideLoader2 className="animate-spin text-primary w-12 h-12" /></div>;
+     return (
+       <div className="flex justify-center p-24">
+         <LucideLoader2 className="animate-spin text-primary w-12 h-12" />
+       </div>
+     );
   }
 
   return (
@@ -593,7 +596,7 @@ export default function ProjectDetailNode() {
                      <TableRow key={t.id} className="h-11">
                        <TableCell className="pl-10"><p className="font-bold text-sm">{t.title}</p><p className="text-[9px] font-mono opacity-40">{t.displayId}</p></TableCell>
                        <TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{(staffMembers.find(s => s.uid === uid || s.id === uid)?.name || '?').charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell>
-                       <TableCell><Badge variant={t.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="text-[8px] font-black">{t.priority}</Badge></TableCell>
+                       <TableCell><Badge variant={t.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="h-6 font-black text-[9px] px-3">{t.priority}</Badge></TableCell>
                        <TableCell className="text-10px font-bold uppercase">{t.dueDate || 'TBD'}</TableCell>
                        <TableCell><StatusIndicator status={t.status} label={t.status} /></TableCell>
                        <TableCell className="text-right pr-10">
@@ -722,7 +725,7 @@ export default function ProjectDetailNode() {
                       <TableCell className="font-black text-sm">{inv.displayId}</TableCell>
                       <TableCell><p className="font-black text-sm">${inv.total?.toLocaleString()}</p><p className="text-[9px] font-bold text-muted-foreground uppercase">Due: {inv.dueDate}</p></TableCell>
                       <TableCell><StatusIndicator status={inv.status} label={inv.status} /></TableCell>
-                      <TableCell className="text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><LucideArrowUpRight className="w-4 h-4" /></Button></Link></TableRow>
+                      <TableCell className="text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><LucideArrowUpRight className="w-4 h-4" /></Button></Link></TableCell></TableRow>
                   ))}
                </TableBody>
              </Table>
@@ -875,7 +878,7 @@ export default function ProjectDetailNode() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Category <span className="text-destructive">*</span></Label><Select value={caseForm.category} onValueChange={v => setCaseForm({...caseForm, category: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Category..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="TECHNICAL">Technical Node</SelectItem><SelectItem value="VISUAL">Visual Polish</SelectItem><SelectItem value="SYSTEM">System Alignment</SelectItem></SelectContent></Select></div><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Subcategory</Label><Select value={caseForm.subcategory} onValueChange={v => setCaseForm({...caseForm, subcategory: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Subcategory..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOGIC">Logic Bridge</SelectItem><SelectItem value="SCHEMA">Database Schema</SelectItem><SelectItem value="UI">UI Mesh</SelectItem></SelectContent></Select></div></div>
                 <div className="space-y-2"><Label className="text-[9px] font-black uppercase text-primary ml-1">Issue / Request Description <span className="text-destructive">*</span></Label><Textarea placeholder="Describe the issue, request, or requirement in detail..." className="min-h-[100px] rounded-xl text-xs font-medium" value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value.slice(0, 2000)})} /><div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.description.length} / 2000</span></div></div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Priority <span className="text-destructive">*</span></Label><Select value={caseForm.priority} onValueChange={v => setCaseForm({...caseForm, priority: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Priority..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem></SelectContent></Select></div><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Reported Date <span className="text-destructive">*</span></Label><div className="relative"><LucideCalendar className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-30" /><Input type="date" value={caseForm.reportedAt} onChange={e => setCaseForm({...caseForm, reportedAt: e.target.value})} className="h-10 pl-9 rounded-xl text-[10px] font-black uppercase" /></div></div></div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Assigned Team Members <span className="text-destructive">*</span></Label><Select onValueChange={v => setCaseForm({...caseForm, assignedStaff: Array.from(new Set([...caseForm.assignedStaff, v]))})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select team member(s)..." /></SelectTrigger><SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}</SelectContent></Select></div><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Status <span className="text-destructive">*</span></Label><Select value={caseForm.status} onValueChange={v => setCaseForm({...caseForm, status: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select status..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="OPEN">OPEN</SelectItem><SelectItem value="IN_PROGRESS">IN PROGRESS</SelectItem><SelectItem value="WAITING">WAITING</SelectItem><SelectItem value="RESOLVED">RESOLVED</SelectItem></SelectContent></Select></div></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Assigned Team Members <span className="text-destructive">*</span></Label><Select onValueChange={v => setCaseForm({...caseForm, assignedStaff: Array.from(new Set([...caseForm.assignedStaff, v]))})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select team member(s)..." /></SelectTrigger><SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}</Select></div><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Status <span className="text-destructive">*</span></Label><Select value={caseForm.status} onValueChange={v => setCaseForm({...caseForm, status: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select status..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="OPEN">OPEN</SelectItem><SelectItem value="IN_PROGRESS">IN PROGRESS</SelectItem><SelectItem value="WAITING">WAITING</SelectItem><SelectItem value="RESOLVED">RESOLVED</SelectItem></Select></div></div>
              </div>
 
              {/* 02. CUSTOMER CONTACT */}
@@ -941,7 +944,7 @@ export default function ProjectDetailNode() {
               <div className="space-y-8">
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Task Title</Label><Input value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="h-12 rounded-xl" /></div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label><Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem></SelectContent></Select></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label><Select value={taskForm.priority} onValueChange={v => setTaskForm({...taskForm, priority: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select Priority" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem></SelectContent></Select></div>
                  </div>
                  <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description</Label><Textarea value={taskForm.description} onChange={e => setTaskForm({...taskForm, description: e.target.value})} className="min-h-[120px] rounded-3xl" /></div>
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -974,9 +977,9 @@ export default function ProjectDetailNode() {
               <DialogDescription className="text-lg font-medium">Update the production parameters for this mission hub.</DialogDescription>
            </DialogHeader>
            <div className="py-8 space-y-6">
-              <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Project Title</Label><Input value={form.title} onChange={e => setForm({...form, title: e.target.value})} /></div>
+              <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Project Title</Label><Input value={form.title || ''} onChange={e => setForm({...form, title: e.target.value})} /></div>
               <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Brief</Label><Textarea value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px]" /></div>
-              <div className="grid grid-cols-2 gap-8"><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Status</Label><Select value={form.status} onValueChange={v => setForm({...form, status: v})}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{PROJECT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Priority</Label><Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem></SelectContent></Select></div></div>
+              <div className="grid grid-cols-2 gap-8"><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Status</Label><Select value={form.status || 'PLANNING'} onValueChange={v => setForm({...form, status: v})}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{PROJECT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Priority</Label><Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem></SelectContent></Select></div></div>
            </div>
            <DialogFooter className="gap-3 pt-8 border-t border-border/10">
               <Button variant="ghost" onClick={() => setIsEditProjectDialogOpen(false)} className="rounded-xl h-12">Cancel</Button>
