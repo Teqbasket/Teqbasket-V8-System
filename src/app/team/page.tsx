@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useState, useEffect, useRef } from 'react';
@@ -36,7 +37,8 @@ import {
   AlertTriangle,
   Film,
   RefreshCcw,
-  PlayCircle
+  PlayCircle,
+  Quote
 } from 'lucide-react';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
 import { GlassCard, GlassButton } from '@/components/shared/glass';
@@ -53,12 +55,18 @@ import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
 import { PageBackground } from '@/components/shared/page-background';
 import { FoundersSection } from '@/components/sections/founders';
 import { normalizeStorageUrl } from '@/lib/media-utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 /**
- * APN Team Registry - DYNAMIC v14.0
+ * APN Team Registry - DYNAMIC v14.1
  * 
  * Synchronized with filtered leadership data and Team Story Video mesh.
- * HARDENED: Implements staged video loading to prevent playback interruptions during registry updates.
+ * UPDATED: Injected Tooltip interaction for Core Team discovery on desktop.
  */
 export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -239,7 +247,7 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
                 className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 md:px-10 h-14 bg-background/20 dark:bg-white/5 backdrop-blur-md rounded-full border border-border/40 text-foreground dark:text-white hover:bg-secondary/40 transition-all font-black uppercase text-[10px] tracking-widest relative overflow-hidden"
               >
                  <div className="w-8 h-8 rounded-full border border-border/40 flex items-center justify-center relative z-10">
-                    {isBufferingNewNode ? <Loader2 className="w-3 h-3 animate-spin text-primary" /> : <Play className="w-3 h-3 fill-current ml-0.5" />}
+                    {isBufferingNewNode ? <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" /> : <Play className="w-3 h-3 fill-current ml-0.5" />}
                  </div>
                  <span className="relative z-10">Our Team Story</span>
                  {isBufferingNewNode && <div className="absolute inset-0 bg-primary/10 animate-pulse" />}
@@ -258,17 +266,6 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
           </div>
         </div>
       </section>
-
-      {/* Background Prober Mesh (Invisible) */}
-      <div className="hidden" aria-hidden="true">
-        <video 
-           ref={pendingVideoRef}
-           src={isBufferingNewNode ? normalizeStorageUrl(config.teamStoryVideo) : undefined}
-           onCanPlay={handlePendingVideoCanPlay}
-           onError={() => { setIsBufferingNewNode(false); setVideoError(true); }}
-           muted
-        />
-      </div>
 
       <section className="py-12 px-6">
         <div className="max-w-7xl mx-auto space-y-12">
@@ -309,28 +306,74 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
               </div>
               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-60">A talented team making it all happen</p>
            </div>
-           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5">
-            {coreTeam.map((member: any, i: number) => (
-              <div key={i} className="space-y-4 group text-center bg-card/40 p-4 rounded-3xl border border-border/40 shadow-lg hover:border-primary/20 transition-all duration-500">
-                <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner bg-secondary/10">
-                    <Avatar className="h-full w-full rounded-none">
-                      <AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
-                      <AvatarFallback className="text-2xl font-black bg-primary/5 text-primary/40">{member.name?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                </div>
-                <div className="space-y-1">
-                    <p className="text-xs font-black tracking-tight truncate uppercase">{member.name}</p>
-                    <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-none">{member.designation}</p>
-                </div>
-                <div className="flex justify-center gap-2 pt-1 border-t border-border/10">
-                    {member.socialMesh?.linkedin?.url && (
-                      <Link href={member.socialMesh.linkedin.url} target="_blank" className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary transition-all"><Linkedin className="w-3.5 h-3.5" /></Link>
-                    )}
-                    <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:border-primary transition-all"><Mail className="w-3.5 h-3.5" /></button>
-                </div>
-              </div>
-            ))}
-          </div>
+           
+           <TooltipProvider delayDuration={200}>
+             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-5">
+              {coreTeam.map((member: any, i: number) => (
+                <motion.div
+                  key={member.id || i}
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  viewport={{ once: true }}
+                >
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div className="space-y-4 group text-center bg-card/40 p-4 rounded-3xl border border-border/40 shadow-lg hover:border-primary/20 transition-all duration-500 cursor-help outline-none">
+                        <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-border/40 shadow-inner bg-secondary/10">
+                            <Avatar className="h-full w-full rounded-none">
+                              <AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
+                              <AvatarFallback className="text-2xl font-black bg-primary/5 text-primary/40">{member.name?.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-xs font-black tracking-tight truncate uppercase">{member.name}</p>
+                            <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-none">{member.designation}</p>
+                        </div>
+                        <div className="flex justify-center gap-2 pt-1 border-t border-border/10">
+                            {member.socialMesh?.linkedin?.url && (
+                              <Link href={member.socialMesh.linkedin.url} target="_blank" className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary transition-all"><Linkedin className="w-3.5 h-3.5" /></Link>
+                            )}
+                            <button className="w-7 h-7 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:bg-primary hover:border-primary transition-all"><Mail className="w-3.5 h-3.5" /></button>
+                        </div>
+                      </div>
+                    </TooltipTrigger>
+                    
+                    <TooltipContent 
+                      side="top" 
+                      sideOffset={15} 
+                      className="hidden md:block w-72 p-6 glass-card border-primary/20 bg-apn-navy text-white rounded-[2rem] shadow-[0_30px_70px_rgba(0,0,0,0.4)] animate-in fade-in zoom-in duration-300 z-[100]"
+                    >
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                            <div className="space-y-1">
+                              <p className="text-[10px] font-black uppercase tracking-tight text-white">{member.name}</p>
+                              <p className="text-[8px] font-bold text-apn-cyan uppercase tracking-widest">{member.designation}</p>
+                            </div>
+                            <Zap className="w-4 h-4 text-apn-lime fill-current" />
+                        </div>
+                        
+                        <div className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <Quote className="w-3 h-3 text-apn-cyan opacity-40" />
+                              <span className="text-[8px] font-black uppercase tracking-widest text-apn-cyan">Identity Brief</span>
+                            </div>
+                            <p className="text-[11px] font-medium leading-relaxed text-white/80 italic">
+                              {member.shortIntro || "A vital orchestrator within the APN core mesh, focused on high-fidelity technical delivery."}
+                            </p>
+                        </div>
+
+                        <div className="pt-2 flex items-center gap-2">
+                            <ShieldCheck className="w-3 h-3 text-apn-lime" />
+                            <span className="text-[7px] font-black uppercase tracking-[0.2em] text-white/40">Verified Registry Node</span>
+                        </div>
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
+                </motion.div>
+              ))}
+            </div>
+          </TooltipProvider>
         </div>
       </section>
 
