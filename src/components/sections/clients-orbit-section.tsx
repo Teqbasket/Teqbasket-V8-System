@@ -19,10 +19,10 @@ import { useTheme } from 'next-themes';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Clients Section - EXACT DESIGN v6.1
+ * APN Clients Section - IDENTITY SYNCHRONIZED v7.0
  * 
- * Orchestrates a high-fidelity two-column layout matching the provided specification.
- * RECALIBRATED: Reduced top padding to eliminate excessive white space.
+ * Orchestrates a high-fidelity two-column layout with a kinetic square orbit.
+ * Recalibrated z-index mesh and dual-identity branding (Side + Center).
  */
 
 export function ClientsOrbitSection() {
@@ -86,10 +86,17 @@ export function ClientsOrbitSection() {
     <section className="pt-0 pb-24 md:pb-32 relative overflow-hidden bg-background" id="clients">
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-16 lg:gap-24 items-center">
         
-        {/* LEFT COLUMN: STRATEGIC NARRATIVE (EXACT DESIGN) */}
+        {/* LEFT COLUMN: STRATEGIC NARRATIVE (SIDE IDENTITY SYNC) */}
         <div className="lg:col-span-5 space-y-8 text-center lg:text-left animate-fade-in-up">
            <div className="space-y-6">
-              <div className="w-16 h-1.5 bg-[#A5BE12] rounded-full mx-auto lg:mx-0 shadow-sm" />
+              <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 mb-6">
+                 {/* 🏷️ SIDE IDENTITY NODE */}
+                 <div className="w-20 h-10 relative shrink-0 grayscale opacity-40 hover:grayscale-0 hover:opacity-100 transition-all duration-700">
+                    {brandLogoUrl && <Image src={brandLogoUrl} alt="APN" fill className="object-contain object-left" unoptimized />}
+                 </div>
+                 <div className="w-16 h-1.5 bg-[#A5BE12] rounded-full shadow-sm mt-4 lg:mt-5" />
+              </div>
+              
               <h2 className="text-5xl md:text-6xl font-black tracking-tighter text-[#082A52] dark:text-white uppercase leading-[0.95] font-headline">
                  OUR CLIENTS
               </h2>
@@ -113,9 +120,9 @@ export function ClientsOrbitSection() {
         {/* RIGHT COLUMN: KINETIC ORBIT MESH */}
         <div className="lg:col-span-7 relative w-full aspect-square flex items-center justify-center transition-all duration-700 max-w-[600px] mx-auto">
            
-           {/* 🛡️ CENTER HUB (FIXED IDENTITY) */}
-           <div className="relative z-30 w-56 md:w-80 h-28 md:h-36 flex items-center justify-center bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border-2 border-primary/5 shadow-[0_30px_70px_rgba(0,0,0,0.08)] group transition-all duration-700 hover:scale-105 overflow-hidden">
-              <div className="absolute inset-0 bg-primary/[0.01] group-hover:bg-primary/5 transition-colors" />
+           {/* 🛡️ CENTER HUB (FIXED IDENTITY - HIGH Z-INDEX) */}
+           <div className="relative z-[50] w-48 md:w-72 h-20 md:h-28 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl p-6 rounded-[2rem] border-2 border-primary/10 shadow-[0_40px_80px_rgba(0,0,0,0.15)] group transition-all duration-700 hover:scale-105 overflow-hidden">
+              <div className="absolute inset-0 bg-primary/[0.02] group-hover:bg-primary/5 transition-colors" />
               <div className="relative w-full h-full">
                  {brandLogoUrl ? (
                     <Image 
@@ -127,18 +134,19 @@ export function ClientsOrbitSection() {
                     />
                  ) : (
                     <div className="flex flex-col items-center">
-                       <LucideCpu className="w-10 h-10 text-primary mb-2" />
-                       <span className="text-xl font-black uppercase tracking-tighter">APN WEBWORKS</span>
+                       <LucideCpu className="w-8 h-8 text-primary mb-1" />
+                       <span className="text-lg font-black uppercase tracking-tighter">APN</span>
                     </div>
                  )}
               </div>
+              <div className="absolute inset-0 border border-white/40 rounded-[2rem] pointer-events-none" />
            </div>
 
-           {/* ORBITAL TRACKS */}
+           {/* ORBITAL TRACKS (LOWER Z-INDEX) */}
            {tracks.map((track) => (
-              <div key={track.id} className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div key={track.id} className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
                  
-                 {/* Path Visualizer with Directional Indicators */}
+                 {/* Path Visualizer */}
                  <svg 
                     width="100%" 
                     height="100%" 
@@ -153,7 +161,6 @@ export function ClientsOrbitSection() {
                       strokeDasharray="10 10" 
                       className="text-primary"
                     />
-                    {/* Directional Arrows along the square path */}
                     {[0, 1, 2, 3].map((side) => {
                       const pos = track.r;
                       const rot = side * 90;
@@ -183,14 +190,14 @@ export function ClientsOrbitSection() {
                          ease: "linear"
                        }}
                        style={{
-                         width: isMobile ? 64 : 80,
-                         height: isMobile ? 64 : 80,
+                         width: isMobile ? 56 : 72,
+                         height: isMobile ? 56 : 72,
                          offsetPath: `path('${getRoundedSquarePath(track.r)}')`,
-                         offsetRotate: "0deg", // UPRIGHT IDENTITY ENFORCEMENT
+                         offsetRotate: "0deg",
                          offsetDistance: startDist
                        }}
                      >
-                       <div className="w-full h-full p-3 bg-white dark:bg-slate-800 rounded-2xl shadow-[0_15px_30px_rgba(0,0,0,0.12)] flex items-center justify-center border border-border/40 hover:border-primary/40 transition-all duration-500 hover:scale-110 hover:shadow-2xl cursor-help">
+                       <div className="w-full h-full p-3 bg-white dark:bg-slate-800 rounded-2xl shadow-xl flex items-center justify-center border border-border/40 hover:border-primary/40 transition-all duration-500 hover:scale-110 hover:shadow-2xl cursor-help">
                           <div className="relative w-full h-full">
                              {logoUrl ? (
                                <Image 
@@ -205,10 +212,6 @@ export function ClientsOrbitSection() {
                                   <LucideLoader2 className="w-6 h-6 opacity-20 animate-spin" />
                                </div>
                              )}
-                          </div>
-                          {/* Design node marker */}
-                          <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary/10 rounded-full border border-primary/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                             <div className="w-1 h-1 rounded-full bg-primary" />
                           </div>
                        </div>
                      </motion.div>
@@ -226,3 +229,5 @@ export function ClientsOrbitSection() {
     </section>
   );
 }
+
+    
