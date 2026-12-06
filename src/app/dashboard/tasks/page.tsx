@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { 
   ClipboardList, 
-  Search as LucideSearch, 
+  Search as SearchIcon, 
   Filter, 
   Plus, 
   ArrowUpRight, 
@@ -16,10 +16,10 @@ import {
   Zap, 
   Loader2, 
   X, 
-  History as LucideHistory, 
+  History as HistoryIcon, 
   MoreVertical, 
   ChevronRight, 
-  User as LucideUser, 
+  UserCircle as UserIcon, 
   Timer, 
   ShieldCheck, 
   Target, 
@@ -34,7 +34,7 @@ import {
   PlusCircle, 
   Paperclip, 
   Upload, 
-  Image as LucideImage, 
+  ImageIcon, 
   TriangleAlert, 
   Edit3, 
   Trash2, 
@@ -51,7 +51,7 @@ import {
   MessageSquare, 
   Code, 
   Binary, 
-  Check as LucideCheck, 
+  Check as CheckIcon, 
   ChevronDown, 
   Info, 
   ShieldAlert, 
@@ -59,11 +59,11 @@ import {
   Bold, 
   Italic, 
   HelpCircle, 
-  List as LucideList, 
+  List as ListIcon, 
   ListTodo, 
-  Link as LucideLink, 
+  Link as LinkIcon, 
   Settings2,
-  File as LucideFile
+  FileText as FileIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -114,12 +114,6 @@ const TASK_PRIORITY_OPTIONS = [
   { id: 'URGENT', label: 'URGENT', color: 'bg-destructive text-destructive-foreground border-destructive/20' }
 ];
 
-const ICON_MAP: Record<string, any> = {
-  Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
-  Palette, LucideSearch, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
-  MessageSquare, FileTextIcon, Zap, Target, Code, Binary, Briefcase
-};
-
 export default function GlobalTaskRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
   const [projectFilter, setProjectFilter] = useState('ALL');
@@ -141,6 +135,7 @@ export default function GlobalTaskRegistry() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
+  // --- REGISTRY CONSTRAINTS MESH ---
   const taskConstraints = useMemo(() => {
     if (!profile || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
@@ -324,8 +319,6 @@ export default function GlobalTaskRegistry() {
 
   if (!permissionsLoaded) return <div className="flex items-center justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
-  if (!isStaffMember && !permissionsLoaded) return null;
-
   return (
     <div className="space-y-8 md:space-y-12 pb-32 animate-fade-in-up">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -334,7 +327,7 @@ export default function GlobalTaskRegistry() {
           <p className="text-muted-foreground text-sm md:text-lg font-medium max-xl">Technical delivery monitoring across the entire production mesh.</p>
         </div>
         <div className="flex gap-4">
-          <Button variant="outline" onClick={() => window.location.reload()} className="gap-2 h-12 rounded-2xl border-primary/20 text-primary">
+          <Button variant="outline" onClick={() => window.location.reload()} className="gap-2 h-12 rounded-2xl border-border/50 text-muted-foreground">
             <RefreshCcw className="w-4 h-4" /> Refresh Registry
           </Button>
           {isStaffMember && hasPermission(APN_PERMISSIONS.TASKS_CREATE) && (
@@ -347,7 +340,7 @@ export default function GlobalTaskRegistry() {
 
       <Card className="border-none glass-card p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div className="relative"><LucideSearch className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Query task..." className="pl-12 h-11 rounded-xl bg-background/50 border-border/50" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
+          <div className="relative"><SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Query task..." className="pl-12 h-11 rounded-xl bg-background/50 border-border/50" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
           <Select value={projectFilter} onValueChange={setProjectFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Projects" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL PROJECTS</SelectItem>{projects.map(p => <SelectItem key={p.id} value={p.id}>{(p.title || 'Untitled').toUpperCase()}</SelectItem>)}</SelectContent></Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Statuses" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL STATUSES</SelectItem>{TASK_STATUS_OPTIONS.map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}</SelectContent></Select>
           <Select value={priorityFilter} onValueChange={setPriorityFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Priorities" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL PRIORITIES</SelectItem>{TASK_PRIORITY_OPTIONS.map(p => (<SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>))}</SelectContent></Select>
@@ -488,11 +481,11 @@ export default function GlobalTaskRegistry() {
                          </div>
                          <div className="h-4 w-px bg-border/40" />
                          <div className="flex gap-1">
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><LucideList className="w-3.5 h-3.5" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ListIcon className="w-3.5 h-3.5" /></Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ListTodo className="w-3.5 h-3.5" /></Button>
                          </div>
                          <div className="h-4 w-px bg-border/40" />
-                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><LucideLink className="w-3.5 h-3.5" /></Button>
+                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><LinkIcon className="w-3.5 h-3.5" /></Button>
                       </div>
                       <Textarea 
                         placeholder="Provide detailed description, scope, requirements and acceptance notes..." 
@@ -516,7 +509,7 @@ export default function GlobalTaskRegistry() {
                       <Label className="text-[10px] font-black uppercase opacity-60">Client <span className="text-destructive">*</span></Label>
                       <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
                          <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/50">
-                            <div className="flex items-center gap-3"><LucideUser className="w-4 h-4 opacity-40" /><SelectValue placeholder="Select Client Entity" /></div>
+                            <div className="flex items-center gap-3"><UserIcon className="w-4 h-4 opacity-40" /><SelectValue placeholder="Select Client Entity" /></div>
                          </SelectTrigger>
                          <SelectContent className="rounded-xl">
                             {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
@@ -588,7 +581,7 @@ export default function GlobalTaskRegistry() {
                       )}>
                          <div className="flex items-center gap-4">
                             <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", workloadStatus.status === 'success' ? "bg-green-500 text-white border-green-400" : "bg-orange-500 text-white border-orange-400")}>
-                               {workloadStatus.status === 'success' ? <LucideCheck className="w-5 h-5" strokeWidth={4} /> : <TriangleAlert className="w-5 h-5" />}
+                               {workloadStatus.status === 'success' ? <CheckIcon className="w-5 h-5" strokeWidth={4} /> : <TriangleAlert className="w-5 h-5" />}
                             </div>
                             <div className="space-y-1">
                                <p className="text-sm font-black uppercase tracking-tight leading-none">{workloadStatus.msg.split('.')[0]}.</p>
@@ -725,7 +718,7 @@ export default function GlobalTaskRegistry() {
                       {form.attachments.map((attachment, idx) => (
                         <div key={idx} className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-2xl animate-fade-in-up group/at">
                            <div className="flex items-center gap-3 min-w-0">
-                              <LucideFile className="w-5 h-5 text-primary shrink-0 opacity-60" />
+                              <FileIcon className="w-5 h-5 text-primary shrink-0 opacity-60" />
                               <p className="text-[10px] font-bold truncate">{attachment.fileName}</p>
                            </div>
                            <button onClick={() => setForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="p-1.5 rounded-lg text-destructive hover:bg-destructive/10">
@@ -745,7 +738,7 @@ export default function GlobalTaskRegistry() {
                    <div className="space-y-2">
                       <div className="flex items-center gap-2"><Label className="text-[10px] font-black uppercase opacity-60">Creator</Label><HelpCircle className="w-3 h-3 opacity-20" /></div>
                       <div className="flex items-center gap-4 p-3 bg-secondary/5 rounded-xl border border-border/50">
-                         <LucideUser className="w-4 h-4 opacity-30" />
+                         <UserIcon className="w-4 h-4 opacity-30" />
                          <span className="text-xs font-bold text-muted-foreground">Current User (Auto)</span>
                       </div>
                    </div>
@@ -793,3 +786,4 @@ export default function GlobalTaskRegistry() {
     </div>
   );
 }
+
