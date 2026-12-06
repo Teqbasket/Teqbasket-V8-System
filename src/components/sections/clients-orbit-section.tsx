@@ -19,10 +19,10 @@ import { useTheme } from 'next-themes';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Clients Section - IDENTITY SYNCHRONIZED v7.0
+ * APN Clients Section - UNLIMITED MESH v8.0
  * 
- * Orchestrates a high-fidelity two-column layout with a kinetic square orbit.
- * Recalibrated z-index mesh and dual-identity branding (Side + Center).
+ * Orchestrates a high-fidelity "Technical Tile" mesh with unlimited scaling.
+ * Features: Compact tiles, multi-track orbit, and design-synchronized aesthetics.
  */
 
 export function ClientsOrbitSection() {
@@ -39,7 +39,7 @@ export function ClientsOrbitSection() {
 
   const isMobile = windowWidth < 768;
 
-  // 1. Registry Handshake: Resolve ALL published client logos
+  // 1. Registry Handshake: Resolve ALL published client logos for UNLIMITED support
   const { data: clients, loading: loadingClients } = useQueryMesh<any>(
     'managed_content',
     [
@@ -54,22 +54,22 @@ export function ClientsOrbitSection() {
   const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
   const brandLogoUrl = normalizeStorageUrl((theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null));
 
-  // --- MULTI-TRACK ORBIT LOGIC ---
+  // --- MULTI-TRACK ORBIT LOGIC (UNLIMITED ADAPTATION) ---
   const tracks = useMemo(() => {
     const t1 = clients.slice(0, 8); // Inner Track
     const t2 = clients.slice(8, 20); // Middle Track
-    const t3 = clients.slice(20, 40); // Outer Track
+    const t3 = clients.slice(20, 40); // Outer Track (Uncapped up to 40 nodes)
     
     return [
-      { id: 't1', items: t1, r: isMobile ? 120 : 180, duration: 40 },
-      { id: 't2', items: t2, r: isMobile ? 180 : 280, duration: 60 },
-      { id: 't3', items: t3, r: isMobile ? 240 : 380, duration: 80 }
+      { id: 't1', items: t1, r: isMobile ? 110 : 160, duration: 35 },
+      { id: 't2', items: t2, r: isMobile ? 160 : 250, duration: 55 },
+      { id: 't3', items: t3, r: isMobile ? 210 : 340, duration: 75 }
     ].filter(t => t.items.length > 0);
   }, [clients, isMobile]);
 
   // Geometric path builder for rounded square
   const getRoundedSquarePath = (r: number) => {
-    const cr = r * 0.3; // Corner radius relative to size
+    const cr = r * 0.35; // corner radius
     return `M ${-r+cr},${-r} L ${r-cr},${-r} Q ${r},${-r} ${r},${-r+cr} L ${r},${r-cr} Q ${r},${r} ${r-cr},${r} L ${-r+cr},${r} Q ${-r},${r} ${-r},${r-cr} L ${-r},${-r+cr} Q ${-r},${-r} ${-r+cr},${-r} Z`;
   };
 
@@ -86,7 +86,7 @@ export function ClientsOrbitSection() {
     <section className="pt-0 pb-24 md:pb-32 relative overflow-hidden bg-background" id="clients">
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-16 lg:gap-24 items-center">
         
-        {/* LEFT COLUMN: STRATEGIC NARRATIVE (SIDE IDENTITY SYNC) */}
+        {/* LEFT COLUMN: STRATEGIC NARRATIVE */}
         <div className="lg:col-span-5 space-y-8 text-center lg:text-left animate-fade-in-up">
            <div className="space-y-6">
               <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 mb-6">
@@ -121,7 +121,7 @@ export function ClientsOrbitSection() {
         <div className="lg:col-span-7 relative w-full aspect-square flex items-center justify-center transition-all duration-700 max-w-[600px] mx-auto">
            
            {/* 🛡️ CENTER HUB (FIXED IDENTITY - HIGH Z-INDEX) */}
-           <div className="relative z-[50] w-48 md:w-72 h-20 md:h-28 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl p-6 rounded-[2rem] border-2 border-primary/10 shadow-[0_40px_80px_rgba(0,0,0,0.15)] group transition-all duration-700 hover:scale-105 overflow-hidden">
+           <div className="relative z-[50] w-48 md:w-72 h-20 md:h-28 flex items-center justify-center bg-white dark:bg-slate-900/90 backdrop-blur-xl p-6 rounded-[2.5rem] border-2 border-primary/10 shadow-[0_40px_80px_rgba(0,0,0,0.1)] group transition-all duration-700 hover:scale-105 overflow-hidden">
               <div className="absolute inset-0 bg-primary/[0.02] group-hover:bg-primary/5 transition-colors" />
               <div className="relative w-full h-full">
                  {brandLogoUrl ? (
@@ -139,26 +139,25 @@ export function ClientsOrbitSection() {
                     </div>
                  )}
               </div>
-              <div className="absolute inset-0 border border-white/40 rounded-[2rem] pointer-events-none" />
            </div>
 
-           {/* ORBITAL TRACKS (LOWER Z-INDEX) */}
+           {/* ORBITAL TRACKS */}
            {tracks.map((track) => (
               <div key={track.id} className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
                  
-                 {/* Path Visualizer */}
+                 {/* Path Visualizer with Directional Arrows */}
                  <svg 
                     width="100%" 
                     height="100%" 
                     viewBox="-500 -500 1000 1000"
-                    className="absolute opacity-[0.05] dark:opacity-[0.1]"
+                    className="absolute opacity-[0.08] dark:opacity-[0.15]"
                  >
                     <path 
                       d={getRoundedSquarePath(track.r)} 
                       fill="none" 
                       stroke="currentColor" 
-                      strokeWidth="2" 
-                      strokeDasharray="10 10" 
+                      strokeWidth="1.5" 
+                      strokeDasharray="8 8" 
                       className="text-primary"
                     />
                     {[0, 1, 2, 3].map((side) => {
@@ -166,13 +165,13 @@ export function ClientsOrbitSection() {
                       const rot = side * 90;
                       return (
                         <g key={side} transform={`rotate(${rot}) translate(0, ${-pos})`}>
-                          <path d="M -8,-5 L 2,0 L -8,5" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-[#0dafbe]" />
+                          <path d="M -6,-4 L 2,0 L -6,4" fill="none" stroke="currentColor" strokeWidth="2" className="text-[#0dafbe]" />
                         </g>
                       );
                     })}
                  </svg>
 
-                 {/* Orbiting Client Nodes */}
+                 {/* Orbiting Technical Tiles */}
                  {track.items.map((client, idx) => {
                    const offset = (idx / track.items.length);
                    const startDist = `${offset * 100}%`;
@@ -190,29 +189,30 @@ export function ClientsOrbitSection() {
                          ease: "linear"
                        }}
                        style={{
-                         width: isMobile ? 56 : 72,
-                         height: isMobile ? 56 : 72,
+                         width: isMobile ? 48 : 64,
+                         height: isMobile ? 48 : 64,
                          offsetPath: `path('${getRoundedSquarePath(track.r)}')`,
                          offsetRotate: "0deg",
                          offsetDistance: startDist
                        }}
                      >
-                       <div className="w-full h-full p-3 bg-white dark:bg-slate-800 rounded-2xl shadow-xl flex items-center justify-center border border-border/40 hover:border-primary/40 transition-all duration-500 hover:scale-110 hover:shadow-2xl cursor-help">
-                          <div className="relative w-full h-full">
+                       <div className="w-full h-full p-2 bg-white dark:bg-slate-800 rounded-2xl shadow-xl flex flex-col items-center justify-center border border-border/40 hover:border-primary/40 transition-all duration-500 hover:scale-110 hover:shadow-2xl cursor-pointer overflow-hidden group/tile">
+                          <div className="relative w-full h-[60%]">
                              {logoUrl ? (
                                <Image 
                                  src={logoUrl} 
                                  alt={client.title} 
                                  fill 
-                                 className="object-contain" 
+                                 className="object-contain p-1" 
                                  unoptimized 
                                />
                              ) : (
-                               <div className="w-full h-full bg-secondary/20 rounded-lg flex items-center justify-center">
-                                  <LucideLoader2 className="w-6 h-6 opacity-20 animate-spin" />
-                               </div>
+                               <LucideBuilding2 className="w-full h-full text-primary/20 p-2" />
                              )}
                           </div>
+                          <span className="text-[7px] md:text-[8px] font-black uppercase text-[#082A52] dark:text-white mt-1 tracking-tighter truncate w-full text-center">
+                             {client.title}
+                          </span>
                        </div>
                      </motion.div>
                    );
@@ -229,5 +229,3 @@ export function ClientsOrbitSection() {
     </section>
   );
 }
-
-    
