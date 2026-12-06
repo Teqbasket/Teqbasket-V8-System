@@ -65,7 +65,8 @@ import {
   File as LucideFileIcon,
   Workflow as LucideWorkflow,
   Share2 as LucideShare2,
-  Eye as LucideEye
+  Eye as LucideEye,
+  Download as LucideDownload
 } from 'lucide-react';
 import NextImage from 'next/image';
 import Link from 'next/link';
@@ -98,6 +99,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { createTaskNode, updateTaskNode } from '@/app/actions/task-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 import { where, orderBy } from 'firebase/firestore';
 import { 
   Table, 
@@ -761,9 +763,29 @@ export default function GlobalTaskRegistry() {
                                  <LucideFileIcon className="w-5 h-5 text-primary shrink-0 opacity-60" />
                                  <p className="text-[10px] font-bold truncate">{attachment.fileName}</p>
                               </div>
-                              <button onClick={() => setForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="p-1.5 rounded-lg text-destructive hover:bg-destructive/10">
-                                 <LucideX className="w-3.5 h-3.5" />
-                              </button>
+                              <div className="flex items-center gap-1">
+                                 <Button 
+                                   variant="ghost" 
+                                   size="icon" 
+                                   className="h-8 w-8 rounded-lg text-primary hover:bg-primary/10"
+                                   onClick={(e) => {
+                                     e.stopPropagation();
+                                     // High-fidelity download protocol
+                                     const link = document.createElement('a');
+                                     link.href = attachment.url;
+                                     link.download = attachment.fileName || 'artifact';
+                                     link.target = '_blank';
+                                     document.body.appendChild(link);
+                                     link.click();
+                                     document.body.removeChild(link);
+                                   }}
+                                 >
+                                   <LucideDownload className="w-4 h-4" />
+                                 </Button>
+                                 <button onClick={() => setForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="p-1.5 rounded-lg text-destructive hover:bg-destructive/10">
+                                    <LucideX className="w-3.5 h-3.5" />
+                                 </button>
+                              </div>
                            </div>
                          ))}
                       </div>
