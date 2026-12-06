@@ -13,7 +13,7 @@ import crypto from 'crypto';
 import type { ChatRoomType } from '@/types/domain';
 
 /**
- * APN Chat Orchestration Kernel - MISSION CONTROL v7.0
+ * APN Chat Orchestration Kernel - MISSION CONTROL v7.2
  * 
  * Orchestrates clinical stabilization of real-time communication nodes.
  * Features: Atomic Acceptance, Mission Transfer, and Post-Closure Feedback Mesh.
@@ -148,7 +148,7 @@ export async function initiateChatTransfer(roomId: string, targetUid: string, co
     });
 
     await logAuditEvent({
-      actorUid,
+      actorUid: actorUid,
       actorEmail: 'staff-officer',
       action: 'CHAT_TRANSFER_INITIATED',
       resource: 'chatRooms',
@@ -199,7 +199,7 @@ export async function acceptChatTransfer(roomId: string) {
     });
 
     await logAuditEvent({
-      actorUid,
+      actorUid: actorUid,
       actorEmail: 'staff-officer',
       action: 'CHAT_TRANSFER_ACCEPTED',
       resource: 'chatRooms',
@@ -406,7 +406,7 @@ export async function stopRoomView(roomId: string) {
 export async function sendMessage(roomId: string, message: {
   senderName: string;
   content: string;
-  type?: 'text' | 'system' | 'file';
+  type?: 'text' | 'system' | 'file' | 'audio';
   fileUrl?: string;
   fileName?: string;
   replyTo?: string;
@@ -448,7 +448,7 @@ export async function sendMessage(roomId: string, message: {
       ...unreadUpdate,
       updatedAt: timestamp,
       lastMessage: {
-        content: message.content,
+        content: message.type === 'audio' ? '🎤 Voice Message' : message.content,
         senderId: actorUid || 'system',
         senderName: message.senderName,
         timestamp

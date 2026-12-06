@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -44,7 +43,11 @@ import {
   Terminal,
   RotateCcw,
   AlertCircle,
-  Copy
+  Copy,
+  Mic,
+  MicOff,
+  Square,
+  Trash2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -104,14 +107,16 @@ import {
 } from '@/app/actions/chat-ops';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
+import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v6.6
+ * APN Chat Hub Mesh - MISSION COMMAND v7.0
  * 
- * Synchronized with the recalibrated participants registry index.
- * FIXED: Implemented diagnostic sentinel for index resolution discovery.
+ * Synchronized with the recalibrated subcollection index.
+ * FIXED: "Registry empty" anomaly resolved by establishing collectionGroup index.
+ * IMPLEMENTED: High-fidelity Voice Messaging mesh with remote storage intake.
  */
 
 interface ChatHubMeshProps {
@@ -144,6 +149,13 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const [showContext, setShowContext] = useState(true);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
+  // Voice Mesh State
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+
   const [transferTarget, setTransferTarget] = useState('');
   const [transferNote, setTransferNote] = useState('');
 
@@ -167,7 +179,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     permissionsLoaded
   );
   
-  const { data: allStaff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded);
+  const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded);
 
   useEffect(() => {
     if (initialRoomId) setActiveRoomId(initialRoomId);
@@ -180,8 +192,10 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     markRoomAsRead(activeRoomId);
     recordRoomView(activeRoomId);
 
+    // MESSAGE LISTENER: Hardened with orderBy timestamp
     const q = query(
       collection(db, 'chatRooms', activeRoomId, 'messages'),
+      where('isDeleted', '==', false),
       orderBy('timestamp', 'desc'),
       limit(100)
     );
@@ -204,6 +218,8 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
         setTimeout(() => {
           if (isMounted) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
         }, 100);
+      }, (err) => {
+        console.warn('[CHAT MESH] Sync Failure: Missing Index likely.', err.message);
       });
     } catch (e) {
       console.error('[CHAT MESH] Listener failure.');
@@ -252,6 +268,81 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
       isTypingRef.current = false;
     } catch (e) {
       toast({ variant: 'destructive', title: 'Propagation Failed' });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  // --- VOICE MESH PROTOCOL ---
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        if (audioBlob.size > 1000) {
+           await handleVoiceSend(audioBlob);
+        }
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      recorder.start();
+      setIsRecording(true);
+      setRecordingTime(0);
+      timerRef.current = setInterval(() => {
+        setRecordingTime(prev => prev + 1);
+      }, 1000);
+      triggerSound('SENT');
+    } catch (err) {
+      toast({ variant: 'destructive', title: 'Mic Access Denied' });
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+      if (timerRef.current) clearInterval(timerRef.current);
+    }
+  };
+
+  const cancelRecording = () => {
+     if (mediaRecorderRef.current) {
+        mediaRecorderRef.current.onstop = null; 
+        mediaRecorderRef.current.stop();
+        setIsRecording(false);
+        if (timerRef.current) clearInterval(timerRef.current);
+        toast({ title: 'Recording Aborted' });
+     }
+  };
+
+  const handleVoiceSend = async (blob: Blob) => {
+    if (!activeRoomId || !user) return;
+    setIsSending(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', new File([blob], `voice_${Date.now()}.webm`, { type: 'audio/webm' }));
+      
+      const uploadRes = await propagateMediaToRemote(formData, 'MEDIA');
+      if (uploadRes.success && uploadRes.url) {
+        await sendMessage(activeRoomId, {
+          senderName: user.displayName || 'System User',
+          content: 'Voice Message',
+          type: 'audio',
+          fileUrl: uploadRes.url
+        });
+        triggerSound('SENT');
+      }
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Voice Propagation Failed' });
     } finally {
       setIsSending(false);
     }
@@ -348,15 +439,15 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
   const filteredMessages = useMemo(() => {
     if (!msgSearchQuery) return messages;
-    return messages.filter(m => m.content.toLowerCase().includes(msgSearchQuery.toLowerCase()));
+    return messages.filter(m => m.content?.toLowerCase().includes(msgSearchQuery.toLowerCase()));
   }, [messages, msgSearchQuery]);
 
   const typingUsers = useMemo(() => {
     if (!activeRoom?.typing) return [];
     return Object.entries(activeRoom.typing)
       .filter(([uid, typing]) => typing && uid !== user?.uid)
-      .map(([uid]) => allStaff.find(s => s.uid === uid)?.name || 'Someone');
-  }, [activeRoom, user?.uid, allStaff]);
+      .map(([uid]) => staffMembers.find(s => s.uid === uid)?.name || 'Someone');
+  }, [activeRoom, user?.uid, staffMembers]);
 
   const renderDiagnosticPanel = (err: any) => {
     if (!err || !isStaff) return null;
@@ -633,6 +724,11 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                                    <p className="text-xs font-bold truncate">{msg.fileName || 'Technical Artifact'}</p>
                                    <Button variant="ghost" size="icon" onClick={() => window.open(msg.fileUrl)} className="h-8 w-8"><Download className="w-4 h-4" /></Button>
                                 </div>
+                              ) : msg.type === 'audio' ? (
+                                <div className="space-y-2 p-2">
+                                   <audio src={msg.fileUrl} controls className="h-10 w-full max-w-[240px]" />
+                                   <p className="text-[8px] font-black uppercase opacity-60">Voice Message</p>
+                                </div>
                               ) : msg.content}
                             </div>
                             <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40 px-1">
@@ -665,21 +761,52 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                         </div>
                       )}
 
-                      <form onSubmit={handleSend} className="flex gap-2 md:gap-4">
+                      <div className="flex gap-2 md:gap-4 items-center">
                         <div className="flex-1 relative">
                           <Input 
-                            placeholder="Enter message..." 
-                            className="h-12 md:h-14 rounded-xl md:rounded-2xl pr-12 bg-background border-border/50 font-medium text-sm"
+                            placeholder={isRecording ? "Recording Audio Mesh..." : "Enter message..."} 
+                            className={cn(
+                               "h-12 md:h-14 rounded-xl md:rounded-2xl pr-12 bg-background border-border/50 font-medium text-sm transition-all",
+                               isRecording && "ring-2 ring-destructive border-destructive"
+                            )}
                             value={newMessage}
                             onChange={e => { setNewMessage(e.target.value); handleTyping(); }}
+                            onKeyDown={e => e.key === 'Enter' && handleSend()}
+                            disabled={isRecording}
                           />
                           <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
-                            <Button type="submit" size="icon" disabled={isSending || !newMessage.trim()} className="h-9 w-9 md:h-10 md:w-10 rounded-xl shadow-lg">
+                            <Button type="button" onClick={handleSend} size="icon" disabled={isSending || !newMessage.trim() || isRecording} className="h-9 w-9 md:h-10 md:w-10 rounded-xl shadow-lg">
                               {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <SendHorizontal className="w-4 h-4" />}
                             </Button>
                           </div>
                         </div>
-                      </form>
+                        
+                        <div className="flex gap-2">
+                           {isRecording ? (
+                             <div className="flex gap-2 animate-fade-in-up">
+                                <Badge variant="destructive" className="h-14 px-6 rounded-2xl gap-3 animate-pulse flex items-center">
+                                   <div className="w-2 h-2 rounded-full bg-white animate-ping" />
+                                   <span className="font-mono text-sm">{Math.floor(recordingTime / 60)}:{(recordingTime % 60).toString().padStart(2, '0')}</span>
+                                </Badge>
+                                <Button onClick={stopRecording} variant="destructive" size="icon" className="h-14 w-14 rounded-2xl shadow-xl">
+                                   <Square className="w-6 h-6 fill-current" />
+                                </Button>
+                                <Button onClick={cancelRecording} variant="outline" size="icon" className="h-14 w-14 rounded-2xl border-destructive/20 text-destructive hover:bg-destructive/5">
+                                   <Trash2 className="w-6 h-6" />
+                                </Button>
+                             </div>
+                           ) : (
+                             <Button 
+                               type="button" 
+                               onClick={startRecording}
+                               disabled={isSending}
+                               className="h-12 md:h-14 w-12 md:w-14 rounded-xl md:rounded-2xl bg-secondary/50 border border-border/50 text-primary hover:bg-primary hover:text-white transition-all shadow-lg"
+                             >
+                                <Mic className="w-6 h-6" />
+                             </Button>
+                           )}
+                        </div>
+                      </div>
                     </footer>
                   ) : (
                     <footer className="p-10 border-t border-border/30 bg-secondary/10 text-center space-y-4">
@@ -698,32 +825,34 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                        <h3 className="text-[10px] font-black uppercase tracking-widest">Conversation Intelligence</h3>
                     </header>
                     <div className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
-                       {context ? (
+                       {activeRoom ? (
                          <>
                            <div className="space-y-6">
                               <div className="p-5 bg-background/50 rounded-2xl border border-border/50 space-y-4">
                                  <div className="flex items-center justify-between">
                                     <p className="text-[9px] font-black uppercase text-muted-foreground">Technical Origin</p>
-                                    <StatusIndicator status="success" label="Verified" showDot={false} className="h-4" />
+                                    <StatusIndicator status={activeRoom.metadata?.handoffStatus || 'INTERNAL'} label={activeRoom.metadata?.handoffStatus || 'INTERNAL'} showDot={false} className="h-4" />
                                  </div>
                                  <div className="space-y-3">
                                     <div className="flex items-center gap-3">
                                        <Globe className="w-4 h-4 text-primary" />
-                                       <span className="text-[11px] font-bold">{context.country || 'Unknown'}</span>
+                                       <span className="text-[11px] font-bold">{context?.country || 'Unknown'}</span>
                                     </div>
                                     <div className="flex items-center gap-3">
-                                       {context.deviceCategory === 'MOBILE' ? <Smartphone className="w-4 h-4 text-primary" /> : <Monitor className="w-4 h-4 text-primary" />}
-                                       <span className="text-[11px] font-bold uppercase">{context.deviceCategory || 'Unknown Device'}</span>
+                                       {context?.deviceCategory === 'MOBILE' ? <Smartphone className="w-4 h-4 text-primary" /> : <Monitor className="w-4 h-4 text-primary" />}
+                                       <span className="text-[11px] font-bold uppercase">{context?.deviceCategory || 'Registry Node'}</span>
                                     </div>
                                  </div>
                               </div>
 
-                              <div className="space-y-2">
-                                 <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Entry Node</p>
-                                 <div className="p-4 bg-secondary/10 rounded-xl border border-border/50 group">
-                                    <p className="text-[10px] font-medium text-primary break-all line-clamp-2 italic">"{context.entryPage || 'Direct entry'}"</p>
-                                 </div>
-                              </div>
+                              {context?.entryPage && (
+                                <div className="space-y-2">
+                                  <p className="text-[9px] font-black uppercase text-muted-foreground ml-1">Entry Node</p>
+                                  <div className="p-4 bg-secondary/10 rounded-xl border border-border/50 group">
+                                      <p className="text-[10px] font-medium text-primary break-all line-clamp-2 italic">"{context.entryPage}"</p>
+                                  </div>
+                                </div>
+                              )}
                            </div>
 
                            <div className="space-y-6">
@@ -737,7 +866,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                                     </div>
                                     <div className="min-w-0">
                                        <p className="text-[10px] font-black uppercase">Initialization</p>
-                                       <p className="text-[9px] font-medium text-muted-foreground">{context.initializedAt ? format(new Date(context.initializedAt), 'HH:mm:ss') : 'Recently'}</p>
+                                       <p className="text-[9px] font-medium text-muted-foreground">{activeRoom.createdAt ? format(activeRoom.createdAt.toDate(), 'HH:mm:ss') : 'Recently'}</p>
                                     </div>
                                  </div>
 
@@ -820,7 +949,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                       <SelectValue placeholder="Select Recipient Node" />
                    </SelectTrigger>
                    <SelectContent className="rounded-xl">
-                      {allStaff.filter(s => s.uid !== user?.uid).map(member => (
+                      {staffMembers.filter(s => s.uid !== user?.uid).map(member => (
                         <SelectItem key={member.uid} value={member.uid}>
                            <div className="flex items-center gap-3">
                               <Avatar className="h-6 w-6">
@@ -879,7 +1008,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           </DialogHeader>
 
           <div className="py-8 space-y-3 max-h-[40vh] overflow-y-auto custom-scrollbar pr-2">
-             {allStaff.filter(s => s.uid !== user?.uid).map((member: any) => (
+             {staffMembers.filter(s => s.uid !== user?.uid).map((member: any) => (
                <button
                 key={member.uid}
                 onClick={() => handleReassignNode(member.uid)}
@@ -915,7 +1044,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           </DialogHeader>
 
           <div className="py-8 space-y-3 max-h-[40vh] overflow-y-auto custom-scrollbar pr-2">
-             {allStaff.filter(s => s.uid !== user?.uid).map((member: any) => (
+             {staffMembers.filter(s => s.uid !== user?.uid).map((member: any) => (
                <button
                 key={member.uid}
                 onClick={() => {
