@@ -48,8 +48,7 @@ import {
   Pause,
   Volume2,
   Info,
-  Target,
-  Link as LinkIcon,
+  Target as TargetIcon,
   ArrowUpRight,
   LayoutGrid,
   Menu,
@@ -204,7 +203,7 @@ const ICON_MAP: Record<string, any> = {
   GLOBAL: Globe,
   VISITOR: MessageSquare,
   Zap: Zap,
-  Target: Target,
+  TargetIcon: TargetIcon,
   History: History
 };
 
@@ -535,7 +534,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                        </div>
                     </div>
                     <div className="p-5 bg-primary/5 rounded-2xl border border-primary/10 flex gap-4">
-                       <Target className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                       <TargetIcon className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                        <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
                           Active Mission context provided by the technical discovery mesh.
                        </p>
