@@ -8,8 +8,7 @@ import {
   Target as LucideTarget,
   Building2 as LucideBuilding2,
   Cpu as LucideCpu,
-  Layers as LucideLayers,
-  ChevronRight as LucideChevronRight
+  Layers as LucideLayers
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -21,42 +20,12 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 
 /**
- * APN Clients Kinetic Mesh - SQUARE ORBIT v3.0
+ * APN Clients Kinetic Mesh - RESPONSIVE SQUARE ORBIT v4.0
  * 
  * Orchestrates a high-fidelity rounded-square orbit animation.
- * Center Node: APN Corporate Hub (Fixed).
- * Orbiting Nodes: Client Identity Tiles (Upright).
- * Multi-Track: Automatically adds outer tracks as nodes increase.
+ * RESOLVED: Fixed overlap stack by calibrating individualized offset animations.
+ * STABILIZED: Desktop is static; Mobile/Tablet is animated.
  */
-
-// --- TECHNICAL HELPER: Square Path Logic ---
-// Calculates the [x, y] coordinates on a square perimeter based on normalized progress (0 to 1)
-const getSquarePosition = (progress: number, radius: number) => {
-  const p = progress % 1;
-  const side = radius * 2;
-  const perimeter = side * 4;
-  const d = p * perimeter;
-
-  let x, y;
-  if (d < side) {
-    // Top Edge: Left to Right
-    x = d - radius;
-    y = -radius;
-  } else if (d < side * 2) {
-    // Right Edge: Top to Bottom
-    x = radius;
-    y = (d - side) - radius;
-  } else if (d < side * 3) {
-    // Bottom Edge: Right to Left
-    x = radius - (d - side * 2);
-    y = radius;
-  } else {
-    // Left Edge: Bottom to Top
-    x = -radius;
-    y = radius - (d - side * 3);
-  }
-  return { x, y };
-};
 
 export function ClientsOrbitSection() {
   const { theme } = useTheme();
@@ -70,6 +39,8 @@ export function ClientsOrbitSection() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  const isDesktop = windowWidth >= 1024;
+
   // 1. Registry Handshake: Client Logos
   const { data: clients, loading: loadingClients } = useQueryMesh<any>(
     'managed_content',
@@ -79,7 +50,7 @@ export function ClientsOrbitSection() {
       where('isDeleted', '==', false),
       orderBy('displayOrder', 'asc')
     ],
-    40
+    100 // Scale to support large registries
   );
 
   // 2. Registry Handshake: Branding
@@ -98,7 +69,7 @@ export function ClientsOrbitSection() {
   const tracks = useMemo(() => {
     if (clients.length === 0) return [];
     const result = [];
-    const itemsPerTrack = [8, 12, 20]; // 8 on inner, 12 on middle, etc.
+    const itemsPerTrack = [8, 12, 16, 20]; 
     let processed = 0;
     
     for (let i = 0; i < itemsPerTrack.length && processed < clients.length; i++) {
@@ -109,8 +80,8 @@ export function ClientsOrbitSection() {
     return result;
   }, [clients]);
 
-  const baseRadius = windowWidth < 768 ? 130 : 240;
-  const trackGap = windowWidth < 768 ? 80 : 140;
+  const baseRadius = windowWidth < 768 ? 120 : 200;
+  const trackGap = windowWidth < 768 ? 70 : 120;
 
   if (loadingClients && clients.length === 0) {
     return (
@@ -123,14 +94,12 @@ export function ClientsOrbitSection() {
 
   return (
     <section className="py-24 md:py-32 relative overflow-hidden bg-background" id="clients-mesh">
-      {/* Atmosphere Layer */}
       <div className="absolute inset-0 z-0">
          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80%] h-[80%] bg-primary/5 rounded-full blur-[120px] opacity-40" />
       </div>
 
       <div className="max-w-7xl mx-auto px-6 space-y-20 relative z-10">
         
-        {/* PHASE 1: STRATEGIC NARRATIVE */}
         <div className="text-center space-y-6 max-w-4xl mx-auto animate-fade-in-up">
            <div className="flex flex-col items-center gap-4">
               <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 px-6 py-2 font-black uppercase tracking-[0.4em] text-[10px] shadow-sm">
@@ -148,12 +117,11 @@ export function ClientsOrbitSection() {
            </p>
         </div>
 
-        {/* PHASE 2: KINETIC ORBIT MESH */}
         <div className="relative flex items-center justify-center py-20 min-h-[500px] md:min-h-[700px]">
            
            {/* 🛡️ CENTER HUB (FIXED) */}
-           <div className="relative z-30 w-64 md:w-80 h-32 md:h-40 flex items-center justify-center bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border-4 border-primary/10 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] group transition-all duration-700 hover:border-primary/40 overflow-hidden">
-              <div className="absolute inset-0 bg-primary/[0.01] group-hover:bg-primary/[0.03] transition-colors" />
+           <div className="relative z-30 w-64 md:w-80 h-32 md:h-40 flex items-center justify-center bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border-4 border-primary/10 shadow-3xl group transition-all duration-700 hover:border-primary/40 overflow-hidden">
+              <div className="absolute inset-0 bg-primary/[0.01] group-hover:bg-primary/5 transition-colors" />
               <div className="relative w-full h-full">
                  {brandLogoUrl ? (
                     <Image 
@@ -175,13 +143,13 @@ export function ClientsOrbitSection() {
            {/* 🛰️ ORBITING TRACKS */}
            {tracks.map((trackItems, trackIdx) => {
              const currentRadius = baseRadius + (trackIdx * trackGap);
-             const duration = 40 + (trackIdx * 20); // Outer tracks move slower
+             const duration = 45 + (trackIdx * 15); // Outer tracks move slower
              
              return (
                <React.Fragment key={`track-${trackIdx}`}>
-                  {/* Visual Path Guide */}
+                  {/* Visual Path Guide (Rounded Square) */}
                   <div 
-                    className="absolute border border-primary/5 rounded-[4rem] z-0 pointer-events-none"
+                    className="absolute border border-primary/5 rounded-[3rem] md:rounded-[5rem] z-0 pointer-events-none"
                     style={{ 
                       width: currentRadius * 2, 
                       height: currentRadius * 2,
@@ -191,25 +159,27 @@ export function ClientsOrbitSection() {
                   {trackItems.map((client: any, itemIdx: number) => {
                     const logoUrl = normalizeStorageUrl(client.image);
                     const offset = itemIdx / trackItems.length;
+                    const startDistance = `${offset * 100}%`;
+                    const endDistance = `${(offset + 1) * 100}%`;
                     
                     return (
                       <motion.div
                         key={client.id}
                         className="absolute z-20"
-                        animate={{
-                          offsetDistance: ["0%", "100%"]
+                        animate={isDesktop ? {} : {
+                          offsetDistance: [startDistance, endDistance]
                         }}
-                        transition={{
+                        transition={isDesktop ? {} : {
                           duration,
                           repeat: Infinity,
                           ease: "linear"
                         }}
                         style={{
-                          width: windowWidth < 768 ? 72 : 112,
-                          height: windowWidth < 768 ? 72 : 112,
+                          width: windowWidth < 768 ? 56 : 80,
+                          height: windowWidth < 768 ? 56 : 80,
                           offsetPath: `path('M ${-currentRadius},${-currentRadius} L ${currentRadius},${-currentRadius} L ${currentRadius},${currentRadius} L ${-currentRadius},${currentRadius} Z')`,
-                          offsetRotate: "0deg", // ENFORCEMENT: Strictly upright
-                          offsetDistance: `${offset * 100}%`
+                          offsetRotate: "0deg", 
+                          offsetDistance: startDistance
                         }}
                       >
                         <Link 
@@ -220,7 +190,7 @@ export function ClientsOrbitSection() {
                             !client.websiteUrl && "pointer-events-none"
                           )}
                         >
-                          <div className="w-full h-full p-4 md:p-6 bg-white dark:bg-slate-800 rounded-2xl md:rounded-[2rem] shadow-xl flex items-center justify-center border border-border/50 hover:border-primary/40 transition-all duration-700 bg-opacity-80 backdrop-blur-xl">
+                          <div className="w-full h-full p-3 md:p-5 bg-white dark:bg-slate-800 rounded-xl md:rounded-[1.5rem] shadow-xl flex items-center justify-center border border-border/50 hover:border-primary/40 transition-all duration-700 bg-opacity-95 backdrop-blur-xl">
                              {logoUrl ? (
                                <div className="relative w-full h-full transition-transform duration-700 group-hover:scale-110">
                                   <Image 
@@ -232,12 +202,12 @@ export function ClientsOrbitSection() {
                                   />
                                </div>
                              ) : (
-                               <LucideBuilding2 className="w-8 h-8 text-muted-foreground/20" />
+                               <LucideBuilding2 className="w-6 h-6 text-muted-foreground/20" />
                              )}
 
                              {/* Dynamic Tooltip Label */}
                              <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-all duration-500 pointer-events-none">
-                                <Badge variant="secondary" className="bg-background/95 backdrop-blur-md px-3 py-1 rounded-full border border-primary/20 text-[8px] font-black uppercase tracking-widest shadow-2xl whitespace-nowrap">
+                                <Badge variant="secondary" className="bg-background/95 backdrop-blur-md px-3 py-0.5 rounded-full border border-primary/20 text-[7px] font-black uppercase tracking-widest shadow-2xl whitespace-nowrap">
                                    {client.title}
                                 </Badge>
                              </div>
@@ -251,7 +221,6 @@ export function ClientsOrbitSection() {
            })}
         </div>
 
-        {/* Phase 3: Verification Mesh */}
         <div className="pt-20 flex flex-wrap items-center justify-center gap-10 opacity-30 select-none">
            <div className="flex items-center gap-3">
               <LucideShieldCheck className="w-5 h-5 text-primary" />
