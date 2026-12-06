@@ -163,7 +163,7 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
                       {/* Neural Presence Node */}
                       {founder.status === 'active' && (
                         <div className="pr-6 shrink-0 hidden sm:block">
-                          <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_15px_rgba(34,197,94,0.8)]" aria-hidden="true" />
+                          <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.8)]" aria-hidden="true" />
                         </div>
                       )}
                     </GlassCard>
@@ -173,13 +173,13 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
                {/* 🚀 DESKTOP-ONLY DISCOVERY POP-UP */}
                <TooltipContent 
                 side="top" 
-                sideOffset={15} 
-                className="hidden md:block w-72 p-6 glass-card border-primary/20 bg-apn-navy text-white rounded-[2rem] shadow-[0_30px_70px_rgba(0,0,0,0.4)] animate-in fade-in zoom-in duration-300 z-[100]"
+                sideOffset={10} 
+                className="hidden md:block w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 z-[200] backdrop-blur-xl"
                >
                   <div className="space-y-4">
-                     <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                     <div className="flex items-center justify-between border-b border-border/50 pb-3">
                         <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-tight text-white">{founder.name}</p>
+                           <p className="text-[10px] font-black uppercase tracking-tight text-foreground">{founder.name}</p>
                            <p className="text-[8px] font-bold text-apn-cyan uppercase tracking-widest">{founder.designation}</p>
                         </div>
                         <Zap className="w-4 h-4 text-apn-lime fill-current" />
@@ -190,14 +190,14 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
                            <Quote className="w-3 h-3 text-apn-cyan opacity-40" />
                            <span className="text-[8px] font-black uppercase tracking-widest text-apn-cyan">Identity Brief</span>
                         </div>
-                        <p className="text-[11px] font-medium leading-relaxed text-white/80 italic">
+                        <p className="text-[11px] font-medium leading-relaxed text-muted-foreground italic">
                            {founder.shortIntro || "A senior orchestrator within the APN Business OS mesh, focused on high-fidelity technical delivery."}
                         </p>
                      </div>
 
-                     <div className="pt-2 flex items-center gap-2">
+                     <div className="pt-2 flex items-center gap-2 border-t border-border/10">
                         <ShieldCheck className="w-3 h-3 text-apn-lime" />
-                        <span className="text-[7px] font-black uppercase tracking-[0.2em] text-white/40">Verified Registry Node</span>
+                        <span className="text-[7px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">Verified Registry Node</span>
                      </div>
                   </div>
                </TooltipContent>

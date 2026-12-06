@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState, useEffect, useRef } from 'react';
@@ -236,7 +235,7 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 md:gap-6 pt-4 md:pt-2">
               <Link href="/bookings/new" className="w-full sm:w-auto">
-                 <button className="w-full sm:w-auto px-8 md:px-12 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-4 shadow-[0_20px_50px_rgba(var(--apn-navy),0.4)] hover:-translate-y-1.5 transition-all duration-500 group relative overflow-hidden">
+                 <button className="w-full sm:w-auto px-8 md:px-12 h-14 bg-gradient-to-r from-apn-navy to-apn-cyan text-white text-[10px] md:text-[11px] font-black uppercase tracking-[0.25em] rounded-full flex items-center justify-center gap-4 shadow-[0_20px_50px_rgba(var(--apn-navy),0.4)] hover:-translate-y-1.5 transition-all duration-500 group relative overflow-hidden focus-visible:ring-4 focus-visible:ring-primary/30 outline-none">
                     <div className="absolute inset-0 bg-white/15 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out" />
                     <SendHorizontal className="w-4 h-4 md:w-5 md:h-5 relative z-10 group-hover:translate-x-1.5 transition-transform" />
                     <span className="relative z-10">Join Our Team</span>
@@ -341,13 +340,13 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
                     
                     <TooltipContent 
                       side="top" 
-                      sideOffset={15} 
-                      className="hidden md:block w-72 p-6 glass-card border-primary/20 bg-apn-navy text-white rounded-[2rem] shadow-[0_30px_70px_rgba(0,0,0,0.4)] animate-in fade-in zoom-in duration-300 z-[100]"
+                      sideOffset={10} 
+                      className="hidden md:block w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 z-[200] backdrop-blur-xl"
                     >
                       <div className="space-y-4">
-                        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                        <div className="flex items-center justify-between border-b border-border/50 pb-3">
                             <div className="space-y-1">
-                              <p className="text-[10px] font-black uppercase tracking-tight text-white">{member.name}</p>
+                              <p className="text-[10px] font-black uppercase tracking-tight text-foreground">{member.name}</p>
                               <p className="text-[8px] font-bold text-apn-cyan uppercase tracking-widest">{member.designation}</p>
                             </div>
                             <Zap className="w-4 h-4 text-apn-lime fill-current" />
@@ -358,14 +357,14 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
                               <Quote className="w-3 h-3 text-apn-cyan opacity-40" />
                               <span className="text-[8px] font-black uppercase tracking-widest text-apn-cyan">Identity Brief</span>
                             </div>
-                            <p className="text-[11px] font-medium leading-relaxed text-white/80 italic">
+                            <p className="text-[11px] font-medium leading-relaxed text-muted-foreground italic">
                               {member.shortIntro || "A vital orchestrator within the APN core mesh, focused on high-fidelity technical delivery."}
                             </p>
                         </div>
 
-                        <div className="pt-2 flex items-center gap-2">
+                        <div className="pt-2 flex items-center gap-2 border-t border-border/10">
                             <ShieldCheck className="w-3 h-3 text-apn-lime" />
-                            <span className="text-[7px] font-black uppercase tracking-[0.2em] text-white/40">Verified Registry Node</span>
+                            <span className="text-[7px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Verified Registry Node</span>
                         </div>
                       </div>
                     </TooltipContent>
