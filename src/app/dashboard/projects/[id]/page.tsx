@@ -125,7 +125,7 @@ import {
   Phone as LucidePhone,
   ArrowDownRight as LucideArrowDownRight
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -184,6 +184,7 @@ import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import NextImage from 'next/image';
+import { where, orderBy } from 'firebase/firestore';
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 const PROJECT_STATUSES = [
@@ -236,10 +237,10 @@ function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; cl
 }
 
 /**
- * APN Project Details Hub - STABILIZED v17.2
+ * APN Project Details Hub - STABILIZED v17.5
  * 
  * Clinical 15-node discovery mesh with 7-section high-fidelity Case Hub.
- * HARDENED: Resolved build error by wrapping early return in braces.
+ * HARDENED: Resolved build error by wrapping early return in explicit braces.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -270,26 +271,11 @@ export default function ProjectDetailNode() {
   });
 
   const [caseForm, setCaseForm] = useState<any>({
-    title: '', 
-    type: 'BUG', 
-    category: '',
-    subcategory: '',
-    description: '', 
-    priority: 'NORMAL',
-    reportedAt: format(new Date(), 'yyyy-MM-dd'), 
-    assignedStaff: [], 
-    status: 'OPEN',
-    contactDetails: '',
-    internalNotes: '',
-    fixSummary: '',
-    versionNumber: '',
-    changeLog: '',
-    billingType: 'WARRANTY',
-    quoteAmount: '',
-    amountPaid: '',
-    paymentStatus: 'UNPAID',
-    invoiceLink: '',
-    accessPermissions: [] as string[]
+    title: '', type: 'BUG', category: '', subcategory: '', description: '', priority: 'NORMAL',
+    reportedAt: format(new Date(), 'yyyy-MM-dd'), assignedStaff: [], status: 'OPEN',
+    contactDetails: '', internalNotes: '', fixSummary: '', versionNumber: '', changeLog: '',
+    billingType: 'WARRANTY', quoteAmount: '', amountPaid: '', paymentStatus: 'UNPAID',
+    invoiceLink: '', accessPermissions: [] as string[]
   });
 
   const [form, setForm] = useState<any>({
@@ -995,3 +981,4 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
+
