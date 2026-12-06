@@ -4,64 +4,64 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
-  LayoutDashboard, 
-  Users, 
-  Briefcase, 
-  ClipboardCheck, 
-  Calendar, 
-  Mail, 
-  Database, 
-  FileText, 
-  History, 
-  BarChart3, 
-  Settings, 
-  Menu, 
-  X, 
-  LogOut, 
-  ChevronDown, 
-  ChevronRight,
-  ShieldCheck,
-  Zap,
-  Rocket,
-  Info,
-  Cpu,
-  Layout,
-  Code,
-  Globe,
-  Plus,
-  Bell,
-  Search,
-  CheckCircle2,
-  Lock,
-  Archive,
-  CreditCard,
-  Banknote,
-  Shield,
-  RefreshCcw,
-  Box,
-  Tags,
-  LayoutTemplate,
-  Monitor,
-  AtSign,
-  AlertCircle,
-  RotateCcw,
-  Target,
-  FileEdit,
-  Binary,
-  Layers,
-  Sparkles,
-  Paintbrush,
-  BadgeCheck,
-  Trophy,
-  HeartPulse,
-  ListTodo,
-  HelpCircle,
-  MessageSquare,
-  Radio,
-  Timer,
-  Inbox,
-  PlusCircle,
-  CalendarCheck
+  LayoutDashboard as LucideLayoutDashboard, 
+  Users as LucideUsers, 
+  Briefcase as LucideBriefcase, 
+  ClipboardCheck as LucideClipboardCheck, 
+  Calendar as LucideCalendar, 
+  Mail as LucideMail, 
+  Database as LucideDatabase, 
+  FileText as LucideFileText, 
+  History as LucideHistory, 
+  BarChart3 as LucideBarChart3, 
+  Settings as LucideSettings, 
+  Menu as LucideMenu, 
+  X as LucideX, 
+  LogOut as LucideLogOut, 
+  ChevronDown as LucideChevronDown, 
+  ChevronRight as LucideChevronRight,
+  ShieldCheck as LucideShieldCheck,
+  Zap as LucideZap,
+  Rocket as LucideRocket,
+  Info as LucideInfo,
+  Cpu as LucideCpu,
+  Layout as LucideLayout,
+  Code as LucideCode,
+  Globe as LucideGlobe,
+  Plus as LucidePlus,
+  Bell as LucideBell,
+  Search as LucideSearch,
+  CheckCircle2 as LucideCheckCircle2,
+  Lock as LucideLock,
+  Archive as LucideArchive,
+  CreditCard as LucideCreditCard,
+  Banknote as LucideBanknote,
+  Shield as LucideShield,
+  RefreshCcw as LucideRefreshCcw,
+  Box as LucideBox,
+  Tags as LucideTags,
+  LayoutTemplate as LucideLayoutTemplate,
+  Monitor as LucideMonitor,
+  AtSign as LucideAtSign,
+  AlertCircle as LucideAlertCircle,
+  RotateCcw as LucideRotateCcw,
+  Target as LucideTarget,
+  FileEdit as LucideFileEdit,
+  Binary as LucideBinary,
+  Layers as LucideLayers,
+  Sparkles as LucideSparkles,
+  Paintbrush as LucidePaintbrush,
+  BadgeCheck as LucideBadgeCheck,
+  Trophy as LucideTrophy,
+  HeartPulse as LucideHeartPulse,
+  ListTodo as LucideListTodo,
+  HelpCircle as LucideHelpCircle,
+  MessageSquare as LucideMessageSquare,
+  Radio as LucideRadio,
+  Timer as LucideTimer,
+  Inbox as LucideInbox,
+  PlusCircle as LucidePlusCircle,
+  CalendarCheck as LucideCalendarCheck
 } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -131,55 +131,55 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     {
       label: 'OVERVIEW',
       items: [
-        { icon: LayoutDashboard, label: 'Dashboard', href: '/dashboard' },
-        { icon: Bell, label: 'Alerts Hub', href: '/dashboard/reminders' },
+        { icon: LucideLayoutDashboard, label: 'Dashboard', href: '/dashboard' },
+        { icon: LucideBell, label: 'Alerts Hub', href: '/dashboard/reminders' },
       ]
     },
     {
       label: 'PRODUCTION',
       items: [
-        { icon: Briefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
-        { icon: ListTodo, label: 'Global Tasks', href: '/dashboard/tasks', permission: APN_PERMISSIONS.PROJECTS_READ },
-        { icon: ClipboardCheck, label: 'Onboarding', href: '/dashboard/onboarding', permission: APN_PERMISSIONS.PROJECTS_READ },
-        { icon: Calendar, label: 'Calendar', href: '/dashboard/calendar' },
+        { icon: LucideBriefcase, label: 'Project Desk', href: '/dashboard/projects', permission: APN_PERMISSIONS.PROJECTS_READ },
+        { icon: LucideListTodo, label: 'Global Tasks', href: '/dashboard/tasks', permission: APN_PERMISSIONS.PROJECTS_READ },
+        { icon: LucideClipboardCheck, label: 'Onboarding', href: '/dashboard/onboarding', permission: APN_PERMISSIONS.PROJECTS_READ },
+        { icon: LucideCalendar, label: 'Calendar', href: '/dashboard/calendar' },
       ]
     },
     {
       label: 'PERSONNEL MESH',
       items: [
-        { icon: Users, label: 'Team Registry', href: '/dashboard/settings/team', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: CalendarCheck, label: 'Team Appointments', href: '/dashboard/hr/appointments', permission: APN_PERMISSIONS.APPOINTMENTS_READ },
-        { icon: Timer, label: 'Shift Schedule', href: '/dashboard/hr/shifts', permission: APN_PERMISSIONS.SHIFTS_READ },
-        { icon: Trophy, label: 'Leaderboard', href: '/dashboard/hr/leaderboard', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: History, label: 'Timesheets', href: '/dashboard/timesheets', permission: APN_PERMISSIONS.USERS_READ },
-        { icon: HeartPulse, label: 'Leave & Absence', href: '/dashboard/hr/leave' },
+        { icon: LucideUsers, label: 'Team Registry', href: '/dashboard/settings/team', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: LucideCalendarCheck, label: 'Team Appointments', href: '/dashboard/hr/appointments', permission: APN_PERMISSIONS.APPOINTMENTS_READ },
+        { icon: LucideTimer, label: 'Shift Schedule', href: '/dashboard/hr/shifts', permission: APN_PERMISSIONS.SHIFTS_READ },
+        { icon: LucideTrophy, label: 'Leaderboard', href: '/dashboard/hr/leaderboard', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: LucideHistory, label: 'Timesheets', href: '/dashboard/timesheets', permission: APN_PERMISSIONS.USERS_READ },
+        { icon: LucideHeartPulse, label: 'Leave & Absence', href: '/dashboard/hr/leave' },
       ]
     },
     {
       label: 'RELATIONSHIPS',
       items: [
-        { icon: Inbox, label: 'Intake Registry', href: '/dashboard/bookings', permission: APN_PERMISSIONS.CLIENTS_READ },
-        { icon: Users, label: 'CRM Mesh', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
-        { icon: Mail, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
+        { icon: LucideInbox, label: 'Intake Registry', href: '/dashboard/bookings', permission: APN_PERMISSIONS.CLIENTS_READ },
+        { icon: LucideUsers, label: 'CRM Mesh', href: '/dashboard/crm', permission: APN_PERMISSIONS.CLIENTS_READ },
+        { icon: LucideMail, label: 'Mail Center', href: '/dashboard/mail', permission: APN_PERMISSIONS.MAIL_READ },
         { 
-          icon: MessageSquare, 
+          icon: LucideMessageSquare, 
           label: 'Chat Hub', 
           href: '#', 
           subItems: [
-            { icon: MessageSquare, label: 'All Chats', href: '/dashboard/chat' },
-            { icon: LayoutDashboard, label: 'Mission Control', href: '/dashboard/chat/admin', permission: APN_PERMISSIONS.SUPPORT },
+            { icon: LucideMessageSquare, label: 'All Chats', href: '/dashboard/chat' },
+            { icon: LucideLayoutDashboard, label: 'Mission Control', href: '/dashboard/chat/admin', permission: APN_PERMISSIONS.SUPPORT },
           ]
         },
         { 
-          icon: Zap, 
+          icon: LucideZap, 
           label: 'Newsletter Hub', 
           href: '#', 
           permission: APN_PERMISSIONS.NEWSLETTER_CONTACTS_READ,
           subItems: [
-            { icon: Users, label: 'Subscribers', href: '/dashboard/mail/newsletter' },
-            { icon: Radio, label: 'Campaign Hub', href: '/dashboard/mail/newsletter/campaigns' },
-            { icon: LayoutTemplate, label: 'Blueprints', href: '/dashboard/mail/newsletter/templates' },
-            { icon: RefreshCcw, label: 'Automations', href: '/dashboard/settings/automation' },
+            { icon: LucideUsers, label: 'Subscribers', href: '/dashboard/mail/newsletter' },
+            { icon: LucideRadio, label: 'Campaign Hub', href: '/dashboard/mail/newsletter/campaigns' },
+            { icon: LucideLayoutTemplate, label: 'Blueprints', href: '/dashboard/mail/newsletter/templates' },
+            { icon: LucideRefreshCcw, label: 'Automations', href: '/dashboard/settings/automation' },
           ]
         },
       ]
@@ -187,33 +187,33 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     {
       label: 'CAPITAL',
       items: [
-        { icon: Banknote, label: 'Finances', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
-        { icon: Shield, label: 'License Registry', href: '/dashboard/finances/licenses', permission: APN_PERMISSIONS.LICENSES_MANAGE },
-        { icon: RefreshCcw, label: 'Sync Monitor', href: '/dashboard/finances/sync', permission: APN_PERMISSIONS.LICENSES_MANAGE },
-        { icon: FileText, label: 'Documents', href: '/dashboard/documents' },
+        { icon: LucideBanknote, label: 'Finances', href: '/dashboard/finances', permission: APN_PERMISSIONS.FINANCE_READ },
+        { icon: LucideShield, label: 'License Registry', href: '/dashboard/finances/licenses', permission: APN_PERMISSIONS.LICENSES_MANAGE },
+        { icon: LucideRefreshCcw, label: 'Sync Monitor', href: '/dashboard/finances/sync', permission: APN_PERMISSIONS.LICENSES_MANAGE },
+        { icon: LucideFileText, label: 'Documents', href: '/dashboard/documents' },
       ]
     },
     {
       label: 'CONTENT HUB',
       items: [
         { 
-          icon: Layers, 
+          icon: LucideLayers, 
           label: 'Registries', 
           href: '#', 
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
-            { label: 'Services', href: '/dashboard/cms/services', icon: Zap },
-            { label: 'Service Categories', href: '/dashboard/cms/service-categories', icon: ListTodo },
-            { label: 'Industries', href: '/dashboard/cms/industries', icon: Briefcase },
-            { label: 'Packages', href: '/dashboard/cms/packages', icon: Box },
-            { label: 'Package Categories', href: '/dashboard/cms/package-categories', icon: ListTodo },
-            { label: 'Technical Add-Ons', href: '/dashboard/cms/add-ons', icon: PlusCircle },
-            { label: 'Blog', href: '/dashboard/cms/blog', icon: FileText },
-            { label: 'Comments Mesh', href: '/dashboard/cms/comments', icon: MessageSquare },
-            { label: 'FAQs', href: '/dashboard/cms/faq', icon: HelpCircle },
-            { label: 'FAQ Categories', href: '/dashboard/cms/faq-categories', icon: ListTodo },
-            { label: 'Portfolio', href: '/dashboard/cms/portfolio-registry', icon: BadgeCheck },
-            { label: 'Requirements', href: '/dashboard/cms/requirement', icon: ClipboardCheck },
+            { label: 'Services', href: '/dashboard/cms/services', icon: LucideZap },
+            { label: 'Service Categories', href: '/dashboard/cms/service-categories', icon: LucideListTodo },
+            { label: 'Industries', href: '/dashboard/cms/industries', icon: LucideBriefcase },
+            { label: 'Packages', href: '/dashboard/cms/packages', icon: LucideBox },
+            { label: 'Package Categories', href: '/dashboard/cms/package-categories', icon: LucideListTodo },
+            { label: 'Technical Add-Ons', href: '/dashboard/cms/add-ons', icon: LucidePlusCircle },
+            { label: 'Blog', href: '/dashboard/cms/blog', icon: LucideFileText },
+            { label: 'Comments Mesh', href: '/dashboard/cms/comments', icon: LucideMessageSquare },
+            { label: 'FAQs', href: '/dashboard/cms/faq', icon: LucideHelpCircle },
+            { label: 'FAQ Categories', href: '/dashboard/cms/faq-categories', icon: LucideListTodo },
+            { label: 'Portfolio', href: '/dashboard/cms/portfolio-registry', icon: LucideBadgeCheck },
+            { label: 'Requirements', href: '/dashboard/cms/requirement', icon: LucideClipboardCheck },
           ]
         },
       ]
@@ -222,20 +222,21 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       label: 'SITE DESIGN',
       items: [
         { 
-          icon: Code, 
+          icon: LucideCode, 
           label: 'Architects', 
           href: '#', 
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
-            { label: 'Hero Section', href: '/dashboard/cms/hero', icon: Rocket },
-            { label: 'Tools We Use', href: '/dashboard/settings/tools-architect', icon: Zap },
-            { label: 'About Page', href: '/dashboard/settings/about', icon: Info },
-            { label: 'Team Page', href: '/dashboard/settings/team-architect', icon: Users },
-            { label: 'Portfolio Page', href: '/dashboard/settings/portfolio-architect', icon: Layout },
-            { label: 'Pricing Page', href: '/dashboard/cms/pricing', icon: Banknote },
-            { label: 'Legal Instruments', href: '/dashboard/settings/legal', icon: ShieldCheck },
-            { label: 'Custom Nodes', href: '/dashboard/cms/custom', icon: FileEdit },
-            { label: 'Layout Blueprints', href: '/dashboard/cms/blueprints', icon: Paintbrush },
+            { label: 'Hero Section', href: '/dashboard/cms/hero', icon: LucideRocket },
+            { label: 'Tools We Use', href: '/dashboard/settings/tools-architect', icon: LucideZap },
+            { label: 'About Page', href: '/dashboard/settings/about', icon: LucideInfo },
+            { label: 'Team Page', href: '/dashboard/settings/team-architect', icon: LucideUsers },
+            { label: 'Portfolio Page', href: '/dashboard/settings/portfolio-architect', icon: LucideLayout },
+            { label: 'Clients Architect', href: '/dashboard/settings/clients-architect', icon: LucideLayout },
+            { label: 'Pricing Page', href: '/dashboard/cms/pricing', icon: LucideBanknote },
+            { label: 'Legal Instruments', href: '/dashboard/settings/legal', icon: LucideShieldCheck },
+            { label: 'Custom Nodes', href: '/dashboard/cms/custom', icon: LucideFileEdit },
+            { label: 'Layout Blueprints', href: '/dashboard/cms/blueprints', icon: LucidePaintbrush },
           ]
         },
       ]
@@ -243,15 +244,15 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     {
       label: 'DEVOPS',
       items: [
-        { icon: Globe, label: 'Site Monitor', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
-        { icon: Database, label: 'Media Hub', href: '/dashboard/media', permission: APN_PERMISSIONS.DOCUMENTS_READ },
-        { icon: BarChart3, label: 'Reports', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
+        { icon: LucideGlobe, label: 'Site Monitor', href: '/dashboard/monitor', permission: APN_PERMISSIONS.DEVOPS_READ },
+        { icon: LucideDatabase, label: 'Media Hub', href: '/dashboard/media', permission: APN_PERMISSIONS.DOCUMENTS_READ },
+        { icon: LucideBarChart3, label: 'Reports', href: '/dashboard/reports', permission: APN_PERMISSIONS.REPORTS_READ },
       ]
     },
     {
       label: 'CORE',
       items: [
-        { icon: Settings, label: 'Settings', href: '/dashboard/settings', permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
+        { icon: LucideSettings, label: 'Settings', href: '/dashboard/settings', permission: APN_PERMISSIONS.SYSTEM_SETTINGS_MANAGE },
       ]
     }
   ];
@@ -294,7 +295,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
               <item.icon className={cn("w-4 h-4", isActive ? "text-primary" : "group-hover:text-primary transition-colors")} />
               <span className="text-[11px] font-black uppercase tracking-widest">{item.label}</span>
             </div>
-            {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+            {isExpanded ? <LucideChevronDown className="w-3.5 h-3.5" /> : <LucideChevronRight className="w-3.5 h-3.5" />}
           </button>
           {isExpanded && (
             <div className="pl-4 space-y-1 animate-in slide-in-from-top-2 duration-300">
@@ -343,12 +344,12 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
              </div>
           ) : (
             <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <Cpu className="text-white w-5 h-5" />
+              <LucideCpu className="text-white w-5 h-5" />
             </div>
           )}
         </Link>
         <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(true)}>
-          <Menu className="w-6 h-6" />
+          <LucideMenu className="w-6 h-6" />
         </Button>
       </header>
 
@@ -363,7 +364,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             ) : (
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20 group-hover:scale-110 transition-transform duration-500 overflow-hidden">
-                  <Cpu className="text-white w-6 h-6" />
+                  <LucideCpu className="text-white w-6 h-6" />
                 </div>
               </div>
             )}
@@ -400,17 +401,17 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                     <p className="text-[8px] font-medium text-muted-foreground truncate max-w-[120px] uppercase">{user?.email}</p>
                   </div>
                 </div>
-                <ChevronDown className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
+                <LucideChevronDown className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-64 glass-card p-2 rounded-2xl mb-4" align="end" side="top">
               <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-3 py-2 opacity-60">Identity Node</DropdownMenuLabel>
               <DropdownMenuItem asChild className="rounded-xl px-4 py-2 font-bold text-xs gap-3">
-                 <Link href="/dashboard/settings"><Settings className="w-4 h-4" /> System Settings</Link>
+                 <Link href="/dashboard/settings"><LucideSettings className="w-4 h-4" /> System Settings</Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator className="bg-border/30" />
               <DropdownMenuItem onClick={logout} className="rounded-xl px-4 py-2 font-bold text-xs gap-3 text-destructive cursor-pointer">
-                <LogOut className="w-4 h-4" /> End Session
+                <LucideLogOut className="w-4 h-4" /> End Session
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -423,7 +424,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
            <div className="h-16 px-4 flex items-center justify-between border-b border-border/50">
               <span className="font-black text-lg tracking-tighter uppercase font-headline">Navigation Mesh</span>
               <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)}>
-                <X className="w-6 h-6" />
+                <LucideX className="w-6 h-6" />
               </Button>
            </div>
            <nav className="flex-1 overflow-y-auto p-4 space-y-8">
@@ -448,7 +449,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                  </Avatar>
                  <span className="text-xs font-black uppercase">{user?.displayName}</span>
               </div>
-              <Button variant="ghost" size="icon" onClick={logout} className="text-destructive"><LogOut className="w-5 h-5" /></Button>
+              <Button variant="ghost" size="icon" onClick={logout} className="text-destructive"><LucideLogOut className="w-5 h-5" /></Button>
            </div>
         </div>
       )}
@@ -457,7 +458,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       <main className="flex-1 flex flex-col min-w-0">
         <header className="hidden md:flex h-20 px-10 items-center justify-between bg-background/40 backdrop-blur-xl border-b border-border/10 sticky top-0 z-40">
            <form onSubmit={handleGlobalSearch} className="relative w-96 group">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+              <LucideSearch className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
               <Input 
                 placeholder="Query Global Mesh..." 
                 className="pl-12 h-11 bg-secondary/20 border-border/50 rounded-2xl focus:bg-background transition-all"
@@ -474,7 +475,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
               
               <Link href="/dashboard/reminders">
                 <Button variant="ghost" size="icon" className="h-11 w-11 rounded-2xl border border-border/50 relative">
-                   <Bell className="w-5 h-5" />
+                   <LucideBell className="w-5 h-5" />
                    <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-primary rounded-full border-2 border-background" />
                 </Button>
               </Link>
