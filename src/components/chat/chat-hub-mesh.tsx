@@ -112,11 +112,11 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v7.0
+ * APN Chat Hub Mesh - MISSION COMMAND v7.1
  * 
  * Synchronized with the recalibrated subcollection index.
- * FIXED: "Registry empty" anomaly resolved by establishing collectionGroup index.
- * IMPLEMENTED: High-fidelity Voice Messaging mesh with remote storage intake.
+ * HARDENED: Improved Mic button visibility and robust permission handshake.
+ * FIXED: Resolved pale UI anomaly in voice recording controls.
  */
 
 interface ChatHubMeshProps {
@@ -162,7 +162,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const isStaff = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- REGISTRY CONSTRAINTS MESH ---
-  // Using corrected index order: isDeleted -> participants -> updatedAt
   const roomConstraints = useMemo(() => {
     if (!user) return [where('isDeleted', '==', true)];
     return [
@@ -192,7 +191,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     markRoomAsRead(activeRoomId);
     recordRoomView(activeRoomId);
 
-    // MESSAGE LISTENER: Hardened with orderBy timestamp
     const q = query(
       collection(db, 'chatRooms', activeRoomId, 'messages'),
       where('isDeleted', '==', false),
@@ -219,7 +217,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           if (isMounted) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
         }, 100);
       }, (err) => {
-        console.warn('[CHAT MESH] Sync Failure: Missing Index likely.', err.message);
+        console.warn('[CHAT MESH] Sync Failure:', err.message);
       });
     } catch (e) {
       console.error('[CHAT MESH] Listener failure.');
@@ -277,6 +275,16 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
   const startRecording = async () => {
     try {
+      // 1. Browser Capability Handshake
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast({ 
+          variant: 'destructive', 
+          title: 'Permission Refused', 
+          description: 'Your browser or connection (non-HTTPS) does not support technical voice mesh protocols.' 
+        });
+        return;
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
       mediaRecorderRef.current = recorder;
@@ -301,8 +309,9 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
         setRecordingTime(prev => prev + 1);
       }, 1000);
       triggerSound('SENT');
-    } catch (err) {
-      toast({ variant: 'destructive', title: 'Mic Access Denied' });
+    } catch (err: any) {
+      const msg = err.name === 'NotAllowedError' ? 'Microphone access was denied by user.' : 'Identity node could not resolve audio device.';
+      toast({ variant: 'destructive', title: 'Handshake Failed', description: msg });
     }
   };
 
@@ -432,7 +441,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const isClosed = activeRoom?.metadata?.handoffStatus === 'CLOSED';
   const context = activeRoom?.metadata?.context || null;
   
-  // Transfer Mesh State
   const transfer = activeRoom?.metadata?.transfer;
   const isTargetOfTransfer = transfer?.targetUid === user?.uid && transfer?.status === 'PENDING';
   const isOriginOfTransfer = transfer?.originUid === user?.uid && transfer?.status === 'PENDING';
@@ -466,7 +474,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
-           <div className="p-4 bg-background/50 rounded-xl border border-border/10">
+           <div className="p-4 bg-background/5 rounded-xl border border-border/10">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
               <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
            </div>
@@ -622,7 +630,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                          <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-4 py-2">Mission Ops</DropdownMenuLabel>
                          <DropdownMenuItem onClick={() => setIsTransferDialogOpen(true)} className="rounded-xl gap-3 font-bold text-xs"><ChevronRight className="w-4 h-4" /> Transfer Mission</DropdownMenuItem>
                          {hasPermission(APN_PERMISSIONS.USERS_LOCK) && (
-                            <DropdownMenuItem onClick={() => setIsReassignDialogOpen(true)} className="rounded-xl gap-3 font-bold text-xs"><Gavel className="w-4 h-4" /> Admin Reassign</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleReassignNode(user?.uid || '')} className="rounded-xl gap-3 font-bold text-xs"><Gavel className="w-4 h-4" /> Admin Reassign</DropdownMenuItem>
                          )}
                          <DropdownMenuSeparator className="bg-border/30" />
                          <DropdownMenuItem onClick={handleCloseNode} className="rounded-xl gap-3 font-bold text-xs text-destructive"><Archive className="w-4 h-4" /> Close Mission</DropdownMenuItem>
@@ -722,7 +730,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                                 <div className="flex items-center gap-4 p-2 bg-black/5 rounded-2xl">
                                    <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center"><FileIcon className="w-5 h-5" /></div>
                                    <p className="text-xs font-bold truncate">{msg.fileName || 'Technical Artifact'}</p>
-                                   <Button variant="ghost" size="icon" onClick={() => window.open(msg.fileUrl)} className="h-8 w-8"><Download className="w-4 h-4" /></Button>
+                                   <Button variant="ghost" size="icon" onClick={() => window.open(msg.fileUrl)} className="h-8 w-8"><LucideDownload className="w-4 h-4" /></Button>
                                 </div>
                               ) : msg.type === 'audio' ? (
                                 <div className="space-y-2 p-2">
@@ -800,7 +808,8 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                                type="button" 
                                onClick={startRecording}
                                disabled={isSending}
-                               className="h-12 md:h-14 w-12 md:w-14 rounded-xl md:rounded-2xl bg-secondary/50 border border-border/50 text-primary hover:bg-primary hover:text-white transition-all shadow-lg"
+                               className="h-12 md:h-14 w-12 md:w-14 rounded-xl md:rounded-2xl bg-primary/10 border-2 border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground transition-all shadow-xl hover:shadow-primary/20 active:scale-95"
+                               title="Record Voice Message"
                              >
                                 <Mic className="w-6 h-6" />
                              </Button>
@@ -810,7 +819,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                     </footer>
                   ) : (
                     <footer className="p-10 border-t border-border/30 bg-secondary/10 text-center space-y-4">
-                       <Lock className="w-10 h-10 text-muted-foreground/30 mx-auto" />
+                       <LucideLock className="w-10 h-10 text-muted-foreground/30 mx-auto" />
                        <p className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground">Registry Session Closed</p>
                        <p className="text-[10px] font-medium text-muted-foreground/60">This discovery mission has reached its technical terminus.</p>
                     </footer>
