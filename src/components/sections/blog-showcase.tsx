@@ -20,8 +20,7 @@ import {
   Monitor,
   Cpu,
   Info,
-  ShieldCheck,
-  Link as LinkIcon
+  ShieldCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
@@ -38,10 +37,10 @@ import {
 } from "@/components/ui/tooltip";
 
 /**
- * APN Blog Showcase Section - INTERACTIVE v1.2
+ * APN Blog Showcase Section - STABILIZED v1.3
  * 
- * Clinical 4-column row projecting real published blog nodes.
- * Hardened with technical preview pop-ups and fixed icon references.
+ * Clinical 4-column discovery mesh projecting real published blog nodes.
+ * Resolved ReferenceError by purifying the import mesh and hardening Tooltip protocols.
  */
 
 const CATEGORY_ICONS: Record<string, any> = {
@@ -82,34 +81,34 @@ export function BlogShowcase() {
   if (blogs.length === 0) return null;
 
   return (
-    <section className="py-20 relative overflow-hidden bg-background" id="blog-insights">
-      <div className="max-w-7xl mx-auto px-6 space-y-12">
-        
-        {/* Header Node */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 animate-fade-in-up">
-           <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                 <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary dark:text-apn-cyan">INSIGHTS & UPDATES</span>
-                 <div className="h-0.5 w-10 bg-apn-lime rounded-full" />
-              </div>
-              <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline">
-                 Ideas, insights & updates
-              </h2>
-              <p className="text-sm font-medium text-muted-foreground opacity-80 max-w-xl">
-                 Practical guidance and news from the APN WebWorks team.
-              </p>
-           </div>
-           
-           <Link href="/blog">
-              <button className="inline-flex items-center gap-3 px-8 py-3 bg-primary text-primary-foreground rounded-xl text-[10px] font-black uppercase tracking-widest shadow-2xl hover:opacity-90 transition-all group">
-                 VIEW ALL ARTICLES
-                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1.5 transition-transform" />
-              </button>
-           </Link>
-        </div>
+    <TooltipProvider delayDuration={200}>
+      <section className="py-20 relative overflow-hidden bg-background" id="blog-insights">
+        <div className="max-w-7xl mx-auto px-6 space-y-12">
+          
+          {/* Header Node */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 animate-fade-in-up">
+             <div className="space-y-4">
+                <div className="flex items-center gap-3">
+                   <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary dark:text-apn-cyan">INSIGHTS & UPDATES</span>
+                   <div className="h-0.5 w-10 bg-apn-lime rounded-full" />
+                </div>
+                <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
+                   Ideas, insights & updates
+                </h2>
+                <p className="text-sm font-medium text-muted-foreground opacity-80 max-w-xl">
+                   Practical guidance and news from the APN WebWorks team.
+                </p>
+             </div>
+             
+             <Link href="/blog">
+                <button className="inline-flex items-center gap-3 px-8 py-3 bg-primary text-primary-foreground rounded-xl text-[10px] font-black uppercase tracking-widest shadow-2xl hover:opacity-90 transition-all group">
+                   VIEW ALL ARTICLES
+                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1.5 transition-transform" />
+                </button>
+             </Link>
+          </div>
 
-        {/* 4-Column Discovery Mesh */}
-        <TooltipProvider delayDuration={200}>
+          {/* 4-Column Discovery Mesh */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
              {blogs.map((post: any, idx: number) => {
                const categoryLabel = post.metadata?.blogCategory || 'UPDATE';
@@ -208,10 +207,6 @@ export function BlogShowcase() {
                                       <Calendar className="w-3 h-3 text-primary/40" />
                                       {format(date, 'MMM dd, yyyy')}
                                    </span>
-                                   <span className="flex items-center gap-1.5 hidden sm:flex">
-                                      <Clock className="w-3 h-3 text-primary/40" />
-                                      6 MIN READ
-                                   </span>
                                 </div>
                                 
                                 <div className="text-[8px] font-black uppercase tracking-widest text-primary flex items-center gap-2 hover:gap-3 transition-all">
@@ -225,8 +220,8 @@ export function BlogShowcase() {
                );
              })}
           </div>
-        </TooltipProvider>
-      </div>
-    </section>
+        </div>
+      </section>
+    </TooltipProvider>
   );
 }

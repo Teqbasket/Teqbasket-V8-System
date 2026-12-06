@@ -23,13 +23,14 @@ import { ReadyToInnovate } from '@/components/sections/ready-to-innovate';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { useTheme } from 'next-themes';
 import { normalizeStorageUrl } from '@/lib/media-utils';
+import { VisitorChatWidget } from '@/components/chat/visitor-chat-widget';
 
 /**
- * APN Public Layout Shell - BRAND HARDENED v13.0
+ * APN Public Layout Shell - BRAND HARDENED v14.0
  * 
  * High-fidelity navigation ribbon with theme-aware synchronization.
- * DECOMMISSIONED: Public Visitor Chatbot removed per technical directive.
- * RESTRICTED: Communication mesh now constrained to internal platform nodes.
+ * RE-INTEGRATED: Visitor Intelligence Mesh (AI Chatbot) restored to public view.
+ * RESTRICTED: Communication mesh constrained to text-only for visitors.
  */
 export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -85,7 +86,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
             ) : (
               <div className="flex items-center gap-2">
                 <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-500 shadow-primary/20">
-                  <Cpu className="text-primary-foreground w-6 h-6" />
+                  <Cpu className="text-primary-foreground w-8 h-8" />
                 </div>
               </div>
             )}
@@ -158,7 +159,7 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
               ) : (
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20">
-                    <Cpu className="text-primary-foreground w-6 h-6" />
+                    <Cpu className="text-primary-foreground w-8 h-8" />
                   </div>
                 </div>
               )}
@@ -232,6 +233,8 @@ export function PublicLayoutShell({ children }: { children: React.ReactNode }) {
       <div className="relative z-50 -mb-8 md:-mb-12">
         <ReadyToInnovate />
       </div>
+
+      <VisitorChatWidget />
 
       <PublicFooter />
     </div>
