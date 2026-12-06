@@ -204,5 +204,11 @@ service cloud.firestore {
       allow read: if isStaff() || (isSignedIn() && (resource.data.metadata.clientId == request.auth.uid || resource.data.resourceId == request.auth.uid));
       allow write: if false;
     }
+
+    match /bookings/{bookingId} {
+      allow read: if isStaff();
+      allow create: if true;
+      allow update: if isStaff();
+    }
   }
 }

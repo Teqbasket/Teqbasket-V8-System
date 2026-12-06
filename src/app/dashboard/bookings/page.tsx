@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -44,7 +43,9 @@ import {
   Download,
   ShieldAlert,
   BadgeCheck,
-  File as FileIcon
+  File as FileIcon,
+  Terminal,
+  Copy
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -75,16 +76,17 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { where } from 'firebase/firestore';
+import { where, orderBy } from 'firebase/firestore';
 import { acceptBookingMission, updateBookingStatus } from '@/app/actions/booking';
+import { usePermissions } from '@/hooks/use-permissions';
 
 const STATUS_OPTIONS = ['ALL', 'DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'QUOTED', 'ACCEPTED', 'REJECTED', 'CONVERTED'];
 
 /**
- * APN Administrative Intake Registry - STABILIZED v7.3
+ * APN Administrative Intake Registry - STABILIZED v7.5
  * 
  * High-fidelity command node for mission-critical service requests.
- * UPDATED: Recalibrated capital metrics to prioritize resolved add-on prices from the registry.
+ * FIXED: Resolved Registry Sync issue by adding composite index and explicit orderBy node.
  */
 export default function AdminBookingRegistry() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,9 +98,15 @@ export default function AdminBookingRegistry() {
   
   const { user } = useUser();
   const { toast } = useToast();
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
 
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+
+  // --- REGISTRY HANDSHAKE MESH ---
+  // Using explicit orderBy to align with the required composite index
   const { data: bookings, loading, error } = useQueryMesh<any>('bookings', [
-    where('isDeleted', '==', false)
+    where('isDeleted', '==', false),
+    orderBy('createdAt', 'desc')
   ]);
   
   const { data: services } = useQueryMesh<any>('managed_content', [
@@ -127,10 +135,6 @@ export default function AdminBookingRegistry() {
                           b.displayId?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStatus = statusFilter === 'ALL' || b.status === statusFilter;
       return matchesSearch && matchesStatus;
-    }).sort((a, b) => {
-      const da = a.createdAt?.toDate?.() || new Date(0);
-      const db = b.createdAt?.toDate?.() || new Date(0);
-      return db.getTime() - da.getTime();
     });
   }, [bookings, searchQuery, statusFilter]);
 
@@ -170,7 +174,6 @@ export default function AdminBookingRegistry() {
     }
   };
 
-  // --- RESOLUTION MESH: Selected Enhancements ---
   const selectedAddOnNodes = useMemo(() => {
     if (!selectedBooking?.selectedAddOnIds || !addOns) return [];
     return addOns.filter(a => selectedBooking.selectedAddOnIds.includes(a.id));
@@ -178,30 +181,54 @@ export default function AdminBookingRegistry() {
 
   const financialMetrics = useMemo(() => {
     if (!selectedBooking) return { subtotal: 0, tax: 0, total: 0 };
-    
-    // 1. Resolve Package Base Node
     const basePrice = parseFloat(selectedBooking.metadata?.basePrice?.toString() || '0') || 0;
-    
-    // 2. Resolve Enhancements (Prioritize stabilized record, fallback to live registry/overrides)
     let addOnsTotal = 0;
-    
     if (selectedBooking.resolvedAddOns?.length > 0) {
        addOnsTotal = selectedBooking.resolvedAddOns.reduce((acc: number, curr: any) => acc + (curr.stabilizedPrice || 0), 0);
     } else {
-       // Legacy/Fallback resolution if archive is missing
-       addOnsTotal = selectedAddOnNodes.reduce((acc, curr) => {
-         // Check if the specific package being booked had an override for this addon
-         // This is a complex lookup so we prefer the 'resolvedAddOns' record saved at intake
-         return acc + (parseFloat(curr.metadata?.basePrice?.toString() || '0') || 0);
-       }, 0);
+       addOnsTotal = selectedAddOnNodes.reduce((acc, curr) => acc + (parseFloat(curr.metadata?.basePrice?.toString() || '0') || 0), 0);
     }
-    
     const subtotal = basePrice + addOnsTotal;
     const tax = subtotal * 0.13;
     const total = subtotal + tax;
-    
     return { subtotal, tax, total };
   }, [selectedBooking, selectedAddOnNodes]);
+
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           <div className="p-4 bg-background/50 rounded-xl border border-border/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
 
   if (loading && bookings.length === 0) {
     return (
@@ -282,7 +309,8 @@ export default function AdminBookingRegistry() {
         <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-3xl">
            <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
            <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
-           <Button variant="outline" className="mt-4 rounded-xl" onClick={() => window.location.reload()}>Retry Handshake</Button>
+           {renderDiagnosticPanel(error)}
+           <Button variant="outline" className="mt-6 rounded-xl" onClick={() => window.location.reload()}>Retry Handshake</Button>
         </div>
       ) : filteredBookings.length === 0 ? (
         <EmptyState 
