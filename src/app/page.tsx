@@ -15,11 +15,12 @@ import { PricingShowcase } from '@/components/sections/pricing-showcase';
 import { ProjectsShowcase } from '@/components/sections/projects-showcase';
 import { ClientsOrbitSection } from '@/components/sections/clients-orbit-section';
 import { BlockRegistryMesh } from '@/components/cms/block-registry-mesh';
+import { BlogShowcase } from '@/components/sections/blog-showcase';
 
 /**
  * APN Home Page - High-Fidelity Entry Node
  * Orchestrates technical discovery sections in a unified production mesh.
- * RECALIBRATED: Injected "Our Clients" kinetic mesh immediately following Pricing.
+ * RECALIBRATED: Injected "Insights & Updates" section following Featured Projects.
  */
 export default function Home() {
   const { data: heroData } = useDocMesh<any>('managed_content', 'hero-configuration');
@@ -70,6 +71,9 @@ export default function Home() {
           <div className="-mt-12 md:-mt-20">
             <ProjectsShowcase />
           </div>
+
+          {/* PHASE 11: BLOG INSIGHTS */}
+          <BlogShowcase />
 
           <div className="pb-16" />
         </div>
