@@ -83,7 +83,8 @@ import {
   Share2, 
   Inbox, 
   Info,
-  Move
+  Move,
+  Workflow
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -737,8 +738,8 @@ export default function ProjectDetailNode() {
 
       {/* Task Initiation Dialog */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12 shadow-3xl">
-          <DialogHeader className="text-center space-y-4">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 shadow-3xl">
+          <DialogHeader className="space-y-4 text-center">
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
                 <Plus className="w-10 h-10 text-primary" />
              </div>
@@ -749,16 +750,16 @@ export default function ProjectDetailNode() {
           <div className="py-8 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Task Title</Label>
-                <Input placeholder="e.g. Infrastructure Stabilization" className="h-12 rounded-xl font-bold" />
+                <Input placeholder="e.g. Infrastructure Stabilization" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" />
              </div>
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Brief (Description)</Label>
-                <Textarea placeholder="Provide detailed narrative..." className="min-h-[120px] rounded-3xl bg-secondary/5" />
+                <Textarea placeholder="Provide detailed narrative..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-3xl bg-secondary/5" />
              </div>
              <div className="grid grid-cols-2 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Protocol</Label>
-                   <Select defaultValue="NORMAL">
+                   <Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}>
                       <SelectTrigger className="h-12 rounded-xl bg-secondary/10"><SelectValue /></SelectTrigger>
                       <SelectContent className="rounded-xl">
                          <SelectItem value="LOW">LOW</SelectItem>
@@ -770,15 +771,15 @@ export default function ProjectDetailNode() {
                 </div>
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Terminus (Due Date)</Label>
-                   <Input type="date" className="h-12 rounded-xl" />
+                   <Input type="date" value={form.dueDate} onChange={e => setForm({...form, dueDate: e.target.value})} className="h-12 rounded-xl" />
                 </div>
              </div>
           </div>
 
           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
              <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
-             <Button onClick={() => setIsTaskDialogOpen(false)} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">
-                <CheckCircle2 className="w-4 h-4 mr-2" />
+             <Button onClick={handleSave} disabled={isProcessing === 'save'} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">
+                {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
                 Stabilize Node
              </Button>
           </DialogFooter>
@@ -788,7 +789,7 @@ export default function ProjectDetailNode() {
       {/* Case Discovery Dialog */}
       <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
         <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12 shadow-3xl">
-          <DialogHeader className="text-center space-y-4">
+          <DialogHeader className="space-y-4 text-center">
              <div className="w-20 h-20 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto shadow-inner">
                 <ShieldAlert className="w-10 h-10 text-destructive" />
              </div>
