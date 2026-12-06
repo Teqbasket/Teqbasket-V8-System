@@ -14,7 +14,7 @@ import {
   Type as LucideType,
   Zap as LucideZap,
   Globe as LucideGlobe,
-  Monitor as LucideMonitor,
+  Monitor as LucideMonitor, 
   Smartphone as LucideSmartphone,
   ChevronRight as LucideChevronRight,
   ShieldCheck as LucideShieldCheck,
@@ -26,7 +26,8 @@ import {
   X as LucideX,
   PlusCircle as LucidePlusCircle,
   Eye as LucideEye,
-  Link as LucideLinkIcon
+  Link as LucideLinkIcon,
+  Layers as LucideLayers
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -58,10 +59,10 @@ import { cn } from '@/lib/utils';
 import { where, orderBy } from 'firebase/firestore';
 
 /**
- * APN Clients Architect - STABILIZED v1.1
+ * APN Clients Architect - STABILIZED v1.2
  * 
  * Orchestrates the "Our Clients" kinetic orbit section narrative and logo registry.
- * HARDENED: Uses fixed ID 'clients-configuration' for absolute registry handshake.
+ * FIXED: Resolved ReferenceError for LucideLayers.
  */
 export default function ClientsArchitectPage() {
   const router = useRouter();
@@ -318,7 +319,7 @@ export default function ClientsArchitectPage() {
 
       {/* Identity Node Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <LucideBuilding2 className="w-10 h-10 text-primary" />
@@ -355,7 +356,7 @@ export default function ClientsArchitectPage() {
                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Handshake Link (Optional)</Label>
                 <div className="relative group">
                    <LucideLinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40 group-focus-within:text-primary transition-colors" />
-                   <Input placeholder="https://..." value={nodeForm.websiteUrl} onChange={e => setNodeForm({...nodeForm, websiteUrl: e.target.value})} className="h-12 pl-12 rounded-xl bg-background font-mono text-xs" />
+                   <Input placeholder="https://..." value={nodeForm.websiteUrl} onChange={e => setNodeForm({...form, websiteUrl: e.target.value})} className="h-12 pl-12 rounded-xl bg-background font-mono text-xs" />
                 </div>
              </div>
 
