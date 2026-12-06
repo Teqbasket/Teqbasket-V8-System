@@ -23,6 +23,7 @@ import {
   Calendar as LucideCalendar,
   Check as LucideCheck,
   CheckCircle2 as LucideCheckCircle2,
+  CheckSquare as LucideCheckSquare,
   ChevronDown as LucideChevronDown,
   ChevronLeft as LucideChevronLeft,
   ChevronRight as LucideChevronRight,
@@ -205,8 +206,6 @@ export default function ProjectDetailNode() {
   // --- STATE REGISTRY ---
   const [taskSearchQuery, setTaskSearchQuery] = useState('');
   const [taskStatusFilter, setTaskStatusFilter] = useState('ALL');
-  const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
-  const [invoiceStatusFilter, setInvoiceStatusFilter] = useState('ALL');
   const [caseSearchQuery, setCaseSearchQuery] = useState('');
   const [selectedCase, setSelectedCase] = useState<any>(null);
   const [selectedTask, setSelectedTask] = useState<any>(null);
@@ -222,24 +221,17 @@ export default function ProjectDetailNode() {
 
   const [caseForm, setCaseForm] = useState<any>({
     title: '', 
-    type: 'BUG', // 'BUG' | 'UPDATE' | 'NEW_VERSION'
-    category: '',
-    subcategory: '',
+    type: 'BUG', 
     description: '', 
     priority: 'NORMAL',
     reportedAt: format(new Date(), 'yyyy-MM-dd'), 
     assignedStaff: [], 
     status: 'OPEN',
-    contactNotes: '',
-    internalResolutionNotes: '',
-    fixSummary: '',
-    versionNumber: '',
-    changeLog: '',
-    remoteFileUrl: '',
-    accessPermissions: 'TEAM',
-    amount: '',
-    paymentStatus: 'UNPAID',
-    invoiceLink: ''
+    contactDetails: '',
+    internalNotes: '',
+    billingType: 'WARRANTY',
+    quoteAmount: '',
+    amountPaid: ''
   });
 
   const [completionForm, setCompletionForm] = useState({ liveApplicationUrl: '' });
@@ -271,7 +263,6 @@ export default function ProjectDetailNode() {
   const { data: documents } = useQueryMesh<any>('documents', [where('projectId', '==', id), where('isDeleted', '==', false)], 100, !!id);
   const { data: agreements } = useQueryMesh<any>('agreements', [where('projectId', '==', id), where('isDeleted', '==', false)], 50, !!id);
   
-  // Scoped project activity
   const { data: projectActivity } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id), orderBy('createdAt', 'desc')], 10);
 
   const resolveDate = (val: any): Date | null => {
@@ -323,7 +314,7 @@ export default function ProjectDetailNode() {
         : await createTaskNode(payload);
 
       if (result.success) { 
-        toast({ title: result.message || (selectedTask?.id ? "Task Updated" : "Task Initialized") }); 
+        toast({ title: selectedTask?.id ? "Task Updated" : "Task Initialized" }); 
         setIsTaskDialogOpen(false); 
       }
     } finally { setIsProcessing(null); }
@@ -369,7 +360,7 @@ export default function ProjectDetailNode() {
 
   const calculatedProgress = useMemo(() => {
     if (!tasks || tasks.length === 0) return project?.progress || 0;
-    const completed = tasks.filter((t: any) => ['DONE', 'APPROVED', 'DONE'].includes(t.status)).length;
+    const completed = tasks.filter((t: any) => ['DONE', 'APPROVED'].includes(t.status)).length;
     return Math.round((completed / tasks.length) * 100);
   }, [tasks, project?.progress]);
 
@@ -384,15 +375,10 @@ export default function ProjectDetailNode() {
     const paid = projectIncome.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0), 0);
     const expenses = projectExpenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0), 0);
     const balance = invoiced - paid;
-    const margin = paid - expenses;
     
     return {
-      budget, invoiced, paid, expenses, balance, margin,
-      invoicedPerc: budget > 0 ? (invoiced / budget) * 100 : 0,
-      paidPerc: budget > 0 ? (paid / budget) * 100 : 0,
-      expensesPerc: budget > 0 ? (expenses / budget) * 100 : 0,
-      balancePerc: budget > 0 ? (balance / budget) * 100 : 0,
-      marginPerc: invoiced > 0 ? (margin / invoiced) * 100 : 0
+      budget, invoiced, paid, expenses, balance,
+      paidPerc: budget > 0 ? (paid / budget) * 100 : 0
     };
   }, [project, projectInvoices, projectIncome, projectExpenses]);
 
@@ -437,7 +423,6 @@ export default function ProjectDetailNode() {
         </CardContent>
       </Card>
 
-      {/* 🧭 15-NODE DISCOVERY TABS */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="bg-secondary/30 p-1 rounded-2xl border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto no-scrollbar mb-8">
            {[
@@ -453,7 +438,6 @@ export default function ProjectDetailNode() {
         {/* 01. OVERVIEW HUB */}
         <TabsContent value="overview" className="animate-fade-in-up mt-0 space-y-6">
            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {/* Mission Progress */}
               <Card className="border-none glass-card p-6 flex flex-col items-center text-center space-y-6 rounded-[2.5rem] lg:col-span-1 h-full shadow-2xl overflow-hidden relative">
                 <header className="w-full flex justify-between items-center px-2">
                    <div className="flex items-center gap-2"><LucideLayoutGrid className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Mission Progress</h3></div>
@@ -479,7 +463,6 @@ export default function ProjectDetailNode() {
                 </div>
               </Card>
 
-              {/* Upcoming Milestones */}
               <Card className="border-none glass-card p-6 rounded-[2rem] h-full shadow-2xl flex flex-col space-y-6">
                 <header className="flex items-center gap-2"><LucideMountain className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Upcoming Milestones</h3></header>
                 <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 opacity-40">
@@ -491,7 +474,6 @@ export default function ProjectDetailNode() {
                 </div>
               </Card>
 
-              {/* Capital Status */}
               <Card className="border-none glass-card p-6 rounded-[2rem] h-full shadow-2xl flex flex-col justify-center space-y-6">
                  <header className="flex items-center gap-2"><LucideDollarSign className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase tracking-widest">Capital Status</h3></header>
                  <div className="space-y-4">
@@ -513,7 +495,6 @@ export default function ProjectDetailNode() {
                  </div>
               </Card>
 
-              {/* DevOps Health */}
               <Card className="border-none glass-card p-6 rounded-[2rem] h-full shadow-2xl flex flex-col justify-center items-center text-center space-y-4">
                  <LucideServer className="w-10 h-10 text-primary opacity-20 mb-2" />
                  <div className="space-y-1">
@@ -524,7 +505,6 @@ export default function ProjectDetailNode() {
            </div>
 
            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {/* Artifact Registry */}
               <Card className="border-none glass-card p-8 rounded-[2.5rem] shadow-2xl space-y-6">
                  <header className="flex justify-between items-center">
                     <div className="flex items-center gap-3"><LucideFileText className="w-5 h-5 text-primary" /><h3 className="text-sm font-black uppercase tracking-tight">Artifacts</h3></div>
@@ -545,7 +525,6 @@ export default function ProjectDetailNode() {
                  <Button variant="ghost" className="w-full h-10 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2" onClick={() => setActiveTab('files')}>View Registry <LucideArrowRight className="w-3 h-3" /></Button>
               </Card>
 
-              {/* Activation Readiness */}
               <Card className="border-none glass-card p-8 rounded-[2.5rem] shadow-2xl space-y-6">
                  <header className="flex justify-between items-center">
                     <div className="flex items-center gap-3"><LucideCheckSquare className="w-5 h-5 text-primary" /><h3 className="text-sm font-black uppercase tracking-tight">Activation Readiness</h3></div>
@@ -561,7 +540,6 @@ export default function ProjectDetailNode() {
                  <Button variant="ghost" className="w-full h-10 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2" onClick={() => setActiveTab('completion')}>Complete Checklist <LucideArrowRight className="w-3 h-3" /></Button>
               </Card>
 
-              {/* Summaries Column (Tasks, Cases, Team) */}
               <div className="space-y-6">
                  <Card className="border-none glass-card p-6 rounded-3xl flex items-center justify-between shadow-xl">
                     <div className="flex items-center gap-4">
@@ -576,13 +554,6 @@ export default function ProjectDetailNode() {
                        <div><p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Cases Summary</p><p className="text-lg font-black">{cases.length} Incidents</p></div>
                     </div>
                     <Button size="icon" variant="ghost" className="rounded-lg h-8 w-8" onClick={() => setIsCaseDialogOpen(true)}><LucidePlus className="w-4 h-4" /></Button>
-                 </Card>
-                 <Card className="border-none glass-card p-6 rounded-3xl flex items-center justify-between shadow-xl">
-                    <div className="flex items-center gap-4">
-                       <div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center border border-green-500/20"><LucideUsers className="w-5 h-5 text-green-600" /></div>
-                       <div><p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Team Summary</p><div className="flex -space-x-2 mt-1">{projectMembers.slice(0, 3).map((m: any) => (<Avatar key={m.id} className="h-6 w-6 border border-background"><AvatarFallback className="text-[6px] font-black bg-primary/10 text-primary">{m.name?.charAt(0)}</AvatarFallback></Avatar>))}</div></div>
-                    </div>
-                    <Button size="icon" variant="ghost" className="rounded-lg h-8 w-8"><LucideUserPlus className="w-4 h-4" /></Button>
                  </Card>
               </div>
            </div>
@@ -636,7 +607,6 @@ export default function ProjectDetailNode() {
 
         {/* 02. TIMELINE HUB */}
         <TabsContent value="timeline" className="animate-fade-in-up mt-0 space-y-10">
-           {/* Project Lifecycle Stepper */}
            <Card className="border-none glass-card p-10 space-y-8 rounded-[3rem] shadow-2xl">
               <div className="flex items-center gap-3">
                  <LucideTarget className="w-6 h-6 text-primary" />
@@ -668,7 +638,6 @@ export default function ProjectDetailNode() {
               </div>
            </Card>
 
-           {/* Date Ribbon */}
            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               {[
                 { label: 'Initialization', date: project?.startDate, icon: LucidePlay, color: 'text-primary' },
@@ -689,7 +658,6 @@ export default function ProjectDetailNode() {
            </div>
 
            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-              {/* Milestones Registry */}
               <Card className="border-none glass-card p-10 space-y-8 rounded-[3rem] shadow-2xl min-h-[400px] flex flex-col">
                  <div className="flex justify-between items-center">
                     <div className="flex items-center gap-3">
@@ -707,7 +675,6 @@ export default function ProjectDetailNode() {
                  </div>
               </Card>
 
-              {/* Timeline Events */}
               <Card className="border-none glass-card p-10 space-y-8 rounded-[3rem] shadow-2xl min-h-[400px] flex flex-col">
                  <div className="flex items-center gap-3">
                     <LucideMessageSquare className="w-6 h-6 text-primary" />
@@ -723,7 +690,6 @@ export default function ProjectDetailNode() {
               </Card>
            </div>
 
-           {/* Deadline Reminder Schedule */}
            <Card className="border-none glass-card p-10 space-y-8 rounded-[3rem] shadow-2xl">
               <div className="flex justify-between items-center">
                  <div className="flex items-center gap-3">
@@ -856,7 +822,6 @@ export default function ProjectDetailNode() {
              <div className="space-y-10">
                 <div className="flex items-center justify-between border-b border-border/10 pb-4">
                    <div className="flex items-center gap-3"><LucideDatabase className="w-5 h-5 text-primary" /><h3 className="text-base font-black uppercase tracking-tight">Case Information</h3></div>
-                   <LucideChevronDown className="w-4 h-4 opacity-40" />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Case ID (Generated)</Label><Input value={caseIDPreview} disabled className="h-12 bg-secondary/10 border-border/50 font-mono text-[11px] font-black uppercase text-primary/60" /></div>
@@ -865,7 +830,6 @@ export default function ProjectDetailNode() {
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Case Title <span className="text-destructive">*</span></Label><Input placeholder="Enter title..." value={caseForm.title} onChange={e => setCaseForm({...caseForm, title: e.target.value})} className="h-12 rounded-xl" /></div>
                 <div className="space-y-3"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description <span className="text-destructive">*</span></Label><Textarea placeholder="Describe the issue..." className="min-h-[140px] rounded-[2rem]" value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} /></div>
              </div>
-             {/* Additional sections as per specification... */}
           </div>
 
           <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0 gap-6 flex justify-between items-center">
