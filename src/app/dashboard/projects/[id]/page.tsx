@@ -117,7 +117,7 @@ import {
   X as LucideX,
   XCircle as LucideXCircle,
   Zap as LucideZap,
-  FilePlus2 as LucideFilePlus2,
+  FilePlus as LucideFilePlus,
   Gavel as LucideGavel,
   Phone as LucidePhone,
   ArrowDownRight as LucideArrowDownRight,
@@ -192,7 +192,10 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 /**
- * TECHNICAL HELPER: Onboarding Activity Mesh
+ * APN Project Hub - STABILIZED v14.1
+ * 
+ * Clinical 360-degree discovery mesh.
+ * FIXED: Resolved icon hallucination (FilePlus2 -> FilePlus).
  */
 function OnboardingActivityMesh({ projectId, clientId }: { projectId: string; clientId: string }) {
   const constraints = useMemo(() => [
@@ -1083,7 +1086,7 @@ export default function ProjectDetailNode() {
 
              <div className="space-y-6 pt-6 border-t border-border/10">
                 <div className="flex items-center gap-3"><LucideHistory className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">04. Version / History</h3></div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8"><div className="space-y-2 md:col-span-1"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Version Number</Label><Input placeholder="v1.0.0" value={caseForm.versionNumber} onChange={e => setCaseForm({...caseForm, versionNumber: e.target.value})} className="h-10 rounded-xl" /></div><div className="space-y-2 md:col-span-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Change Log</Label><Textarea placeholder="Describe changes..." className="min-h-[80px] rounded-xl text-xs font-medium" value={caseForm.changeLog} onChange={e => setCaseForm({...caseForm, changeLog: e.target.value.slice(0, 1000)})} /><div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.changeLog?.length || 0} / 1000</span></div></div></div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8"><div className="space-y-2 md:col-span-1"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Version Number</Label><Input placeholder="v1.0.0" value={caseForm.versionNumber} onChange={e => setCaseForm({...form, versionNumber: e.target.value})} className="h-10 rounded-xl" /></div><div className="space-y-2 md:col-span-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Change Log</Label><Textarea placeholder="Describe changes..." className="min-h-[80px] rounded-xl text-xs font-medium" value={caseForm.changeLog} onChange={e => setCaseForm({...form, changeLog: e.target.value.slice(0, 1000)})} /><div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.changeLog?.length || 0} / 1000</span></div></div></div>
              </div>
 
              <div className="space-y-6 pt-6 border-t border-border/10">

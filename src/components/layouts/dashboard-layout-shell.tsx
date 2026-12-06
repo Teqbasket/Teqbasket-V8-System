@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
@@ -68,6 +69,8 @@ import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { useUser } from '@/hooks/use-user';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
+import { where, orderBy } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -80,7 +83,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from '@/components/ui/input';
-import { useDocMesh } from '@/hooks/use-db-client';
 import { useTheme } from 'next-themes';
 import { recordHeartbeat } from '@/app/actions/presence-ops';
 
@@ -115,17 +117,20 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
   // --- NEURAL PRESENCE HEARTBEAT ---
   useEffect(() => {
     if (!user) return;
-    
-    // Initial stabilization handshake
     recordHeartbeat();
-    
-    // Clinical cycle: 45-second telemetry interval
-    const interval = setInterval(() => {
-      recordHeartbeat();
-    }, 45000);
-    
+    const interval = setInterval(() => { recordHeartbeat(); }, 45000);
     return () => clearInterval(interval);
   }, [user]);
+
+  // --- NOTIFICATION REGISTRY MESH ---
+  const notificationConstraints = useMemo(() => [
+    where('recipientUid', '==', user?.uid || ''),
+    where('status', '==', 'unread'),
+    where('isDeleted', '==', false),
+    orderBy('createdAt', 'desc')
+  ], [user?.uid]);
+
+  const { data: notifications } = useQueryMesh<any>('notifications', notificationConstraints, 10, !!user);
 
   const navGroups: NavGroup[] = [
     {
@@ -258,9 +263,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
   ];
 
   const toggleGroup = (label: string) => {
-    setExpandedGroups(prev => 
-      prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label]
-    );
+    setExpandedGroups(prev => prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label]);
   };
 
   const handleGlobalSearch = (e: React.FormEvent) => {
@@ -270,9 +273,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
     }
   };
 
-  useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [pathname]);
+  useEffect(() => { setIsMobileMenuOpen(false); }, [pathname]);
 
   const renderNavItem = (item: NavItem, depth = 0) => {
     const hasAccess = !item.permission || hasPermission(item.permission as any);
@@ -321,12 +322,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           depth === 0 ? "w-4 h-4" : "w-3.5 h-3.5",
           pathname === item.href ? "text-primary-foreground" : "group-hover:text-primary transition-colors"
         )} />
-        <span className={cn(
-          "font-black uppercase tracking-widest leading-none",
-          depth === 0 ? "text-[11px]" : "text-[9px]"
-        )}>
-          {item.label}
-        </span>
+        <span className={cn("font-black uppercase tracking-widest leading-none", depth === 0 ? "text-[11px]" : "text-[9px]")}>{item.label}</span>
       </Link>
     );
   };
@@ -339,18 +335,20 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       <header className="md:hidden sticky top-0 z-[100] h-16 px-4 flex items-center justify-between bg-background/80 backdrop-blur-xl border-b border-border/50">
         <Link href="/dashboard" className="flex items-center gap-2">
           {logoUrl ? (
-             <div className="relative h-8 w-36">
-                <Image src={logoUrl} alt="APN" fill className="object-contain object-left" unoptimized />
-             </div>
+             <div className="relative h-8 w-36"><Image src={logoUrl} alt="APN" fill className="object-contain object-left" unoptimized /></div>
           ) : (
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <LucideCpu className="text-white w-5 h-5" />
-            </div>
+            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center"><LucideCpu className="text-white w-5 h-5" /></div>
           )}
         </Link>
-        <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(true)}>
-          <LucideMenu className="w-6 h-6" />
-        </Button>
+        <div className="flex items-center gap-2">
+           <Link href="/dashboard/reminders">
+              <Button variant="ghost" size="icon" className="relative h-10 w-10">
+                 <LucideBell className="w-5 h-5" />
+                 {notifications.length > 0 && <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-destructive rounded-full border-2 border-background animate-pulse" />}
+              </Button>
+           </Link>
+           <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(true)}><LucideMenu className="w-6 h-6" /></Button>
+        </div>
       </header>
 
       {/* DESKTOP SIDEBAR */}
@@ -358,15 +356,9 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         <div className="p-8 border-b border-border/10 flex items-center justify-center">
           <Link href="/dashboard" className="w-full flex items-center justify-center group">
             {logoUrl ? (
-              <div className="relative h-12 w-full transition-all duration-500 hover:scale-105">
-                <Image src={logoUrl} alt="APN" fill className="object-contain" unoptimized />
-              </div>
+              <div className="relative h-12 w-full transition-all duration-500 hover:scale-105"><Image src={logoUrl} alt="APN" fill className="object-contain" unoptimized /></div>
             ) : (
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20 group-hover:scale-110 transition-transform duration-500 overflow-hidden">
-                  <LucideCpu className="text-white w-6 h-6" />
-                </div>
-              </div>
+              <div className="flex items-center gap-3"><div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-xl shadow-primary/20 group-hover:scale-110 transition-transform duration-500 overflow-hidden"><LucideCpu className="text-white w-6 h-6" /></div></div>
             )}
           </Link>
         </div>
@@ -375,13 +367,10 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           {navGroups.map((group) => {
             const visibleItems = group.items.filter(item => !item.permission || hasPermission(item.permission as any));
             if (visibleItems.length === 0) return null;
-
             return (
               <div key={group.label} className="space-y-3">
                 <p className="px-4 text-[8px] font-black text-muted-foreground uppercase tracking-[0.4em] opacity-40">{group.label}</p>
-                <div className="space-y-1">
-                  {visibleItems.map(item => renderNavItem(item))}
-                </div>
+                <div className="space-y-1">{visibleItems.map(item => renderNavItem(item))}</div>
               </div>
             );
           })}
@@ -392,10 +381,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             <DropdownMenuTrigger asChild>
               <button className="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-background/80 transition-all border border-transparent hover:border-border/50 group">
                 <div className="flex items-center gap-3">
-                  <Avatar className="h-10 w-10 border-2 border-primary/20">
-                    <AvatarImage src={user?.photoURL || ''} />
-                    <AvatarFallback className="font-black bg-primary/10 text-primary">{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
-                  </Avatar>
+                  <Avatar className="h-10 w-10 border-2 border-primary/20"><AvatarImage src={user?.photoURL || ''} /><AvatarFallback className="font-black bg-primary/10 text-primary">{user?.displayName?.charAt(0) || 'U'}</AvatarFallback></Avatar>
                   <div className="text-left">
                     <p className="text-xs font-black uppercase tracking-tight truncate max-w-[120px]">{user?.displayName || 'User'}</p>
                     <p className="text-[8px] font-medium text-muted-foreground truncate max-w-[120px] uppercase">{user?.email}</p>
@@ -406,13 +392,9 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-64 glass-card p-2 rounded-2xl mb-4" align="end" side="top">
               <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest px-3 py-2 opacity-60">Identity Node</DropdownMenuLabel>
-              <DropdownMenuItem asChild className="rounded-xl px-4 py-2 font-bold text-xs gap-3">
-                 <Link href="/dashboard/settings"><LucideSettings className="w-4 h-4" /> System Settings</Link>
-              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="rounded-xl px-4 py-2 font-bold text-xs gap-3"><Link href="/dashboard/settings"><LucideSettings className="w-4 h-4" /> System Settings</Link></DropdownMenuItem>
               <DropdownMenuSeparator className="bg-border/30" />
-              <DropdownMenuItem onClick={logout} className="rounded-xl px-4 py-2 font-bold text-xs gap-3 text-destructive cursor-pointer">
-                <LucideLogOut className="w-4 h-4" /> End Session
-              </DropdownMenuItem>
+              <DropdownMenuItem onClick={logout} className="rounded-xl px-4 py-2 font-bold text-xs gap-3 text-destructive cursor-pointer"><LucideLogOut className="w-4 h-4" /> End Session</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -421,34 +403,16 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
       {/* MOBILE MENU OVERLAY */}
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-[200] md:hidden bg-background flex flex-col animate-in slide-in-from-right duration-500 ease-out overflow-y-auto custom-scrollbar">
-           <div className="h-16 px-4 flex items-center justify-between border-b border-border/50">
-              <span className="font-black text-lg tracking-tighter uppercase font-headline">Navigation Mesh</span>
-              <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)}>
-                <LucideX className="w-6 h-6" />
-              </Button>
-           </div>
+           <div className="h-16 px-4 flex items-center justify-between border-b border-border/50"><span className="font-black text-lg tracking-tighter uppercase font-headline">Navigation Mesh</span><Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)}><LucideX className="w-6 h-6" /></Button></div>
            <nav className="flex-1 overflow-y-auto p-4 space-y-8">
               {navGroups.map((group) => {
                 const visibleItems = group.items.filter(item => !item.permission || hasPermission(item.permission as any));
                 if (visibleItems.length === 0) return null;
-                return (
-                  <div key={group.label} className="space-y-4">
-                    <p className="px-4 text-[9px] font-black uppercase tracking-[0.3em] opacity-40">{group.label}</p>
-                    <div className="space-y-2">
-                       {visibleItems.map(item => renderNavItem(item))}
-                    </div>
-                  </div>
-                );
+                return (<div key={group.label} className="space-y-4"><p className="px-4 text-[9px] font-black uppercase tracking-[0.3em] opacity-40">{group.label}</p><div className="space-y-2">{visibleItems.map(item => renderNavItem(item))}</div></div>);
               })}
            </nav>
            <div className="p-6 border-t border-border/50 bg-secondary/10 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                 <Avatar className="h-10 w-10">
-                   <AvatarImage src={user?.photoURL || ''} />
-                   <AvatarFallback className="font-black">{user?.displayName?.charAt(0)}</AvatarFallback>
-                 </Avatar>
-                 <span className="text-xs font-black uppercase">{user?.displayName}</span>
-              </div>
+              <div className="flex items-center gap-3"><Avatar className="h-10 w-10"><AvatarImage src={user?.photoURL || ''} /><AvatarFallback className="font-black">{user?.displayName?.charAt(0)}</AvatarFallback></Avatar><span className="text-xs font-black uppercase">{user?.displayName}</span></div>
               <Button variant="ghost" size="icon" onClick={logout} className="text-destructive"><LucideLogOut className="w-5 h-5" /></Button>
            </div>
         </div>
@@ -459,12 +423,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
         <header className="hidden md:flex h-20 px-10 items-center justify-between bg-background/40 backdrop-blur-xl border-b border-border/10 sticky top-0 z-40">
            <form onSubmit={handleGlobalSearch} className="relative w-96 group">
               <LucideSearch className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-              <Input 
-                placeholder="Query Global Mesh..." 
-                className="pl-12 h-11 bg-secondary/20 border-border/50 rounded-2xl focus:bg-background transition-all"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-              />
+              <Input placeholder="Query Global Mesh..." className="pl-12 h-11 bg-secondary/20 border-border/50 rounded-2xl focus:bg-background transition-all" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
            </form>
 
            <div className="flex items-center gap-6">
@@ -476,15 +435,13 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
               <Link href="/dashboard/reminders">
                 <Button variant="ghost" size="icon" className="h-11 w-11 rounded-2xl border border-border/50 relative">
                    <LucideBell className="w-5 h-5" />
-                   <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-primary rounded-full border-2 border-background" />
+                   {notifications.length > 0 && <span className="absolute top-2.5 right-2.5 h-2.5 w-2.5 bg-destructive rounded-full border-2 border-background animate-pulse" />}
                 </Button>
               </Link>
            </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-10 lg:p-12 relative">
-           {children}
-        </div>
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-10 lg:p-12 relative">{children}</div>
       </main>
     </div>
   );

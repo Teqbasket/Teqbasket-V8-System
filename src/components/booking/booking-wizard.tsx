@@ -56,9 +56,9 @@ import {
   ShieldAlert,
   Puzzle,
   DollarSign,
-  FileCheck2,
+  FileCheck,
   Info,
-  FileSearch2,
+  FileSearch,
   UserCheck,
   ExternalLink,
   File as FileIcon
@@ -90,18 +90,18 @@ import { useUser } from '@/hooks/use-user';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Booking Wizard - STABILIZED v11.0
+ * APN Booking Wizard - STABILIZED v11.1
  * 
  * Technical Discovery Protocol for mission initiation.
- * FIXED: ReferenceError for ICON_MAP and stabilized technical icon mesh.
+ * FIXED: Resolved icon hallucinations (FileCheck2 -> FileCheck, FileSearch2 -> FileSearch).
  */
 
 const ICON_MAP: Record<string, any> = {
   Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
   Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
   MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase, 
-  Box, ClipboardList, FileCheck2, Layout, Headset, Lock, PlusCircle, 
-  Rocket, ShieldAlert, Puzzle, FileSearch2, UserCheck
+  Box, ClipboardList, FileCheck, Layout, Headset, Lock, PlusCircle, 
+  Rocket, ShieldAlert, Puzzle, FileSearch, UserCheck
 };
 
 const STORAGE_KEY = 'apn_booking_draft_v6';
@@ -779,7 +779,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
            <div className="space-y-12 animate-fade-in-up">
               <div className="space-y-10">
                 <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3">
-                   <FileSearch2 className="w-7 h-7 text-primary" /> Technical Review Audit
+                   <FileSearch className="w-7 h-7 text-primary" /> Technical Review Audit
                 </h3>
                 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -848,7 +848,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                         </Card>
                         <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
                            <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
-                              <FileCheck2 className="w-3 h-3" /> Artifact Registry
+                              <FileCheck className="w-3 h-3" /> Artifact Registry
                            </h4>
                            <div className="space-y-2">
                               {form.fileUrls?.length > 0 ? form.fileUrls.map((file: any, i: number) => (

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -35,7 +36,7 @@ import {
   Lock as LucideLock,
   Receipt as LucideReceipt,
   Download as LucideDownload,
-  User as LucideUser,
+  User as LucideUser, 
   UserCheck as LucideUserCheck
 } from 'lucide-react';
 import Link from 'next/link';
@@ -214,7 +215,7 @@ function PersonnelHub({
     const now = new Date();
     return {
       urgent: userTasks.filter(t => t.priority === 'URGENT' && t.status !== 'DONE' && t.status !== 'APPROVED'),
-      overdue: userTasks.filter(t => t.dueDate && isBefore(new Date(t.dueDate), startOfToday()) && t.status !== 'DONE' && t.status !== 'APPROVED'),
+      overdue: userTasks.filter(t => t.dueDate && isBefore(new Date(t.dueDate), startOfDay(now)) && t.status !== 'DONE' && t.status !== 'APPROVED'),
       today: userTasks.filter(t => t.dueDate && isToday(new Date(t.dueDate)) && t.status !== 'DONE' && t.status !== 'APPROVED'),
       tomorrow: userTasks.filter(t => t.dueDate && isTomorrow(new Date(t.dueDate)) && t.status !== 'DONE' && t.status !== 'APPROVED'),
       upcoming: userTasks.filter(t => t.dueDate && isAfter(new Date(t.dueDate), endOfDay(addDays(now, 1))) && t.status !== 'DONE' && t.status !== 'APPROVED')
@@ -571,21 +572,24 @@ export default function DashboardHub() {
   // 1. Projects Registry (Real-time)
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded && !!profile && mounted);
   
-  // 2. Alerts Registry (Real-time - "Allerds Fix")
+  // 2. Tasks Registry (Real-time) - MISSION CRITICAL FIX
+  const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks', projectConstraints, 100, permissionsLoaded && !!profile && mounted);
+
+  // 3. Alerts Registry (Real-time - "Allerds Fix")
   const { data: notifications, loading: loadingNotifs } = useQueryMesh<any>('notifications', notificationConstraints, 20, permissionsLoaded && mounted);
   
-  // 3. Time Registry (Real-time)
+  // 4. Time Registry (Real-time)
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
     where('userId', '==', user?.uid || ''),
     where('date', '==', format(new Date(), 'yyyy-MM-dd')),
     where('isDeleted', '==', false)
   ], 10, permissionsLoaded && mounted);
 
-  // 4. Capital Ledger Registry (Real-time - "Realtime Database Fix")
+  // 5. Capital Ledger Registry (Real-time - "Realtime Database Fix")
   const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', financeConstraints, 100, isStaffMember && mounted);
   const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', financeConstraints, 100, isStaffMember && mounted);
 
-  // 5. Invoices Registry (Real-time for Clients)
+  // 6. Invoices Registry (Real-time for Clients)
   const { data: clientInvoices } = useQueryMesh<any>('invoices', !isStaffMember ? [where('clientEmail', '==', user?.email || ''), where('isDeleted', '==', false)] : [where('isDeleted', '==', false)], 50, !!user && mounted);
 
   const handleSyncDeadlines = async () => {
@@ -601,7 +605,7 @@ export default function DashboardHub() {
     }
   };
 
-  const isLoading = userLoading || !permissionsLoaded || !profile || loadingProjects || loadingNotifs || !mounted;
+  const isLoading = userLoading || !permissionsLoaded || !profile || loadingProjects || loadingNotifs || loadingTasks || !mounted;
 
   if (isLoading) {
     return (
@@ -661,10 +665,9 @@ export default function DashboardHub() {
         <PersonnelHub 
           user={user} 
           projects={projects} 
-          tasks={[]} // Handled by ActivityPanel or separate if needed
+          tasks={tasks} 
           timeEntries={timeEntries} 
           notifications={notifications} 
-          staff={[]} // Handled by separate staff mesh if needed
           loading={isLoading}
         />
       )}

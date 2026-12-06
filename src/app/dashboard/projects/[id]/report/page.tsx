@@ -19,7 +19,7 @@ import {
   CreditCard,
   Layers,
   ChevronRight,
-  FileSearch2,
+  FileSearch,
   Receipt
 } from 'lucide-react';
 import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
@@ -34,9 +34,9 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { LegalLinks } from '@/components/shared/legal-links';
 
 /**
- * APN Branded Project Completion Report - STABILIZED v1.4
+ * APN Branded Project Completion Report - STABILIZED v1.5
  * Optimized for Print-to-PDF. Clinical delivery artifact for Client nodes.
- * FIXED: Resolved icon hallucination (FileSearch -> FileSearch2).
+ * FIXED: Resolved icon hallucination (FileSearch2 -> FileSearch).
  */
 export default function ProjectCompletionReport() {
   const { id } = useParams();
@@ -77,7 +77,7 @@ export default function ProjectCompletionReport() {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
         <EmptyState 
-          icon={FileSearch2} 
+          icon={FileSearch} 
           title="Report Registry Node Not Found" 
           description="The requested project hub has not been clinically stabilized or is currently undergoing revision." 
           actionLabel="Return to Project Hub"

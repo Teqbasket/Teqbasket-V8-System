@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -11,9 +12,9 @@ import * as admin from 'firebase-admin';
 import type { TaskStatus, Task, ChecklistItem, TaskComment } from '@/types/domain';
 
 /**
- * APN Task Management Kernel - STABILIZED v2.0
+ * APN Task Management Kernel - STABILIZED v2.1
  * Orchestrates clinical task lifecycles with intelligent entity resolution and forensic logging.
- * Updated: Respected provided status and priority nodes.
+ * Updated: Hardened assignment notifications for both creation and update nodes.
  */
 
 export async function createTaskNode(data: Partial<Task>) {
@@ -29,7 +30,6 @@ export async function createTaskNode(data: Partial<Task>) {
     const displayId = generateAPNId('TSK', serial);
 
     // --- REGISTRY STABILIZATION MESH ---
-    // Ensure that provided status and priority are preserved while maintaining mandatory defaults
     const docRef = await adminDb.collection('tasks').add({
       ...data,
       displayId,
@@ -44,8 +44,8 @@ export async function createTaskNode(data: Partial<Task>) {
       systemId: data.systemId || null,
       checklist: data.checklist || [],
       attachments: data.attachments || [],
-      projectId: data.projectId, // ENFORCED: Explicit mapping to mission node
-      clientId: data.clientId, // ENFORCED: Explicit mapping to identity node
+      projectId: data.projectId, 
+      clientId: data.clientId, 
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false,
@@ -88,11 +88,32 @@ export async function updateTaskNode(taskId: string, data: Partial<Task>) {
     const actorUid = await getVerifiedUid();
     if (!actorUid) throw new Error('Unauthenticated');
 
+    const taskRef = adminDb.collection('tasks').doc(taskId);
+    const existingDoc = await taskRef.get();
+    if (!existingDoc.exists) throw new Error('Task not found');
+    const oldData = existingDoc.data()!;
+
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-    await adminDb.collection('tasks').doc(taskId).update({
+    await taskRef.update({
       ...data,
       updatedAt: timestamp
     });
+
+    // --- NOTIFICATION HANDSHAKE: Detect New Assignees ---
+    const newAssignees = data.assignees?.filter(uid => !oldData.assignees?.includes(uid)) || [];
+    if (newAssignees.length > 0) {
+      for (const uid of newAssignees) {
+        await dispatchNotification('TASK_ASSIGNMENT', uid, {
+          title: data.title || oldData.title,
+          displayId: oldData.displayId,
+          priority: data.priority || oldData.priority,
+          resource: 'tasks',
+          resourceId: taskId,
+          projectId: oldData.projectId,
+          projectTitle: oldData.projectTitle
+        });
+      }
+    }
 
     return { success: true };
   } catch (error: any) {

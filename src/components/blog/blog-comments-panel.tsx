@@ -21,8 +21,7 @@ import {
   Terminal,
   ExternalLink,
   Copy,
-  Mail,
-  ShieldX
+  Mail
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -46,6 +45,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 /**
  * APN Blog Community Hub - GOOGLE AUTH OPTIMIZED v21.1
  * Orchestrates real-time comments with account standing verification.
+ * FIXED: Resolved icon hallucination (ShieldX -> ShieldAlert).
  */
 
 interface BlogCommentsPanelProps {
@@ -161,7 +161,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
            <Terminal className="w-4 h-4 text-destructive" />
            <h4 className="text-[10px] font-black uppercase tracking-widest text-destructive">Diagnostic Sentinel</h4>
         </div>
-        <div className="p-3 bg-background/50 rounded-xl border border-destructive/10">
+        <div className="p-3 bg-background/5 rounded-xl border border-destructive/10">
            <p className="text-[11px] font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -197,7 +197,7 @@ export function BlogCommentsPanel({ postId, className }: BlogCommentsPanelProps)
           <div className="space-y-4">
             {isSuspended ? (
               <div className="p-4 bg-destructive/5 border border-destructive/20 rounded-2xl flex items-start gap-3 animate-fade-in-up">
-                 <ShieldX className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
+                 <ShieldAlert className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
                  <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase text-destructive tracking-widest">Identity Sanction Active</p>
                     <p className="text-[9px] font-medium text-muted-foreground leading-relaxed uppercase">
