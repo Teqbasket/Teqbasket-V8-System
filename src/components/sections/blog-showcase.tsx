@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -8,7 +9,6 @@ import {
   ArrowRight, 
   Loader2, 
   Calendar, 
-  Clock, 
   Code,
   Cloud,
   Users,
@@ -17,10 +17,10 @@ import {
   Zap,
   Palette,
   Radio,
-  Monitor,
   Cpu,
   Info,
-  ShieldCheck
+  ShieldCheck,
+  ArrowUpRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
@@ -37,10 +37,9 @@ import {
 } from "@/components/ui/tooltip";
 
 /**
- * APN Blog Showcase Section - STABILIZED v1.3
+ * APN Blog Showcase Section - STABILIZED v1.6
  * 
  * Clinical 4-column discovery mesh projecting real published blog nodes.
- * Resolved ReferenceError by purifying the import mesh and hardening Tooltip protocols.
  */
 
 const CATEGORY_ICONS: Record<string, any> = {
@@ -210,7 +209,7 @@ export function BlogShowcase() {
                                 </div>
                                 
                                 <div className="text-[8px] font-black uppercase tracking-widest text-primary flex items-center gap-2 hover:gap-3 transition-all">
-                                   READ ARTICLE <ArrowRight className="w-3 h-3" />
+                                   READ ARTICLE <ArrowUpRight className="w-3 h-3" />
                                 </div>
                              </div>
                           </div>

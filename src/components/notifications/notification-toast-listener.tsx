@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useRef } from 'react';
@@ -5,9 +6,10 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Bell, Zap, TriangleAlert, Info, ArrowRight } from 'lucide-react';
 import { markNotificationAsRead } from '@/app/actions/notification-ops';
+import { Button } from '@/components/ui/button';
 
 /**
- * APN Notification Discovery Sentinel
+ * APN Notification Discovery Sentinel - STABILIZED v1.2
  * 
  * Orchestrates real-time dashboard toasts for urgent incoming alerts.
  * Monitors the provided notification mesh and projects the latest critical nodes.
@@ -60,5 +62,3 @@ export function NotificationToastListener({ notifications }: NotificationToastLi
 
   return null;
 }
-
-import { Button } from '@/components/ui/button';
