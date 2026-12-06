@@ -63,7 +63,9 @@ import {
   ListTodo as LucideListTodo, 
   Link as LucideLink, 
   Settings2 as LucideSettings2,
-  File as LucideFileIcon
+  File as LucideFileIcon,
+  Workflow as LucideWorkflow,
+  Share2 as LucideShare2
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -104,7 +106,6 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
-import NextImage from 'next/image';
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 const TASK_PRIORITY_OPTIONS = [
@@ -249,6 +250,16 @@ export default function GlobalTaskRegistry() {
     });
   };
 
+  const toggleDependency = (taskId: string) => {
+    setForm(prev => {
+      const current = prev.dependencies || [];
+      const updated = current.includes(taskId)
+        ? current.filter(id => id !== taskId)
+        : [...current, taskId];
+      return { ...prev, dependencies: updated };
+    });
+  };
+
   const addChecklistItem = () => {
     if (!checklistInput.trim()) return;
     setForm(prev => ({
@@ -313,7 +324,7 @@ export default function GlobalTaskRegistry() {
     const overloaded = form.assignees.some(uid => (workloadMesh[uid] || 0) >= 3);
     if (overloaded) return { status: 'warning', msg: 'Personnel capacity threshold reached.' };
     
-    return { status: 'success', msg: 'No workload issues. Assignees are within acceptable workload.' };
+    return { status: 'success', msg: 'No workload issues.' };
   }, [form.assignees, workloadMesh]);
 
   return (
@@ -417,7 +428,7 @@ export default function GlobalTaskRegistry() {
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
           <header className="p-8 md:p-12 border-b bg-background flex justify-between items-center shrink-0">
              <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-border/50">
@@ -432,13 +443,6 @@ export default function GlobalTaskRegistry() {
           </header>
 
           <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-12">
-             <div className="p-5 bg-green-500/5 rounded-2xl border border-green-500/20 flex gap-4 animate-fade-in-up">
-                <LucideInfo className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
-                <p className="text-[11px] font-medium text-green-800/80 leading-relaxed">
-                   After creation, the task detail page will provide timer, comments / task chat, submission report and review flow.
-                </p>
-             </div>
-
              <div className="space-y-8">
                 <div className="flex items-center gap-3"><LucideLayoutGrid className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Task Information</h3></div>
                 
@@ -518,24 +522,9 @@ export default function GlobalTaskRegistry() {
                    </div>
                 </div>
 
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase opacity-60">Project Area / System <span className="text-destructive">*</span></Label>
-                   <Select value={form.systemId} onValueChange={v => setForm({...form, systemId: v})}>
-                      <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/50">
-                         <div className="flex items-center gap-3"><LucideLayoutGrid className="w-4 h-4 opacity-40" /><SelectValue placeholder="Select project area" /></div>
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                         <SelectItem value="CORE">CORE ARCHITECTURE</SelectItem>
-                         <SelectItem value="UI">USER INTERFACE</SelectItem>
-                         <SelectItem value="DB">DATABASE</SelectItem>
-                         <SelectItem value="AUTH">IDENTITY</SelectItem>
-                      </SelectContent>
-                   </Select>
-                </div>
-
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
                    <div className="space-y-4">
-                      <Label className="text-[10px] font-black uppercase opacity-60">Assignees <span className="text-destructive">*</span></Label>
+                      <Label className="text-[10px] font-black uppercase opacity-60">Personnel Assignees <span className="text-destructive">*</span></Label>
                       <div className="p-4 rounded-2xl bg-secondary/10 border border-border/50 space-y-4">
                          <div className="flex flex-wrap gap-2 min-h-8">
                             {form.assignees.length === 0 ? (
@@ -554,7 +543,7 @@ export default function GlobalTaskRegistry() {
                       </div>
                    </div>
                    <div className="space-y-4">
-                      <Label className="text-[10px] font-black uppercase opacity-60">Workload</Label>
+                      <Label className="text-[10px] font-black uppercase opacity-60">Workload Sentinel</Label>
                       <div className={cn(
                         "p-6 rounded-[1.5rem] border-2 flex flex-col justify-center gap-4 transition-all duration-500 h-[140px]",
                         workloadStatus.status === 'success' ? "bg-green-500/5 border-green-500/20" : "bg-orange-500/5 border-orange-500/20"
@@ -568,6 +557,36 @@ export default function GlobalTaskRegistry() {
                             </div>
                          </div>
                       </div>
+                   </div>
+                </div>
+
+                {/* --- DEPENDENCIES COLUMN --- */}
+                <div className="space-y-4">
+                   <Label className="text-[10px] font-black uppercase opacity-60">Technical Dependencies</Label>
+                   <div className="p-4 rounded-2xl bg-secondary/10 border border-border/50 space-y-4">
+                      <div className="flex flex-wrap gap-2 min-h-8">
+                         {form.dependencies.length === 0 ? (
+                            <p className="text-[9px] font-black text-muted-foreground uppercase opacity-40 py-2">No dependencies established</p>
+                         ) : form.dependencies.map(taskId => {
+                           const dTask = tasks.find(t => t.id === taskId);
+                           return (
+                             <Badge key={taskId} variant="outline" className="bg-background rounded-lg border border-border/50 px-2 py-1 gap-2 text-[8px] font-black uppercase">
+                                {dTask?.displayId || 'TASK-NODE'}
+                                <LucideX className="w-3 h-3 cursor-pointer hover:text-destructive" onClick={() => toggleDependency(taskId)} />
+                             </Badge>
+                           );
+                         })}
+                      </div>
+                      <Select onValueChange={toggleDependency}>
+                         <SelectTrigger className="h-10 bg-background rounded-xl border-border/50">
+                            <div className="flex items-center gap-2"><LucideWorkflow className="w-3.5 h-3.5 opacity-40" /><span>Link dependent tasks...</span></div>
+                         </SelectTrigger>
+                         <SelectContent className="rounded-xl">
+                            {tasks.filter(t => t.projectId === form.projectId && t.id !== selectedTask?.id).map(t => (
+                              <SelectItem key={t.id} value={t.id}>{t.title} ({t.displayId})</SelectItem>
+                            ))}
+                         </SelectContent>
+                      </Select>
                    </div>
                 </div>
 
@@ -696,6 +715,7 @@ export default function GlobalTaskRegistry() {
                 )}
              </div>
 
+             {/* --- RECORD & WORKFLOW SECTION --- */}
              <div className="space-y-8 pt-8 border-t border-border/10">
                 <div className="flex items-center gap-3"><LucideSettings2 className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Record & Workflow</h3></div>
                 
@@ -709,8 +729,9 @@ export default function GlobalTaskRegistry() {
                       <Badge variant="success" className="text-[8px] font-black uppercase px-3 h-6 bg-green-600 border-none text-white">ENFORCED</Badge>
                    </div>
                    <ul className="space-y-3 relative z-10 list-disc pl-8">
-                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Create tasks: Project Member or higher.</li>
-                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Inherit Linkage: The task will be created under {activeProject?.title || 'Selected Project'}.</li>
+                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Creator Identification: All nodes are forensicially mapped to your identity ({user?.email}).</li>
+                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Inherit Linkage: Task metadata will be synchronized with {activeProject?.title || 'Selected Registry'}.</li>
+                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Review Mesh: APPROVED state is restricted to Project Managers.</li>
                    </ul>
                 </div>
              </div>
