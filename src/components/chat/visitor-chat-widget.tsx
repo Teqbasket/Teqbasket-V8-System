@@ -41,16 +41,16 @@ import { stabilizeNewsletterContact } from '@/app/actions/newsletter';
 import { closeMission, initializeChatRoom, sendVisitorMessage } from '@/app/actions/chat-ops';
 import { submitPublicReview } from '@/app/actions/review-management';
 import { db } from '@/core/firebase/client';
-import { doc, onSnapshot, collection, query, orderBy, limit } from 'firebase/firestore';
+import { doc, onSnapshot, collection, query, orderBy, limit, where } from 'firebase/firestore';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Visitor Chat Widget - REAL-TIME PERSISTENCE v8.0
+ * APN Visitor Chat Widget - REAL-TIME PERSISTENCE v8.5
  * 
  * Orchestrates technical discovery with clinical Firestore synchronization.
- * Definitive fix for "Ecosystem communication interrupted" by pivoting to Server Actions.
+ * HARDENED: Standardized query mesh (DESC + reverse) to match global indexes.
  */
 
 interface Message {
@@ -158,10 +158,12 @@ export function VisitorChatWidget() {
       }
     });
 
-    // Messages Sync
+    // Standardized Query Mesh: Latest-First Ingestion
+    // Matches global composite index for high-fidelity discovery.
     const q = query(
       collection(db, 'chatRooms', activeRoomId, 'messages'),
-      orderBy('timestamp', 'asc'),
+      where('isDeleted', '==', false),
+      orderBy('timestamp', 'desc'),
       limit(100)
     );
 
@@ -175,7 +177,7 @@ export function VisitorChatWidget() {
           content: d.content,
           timestamp: d.timestamp
         } as Message;
-      });
+      }).reverse(); // Reverse to project chronological order
 
       if (remoteMsgs.length > 0) {
         setMessages(remoteMsgs);
@@ -239,7 +241,6 @@ export function VisitorChatWidget() {
       }
 
       // 2. Dispatch to Intelligence Mesh
-      // The server action handles persistence and AI generation in one technical cycle
       const result = await sendVisitorMessage({
         roomId: roomId!,
         sessionId,

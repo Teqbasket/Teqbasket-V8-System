@@ -112,11 +112,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v7.1
+ * APN Chat Hub Mesh - MISSION COMMAND v8.5
  * 
  * Synchronized with the recalibrated subcollection index.
- * HARDENED: Improved Mic button visibility and robust permission handshake.
- * FIXED: Resolved pale UI anomaly in voice recording controls.
+ * HARDENED: Fixed Lucide prefix reference errors and standardized query mesh.
  */
 
 interface ChatHubMeshProps {
@@ -191,6 +190,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     markRoomAsRead(activeRoomId);
     recordRoomView(activeRoomId);
 
+    // Standardized Query Mesh: Latest-First Ingestion
     const q = query(
       collection(db, 'chatRooms', activeRoomId, 'messages'),
       where('isDeleted', '==', false),
@@ -202,6 +202,8 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     try {
       unsubscribe = onSnapshot(q, (snapshot) => {
         if (!isMounted || !snapshot) return;
+        
+        // Reverse to maintain top-to-bottom reading order
         const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).reverse();
         
         const lastMsg = msgs[msgs.length - 1];
@@ -271,11 +273,8 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     }
   };
 
-  // --- VOICE MESH PROTOCOL ---
-
   const startRecording = async () => {
     try {
-      // 1. Browser Capability Handshake
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         toast({ 
           variant: 'destructive', 
@@ -730,7 +729,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                                 <div className="flex items-center gap-4 p-2 bg-black/5 rounded-2xl">
                                    <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center"><FileIcon className="w-5 h-5" /></div>
                                    <p className="text-xs font-bold truncate">{msg.fileName || 'Technical Artifact'}</p>
-                                   <Button variant="ghost" size="icon" onClick={() => window.open(msg.fileUrl)} className="h-8 w-8"><LucideDownload className="w-4 h-4" /></Button>
+                                   <Button variant="ghost" size="icon" onClick={() => window.open(msg.fileUrl)} className="h-8 w-8"><Download className="w-4 h-4" /></Button>
                                 </div>
                               ) : msg.type === 'audio' ? (
                                 <div className="space-y-2 p-2">
@@ -819,7 +818,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                     </footer>
                   ) : (
                     <footer className="p-10 border-t border-border/30 bg-secondary/10 text-center space-y-4">
-                       <LucideLock className="w-10 h-10 text-muted-foreground/30 mx-auto" />
+                       <Lock className="w-10 h-10 text-muted-foreground/30 mx-auto" />
                        <p className="text-xs font-black uppercase tracking-[0.3em] text-muted-foreground">Registry Session Closed</p>
                        <p className="text-[10px] font-medium text-muted-foreground/60">This discovery mission has reached its technical terminus.</p>
                     </footer>
@@ -953,7 +952,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           <div className="py-8 space-y-8">
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Select Technical Lead</Label>
-                <Select value={transferTarget} onValueChange={setTransferTarget}>
+                <Select value={transferTarget} onValueChange={transferTarget => setTransferTarget(transferTarget)}>
                    <SelectTrigger className="h-12 rounded-xl">
                       <SelectValue placeholder="Select Recipient Node" />
                    </SelectTrigger>
