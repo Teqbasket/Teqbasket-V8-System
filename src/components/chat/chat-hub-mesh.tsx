@@ -11,6 +11,7 @@ import {
   Lock, 
   Loader2, 
   ChevronLeft, 
+  ChevronRight,
   Settings2, 
   X, 
   Pin, 
@@ -101,10 +102,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v6.3
+ * APN Chat Hub Mesh - MISSION COMMAND v6.4
  * 
  * Synchronized with the participants registry index.
- * STABILIZED: Resolved ReferenceError for isProcessing.
+ * FIXED: Resolved ReferenceError for ChevronRight by adding it to imports.
  */
 
 interface ChatHubMeshProps {
@@ -301,7 +302,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     if (!activeRoomId || isClosing) return;
     setIsClosing(true);
     try {
-       const res = await closeMission(activeRoomId);
+       const res = await closeMission(activeRoomId, true);
        if (res.success) toast({ title: "Mission Closed", description: "Node archived in registry." });
     } finally { setIsClosing(false); }
   };
@@ -816,7 +817,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                <button
                 key={member.uid}
                 onClick={() => handleReassignNode(member.uid)}
-                disabled={isProcessing === 'reassign'}
+                disabled={!!isProcessing}
                 className="w-full flex items-center justify-between p-4 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 hover:bg-primary/5 transition-all group"
                >
                  <div className="flex items-center gap-4">
@@ -887,3 +888,4 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     </div>
   );
 }
+
