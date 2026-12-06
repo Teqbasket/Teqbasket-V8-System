@@ -250,6 +250,7 @@ export default function ProjectDetailNode() {
   const { data: projectInvoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id), where('isDeleted', '==', false)]);
   const { data: projectIncome } = useQueryMesh<any>('income', [where('projectId', '==', id), where('isDeleted', '==', false)]);
   const { data: projectExpenses } = useQueryMesh<any>('expenses', [where('projectId', '==', id), where('isDeleted', '==', false)]);
+  const { data: documents } = useQueryMesh<any>('documents', [where('projectId', '==', id), where('isDeleted', '==', false)], 100, !!id);
 
   const resolveDate = (val: any): Date | null => {
     if (!val) return null;
@@ -485,7 +486,7 @@ export default function ProjectDetailNode() {
         {/* 02. TIMELINE HUB */}
         <TabsContent value="timeline" className="animate-fade-in-up mt-0 space-y-6">
            <Card className="border-none glass-card p-8 rounded-[2.5rem] shadow-2xl overflow-hidden">
-              <div className="flex items-center gap-4 mb-10"><div className="p-3 bg-primary/10 rounded-xl"><Workflow className="w-6 h-6 text-primary" /></div><h3 className="text-xl font-black uppercase">Project Lifecycle</h3></div>
+              <div className="flex items-center gap-4 mb-10"><div className="p-3 bg-primary/10 rounded-xl"><LucideWorkflow className="w-6 h-6 text-primary" /></div><h3 className="text-xl font-black uppercase">Project Lifecycle</h3></div>
               <div className="relative px-12 py-10 flex justify-between overflow-x-auto no-scrollbar">
                  <div className="absolute left-16 right-16 h-1 bg-secondary/30 top-1/2 -translate-y-1/2 z-0" />
                  {PROJECT_STATUSES.slice(0, 11).map((s) => (<div key={s} className="flex flex-col items-center gap-3 relative z-10"><div className={cn("w-10 h-10 rounded-full border-4 flex items-center justify-center transition-all", project?.status === s ? "bg-green-500 border-green-200 scale-125 shadow-xl" : "bg-background border-border/60")}>{project?.status === s ? <div className="w-2 h-2 rounded-full bg-white" /> : <div className="w-2 h-2 rounded-full bg-border" />}</div><span className="text-[8px] font-black uppercase tracking-widest text-center opacity-60">{s.replace(/_/g, ' ')}</span></div>))}
@@ -517,7 +518,7 @@ export default function ProjectDetailNode() {
                    tasks.map(t => (
                      <TableRow key={t.id} className="h-11">
                        <TableCell className="pl-10"><p className="font-bold text-sm">{t.title}</p><p className="text-[9px] font-mono opacity-40">{t.displayId}</p></TableCell>
-                       <TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{(staffMembers.find(s => s.uid === uid)?.name || '?').charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell>
+                       <TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{(staffMembers.find(s => s.uid === uid || s.id === uid)?.name || '?').charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell>
                        <TableCell><Badge variant={t.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="text-[8px] font-black">{t.priority}</Badge></TableCell>
                        <TableCell className="text-10px font-bold uppercase">{t.dueDate || 'TBD'}</TableCell>
                        <TableCell><StatusIndicator status={t.status} label={t.status} /></TableCell>
@@ -740,7 +741,7 @@ export default function ProjectDetailNode() {
         </TabsContent>
 
         {/* 15. COMPLETION HUB */}
-        <TabsContent value="completion" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-16 text-center space-y-10 rounded-[3rem]"><Rocket className="w-12 h-12 text-primary mx-auto animate-pulse" /><h3 className="text-4xl font-black uppercase tracking-tight">Mission Stabilization</h3><Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] bg-primary text-white font-black uppercase text-xs tracking-widest">Execute Final Stabilization</Button></Card></TabsContent>
+        <TabsContent value="completion" className="animate-fade-in-up mt-0"><Card className="border-none glass-card p-16 text-center space-y-10 rounded-[3rem]"><LucideRocket className="w-12 h-12 text-primary mx-auto animate-pulse" /><h3 className="text-4xl font-black uppercase tracking-tight">Mission Stabilization</h3><Button onClick={() => setIsCompletionDialogOpen(true)} className="h-16 px-16 rounded-[2rem] bg-primary text-white font-black uppercase text-xs tracking-widest">Execute Final Stabilization</Button></Card></TabsContent>
       </Tabs>
 
       {/* DIALOG REGISTRY */}
@@ -783,14 +784,14 @@ export default function ProjectDetailNode() {
 
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
         <DialogContent className="glass-card border-none max-md rounded-[2.5rem] p-12 text-center shadow-3xl">
-           <DialogHeader className="space-y-6"><Rocket className="w-12 h-12 text-primary animate-pulse" /><DialogTitle className="text-4xl font-black uppercase">Mission Terminus</DialogTitle></DialogHeader>
+           <DialogHeader className="space-y-6"><LucideRocket className="w-12 h-12 text-primary animate-pulse" /><DialogTitle className="text-4xl font-black uppercase">Mission Terminus</DialogTitle></DialogHeader>
            <div className="py-8 space-y-2 text-left"><Label className="text-[10px] font-black uppercase text-primary ml-1">Final Production URL</Label><Input placeholder="https://..." value={completionForm.liveApplicationUrl} onChange={e => setCompletionForm({liveApplicationUrl: e.target.value})} className="h-12 rounded-xl" /></div>
            <DialogFooter className="gap-3"><Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} className="flex-1">Abort</Button><Button onClick={handleFinalizeCompletion} disabled={!completionForm.liveApplicationUrl} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">Confirm Stabilization</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       
       <div className="pt-20 text-center space-y-6 opacity-30 select-none border-t border-border/20">
-         <ShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
+         <LucideShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
          <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4 leading-loose">APN BUSINESS OS • GLOBAL MISSION REGISTRY • PROTECTED IDENTITY MESH</p>
       </div>
     </div>
@@ -799,3 +800,6 @@ export default function ProjectDetailNode() {
 
 // Re-using local ClipboardList icon with correct Lucide identifier
 const LucideClipboardList = ClipboardList;
+const LucideRocket = Rocket;
+const LucideShieldCheck = ShieldCheck;
+const LucideWorkflow = Workflow;
