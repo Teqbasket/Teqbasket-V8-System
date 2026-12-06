@@ -112,10 +112,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v8.5
+ * APN Chat Hub Mesh - MISSION COMMAND v8.6
  * 
  * Synchronized with the recalibrated subcollection index.
- * HARDENED: Fixed Lucide prefix reference errors and standardized query mesh.
+ * FIXED: Removed orphaned Lucide prefixes and implemented diagnostic error reporting for messages.
  */
 
 interface ChatHubMeshProps {
@@ -147,6 +147,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const [isTransferring, setIsTransferring] = useState(false);
   const [showContext, setShowContext] = useState(true);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
+  const [messagesError, setMessagesError] = useState<any>(null);
 
   // Voice Mesh State
   const [isRecording, setIsRecording] = useState(false);
@@ -189,6 +190,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     let isMounted = true;
     markRoomAsRead(activeRoomId);
     recordRoomView(activeRoomId);
+    setMessagesError(null);
 
     // Standardized Query Mesh: Latest-First Ingestion
     const q = query(
@@ -215,11 +217,13 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
         }
         
         setMessages(msgs);
+        setMessagesError(null);
         setTimeout(() => {
           if (isMounted) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
         }, 100);
       }, (err) => {
         console.warn('[CHAT MESH] Sync Failure:', err.message);
+        if (isMounted) setMessagesError(err);
       });
     } catch (e) {
       console.error('[CHAT MESH] Listener failure.');
@@ -525,8 +529,8 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                 <p className="text-[8px] font-black uppercase tracking-widest">Syncing Mesh</p>
               </div>
             ) : roomsError ? (
-               <div className="p-6 text-center space-y-6 animate-fade-in-up">
-                  <AlertCircle className="w-10 h-10 text-destructive mx-auto" />
+               <div className="p-4 text-center space-y-6 animate-fade-in-up">
+                  <AlertCircle className="w-8 h-8 text-destructive mx-auto" />
                   <p className="text-[10px] font-black uppercase tracking-tighter text-destructive">Registry Sync Interrupted</p>
                   {renderDiagnosticPanel(roomsError)}
                   <Button variant="outline" onClick={() => window.location.reload()} className="w-full h-10 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest border-border/50 shadow-xl">
@@ -699,7 +703,20 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
             <div className="flex-1 flex overflow-hidden">
                <div className="flex-1 flex flex-col min-w-0">
                   <CardContent className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar space-y-6" ref={scrollRef}>
-                    {filteredMessages.map((msg) => {
+                    {messagesError ? (
+                      <div className="py-24 text-center space-y-8 animate-fade-in-up">
+                        <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+                        <div className="space-y-2">
+                           <h4 className="text-lg font-black uppercase tracking-tight text-destructive">Message Mesh Interrupted</h4>
+                        </div>
+                        {renderDiagnosticPanel(messagesError)}
+                      </div>
+                    ) : filteredMessages.length === 0 ? (
+                       <div className="h-full flex flex-col items-center justify-center opacity-20 text-center space-y-4">
+                          <Layers className="w-12 h-12" />
+                          <p className="text-xs font-black uppercase tracking-widest">No messages resolved in registry</p>
+                       </div>
+                    ) : filteredMessages.map((msg) => {
                       const isMe = msg.senderId === user?.uid;
                       const isSystem = msg.type === 'system';
                       const parentMsg = msg.replyTo ? messages.find(m => m.id === msg.replyTo) : null;
