@@ -15,7 +15,6 @@ import {
   Reply, 
   File as FileIcon, 
   Download, 
-  SearchCode, 
   ShieldCheck, 
   Send,
   SendHorizontal,
@@ -225,9 +224,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const [replyTo, setReplyTo] = useState<any>(null);
   const [isSearchingMessages, setIsSearchingMessages] = useState(false);
   const [isNewChatDialogOpen, setIsNewChatDialogOpen] = useState(false);
-  const [isReassignDialogOpen, setIsReassignDialogOpen] = useState(false);
   const [isTransferDialogOpen, setIsTransferDialogOpen] = useState(false);
-  const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [isTransferring, setIsTransferring] = useState(false);
@@ -480,7 +477,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                    <DropdownMenu>
                       <DropdownMenuTrigger asChild><MoreVertical className="w-5 h-5 cursor-pointer opacity-60 hover:opacity-100 transition-opacity" /></DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
-                         <DropdownMenuItem onClick={() => setIsTransferDialogOpen(true)} className="rounded-xl font-bold text-xs"><ChevronRight className="w-4 h-4 mr-2" /> Transfer Mission</DropdownMenuItem>
+                         <DropdownMenuItem onClick={() => setIsTransferDialogOpen(true)} className="rounded-xl font-bold text-xs"><Move className="w-4 h-4 mr-2" /> Transfer Mission</DropdownMenuItem>
                          <DropdownMenuItem onClick={handleCloseNode} className="rounded-xl font-bold text-xs text-destructive"><Archive className="w-4 h-4 mr-2" /> Close Mission</DropdownMenuItem>
                       </DropdownMenuContent>
                    </DropdownMenu>
@@ -567,7 +564,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                       <SelectValue placeholder="Select Personnel" />
                    </SelectTrigger>
                    <SelectContent className="rounded-xl">
-                      {staffMembers.filter(s => s.uid !== user?.uid).map(m => (<SelectItem key={m.uid} value={m.uid}>{m.name}</SelectItem>))}
+                      {staffMembers.map((m: any) => (<SelectItem key={m.uid || m.id} value={m.uid || m.id}>{m.name}</SelectItem>))}
                    </SelectContent>
                 </Select>
              </div>

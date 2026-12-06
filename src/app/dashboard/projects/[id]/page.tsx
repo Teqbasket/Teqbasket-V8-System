@@ -143,6 +143,7 @@ import { ProjectHealthIndicator } from '@/components/shared/project-health-indic
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { where, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const PROJECT_STATUSES = [
   'PLANNING', 'APPROVED', 'TEAM_ASSIGNMENT', 'READINESS', 'ACTIVE', 
@@ -185,6 +186,30 @@ export default function ProjectDetailNode() {
   const { data: projectIncome } = useQueryMesh<any>('income', standardConstraints, 50, hasMounted);
   const { data: projectActivity } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id), orderBy('createdAt', 'desc')], 20, hasMounted);
   const { data: versions } = useQueryMesh<any>(`projects/${id}/versions`, [where('isDeleted', '==', false), orderBy('capturedAt', 'desc')], 50, !!id && hasMounted);
+  
+  const { data: techStack } = useQueryMesh<any>('managed_content', [
+    where('category', '==', 'TECHNOLOGY'),
+    where('status', '==', 'published'),
+    where('isDeleted', '==', false),
+    orderBy('displayOrder', 'asc')
+  ], 100, permissionsLoaded);
+
+  const [form, setForm] = useState<any>({
+    title: '',
+    description: '',
+    projectId: id,
+    clientId: '',
+    systemId: 'CORE',
+    priority: 'NORMAL',
+    status: 'TODO',
+    assignees: [] as string[],
+    estimatedHours: '',
+    startDate: '',
+    dueDate: '',
+    checklist: [] as { id: string; label: string; completed: boolean }[],
+    attachments: [] as any[],
+    dependencies: [] as string[]
+  });
 
   const resolveDate = (val: any) => {
     if (!val) return null;
@@ -212,6 +237,37 @@ export default function ProjectDetailNode() {
     return { budget, invoiced, paid, balance, paidPerc: budget > 0 ? (paid / budget) * 100 : 0 };
   }, [project, projectInvoices, projectIncome]);
 
+  const handleToggleStaff = (uid: string) => {
+    setForm((prev: any) => {
+      const current = prev.assignees || [];
+      const updated = current.includes(uid) 
+        ? current.filter((id: string) => id !== uid) 
+        : [...current, uid];
+      return { ...prev, assignees: updated };
+    });
+  };
+
+  const handleSaveTask = async () => {
+    if (!user) return;
+    setIsProcessing('save_task');
+    try {
+      const payload = {
+        ...form,
+        projectId: id,
+        clientId: project?.clientId,
+        projectTitle: project?.title,
+        clientName: project?.clientName,
+        estimatedHours: parseFloat(form.estimatedHours) || 0
+      };
+
+      const result = await createTaskNode(payload);
+      if (result.success) {
+        toast({ title: "Task Initialized" });
+        setIsTaskDialogOpen(false);
+      }
+    } finally { setIsProcessing(null); }
+  };
+
   if (projectLoading || !permissionsLoaded || !hasMounted) {
      return (
        <div className="flex flex-col items-center justify-center p-24 space-y-6">
@@ -220,6 +276,8 @@ export default function ProjectDetailNode() {
        </div>
      );
   }
+
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   const tabList = [
     { id: 'overview', label: 'Overview', icon: LayoutGrid },
@@ -529,9 +587,14 @@ export default function ProjectDetailNode() {
                  <div className="space-y-6">
                     <h4 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><Layers className="w-4 h-4" /> Applied Stack</h4>
                     <div className="flex flex-wrap gap-2">
-                       {project.technologies?.map((techId: string) => (
-                          <Badge key={techId} variant="secondary" className="px-4 py-2 rounded-xl text-[9px] font-black uppercase bg-primary/5 text-primary border-primary/10">TECH-ID: {techId.slice(0, 8)}</Badge>
-                       ))}
+                       {project.technologies?.map((techId: string) => {
+                          const tech = techStack.find((ts: any) => ts.id === techId);
+                          return (
+                             <Badge key={techId} variant="secondary" className="px-4 py-2 rounded-xl text-[9px] font-black uppercase bg-primary/5 text-primary border-primary/10">
+                                {tech?.title || `TECH-ID: ${techId.slice(0, 8)}`}
+                             </Badge>
+                          );
+                       })}
                     </div>
                  </div>
                  <div className="space-y-6">
@@ -623,7 +686,7 @@ export default function ProjectDetailNode() {
            <Card className="border-none glass-card p-12 rounded-[3rem] text-center space-y-8 shadow-3xl">
               <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner"><MessageSquare className="w-10 h-10 text-primary" /></div>
               <div className="space-y-2">
-                 <h3 className="text-3xl font-black uppercase tracking-tight font-headline">Mission Communication Mesh</h3>
+                 <h3 className="text-3xl font-black tracking-tight font-headline">Mission Communication Mesh</h3>
                  <p className="text-muted-foreground font-medium max-sm mx-auto leading-relaxed">Initialize a real-time technical sync channel with the project team and client identities.</p>
               </div>
               <Link href={`/dashboard/chat?roomId=${id}`}><Button className="px-12 h-14 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3"><Zap className="w-4 h-4 fill-current" /> Initialize Channel</Button></Link>
@@ -714,7 +777,7 @@ export default function ProjectDetailNode() {
            <Card className="border-none glass-card p-12 rounded-[3rem] text-center space-y-8 shadow-3xl bg-primary/5">
               <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner"><Rocket className="w-10 h-10 text-primary animate-pulse" /></div>
               <div className="space-y-2">
-                 <h3 className="text-3xl font-black uppercase tracking-tight font-headline">Completion Protocol</h3>
+                 <h3 className="text-3xl font-black tracking-tight font-headline">Completion Protocol</h3>
                  <p className="text-muted-foreground font-medium max-sm mx-auto leading-relaxed">This node reaches its terminus once all deliverables are verified and stabilized.</p>
               </div>
               <Link href={`/dashboard/projects/${id}/report`}><Button className="px-12 h-14 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3"><FileCheck className="w-4 h-4" /> Final Report</Button></Link>
@@ -756,6 +819,38 @@ export default function ProjectDetailNode() {
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Brief (Description)</Label>
                 <Textarea placeholder="Provide detailed narrative..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-3xl bg-secondary/5" />
              </div>
+             
+             <div className="space-y-4">
+                <Label className="text-[10px] font-black uppercase text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
+                <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
+                   {staffMembers.map(member => {
+                     const uid = member.uid || member.id;
+                     const isSelected = form.assignees.includes(uid);
+                     return (
+                      <div 
+                        key={uid} 
+                        onClick={() => handleToggleStaff(uid)} 
+                        className={cn(
+                          "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
+                          isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background"
+                        )}
+                      >
+                        <div className="flex items-center gap-3">
+                           <Avatar className="h-8 w-8 border border-border/50">
+                              <AvatarFallback className="text-[7px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                           </Avatar>
+                           <div className="min-w-0">
+                              <p className="text-[10px] font-black uppercase truncate">{member.name}</p>
+                              <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
+                           </div>
+                        </div>
+                        <Checkbox checked={isSelected || false} onCheckedChange={() => handleToggleStaff(uid)} />
+                      </div>
+                     );
+                   })}
+                </div>
+              </div>
+
              <div className="grid grid-cols-2 gap-8">
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Protocol</Label>
@@ -778,53 +873,9 @@ export default function ProjectDetailNode() {
 
           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
              <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
-             <Button onClick={handleSave} disabled={isProcessing === 'save'} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">
-                {isProcessing === 'save' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+             <Button onClick={handleSaveTask} disabled={isProcessing === 'save_task'} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">
+                {isProcessing === 'save_task' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                 Stabilize Node
-             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Case Discovery Dialog */}
-      <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12 shadow-3xl">
-          <DialogHeader className="space-y-4 text-center">
-             <div className="w-20 h-20 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto shadow-inner">
-                <ShieldAlert className="w-10 h-10 text-destructive" />
-             </div>
-             <DialogTitle className="text-3xl font-black uppercase tracking-tight">Discovery Incident</DialogTitle>
-             <DialogDescription className="text-lg font-medium text-center">Record a new technical incident or update request.</DialogDescription>
-          </DialogHeader>
-
-          <div className="py-8 space-y-8">
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Incident Type</Label>
-                <Select defaultValue="BUG">
-                   <SelectTrigger className="h-12 rounded-xl bg-secondary/10"><SelectValue /></SelectTrigger>
-                   <SelectContent className="rounded-xl">
-                      <SelectItem value="BUG">BUG (Stability Violation)</SelectItem>
-                      <SelectItem value="SUPPORT">SUPPORT (Discovery Assistance)</SelectItem>
-                      <SelectItem value="UPDATE">UPDATE (Requirement Shift)</SelectItem>
-                      <SelectItem value="FEATURE_REQUEST">FEATURE (Extension Mission)</SelectItem>
-                   </SelectContent>
-                </Select>
-             </div>
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Narrative Summary</Label>
-                <Input placeholder="Short identifier..." className="h-12 rounded-xl font-bold" />
-             </div>
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Reproduction Mesh (Steps)</Label>
-                <Textarea placeholder="Define sequence to resolve..." className="min-h-[150px] rounded-3xl bg-secondary/5" />
-             </div>
-          </div>
-
-          <DialogFooter className="pt-8 border-t border-border/20 gap-3">
-             <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
-             <Button onClick={() => setIsCaseDialogOpen(false)} className="flex-1 shadow-3xl bg-destructive text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">
-                <Rocket className="w-4 h-4 mr-2" />
-                Dispatch Case
              </Button>
           </DialogFooter>
         </DialogContent>
