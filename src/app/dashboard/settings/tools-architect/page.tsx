@@ -35,6 +35,7 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -52,10 +53,11 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 
 /**
- * APN Tools Architect - STABILIZED v4.0
+ * APN Tools Architect - STABILIZED v4.1
  * 
  * Orchestrates the technical settings for the Tools Orbit mesh.
  * Extended with Narrative and Feature Point management.
+ * FIXED: Missing Tabs component imports.
  */
 export default function ToolsArchitectPage() {
   const router = useRouter();
