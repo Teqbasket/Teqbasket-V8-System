@@ -101,9 +101,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v6.2
+ * APN Chat Hub Mesh - MISSION COMMAND v6.3
  * 
  * Synchronized with the participants registry index.
+ * STABILIZED: Resolved ReferenceError for isProcessing.
  */
 
 interface ChatHubMeshProps {
@@ -134,6 +135,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const [isClosing, setIsClosing] = useState(false);
   const [isTransferring, setIsTransferring] = useState(false);
   const [showContext, setShowContext] = useState(true);
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
   const [transferTarget, setTransferTarget] = useState('');
   const [transferNote, setTransferNote] = useState('');
@@ -169,7 +171,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
       limit(100)
     );
 
-    let unsubscribe: () => void = () => {};
+    let unsubscribe: (() => void) = () => {};
     try {
       unsubscribe = onSnapshot(q, (snapshot) => {
         if (!isMounted || !snapshot) return;
@@ -286,10 +288,13 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
   const handleDeclineTransfer = async () => {
     if (!activeRoomId || isProcessing) return;
+    setIsProcessing('decline_transfer');
     try {
       const res = await declineChatTransfer(activeRoomId);
       if (res.success) toast({ title: "Transfer Refused" });
-    } finally {}
+    } finally {
+      setIsProcessing(null);
+    }
   };
 
   const handleCloseNode = async () => {
@@ -303,13 +308,16 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
   const handleReassignNode = async (targetUid: string) => {
     if (!activeRoomId || isProcessing) return;
+    setIsProcessing('reassign');
     try {
        const res = await reassignMission(activeRoomId, targetUid);
        if (res.success) {
           toast({ title: "Mission Reassigned" });
           setIsReassignDialogOpen(false);
        }
-    } finally {}
+    } finally {
+      setIsProcessing(null);
+    }
   };
 
   const activeRoom = rooms.find(r => r.id === activeRoomId);
@@ -482,7 +490,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                        </div>
                     </div>
                     <div className="flex gap-3 shrink-0">
-                       <Button variant="ghost" onClick={handleDeclineTransfer} className="h-11 rounded-xl font-black text-[10px] uppercase">Decline</Button>
+                       <Button variant="ghost" onClick={handleDeclineTransfer} disabled={!!isProcessing} className="h-11 rounded-xl font-black text-[10px] uppercase">Decline</Button>
                        <Button onClick={handleAcceptTransfer} disabled={isAccepting} className="h-11 px-8 rounded-xl bg-primary text-white font-black text-[10px] uppercase shadow-xl">
                           {isAccepting ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : <CheckCircle2 className="w-3.5 h-3.5 mr-2" />}
                           Accept Responsibility
