@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -65,7 +64,8 @@ import {
   Settings2 as LucideSettings2,
   File as LucideFileIcon,
   Workflow as LucideWorkflow,
-  Share2 as LucideShare2
+  Share2 as LucideShare2,
+  Eye as LucideEye
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -136,6 +136,7 @@ export default function GlobalTaskRegistry() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
+  // --- REGISTRY CONSTRAINTS MESH ---
   const taskConstraints = useMemo(() => {
     if (!profile || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
@@ -328,7 +329,7 @@ export default function GlobalTaskRegistry() {
   }, [form.assignees, workloadMesh]);
 
   const isSaveDisabled = useMemo(() => {
-    return !!isProcessing || !form.title.trim() || !form.projectId || !form.description.trim();
+    return isProcessing !== null || !form.title.trim() || !form.projectId || !form.description.trim();
   }, [isProcessing, form.title, form.projectId, form.description]);
 
   return (
@@ -416,9 +417,30 @@ export default function GlobalTaskRegistry() {
                       <TableCell><StatusIndicator status={t.status} label={t.status} /></TableCell>
                       <TableCell className="text-right pr-8">
                         <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(t)} className="h-8 w-8 rounded-lg"><LucideEdit3 className="w-3.5 h-3.5" /></Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleOpenDialog(t)} 
+                            className="h-8 w-8 rounded-lg text-primary hover:bg-primary/10"
+                            title="View Task Node"
+                          >
+                            <LucideEye className="w-4 h-4" />
+                          </Button>
+                          {isStaffMember && (
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleOpenDialog(t)} 
+                              className="h-8 w-8 rounded-lg"
+                              title="Edit Task Node"
+                            >
+                              <LucideEdit3 className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
                           <Link href={`/dashboard/projects/${t.projectId}`}>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><LucideArrowUpRight className="w-3.5 h-3.5" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" title="Go to Project Hub">
+                              <LucideArrowUpRight className="w-3.5 h-3.5" />
+                            </Button>
                           </Link>
                         </div>
                       </TableCell>
@@ -470,7 +492,7 @@ export default function GlobalTaskRegistry() {
 
                 <div className="space-y-3">
                    <Label className="text-[10px] font-black uppercase text-primary">Description <span className="text-destructive">*</span></Label>
-                   <Card className="border-border/50 rounded-2xl overflow-hidden bg-background">
+                   <Card className="border-border/50 rounded-2xl overflow-hidden bg-background shadow-inner">
                       <div className="p-2 border-b bg-secondary/5 flex items-center gap-3">
                          <div className="flex gap-1">
                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><LucideBold className="w-3.5 h-3.5" /></Button>
@@ -622,67 +644,70 @@ export default function GlobalTaskRegistry() {
                 </div>
              </div>
 
-             {/* SECTION 3: Technical Deliverables */}
+             {/* SECTION 3: Technical Deliverables & Dependencies */}
              <div className="space-y-8 pt-8 border-t border-border/10">
-                <div className="flex items-center gap-3"><LucideListTodo className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Technical Deliverables</h3></div>
+                <div className="flex items-center gap-3"><LucideListTodo className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Dependencies & Artifacts</h3></div>
                 
-                <div className="space-y-6">
-                   <div className="flex gap-3">
-                      <Input 
-                       placeholder="Add checklist item..." 
-                       className="h-10 rounded-xl bg-secondary/10 border-border/50 flex-1"
-                       value={checklistInput}
-                       onChange={e => setChecklistInput(e.target.value)}
-                       onKeyDown={e => e.key === 'Enter' && addChecklistItem()}
-                      />
-                      <Button variant="outline" size="icon" onClick={addChecklistItem} className="h-10 w-10 rounded-xl border-border/50"><LucidePlus className="w-4 h-4" /></Button>
-                   </div>
-                   <div className="space-y-2 pl-4">
-                      {form.checklist.map((item) => (
-                         <div key={item.id} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-transparent hover:border-border/30 group transition-all">
-                            <div className="flex items-center gap-4">
-                               <Checkbox checked={item.completed} />
-                               <span className="text-xs font-medium">{item.label}</span>
-                            </div>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-destructive opacity-0 group-hover:opacity-100" onClick={() => setForm({...form, checklist: form.checklist.filter(c => c.id !== item.id)})}>
-                               <LucideX className="w-3.5 h-3.5" />
-                            </Button>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-6">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Project Dependencies</Label>
+                      <div className="p-4 rounded-2xl bg-secondary/10 border border-border/50 space-y-4">
+                         <div className="flex flex-wrap gap-2 min-h-8">
+                            {form.dependencies.length === 0 ? (
+                               <p className="text-[9px] font-black text-muted-foreground uppercase opacity-40 py-2">No dependencies established</p>
+                            ) : form.dependencies.map(taskId => {
+                              const dTask = tasks.find(t => t.id === taskId);
+                              return (
+                                <Badge key={taskId} variant="outline" className="bg-background rounded-lg border border-border/50 px-2 py-1 gap-2 text-[8px] font-black uppercase">
+                                   {dTask?.displayId || 'TASK-NODE'}
+                                   <LucideX className="w-3 h-3 cursor-pointer hover:text-destructive" onClick={() => toggleDependency(taskId)} />
+                                </Badge>
+                              );
+                            })}
                          </div>
-                      ))}
-                   </div>
-                </div>
-
-                <div className="space-y-4">
-                   <Label className="text-[10px] font-black uppercase opacity-60">Technical Dependencies</Label>
-                   <div className="p-4 rounded-2xl bg-secondary/10 border border-border/50 space-y-4">
-                      <div className="flex flex-wrap gap-2 min-h-8">
-                         {form.dependencies.length === 0 ? (
-                            <p className="text-[9px] font-black text-muted-foreground uppercase opacity-40 py-2">No dependencies established</p>
-                         ) : form.dependencies.map(taskId => {
-                           const dTask = tasks.find(t => t.id === taskId);
-                           return (
-                             <Badge key={taskId} variant="outline" className="bg-background rounded-lg border border-border/50 px-2 py-1 gap-2 text-[8px] font-black uppercase">
-                                {dTask?.displayId || 'TASK-NODE'}
-                                <LucideX className="w-3 h-3 cursor-pointer hover:text-destructive" onClick={() => toggleDependency(taskId)} />
-                             </Badge>
-                           );
-                         })}
+                         <Select onValueChange={toggleDependency}>
+                            <SelectTrigger className="h-10 bg-background rounded-xl border-border/50">
+                               <div className="flex items-center gap-2"><LucideWorkflow className="w-3.5 h-3.5 opacity-40" /><span>Link dependent tasks...</span></div>
+                            </SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                               {tasks.filter(t => t.projectId === form.projectId && t.id !== selectedTask?.id).map(t => (
+                                 <SelectItem key={t.id} value={t.id}>{t.title} ({t.displayId})</SelectItem>
+                               ))}
+                            </SelectContent>
+                         </Select>
                       </div>
-                      <Select onValueChange={toggleDependency}>
-                         <SelectTrigger className="h-10 bg-background rounded-xl border-border/50">
-                            <div className="flex items-center gap-2"><LucideWorkflow className="w-3.5 h-3.5 opacity-40" /><span>Link dependent tasks...</span></div>
-                         </SelectTrigger>
-                         <SelectContent className="rounded-xl">
-                            {tasks.filter(t => t.projectId === form.projectId && t.id !== selectedTask?.id).map(t => (
-                              <SelectItem key={t.id} value={t.id}>{t.title} ({t.displayId})</SelectItem>
-                            ))}
-                         </SelectContent>
-                      </Select>
+                   </div>
+
+                   <div className="space-y-6">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Sub-Task Checklist</Label>
+                      <div className="flex gap-3">
+                         <Input 
+                          placeholder="Add sub-node..." 
+                          className="h-10 rounded-xl bg-secondary/10 border-border/50 flex-1"
+                          value={checklistInput}
+                          onChange={e => setChecklistInput(e.target.value)}
+                          onKeyDown={e => e.key === 'Enter' && addChecklistItem()}
+                         />
+                         <Button variant="outline" size="icon" onClick={addChecklistItem} className="h-10 w-10 rounded-xl border-border/50"><LucidePlus className="w-4 h-4" /></Button>
+                      </div>
+                      <div className="space-y-2 pl-2">
+                         {form.checklist.map((item) => (
+                            <div key={item.id} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-transparent hover:border-border/30 group transition-all">
+                               <div className="flex items-center gap-4">
+                                  <Checkbox checked={item.completed} />
+                                  <span className="text-xs font-medium">{item.label}</span>
+                               </div>
+                               <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-destructive opacity-0 group-hover:opacity-100" onClick={() => setForm({...form, checklist: form.checklist.filter(c => c.id !== item.id)})}>
+                                  <LucideX className="w-3.5 h-3.5" />
+                               </Button>
+                            </div>
+                         ))}
+                      </div>
                    </div>
                 </div>
 
-                <div className="space-y-6">
-                   <Label className="text-[10px] font-black uppercase opacity-60">File Attachments</Label>
+                <div className="space-y-6 pt-6">
+                   <Label className="text-[10px] font-black uppercase opacity-60">Technical Artifact Registry</Label>
                    <div 
                       onClick={() => attachmentInputRef.current?.click()}
                       className="p-10 border-2 border-dashed border-border/50 rounded-[2.5rem] bg-secondary/5 flex flex-col items-center justify-center text-center gap-4 group hover:border-primary/40 transition-all cursor-pointer relative overflow-hidden"
@@ -696,7 +721,7 @@ export default function GlobalTaskRegistry() {
                          <>
                            <LucideUpload className="w-10 h-10 text-muted-foreground opacity-30 group-hover:scale-110 group-hover:text-primary transition-all duration-500" />
                            <div className="space-y-1">
-                              <p className="text-sm font-black uppercase tracking-widest text-foreground/80">Select technical artifacts</p>
+                              <p className="text-sm font-black uppercase tracking-widest text-foreground/80">Select managed artifacts</p>
                               <p className="text-[9px] font-bold text-muted-foreground uppercase opacity-60">Max node scale: 100 MB per file</p>
                            </div>
                          </>
@@ -726,7 +751,7 @@ export default function GlobalTaskRegistry() {
              <div className="space-y-8 pt-8 border-t border-border/10">
                 <div className="flex items-center gap-3"><LucideSettings2 className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Record & Workflow</h3></div>
                 
-                <div className="p-8 bg-green-500/5 rounded-[2.5rem] border border-green-500/10 space-y-6 relative overflow-hidden">
+                <div className="p-8 bg-green-500/5 rounded-[2.5rem] border border-green-500/10 space-y-6 relative overflow-hidden shadow-sm">
                    <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none rotate-12"><LucideShieldCheck className="w-12 h-12 text-green-600" /></div>
                    <div className="flex items-center justify-between relative z-10">
                       <div className="flex items-center gap-3">
@@ -736,22 +761,22 @@ export default function GlobalTaskRegistry() {
                       <Badge variant="success" className="text-[8px] font-black uppercase px-3 h-6 bg-green-600 border-none text-white">ENFORCED</Badge>
                    </div>
                    <ul className="space-y-3 relative z-10 list-disc pl-8">
-                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Identity Check: Node creator mapped to {user?.email}.</li>
-                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Review Mesh: APPROVED state restricted to Project Lead.</li>
-                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Audit Trail: Every registry shift is forensicially logged.</li>
+                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Identity Proof: Task node attributed strictly to {user?.email}.</li>
+                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Audit Protocol: Every state transition is forensicially archived.</li>
+                      <li className="text-[10px] font-bold text-green-800/60 leading-none">Zero-Trust Mode: Manual status overrides are restricted by role.</li>
                    </ul>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                   <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50 space-y-1">
+                   <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50 space-y-1 shadow-inner">
                       <Label className="text-[8px] font-black uppercase opacity-40">Creator Node</Label>
                       <div className="flex items-center gap-3">
-                         <Avatar className="h-6 w-6"><AvatarFallback className="text-[8px] font-black">{profile?.displayName?.charAt(0)}</AvatarFallback></Avatar>
-                         <span className="text-xs font-bold">{profile?.displayName || 'Syncing...'}</span>
+                         <Avatar className="h-6 w-6 border-2 border-primary/20"><AvatarFallback className="text-[8px] font-black bg-primary/10 text-primary">{profile?.displayName?.charAt(0)}</AvatarFallback></Avatar>
+                         <span className="text-xs font-bold">{profile?.displayName || 'Registry Synchronization...'}</span>
                       </div>
                    </div>
-                   <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50 space-y-1">
-                      <Label className="text-[8px] font-black uppercase opacity-40">Review State</Label>
+                   <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50 space-y-1 shadow-inner">
+                      <Label className="text-[8px] font-black uppercase opacity-40">Review Protocol</Label>
                       <div className="flex items-center gap-3">
                          <LucideShieldAlert className="w-4 h-4 text-orange-500" />
                          <span className="text-xs font-bold uppercase">Pending Verification</span>
@@ -762,7 +787,7 @@ export default function GlobalTaskRegistry() {
           </div>
 
           <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0 gap-6 flex justify-between items-center">
-             <Button variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-2xl h-14 px-10 font-black uppercase text-xs tracking-widest border-border/50">CANCEL</Button>
+             <Button variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-2xl h-14 px-10 font-black uppercase text-xs tracking-widest border-border/50 bg-background/50">CANCEL</Button>
              <Button 
                 onClick={handleSave} 
                 disabled={isSaveDisabled} 
@@ -778,3 +803,22 @@ export default function GlobalTaskRegistry() {
   );
 }
 
+function StatusIndicator({ status, label, className }: { status: string, label: string, className?: string }) {
+  const config: any = {
+    TODO: { variant: 'secondary', dot: 'bg-muted-foreground/40' },
+    READY: { variant: 'info', dot: 'bg-cyan-500 animate-pulse' },
+    IN_PROGRESS: { variant: 'warning', dot: 'bg-orange-500 animate-pulse' },
+    BLOCKED: { variant: 'destructive', dot: 'bg-red-500 animate-pulse' },
+    SUBMITTED: { variant: 'info', dot: 'bg-blue-500 animate-pulse' },
+    CHANGES_REQUESTED: { variant: 'warning', dot: 'bg-orange-500' },
+    APPROVED: { variant: 'success', dot: 'bg-green-500' },
+    DONE: { variant: 'success', dot: 'bg-green-500' },
+  }[status.toUpperCase()] || { variant: 'outline', dot: 'bg-muted' };
+
+  return (
+    <Badge variant={config.variant} className={cn("gap-2 px-3 py-1 font-black text-[7px] uppercase tracking-tighter", className)}>
+       <div className={cn("w-1 h-1 rounded-full", config.dot)} />
+       {label}
+    </Badge>
+  );
+}
