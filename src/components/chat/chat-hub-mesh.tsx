@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -14,7 +15,6 @@ import {
   ChevronRight,
   Settings2, 
   X, 
-  Pin, 
   Reply, 
   File as FileIcon, 
   Download, 
@@ -40,7 +40,11 @@ import {
   TriangleAlert,
   ArrowRight,
   Info,
-  Layers
+  Layers,
+  Terminal,
+  RotateCcw,
+  AlertCircle,
+  Copy
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -104,9 +108,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v6.5
+ * APN Chat Hub Mesh - MISSION COMMAND v6.6
  * 
- * Synchronized with the participants registry index.
+ * Synchronized with the recalibrated participants registry index.
+ * FIXED: Implemented diagnostic sentinel for index resolution discovery.
  */
 
 interface ChatHubMeshProps {
@@ -144,16 +149,24 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
   const isStaff = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
+  // --- REGISTRY CONSTRAINTS MESH ---
+  // Using corrected index order: isDeleted -> participants -> updatedAt
   const roomConstraints = useMemo(() => {
     if (!user) return [where('isDeleted', '==', true)];
     return [
-      where('participants', 'array-contains', user.uid),
       where('isDeleted', '==', false),
+      where('participants', 'array-contains', user.uid),
       orderBy('updatedAt', 'desc')
     ];
   }, [user?.uid]);
 
-  const { data: rooms, loading: roomsLoading } = useQueryMesh<any>('chatRooms', roomConstraints, 50, permissionsLoaded);
+  const { data: rooms, loading: roomsLoading, error: roomsError } = useQueryMesh<any>(
+    'chatRooms', 
+    roomConstraints, 
+    50, 
+    permissionsLoaded
+  );
+  
   const { data: allStaff } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded);
 
   useEffect(() => {
@@ -252,7 +265,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
        if (result.success) {
           toast({ title: "Mission Accepted", description: "Identity node stabilized." });
        } else {
-          toast({ variant: 'destructive', title: "Handshake Refused", description: result.error });
+          toast({ variant: 'destructive', title: 'Handshake Refused', description: result.error });
        }
     } finally {
        setIsAccepting(false);
@@ -345,6 +358,42 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
       .map(([uid]) => allStaff.find(s => s.uid === uid)?.name || 'Someone');
   }, [activeRoom, user?.uid, allStaff]);
 
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaff) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left shadow-2xl">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           <div className="p-4 bg-background/50 rounded-xl border border-border/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <ExternalLink className="w-4 h-4" /> Create Required Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <Copy className="w-4 h-4" /> Copy Error
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="h-full flex gap-4 md:gap-8">
       {/* Sidebar: Conversation Registry */}
@@ -377,45 +426,61 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                 <Loader2 className="w-6 h-6 animate-spin text-primary" />
                 <p className="text-[8px] font-black uppercase tracking-widest">Syncing Mesh</p>
               </div>
-            ) : rooms.filter(r => r.title?.toLowerCase().includes(searchQuery.toLowerCase())).map((room) => {
-              const isSelected = activeRoomId === room.id;
-              const Icon = room.type === 'PROJECT' ? Briefcase : room.type === 'DM' ? User : Hash;
-              const unreadCount = room.unreadCounts?.[user?.uid || ''] || 0;
-              const isPending = room.metadata?.handoffStatus === 'PENDING';
+            ) : roomsError ? (
+               <div className="p-6 text-center space-y-6 animate-fade-in-up">
+                  <AlertCircle className="w-10 h-10 text-destructive mx-auto" />
+                  <p className="text-[10px] font-black uppercase tracking-tighter text-destructive">Registry Sync Interrupted</p>
+                  {renderDiagnosticPanel(roomsError)}
+                  <Button variant="outline" onClick={() => window.location.reload()} className="w-full h-10 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest border-border/50 shadow-xl">
+                     <RotateCcw className="w-3.5 h-3.5" /> Retry Handshake
+                  </Button>
+               </div>
+            ) : rooms.length === 0 ? (
+              <div className="p-8 text-center space-y-4 opacity-40">
+                <Layers className="w-8 h-8 mx-auto" />
+                <p className="text-[9px] font-black uppercase tracking-widest leading-relaxed">No communication nodes resolved.</p>
+              </div>
+            ) : (
+              rooms.filter(r => r.title?.toLowerCase().includes(searchQuery.toLowerCase())).map((room) => {
+                const isSelected = activeRoomId === room.id;
+                const Icon = room.type === 'PROJECT' ? Briefcase : room.type === 'DM' ? User : Hash;
+                const unreadCount = room.unreadCounts?.[user?.uid || ''] || 0;
+                const isPending = room.metadata?.handoffStatus === 'PENDING';
 
-              return (
-                <button
-                  key={room.id}
-                  onClick={() => { setActiveRoomId(room.id); setIsSearchingMessages(false); }}
-                  className={cn(
-                    "w-full text-left p-3 rounded-xl transition-all flex items-center gap-4 group relative",
-                    isSelected ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : isPending ? "bg-accent/10 border-accent/20 border" : "hover:bg-secondary/10"
-                  )}
-                >
-                  <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", isSelected ? "bg-white/20" : "bg-primary/10 text-primary")}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-baseline">
-                      <p className="font-bold text-sm truncate">{room.title || 'Direct Message'}</p>
-                      {room.lastMessage && (
-                        <span className={cn("text-[8px] uppercase font-black opacity-60 ml-2", isSelected ? "text-white" : "")}>
-                          {format(room.lastMessage.timestamp?.toDate() || new Date(), 'HH:mm')}
-                        </span>
-                      )}
+                return (
+                  <button
+                    key={room.id}
+                    onClick={() => { setActiveRoomId(room.id); setIsSearchingMessages(false); }}
+                    className={cn(
+                      "w-full text-left p-3 rounded-xl transition-all flex items-center gap-4 group relative",
+                      isSelected ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : isPending ? "bg-accent/10 border-accent/20 border" : "hover:bg-secondary/10"
+                    )}
+                  >
+                    <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", isSelected ? "bg-white/20" : "bg-primary/10 text-primary")}>
+                      <Icon className="w-5 h-5" />
                     </div>
-                    <p className={cn("text-[10px] font-medium truncate opacity-60", isSelected ? "text-white" : "text-muted-foreground")}>
-                      {isPending ? 'URGENT: Awaiting Handover' : room.lastMessage ? `${room.lastMessage.senderName}: ${room.lastMessage.content}` : 'Initialization active...'}
-                    </p>
-                  </div>
-                  {unreadCount > 0 && !isSelected && (
-                    <Badge variant="destructive" className="absolute right-2 top-2 h-5 w-5 flex items-center justify-center p-0 rounded-full text-[8px] font-black">
-                      {unreadCount}
-                    </Badge>
-                  )}
-                </button>
-              );
-            })}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-baseline">
+                        <p className="font-bold text-sm truncate">{room.title || 'Direct Message'}</p>
+                        {room.lastMessage && (
+                          <span className={cn("text-[8px] uppercase font-black opacity-60 ml-2", isSelected ? "text-white" : "")}>
+                            {format(room.lastMessage.timestamp?.toDate() || new Date(), 'HH:mm')}
+                          </span>
+                        )}
+                      </div>
+                      <p className={cn("text-[10px] font-medium truncate opacity-60", isSelected ? "text-white" : "text-muted-foreground")}>
+                        {isPending ? 'URGENT: Awaiting Handover' : room.lastMessage ? `${room.lastMessage.senderName}: ${room.lastMessage.content}` : 'Initialization active...'}
+                      </p>
+                    </div>
+                    {unreadCount > 0 && !isSelected && (
+                      <Badge variant="destructive" className="absolute right-2 top-2 h-5 w-5 flex items-center justify-center p-0 rounded-full text-[8px] font-black">
+                        {unreadCount}
+                      </Badge>
+                    )}
+                  </button>
+                );
+              })
+            )}
           </CardContent>
         </Card>
       )}

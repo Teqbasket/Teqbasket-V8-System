@@ -1,3 +1,4 @@
+
 {
   "indexes": [
     {
@@ -381,8 +382,8 @@
       "collectionGroup": "chatRooms",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "participants", "order": "ARRAY_CONTAINS" },
         { "fieldPath": "isDeleted", "order": "ASCENDING" },
+        { "fieldPath": "participants", "order": "ARRAY_CONTAINS" },
         { "fieldPath": "updatedAt", "order": "DESCENDING" }
       ]
     },
