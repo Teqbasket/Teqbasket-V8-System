@@ -82,7 +82,8 @@ import {
   Receipt as LucideReceipt, 
   Share2 as LucideShare2, 
   Inbox as LucideInbox, 
-  Info as LucideInfo
+  Info as LucideInfo,
+  Move as LucideMove
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -736,7 +737,7 @@ export default function ProjectDetailNode() {
 
       {/* Task Initiation Dialog */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12">
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12 shadow-3xl">
           <DialogHeader className="text-center space-y-4">
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
                 <LucidePlus className="w-10 h-10 text-primary" />
@@ -786,7 +787,7 @@ export default function ProjectDetailNode() {
 
       {/* Case Discovery Dialog */}
       <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12">
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-12 shadow-3xl">
           <DialogHeader className="text-center space-y-4">
              <div className="w-20 h-20 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto shadow-inner">
                 <LucideShieldAlert className="w-10 h-10 text-destructive" />
