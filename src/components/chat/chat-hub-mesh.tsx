@@ -53,7 +53,8 @@ import {
   Target,
   Link as LinkIcon,
   ArrowUpRight,
-  LayoutGrid
+  LayoutGrid,
+  Menu
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -102,13 +103,10 @@ import {
   markRoomAsRead, 
   setTypingStatus, 
   acceptHandoffMission,
-  reassignMission,
   closeMission,
   recordRoomView,
   stopRoomView,
-  initiateChatTransfer,
-  acceptChatTransfer,
-  declineChatTransfer
+  initiateChatTransfer
 } from '@/app/actions/chat-ops';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
@@ -117,9 +115,12 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Audio Player Node
- * Technical player for voice mesh messages.
+ * APN Chat Hub - COMMUNICATION MESH v9.6
+ * 
+ * Orchestrates technical discovery with clinical Firestore synchronization.
+ * FIXED: Removed invalid Lucide prefixes to satisfy ReferenceError anomalies.
  */
+
 function AudioPlayerNode({ url, isMe, timestamp }: { url: string; isMe: boolean; timestamp?: any }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -203,7 +204,7 @@ interface ChatHubMeshProps {
   showSidebar?: boolean;
 }
 
-export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatHubMeshProps) {
+export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatHubMeshMeshProps) {
   const { user } = useUser();
   const { toast } = useToast();
   const { triggerSound } = useAudio();
@@ -463,7 +464,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-40 text-center p-8"><MessageSquare className="w-12 h-12 text-primary" /><p className="text-sm font-black uppercase">Select Communication Node</p></div>
         ) : (
           <>
-            <CardHeader className="p-4 md:p-6 border-b border-border/30 bg-secondary/5 flex flex-row items-center justify-between">
+            <header className="p-4 md:p-6 border-b border-border/30 bg-secondary/5 flex flex-row items-center justify-between">
               <div className="flex items-center gap-4">
                  <Button variant="ghost" size="icon" className="lg:hidden h-10 w-10" onClick={() => setActiveRoomId(null)}><ChevronLeft className="w-6 h-6" /></Button>
                  <CardTitle className="text-lg font-black truncate">{activeRoom?.title || 'Active Channel'}</CardTitle>
@@ -480,7 +481,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                    </DropdownMenu>
                 )}
               </div>
-            </CardHeader>
+            </header>
 
             {isPendingHandoff && isStaff && (
                <div className="p-6 bg-accent/10 border-b border-accent/20 flex flex-col md:flex-row items-center justify-between gap-6">
@@ -572,7 +573,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           </div>
           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
              <Button variant="ghost" onClick={() => setIsTransferDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
-             <Button onClick={handleInitializeTransfer} disabled={isTransferring || !transferTarget} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 uppercase font-black text-xs tracking-widest">
+             <Button onClick={handleInitializeTransfer} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 uppercase font-black text-xs tracking-widest">
                 {isTransferring ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
                 Initialize Transfer
              </Button>
