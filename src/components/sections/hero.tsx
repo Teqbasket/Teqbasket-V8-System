@@ -13,13 +13,13 @@ import { PageBackground } from '@/components/shared/page-background';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Hero Section - DYNAMIC OVERRIDE v4.6
+ * APN Hero Section - DYNAMIC OVERRIDE v4.7
  * 
  * Synchronized with requested branding and background mesh.
  * - Primary: "Get a Quote" -> /bookings/new
  * - Secondary: "Our Team" -> /team
  * - Background Protocol: CSS-only mesh (No Images)
- * FIXED: Resolved background occlusion by removing redundant solid background style and adjusting z-index.
+ * FIXED: Resolved background occlusion and recalibrated for high-luminance white aesthetic.
  */
 interface HeroSectionProps {
   data?: any;
@@ -27,11 +27,6 @@ interface HeroSectionProps {
 
 export function HeroSection({ data }: HeroSectionProps) {
   // --- DYNAMIC STYLE MESH ---
-  // Background color is handled by PageBackground to ensure curves are visible on top of the base color.
-  const sectionStyle = {
-    // backgroundColor: data?.backgroundColor || undefined, // REMOVED to prevent curve occlusion
-  };
-
   const textStyle = {
     color: data?.textColor || undefined,
   };
@@ -47,17 +42,17 @@ export function HeroSection({ data }: HeroSectionProps) {
   };
 
   // Resolve background config with clinical fallback
-  // ENFORCEMENT: Strictly utilize 'gradient' type for CSS-only curves as per architecture update
+  // ENFORCEMENT: Strictly utilize 'gradient' type for CSS-only curves.
+  // RECALIBRATED: Default base to #ffffff for high-luminance aesthetic.
   const backgroundConfig = {
     ...data?.backgroundConfig,
     type: 'gradient',
-    backgroundColor: data?.backgroundColor || '#f8fafc',
+    backgroundColor: data?.backgroundColor || '#ffffff',
     showDots: data?.backgroundConfig?.showDots ?? true
   };
 
   return (
     <section 
-      style={sectionStyle}
       className="relative md:min-h-[750px] min-h-[600px] h-auto pt-24 md:pt-16 pb-8 flex flex-col items-center justify-center overflow-hidden transition-colors duration-700 bg-transparent"
       aria-label="APN WebWorks Hero"
     >
@@ -128,7 +123,6 @@ export function HeroSection({ data }: HeroSectionProps) {
           <div className="md:col-span-5 flex items-center justify-center md:justify-end min-h-[400px] md:min-h-[500px] relative mt-12 md:mt-0">
              <div className="absolute inset-0 flex items-center justify-center md:justify-end pointer-events-none">
                 <div className="w-[140%] h-[140%] md:w-[160%] md:h-[160%] flex items-center justify-center transition-all duration-700 will-change-transform">
-                   {/* 1. VISUAL PRIORITY: If a static image is stabilized, project it. Otherwise, initialize animation. */}
                    {data?.heroImage ? (
                       <div className="relative w-[60%] aspect-square rounded-[4rem] overflow-hidden shadow-2xl border-4 border-background animate-fade-in-up">
                          <Image 

@@ -6,11 +6,11 @@ import { cn } from '@/lib/utils';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Canonical Page Background - ATMOSPHERIC MESH v1.6
+ * APN Canonical Page Background - ATMOSPHERIC MESH v1.7
  * 
  * Hardened with clinical normalization and dynamic color stabilization.
  * RECALIBRATED: Implements zero-flash image stabilization and high-fidelity CSS curves.
- * FIXED: Optimized curve visibility and contrast for light theme pale backgrounds.
+ * UPDATED: Reduced opacity and saturation for a bright, clean, near-white look.
  */
 
 interface BackgroundConfig {
@@ -33,7 +33,7 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
   const { 
     type = 'gradient', 
     imageUrl = '', 
-    backgroundColor = '#f8fafc', // Recalibrated default to pale blue-gray
+    backgroundColor = '#ffffff', // Recalibrated default to pure white
     showDots = true, 
     overlayOpacity = 0.5 
   } = config || {};
@@ -50,27 +50,27 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
       {/* 1. LAYER ONE: COLOR BASE - Always visible as the fallback mesh */}
       <div 
         className="absolute inset-0 transition-colors duration-1000" 
-        style={{ backgroundColor: backgroundColor || '#f8fafc' }} 
+        style={{ backgroundColor: backgroundColor || '#ffffff' }} 
       />
 
       {/* 2. LAYER TWO: DYNAMIC MESH */}
       {type === 'gradient' ? (
         <div className="absolute inset-0 overflow-hidden">
-           {/* Primary technical glow */}
-           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,_#0dafbe20,_transparent_70%)] animate-pulse duration-[10s]" />
+           {/* Primary technical glow - REDUCED INTENSITY */}
+           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,_#0dafbe10,_transparent_70%)] animate-pulse duration-[10s]" />
            
-           {/* Aqua Curved Accent - CSS Shape Mesh - RECALIBRATED POSITION & CONTRAST */}
+           {/* Aqua Curved Accent - REDUCED OPACITY */}
            <div 
-             className="absolute top-[-30%] left-[-20%] w-[120%] h-[120%] opacity-40 blur-[100px]" 
+             className="absolute top-[-30%] left-[-20%] w-[120%] h-[120%] opacity-15 blur-[100px]" 
              style={{ 
                background: 'radial-gradient(circle at 30% 40%, #0C92A1 0%, transparent 50%)',
                borderRadius: '40% 60% 70% 30% / 40% 50% 60% 70%' 
              }} 
            />
 
-           {/* Lime Curved Accent - CSS Shape Mesh - RECALIBRATED POSITION & CONTRAST */}
+           {/* Lime Curved Accent - REDUCED OPACITY */}
            <div 
-             className="absolute bottom-[-30%] right-[-20%] w-[120%] h-[120%] opacity-35 blur-[100px]"
+             className="absolute bottom-[-30%] right-[-20%] w-[120%] h-[120%] opacity-12 blur-[100px]"
              style={{ 
                background: 'radial-gradient(circle at 70% 60%, #A5BE12 0%, transparent 50%)',
                borderRadius: '60% 40% 30% 70% / 50% 40% 70% 60%'
@@ -106,7 +106,7 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
       {/* 3. LAYER THREE: FORENSIC GEOMETRY */}
       {showDots && (
         <div 
-          className="absolute inset-0 opacity-[0.03] dark:opacity-[0.06]" 
+          className="absolute inset-0 opacity-[0.02] dark:opacity-[0.04]" 
           style={{ 
             backgroundImage: 'radial-gradient(circle, currentColor 1px, transparent 1px)', 
             backgroundSize: '32px 32px' 
