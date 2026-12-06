@@ -16,6 +16,7 @@ import {
   File as FileIcon, 
   Download, 
   ShieldCheck, 
+  Shield,
   Send,
   SendHorizontal,
   ChevronDown,
@@ -48,7 +49,7 @@ import {
   Pause,
   Volume2,
   Info,
-  Target as TargetIcon,
+  Target,
   ArrowUpRight,
   LayoutGrid,
   Menu,
@@ -194,18 +195,6 @@ interface ChatHubMeshProps {
   initialRoomId?: string | null;
   showSidebar?: boolean;
 }
-
-const ICON_MAP: Record<string, any> = {
-  PROJECT: Briefcase,
-  INTERNAL: Lock,
-  DM: User,
-  LEADERSHIP: Rocket,
-  GLOBAL: Globe,
-  VISITOR: MessageSquare,
-  Zap: Zap,
-  TargetIcon: TargetIcon,
-  History: History
-};
 
 export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatHubMeshProps) {
   const { user } = useUser();
@@ -526,7 +515,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                {showContext && isStaff && (
                  <aside className="hidden xl:flex w-80 flex-col bg-secondary/5 border-l border-border/30 p-6 space-y-8">
                     <header className="flex items-center gap-3"><History className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase">Intelligence</h3></header>
-                    <div className="p-5 bg-background/50 rounded-2xl border border-border/50 space-y-4">
+                    <div className="p-5 bg-background/5 rounded-2xl border border-border/50 space-y-4">
                        <p className="text-[9px] font-black uppercase opacity-40">Discovery Node</p>
                        <div className="space-y-3">
                           <div className="flex items-center gap-3"><Globe className="w-4 h-4 text-primary" /><span className="text-[11px] font-bold">{activeRoom?.metadata?.context?.country || 'Unknown'}</span></div>
@@ -534,7 +523,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                        </div>
                     </div>
                     <div className="p-5 bg-primary/5 rounded-2xl border border-primary/10 flex gap-4">
-                       <TargetIcon className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                       <Shield className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                        <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
                           Active Mission context provided by the technical discovery mesh.
                        </p>

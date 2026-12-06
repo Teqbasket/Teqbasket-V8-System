@@ -60,6 +60,8 @@ import {
   RotateCcw, 
   Save, 
   ShieldCheck, 
+  ShieldAlert,
+  Shield,
   Smartphone, 
   Star, 
   Target, 
@@ -150,6 +152,10 @@ const PROJECT_STATUSES = [
   'DEVELOPMENT', 'TESTING', 'CLIENT_REVIEW', 'COMPLETED', 'DOCUMENTS', 
   'PORTFOLIO_DRAFT', 'REVIEW_REQUEST', 'MONITORING', 'MAINTENANCE'
 ];
+
+const ICON_MAP: Record<string, any> = {
+  Code, Binary, Zap, Lightbulb, Briefcase, Layout, Layers, FileText, Globe, Monitor, Smartphone, ShieldCheck, Target, Box
+};
 
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -417,7 +423,6 @@ export default function ProjectDetailNode() {
                  </div>
                  <div className="flex items-center bg-secondary/10 p-2 rounded-2xl border border-border/50 gap-10 px-8">
                     <div className="text-center"><p className="text-[8px] font-black uppercase opacity-40">Start Node</p><p className="text-xs font-bold">{project.startDate ? format(resolveDate(project.startDate)!, 'MMM dd, yyyy') : 'N/A'}</p></div>
-                    <div className="h-8 w-px bg-border/40" />
                     <div className="text-center"><p className="text-[8px] font-black uppercase opacity-40">Target Terminus</p><p className="text-xs font-black text-primary">{project.targetDate ? format(resolveDate(project.targetDate)!, 'MMM dd, yyyy') : 'TBD'}</p></div>
                  </div>
               </div>
@@ -565,7 +570,7 @@ export default function ProjectDetailNode() {
                       <TableRow><TableCell colSpan={4} className="p-24 text-center"><EmptyState icon={FileSearch} title="Registry Quiescent" description="No technical artifacts or reports found." className="border-none" /></TableCell></TableRow>
                     ) : documents.map((doc: any) => (
                       <TableRow key={doc.id}>
-                        <TableCell className="pl-10 font-bold text-sm"><div className="flex items-center gap-3"><FileText className="w-4 h-4 text-primary opacity-40" />{doc.title}</div></TableCell>
+                        <TableCell className="pl-10 font-bold text-sm"><div className="flex items-center gap-3"><FileIcon className="w-4 h-4 text-primary opacity-40" />{doc.title}</div></TableCell>
                         <TableCell><Badge variant="outline" className="text-[8px] uppercase font-black">{doc.category}</Badge></TableCell>
                         <TableCell className="text-[10px] font-black uppercase opacity-60">{format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy')}</TableCell>
                         <TableCell className="text-right pr-10"><Button variant="ghost" size="icon" onClick={() => window.open(doc.url, '_blank')} className="rounded-xl"><Download className="w-4 h-4" /></Button></TableCell>
@@ -780,7 +785,7 @@ export default function ProjectDetailNode() {
                  <h3 className="text-3xl font-black tracking-tight font-headline">Completion Protocol</h3>
                  <p className="text-muted-foreground font-medium max-sm mx-auto leading-relaxed">This node reaches its terminus once all deliverables are verified and stabilized.</p>
               </div>
-              <Link href={`/dashboard/projects/${id}/report`}><Button className="px-12 h-14 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3"><FileCheck className="w-4 h-4" /> Final Report</Button></Link>
+              <Link href={`/dashboard/projects/${id}/report`}><Button className="px-12 h-14 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3"><ShieldCheck className="w-4 h-4" /> Final Report</Button></Link>
            </Card>
         </TabsContent>
       </Tabs>
@@ -799,7 +804,6 @@ export default function ProjectDetailNode() {
          </div>
       </div>
 
-      {/* Task Initiation Dialog */}
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 shadow-3xl">
           <DialogHeader className="space-y-4 text-center">
