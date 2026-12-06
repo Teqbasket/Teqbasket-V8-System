@@ -1,32 +1,41 @@
-
 'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { 
-  ShieldCheck as LucideShieldCheck, 
-  Loader2 as LucideLoader2, 
-  Building2 as LucideBuilding2,
-  Cpu as LucideCpu,
-  ChevronRight
+  Zap, 
+  ShieldCheck, 
+  Loader2, 
+  Cpu, 
+  Box, 
+  Pause, 
+  Play,
+  CheckCircle2,
+  Layers,
+  ArrowRight,
+  Building2
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
 import Image from 'next/image';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useTheme } from 'next-themes';
+import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Clients Section - UNLIMITED MESH v8.0
+ * APN Clients Section - ARCHITECTURAL ORBIT v9.0
  * 
- * Orchestrates a high-fidelity "Technical Tile" mesh with unlimited scaling.
- * Features: Compact tiles, multi-track orbit, and design-synchronized aesthetics.
+ * Forensicially synchronized with the "THE TOOLS WE COMMAND" aesthetic.
+ * Features: Left-aligned kinetic mesh, right-aligned narrative, and circular cycle logic.
  */
 
 export function ClientsOrbitSection() {
   const { theme } = useTheme();
+  const shouldReduceMotion = useReducedMotion();
+  
+  const [isPaused, setIsPaused] = useState(false);
+  const [cycleIndex, setCycleIndex] = useState(0);
   const [windowWidth, setWindowWidth] = useState(1200);
 
   useEffect(() => {
@@ -37,9 +46,7 @@ export function ClientsOrbitSection() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const isMobile = windowWidth < 768;
-
-  // 1. Registry Handshake: Resolve ALL published client logos for UNLIMITED support
+  // 1. Registry Handshake: Client Logos (Real-time Mesh)
   const { data: clients, loading: loadingClients } = useQueryMesh<any>(
     'managed_content',
     [
@@ -50,45 +57,137 @@ export function ClientsOrbitSection() {
     ]
   );
 
-  // 2. Registry Handshake: Branding
+  // 2. Registry Handshake: Branding & Config
   const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
   const brandLogoUrl = normalizeStorageUrl((theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null));
 
-  // --- MULTI-TRACK ORBIT LOGIC (UNLIMITED ADAPTATION) ---
-  const tracks = useMemo(() => {
-    const t1 = clients.slice(0, 8); // Inner Track
-    const t2 = clients.slice(8, 20); // Middle Track
-    const t3 = clients.slice(20, 40); // Outer Track (Uncapped up to 40 nodes)
-    
-    return [
-      { id: 't1', items: t1, r: isMobile ? 110 : 160, duration: 35 },
-      { id: 't2', items: t2, r: isMobile ? 160 : 250, duration: 55 },
-      { id: 't3', items: t3, r: isMobile ? 210 : 340, duration: 75 }
-    ].filter(t => t.items.length > 0);
-  }, [clients, isMobile]);
+  // 3. Orbital Mesh Geometry
+  const radius = useMemo(() => {
+     if (windowWidth < 400) return 100;
+     if (windowWidth < 768) return 140;
+     if (windowWidth < 1024) return 180;
+     return 220; 
+  }, [windowWidth]);
 
-  // Geometric path builder for rounded square
-  const getRoundedSquarePath = (r: number) => {
-    const cr = r * 0.35; // corner radius
-    return `M ${-r+cr},${-r} L ${r-cr},${-r} Q ${r},${-r} ${r},${-r+cr} L ${r},${r-cr} Q ${r},${r} ${r-cr},${r} L ${-r+cr},${r} Q ${-r},${r} ${-r},${r-cr} L ${-r},${-r+cr} Q ${-r},${-r} ${-r+cr},${-r} Z`;
-  };
+  const maxVisibleNodes = 12;
+
+  // Technical Cycle Logic (Unlimited Node Handling)
+  useEffect(() => {
+    if (clients.length <= maxVisibleNodes || isPaused || shouldReduceMotion) return;
+    const interval = setInterval(() => {
+      setCycleIndex(prev => (prev + 1) % clients.length);
+    }, 5000); 
+    return () => clearInterval(interval);
+  }, [clients.length, isPaused, shouldReduceMotion]);
+
+  const displayItems = useMemo(() => {
+    if (clients.length === 0) return [];
+    if (clients.length <= maxVisibleNodes) return clients;
+    const items = [];
+    for (let i = 0; i < maxVisibleNodes; i++) {
+      items.push(clients[(cycleIndex + i) % clients.length]);
+    }
+    return items;
+  }, [clients, cycleIndex]);
 
   if (loadingClients && clients.length === 0) {
     return (
       <div className="py-32 flex flex-col items-center gap-4 opacity-40">
-        <LucideLoader2 className="w-12 h-12 animate-spin text-primary" />
-        <span className="text-[10px] font-black uppercase tracking-widest">Syncing Client Mesh...</span>
+        <Loader2 className="w-12 h-12 animate-spin text-primary" />
+        <span className="text-[10px] font-black uppercase tracking-widest">Syncing Client Registry...</span>
       </div>
     );
   }
 
+  if (clients.length === 0) return null;
+
   return (
-    <section className="pt-0 pb-24 md:pb-32 relative overflow-hidden bg-background" id="clients">
-      <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-16 lg:gap-24 items-center">
+    <section className="py-24 relative overflow-hidden bg-background" id="clients">
+      <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
         
-        {/* LEFT COLUMN: STRATEGIC NARRATIVE */}
-        <div className="lg:col-span-5 space-y-8 text-center lg:text-left animate-fade-in-up">
-           <div className="space-y-6">
+        {/* LEFT COLUMN: KINETIC ORBIT MESH (Order 2 on Mobile, Order 1 on Desktop) */}
+        <div className="lg:col-span-7 relative w-full aspect-square flex items-center justify-center order-2 lg:order-1 transition-all duration-700">
+           
+           {/* Center Node: Fixed Identity */}
+           <div className="relative z-30 w-32 md:w-48 h-16 md:h-20 flex items-center justify-center bg-background p-2 select-none pointer-events-none rounded-3xl border-2 border-primary/10 shadow-3xl overflow-hidden group">
+              <div className="absolute inset-0 bg-primary/[0.02] group-hover:bg-primary/5 transition-colors" />
+              {brandLogoUrl ? (
+                <div className="relative w-full h-full p-2">
+                   <Image src={brandLogoUrl} alt="APN" fill className="object-contain" unoptimized />
+                </div>
+              ) : (
+                <div className="flex items-center gap-3">
+                   <Cpu className="w-8 h-8 text-primary" />
+                   <span className="text-xl font-black uppercase tracking-tighter text-primary">CORE</span>
+                </div>
+              )}
+           </div>
+
+           {/* Orbit Path Visualizer */}
+           <div className="absolute border-2 border-dashed border-primary/10 rounded-full" style={{ width: radius * 2, height: radius * 2 }} />
+
+           {/* Orbiting Tech Nodes */}
+           <motion.div 
+             className="absolute inset-0 flex items-center justify-center"
+             animate={{ rotate: isPaused ? 0 : 360 }}
+             transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
+           >
+             {displayItems.map((item: any, idx: number) => {
+               const angle = (idx / displayItems.length) * Math.PI * 2;
+               const x = Math.cos(angle) * radius;
+               const y = Math.sin(angle) * radius;
+               const itemImg = normalizeStorageUrl(item.image);
+               
+               return (
+                 <div 
+                   key={`${item.id}-${idx}`}
+                   className="absolute pointer-events-none select-none"
+                   style={{ 
+                     left: `calc(50% + ${x}px)`, 
+                     top: `calc(50% + ${y}px)`,
+                     transform: 'translate(-50%, -50%)'
+                   }}
+                 >
+                    <motion.div 
+                      className="flex flex-col items-center text-center gap-3"
+                      animate={{ rotate: isPaused ? 0 : -360 }}
+                      transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
+                    >
+                       <div className="w-14 h-14 md:w-16 md:h-16 p-3 bg-card rounded-2xl md:rounded-3xl shadow-2xl flex items-center justify-center border border-border/40 hover:border-primary/40 transition-all duration-500 hover:scale-110 pointer-events-auto cursor-help">
+                          {itemImg ? (
+                            <div className="relative w-full h-full">
+                               <Image src={itemImg} alt={item.title} fill className="object-contain" unoptimized />
+                            </div>
+                          ) : (
+                            <div className="h-full w-full bg-primary/5 rounded-xl border border-primary/10 flex items-center justify-center">
+                               <Building2 className="w-6 h-6 text-primary/40" />
+                            </div>
+                          )}
+                       </div>
+                       <Badge variant="secondary" className="bg-background/80 backdrop-blur-md px-3 py-1 rounded-full border border-border/40 text-[9px] font-black uppercase tracking-widest shadow-xl text-foreground">
+                          {item.title}
+                       </Badge>
+                    </motion.div>
+                 </div>
+               );
+             })}
+           </motion.div>
+
+           {/* Control Node: Pause/Resume */}
+           <div className="absolute -bottom-16 left-1/2 -translate-x-1/2 z-40">
+              <button 
+                onClick={() => setIsPaused(!isPaused)}
+                className="flex items-center gap-3 px-6 py-3 rounded-full bg-secondary/80 backdrop-blur-xl hover:bg-primary hover:text-white transition-all border border-border/50 shadow-2xl group pointer-events-auto"
+              >
+                {isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5 fill-current" />}
+                <span className="text-[10px] font-black uppercase tracking-widest">{isPaused ? 'Resume' : 'Pause'}</span>
+              </button>
+           </div>
+        </div>
+
+        {/* RIGHT COLUMN: STRATEGIC NARRATIVE (Order 1 on Mobile, Order 2 on Desktop) */}
+        <div className="lg:col-span-5 space-y-8 order-1 lg:order-2 text-center lg:text-left animate-fade-in-up">
+           <div className="space-y-4">
               <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 mb-6">
                  {/* 🏷️ SIDE IDENTITY NODE */}
                  <div className="w-20 h-10 relative shrink-0 grayscale opacity-40 hover:grayscale-0 hover:opacity-100 transition-all duration-700">
@@ -96,136 +195,27 @@ export function ClientsOrbitSection() {
                  </div>
                  <div className="w-16 h-1.5 bg-[#A5BE12] rounded-full shadow-sm mt-4 lg:mt-5" />
               </div>
-              
-              <h2 className="text-5xl md:text-6xl font-black tracking-tighter text-[#082A52] dark:text-white uppercase leading-[0.95] font-headline">
+              <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase font-headline leading-[0.95] text-foreground">
                  OUR CLIENTS
               </h2>
-              <p className="text-xl md:text-2xl font-bold text-[#0C92A1] tracking-tight">
+              <p className="text-lg md:text-xl font-bold text-apn-cyan/80 uppercase tracking-tight">
                  Partnerships built around your goals
               </p>
            </div>
 
-           <p className="text-sm md:text-base text-muted-foreground leading-relaxed font-medium max-xl mx-auto lg:mx-0">
+           <p className="text-base md:text-lg text-muted-foreground leading-relaxed font-medium max-xl mx-auto lg:mx-0">
               Every business has its own customers, challenges, and plans for growth. We work closely with our clients to understand what they need, then design and deliver digital solutions that fit their workflows and budget. From the first discussion through launch and ongoing support, we aim to make technology useful, dependable, and ready to grow with them.
            </p>
 
-           <div className="pt-8 flex flex-col sm:flex-row items-center gap-6 lg:justify-start">
+           <div className="pt-6 hidden lg:flex items-center gap-6">
               <div className="flex items-center gap-4 opacity-40 select-none grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-700">
-                 <LucideShieldCheck className="w-6 h-6 text-primary" />
+                 <ShieldCheck className="w-6 h-6 text-primary" />
                  <span className="text-[10px] font-black uppercase tracking-[0.4em]">Corporate Reputation Mesh</span>
               </div>
+              <div className="h-px w-24 bg-border/40" />
            </div>
-        </div>
-
-        {/* RIGHT COLUMN: KINETIC ORBIT MESH */}
-        <div className="lg:col-span-7 relative w-full aspect-square flex items-center justify-center transition-all duration-700 max-w-[600px] mx-auto">
-           
-           {/* 🛡️ CENTER HUB (FIXED IDENTITY - HIGH Z-INDEX) */}
-           <div className="relative z-[50] w-48 md:w-72 h-20 md:h-28 flex items-center justify-center bg-white dark:bg-slate-900/90 backdrop-blur-xl p-6 rounded-[2.5rem] border-2 border-primary/10 shadow-[0_40px_80px_rgba(0,0,0,0.1)] group transition-all duration-700 hover:scale-105 overflow-hidden">
-              <div className="absolute inset-0 bg-primary/[0.02] group-hover:bg-primary/5 transition-colors" />
-              <div className="relative w-full h-full">
-                 {brandLogoUrl ? (
-                    <Image 
-                      src={brandLogoUrl} 
-                      alt="APN WebWorks" 
-                      fill 
-                      className="object-contain" 
-                      unoptimized 
-                    />
-                 ) : (
-                    <div className="flex flex-col items-center">
-                       <LucideCpu className="w-8 h-8 text-primary mb-1" />
-                       <span className="text-lg font-black uppercase tracking-tighter">APN</span>
-                    </div>
-                 )}
-              </div>
-           </div>
-
-           {/* ORBITAL TRACKS */}
-           {tracks.map((track) => (
-              <div key={track.id} className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-                 
-                 {/* Path Visualizer with Directional Arrows */}
-                 <svg 
-                    width="100%" 
-                    height="100%" 
-                    viewBox="-500 -500 1000 1000"
-                    className="absolute opacity-[0.08] dark:opacity-[0.15]"
-                 >
-                    <path 
-                      d={getRoundedSquarePath(track.r)} 
-                      fill="none" 
-                      stroke="currentColor" 
-                      strokeWidth="1.5" 
-                      strokeDasharray="8 8" 
-                      className="text-primary"
-                    />
-                    {[0, 1, 2, 3].map((side) => {
-                      const pos = track.r;
-                      const rot = side * 90;
-                      return (
-                        <g key={side} transform={`rotate(${rot}) translate(0, ${-pos})`}>
-                          <path d="M -6,-4 L 2,0 L -6,4" fill="none" stroke="currentColor" strokeWidth="2" className="text-[#0dafbe]" />
-                        </g>
-                      );
-                    })}
-                 </svg>
-
-                 {/* Orbiting Technical Tiles */}
-                 {track.items.map((client, idx) => {
-                   const offset = (idx / track.items.length);
-                   const startDist = `${offset * 100}%`;
-                   const endDist = `${(offset + 1) * 100}%`;
-                   const logoUrl = normalizeStorageUrl(client.image);
-                   
-                   return (
-                     <motion.div
-                       key={client.id}
-                       className="absolute z-20 pointer-events-auto"
-                       animate={{ offsetDistance: [startDist, endDist] }}
-                       transition={{
-                         duration: track.duration,
-                         repeat: Infinity,
-                         ease: "linear"
-                       }}
-                       style={{
-                         width: isMobile ? 48 : 64,
-                         height: isMobile ? 48 : 64,
-                         offsetPath: `path('${getRoundedSquarePath(track.r)}')`,
-                         offsetRotate: "0deg",
-                         offsetDistance: startDist
-                       }}
-                     >
-                       <div className="w-full h-full p-2 bg-white dark:bg-slate-800 rounded-2xl shadow-xl flex flex-col items-center justify-center border border-border/40 hover:border-primary/40 transition-all duration-500 hover:scale-110 hover:shadow-2xl cursor-pointer overflow-hidden group/tile">
-                          <div className="relative w-full h-[60%]">
-                             {logoUrl ? (
-                               <Image 
-                                 src={logoUrl} 
-                                 alt={client.title} 
-                                 fill 
-                                 className="object-contain p-1" 
-                                 unoptimized 
-                               />
-                             ) : (
-                               <LucideBuilding2 className="w-full h-full text-primary/20 p-2" />
-                             )}
-                          </div>
-                          <span className="text-[7px] md:text-[8px] font-black uppercase text-[#082A52] dark:text-white mt-1 tracking-tighter truncate w-full text-center">
-                             {client.title}
-                          </span>
-                       </div>
-                     </motion.div>
-                   );
-                 })}
-              </div>
-           ))}
         </div>
       </div>
-
-      <style jsx global>{`
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
     </section>
   );
 }

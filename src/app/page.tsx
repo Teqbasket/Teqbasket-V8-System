@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -62,7 +61,7 @@ export default function Home() {
           {/* PHASE 8: PRICING */}
           <PricingShowcase />
 
-          {/* PHASE 9: OUR CLIENTS (NEW KINETIC MESH) */}
+          {/* PHASE 9: OUR CLIENTS (DYNAMIC ORBIT MESH) */}
           <div className="-mt-12 md:-mt-20">
             <ClientsOrbitSection />
           </div>
