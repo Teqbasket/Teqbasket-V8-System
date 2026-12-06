@@ -2,59 +2,59 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
-  MessageSquare as LucideMessageSquare, 
-  Search as LucideSearch, 
-  Plus as LucidePlus, 
-  User as LucideUser, 
-  Briefcase as LucideBriefcase, 
-  Lock as LucideLock, 
-  Loader2 as LucideLoader2, 
-  ChevronLeft as LucideChevronLeft, 
-  ChevronRight as LucideChevronRight,
-  X as LucideX, 
-  Reply as LucideReply, 
-  File as LucideFileIcon, 
-  Download as LucideDownload, 
-  SearchCode as LucideSearchCode, 
-  ShieldCheck as LucideShieldCheck, 
-  Send as LucideSend,
-  SendHorizontal as LucideSendHorizontal,
-  ChevronDown as LucideChevronDown,
-  UserCheck as LucideUserCheck,
-  CheckCircle2 as LucideCheckCircle2,
-  Rocket as LucideRocket,
-  Gavel as LucideGavel,
-  Archive as LucideArchive,
-  Monitor as LucideMonitor,
-  Smartphone as LucideSmartphone,
-  Globe as LucideGlobe,
-  History as LucideHistory,
-  ExternalLink as LucideExternalLink,
-  UserPlus as LucideUserPlus,
-  MoreVertical as LucideMoreVertical,
-  Layers as LucideLayers,
-  Terminal as LucideTerminal,
-  RefreshCcw as LucideRefreshCcw,
-  AlertCircle as LucideAlertCircle,
-  Copy as LucideCopy,
-  Mic as LucideMic,
-  Square as LucideSquare,
-  Trash2 as LucideTrash2,
-  ClipboardList as LucideClipboardList,
-  FileEdit as LucideFileEdit,
-  Database as LucideDatabase,
-  Check as LucideCheck,
-  Zap as LucideZap,
-  Play as LucidePlay,
-  Pause as LucidePause,
-  Volume2 as LucideVolume2,
-  Info as LucideInfo,
-  Target as LucideTarget,
-  Link as LucideLinkIcon,
-  ArrowUpRight as LucideArrowUpRight,
-  LayoutGrid as LucideLayoutGrid,
-  Menu as LucideMenu,
-  Move as LucideMove
+  MessageSquare, 
+  Search, 
+  Plus, 
+  User, 
+  Briefcase, 
+  Lock, 
+  Loader2, 
+  ChevronLeft, 
+  ChevronRight,
+  X, 
+  Reply, 
+  File as FileIcon, 
+  Download, 
+  SearchCode, 
+  ShieldCheck, 
+  Send,
+  SendHorizontal,
+  ChevronDown,
+  UserCheck,
+  CheckCircle2,
+  Rocket,
+  Gavel,
+  Archive,
+  Monitor,
+  Smartphone,
+  Globe,
+  History,
+  ExternalLink,
+  UserPlus,
+  MoreVertical,
+  Layers,
+  Terminal,
+  RefreshCcw,
+  AlertCircle,
+  Copy,
+  Mic,
+  Square,
+  Trash2,
+  ClipboardList,
+  FileEdit,
+  Database,
+  Check,
+  Zap,
+  Play,
+  Pause,
+  Volume2,
+  Info,
+  Target,
+  Link as LinkIcon,
+  ArrowUpRight,
+  LayoutGrid,
+  Menu,
+  Move
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -162,7 +162,7 @@ function AudioPlayerNode({ url, isMe, timestamp }: { url: string; isMe: boolean;
               isMe ? "bg-white text-primary" : "bg-primary text-white"
             )}
           >
-            {isPlaying ? <LucidePause className="w-5 h-5 fill-current" /> : <LucidePlay className="w-5 h-5 fill-current ml-0.5" />}
+            {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
           </button>
 
           <div className="flex-1 space-y-2">
@@ -198,15 +198,15 @@ interface ChatHubMeshProps {
 }
 
 const ICON_MAP: Record<string, any> = {
-  PROJECT: LucideBriefcase,
-  INTERNAL: LucideLock,
-  DM: LucideUser,
-  LEADERSHIP: LucideRocket,
-  GLOBAL: LucideGlobe,
-  VISITOR: LucideMessageSquare,
-  Zap: LucideZap,
-  Target: LucideTarget,
-  History: LucideHistory
+  PROJECT: Briefcase,
+  INTERNAL: Lock,
+  DM: User,
+  LEADERSHIP: Rocket,
+  GLOBAL: Globe,
+  VISITOR: MessageSquare,
+  Zap: Zap,
+  Target: Target,
+  History: History
 };
 
 export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatHubMeshProps) {
@@ -427,16 +427,16 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           <CardHeader className="p-4 md:p-6 border-b border-border/30 bg-secondary/5 space-y-4">
             <div className="flex items-center justify-between mb-4">
               <CardTitle className="text-xl font-black uppercase tracking-tight">Registry</CardTitle>
-              <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10" onClick={() => setIsNewChatDialogOpen(true)}><LucidePlus className="w-5 h-5" /></Button>
+              <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10" onClick={() => setIsNewChatDialogOpen(true)}><Plus className="w-5 h-5" /></Button>
             </div>
             <div className="relative">
-              <LucideSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
               <Input placeholder="Query Channels..." className="pl-9 h-10 text-xs rounded-xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
             </div>
           </CardHeader>
           <CardContent className="flex-1 p-2 md:p-3 space-y-1 overflow-y-auto custom-scrollbar">
             {roomsLoading ? (
-              <div className="flex justify-center p-12"><LucideLoader2 className="w-6 h-6 animate-spin text-primary" /></div>
+              <div className="flex justify-center p-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
             ) : rooms.map((room) => (
               <button
                 key={room.id}
@@ -448,7 +448,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", activeRoomId === room.id ? "bg-white/20" : "bg-primary/10 text-primary")}>
-                    {room.type === 'PROJECT' ? <LucideBriefcase className="w-5 h-5" /> : <LucideZap className="w-5 h-5" />}
+                    {room.type === 'PROJECT' ? <Briefcase className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
                   </div>
                   <div className="min-w-0">
                     <p className="font-bold text-sm truncate">{room.title || 'Direct Message'}</p>
@@ -466,22 +466,22 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
         !activeRoomId ? "hidden lg:flex" : "flex"
       )}>
         {!activeRoomId ? (
-          <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-40 text-center p-8"><LucideMessageSquare className="w-12 h-12 text-primary" /><p className="text-sm font-black uppercase">Select Communication Node</p></div>
+          <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-40 text-center p-8"><MessageSquare className="w-12 h-12 text-primary" /><p className="text-sm font-black uppercase">Select Communication Node</p></div>
         ) : (
           <>
             <header className="p-4 md:p-6 border-b border-border/30 bg-secondary/5 flex flex-row items-center justify-between">
               <div className="flex items-center gap-4">
-                 <Button variant="ghost" size="icon" className="lg:hidden h-10 w-10" onClick={() => setActiveRoomId(null)}><LucideChevronLeft className="w-6 h-6" /></Button>
+                 <Button variant="ghost" size="icon" className="lg:hidden h-10 w-10" onClick={() => setActiveRoomId(null)}><ChevronLeft className="w-6 h-6" /></Button>
                  <CardTitle className="text-lg font-black truncate">{activeRoom?.title || 'Active Channel'}</CardTitle>
               </div>
               <div className="flex gap-2">
-                <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => setShowContext(!showContext)}><LucideInfo className="w-5 h-5" /></Button>
+                <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => setShowContext(!showContext)}><Info className="w-5 h-5" /></Button>
                 {activeRoom?.metadata?.responderId === user?.uid && !isClosed && (
                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild><LucideMoreVertical className="w-5 h-5 cursor-pointer opacity-60 hover:opacity-100 transition-opacity" /></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><MoreVertical className="w-5 h-5 cursor-pointer opacity-60 hover:opacity-100 transition-opacity" /></DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
-                         <DropdownMenuItem onClick={() => setIsTransferDialogOpen(true)} className="rounded-xl font-bold text-xs"><LucideChevronRight className="w-4 h-4 mr-2" /> Transfer Mission</DropdownMenuItem>
-                         <DropdownMenuItem onClick={handleCloseNode} className="rounded-xl font-bold text-xs text-destructive"><LucideArchive className="w-4 h-4 mr-2" /> Close Mission</DropdownMenuItem>
+                         <DropdownMenuItem onClick={() => setIsTransferDialogOpen(true)} className="rounded-xl font-bold text-xs"><ChevronRight className="w-4 h-4 mr-2" /> Transfer Mission</DropdownMenuItem>
+                         <DropdownMenuItem onClick={handleCloseNode} className="rounded-xl font-bold text-xs text-destructive"><Archive className="w-4 h-4 mr-2" /> Close Mission</DropdownMenuItem>
                       </DropdownMenuContent>
                    </DropdownMenu>
                 )}
@@ -490,7 +490,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
             {isPendingHandoff && isStaff && (
                <div className="p-6 bg-accent/10 border-b border-accent/20 flex flex-col md:flex-row items-center justify-between gap-6">
-                  <div className="flex items-center gap-4"><LucideRocket className="w-6 h-6 text-accent" /><div><p className="text-sm font-black uppercase">Mission Pending</p><p className="text-[10px] font-medium opacity-60">Handover assistance requested.</p></div></div>
+                  <div className="flex items-center gap-4"><Rocket className="w-6 h-6 text-accent" /><div><p className="text-sm font-black uppercase">Mission Pending</p><p className="text-[10px] font-medium opacity-60">Handover assistance requested.</p></div></div>
                   <Button onClick={handleAcceptMissionNode} disabled={isAccepting} className="rounded-xl bg-accent text-white font-black uppercase text-[10px]">Accept Mission</Button>
                </div>
             )}
@@ -520,8 +520,8 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                     <footer className="p-4 md:p-6 border-t border-border/30 bg-secondary/5">
                       <div className="flex gap-4 items-center">
                         <Input placeholder="Enter message..." className="h-12 md:h-14 rounded-2xl bg-background border-border/50" value={newMessage} onChange={e => { setNewMessage(e.target.value); handleTyping(); }} onKeyDown={e => e.key === 'Enter' && handleSend()} disabled={isRecording} />
-                        <Button onClick={handleSend} disabled={isSending || !newMessage.trim()} className="h-12 md:h-14 w-12 md:w-14 rounded-2xl shadow-xl bg-primary text-white"><LucideSendHorizontal className="w-5 h-5" /></Button>
-                        <Button onClick={isRecording ? stopRecording : startRecording} variant={isRecording ? "destructive" : "outline"} className="h-12 md:h-14 w-12 md:w-14 rounded-2xl shadow-xl">{isRecording ? <LucideSquare className="w-5 h-5 fill-current" /> : <LucideMic className="w-5 h-5" />}</Button>
+                        <Button onClick={handleSend} disabled={isSending || !newMessage.trim()} className="h-12 md:h-14 w-12 md:w-14 rounded-2xl shadow-xl bg-primary text-white"><SendHorizontal className="w-5 h-5" /></Button>
+                        <Button onClick={isRecording ? stopRecording : startRecording} variant={isRecording ? "destructive" : "outline"} className="h-12 md:h-14 w-12 md:w-14 rounded-2xl shadow-xl">{isRecording ? <Square className="w-5 h-5 fill-current" /> : <Mic className="w-5 h-5" />}</Button>
                       </div>
                     </footer>
                   )}
@@ -529,16 +529,16 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
                {showContext && isStaff && (
                  <aside className="hidden xl:flex w-80 flex-col bg-secondary/5 border-l border-border/30 p-6 space-y-8">
-                    <header className="flex items-center gap-3"><LucideHistory className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase">Intelligence</h3></header>
+                    <header className="flex items-center gap-3"><History className="w-4 h-4 text-primary" /><h3 className="text-[10px] font-black uppercase">Intelligence</h3></header>
                     <div className="p-5 bg-background/50 rounded-2xl border border-border/50 space-y-4">
                        <p className="text-[9px] font-black uppercase opacity-40">Discovery Node</p>
                        <div className="space-y-3">
-                          <div className="flex items-center gap-3"><LucideGlobe className="w-4 h-4 text-primary" /><span className="text-[11px] font-bold">{activeRoom?.metadata?.context?.country || 'Unknown'}</span></div>
-                          <div className="flex items-center gap-3">{activeRoom?.metadata?.context?.deviceCategory === 'MOBILE' ? <LucideSmartphone className="w-4 h-4 text-primary" /> : <LucideMonitor className="w-4 h-4 text-primary" />}<span className="text-[11px] font-bold uppercase">{activeRoom?.metadata?.context?.deviceCategory || 'Registry'}</span></div>
+                          <div className="flex items-center gap-3"><Globe className="w-4 h-4 text-primary" /><span className="text-[11px] font-bold">{activeRoom?.metadata?.context?.country || 'Unknown'}</span></div>
+                          <div className="flex items-center gap-3">{activeRoom?.metadata?.context?.deviceCategory === 'MOBILE' ? <Smartphone className="w-4 h-4 text-primary" /> : <Monitor className="w-4 h-4 text-primary" />}<span className="text-[11px] font-bold uppercase">{activeRoom?.metadata?.context?.deviceCategory || 'Registry'}</span></div>
                        </div>
                     </div>
                     <div className="p-5 bg-primary/5 rounded-2xl border border-primary/10 flex gap-4">
-                       <LucideTarget className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                       <Target className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                        <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
                           Active Mission context provided by the technical discovery mesh.
                        </p>
@@ -554,7 +554,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
         <DialogContent className="glass-card border-none rounded-[2.5rem] p-12 shadow-3xl">
           <DialogHeader className="text-center space-y-4">
              <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
-                <LucideMove className="w-8 h-8 text-primary" />
+                <Move className="w-8 h-8 text-primary" />
              </div>
              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Transfer Mission</DialogTitle>
              <DialogDescription className="text-center font-medium">Reassign this discovery node to a specialized lead.</DialogDescription>
@@ -579,32 +579,11 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
              <Button variant="ghost" onClick={() => setIsTransferDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
              <Button onClick={handleInitializeTransfer} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 uppercase font-black text-xs tracking-widest">
-                {isTransferring ? <LucideLoader2 className="w-4 h-4 animate-spin mr-2" /> : <LucideShieldCheck className="w-4 h-4 mr-2" />}
+                {isTransferring ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
                 Initialize Transfer
              </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
-
-      <Dialog open={isNewChatDialogOpen} onOpenChange={setIsNewChatDialogOpen}>
-         <DialogContent className="glass-card border-none rounded-[2.5rem] p-12 shadow-3xl">
-            <DialogHeader className="text-center space-y-4">
-               <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
-                  <LucideMessageSquare className="w-8 h-8 text-primary" />
-               </div>
-               <DialogTitle className="text-3xl font-black uppercase tracking-tight">New Communication Node</DialogTitle>
-            </DialogHeader>
-            <div className="py-8 space-y-8">
-               <div className="p-12 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
-                  <LucideLayoutGrid className="w-12 h-12 mx-auto mb-4" />
-                  <p className="text-sm font-black uppercase tracking-widest">Select Personnel Mesh</p>
-                  <p className="text-[9px] font-medium uppercase mt-2">Identity resolution required</p>
-               </div>
-            </div>
-            <DialogFooter>
-               <Button variant="ghost" onClick={() => setIsNewChatDialogOpen(false)} className="w-full h-12 rounded-xl font-black text-[10px] uppercase tracking-widest">Return to Mesh</Button>
-            </DialogFooter>
-         </DialogContent>
       </Dialog>
     </div>
   );
