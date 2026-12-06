@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview APN Visitor Intelligence Flow - REGISTRY & BOOKING SYNCHRONIZED
@@ -72,9 +73,11 @@ const searchPublicRegistry = ai.defineTool(
       if (!adminDb) return [];
 
       const allowedCategories = ['SERVICE', 'BLOG', 'FAQ', 'INDUSTRY', 'SYSTEM', 'SOLUTION'];
+      
+      // REGISTRY HANDSHAKE: Align with composite index [isDeleted ASC, status ASC, category ASC]
       let baseQuery: any = adminDb.collection('managed_content')
-        .where('status', '==', 'published')
-        .where('isDeleted', '==', false);
+        .where('isDeleted', '==', false)
+        .where('status', '==', 'published');
 
       if (input.category !== 'ALL' && allowedCategories.includes(input.category)) {
         baseQuery = baseQuery.where('category', '==', input.category);
@@ -110,6 +113,7 @@ const searchPublicRegistry = ai.defineTool(
         });
     } catch (error: any) {
       console.warn('[AI TOOL] searchPublicRegistry anomaly:', error.message);
+      // Return empty instead of throwing to prevent flow crash during generation
       return [];
     }
   }

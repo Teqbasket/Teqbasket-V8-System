@@ -19,7 +19,6 @@ import {
   ClipboardList,
   CheckCircle2,
   Undo2,
-  FilePlus2,
   UserCheck,
   Clock,
   Phone,
@@ -49,9 +48,9 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Visitor Chat Widget - TERMINUS & FEEDBACK v7.0
+ * APN Visitor Chat Widget - TERMINUS & FEEDBACK v7.2
  * 
- * Features: End Mission Protocol, Post-Closure Feedback Mesh, and Independent Opt-in.
+ * Recalibrated to project server-side error narratives for better observability.
  */
 
 interface Message {
@@ -129,7 +128,6 @@ export function VisitorChatWidget() {
           setIsHandoffActive(false);
           setIsWaitingForHuman(false);
           
-          // Terminal Protocol: Determine if we show in-widget feedback
           if (!data.metadata?.visitorEmail && !feedbackSubmitted) {
              setShowFeedbackForm(true);
           } else if (newsletterStatus === 'IDLE') {
@@ -210,6 +208,10 @@ export function VisitorChatWidget() {
       });
       const data = await res.json();
       
+      if (!res.ok) {
+        throw new Error(data.response || 'Mesh synchronization failure.');
+      }
+
       if (data.suggestedAction === 'TALK' && data.handoffSummary) {
         setHandoffSummary(data.handoffSummary);
         setHandoffMode(true);
@@ -220,8 +222,8 @@ export function VisitorChatWidget() {
       }
       
       setMessages(prev => [...prev, { role: 'model', content: data.response }]);
-    } catch (e) {
-      setMessages(prev => [...prev, { role: 'model', content: "Mesh anomaly detected. Please retry." }]);
+    } catch (e: any) {
+      setMessages(prev => [...prev, { role: 'model', content: e.message || "Mesh anomaly detected. Please retry." }]);
     } finally {
       setIsLoading(false);
     }
@@ -267,8 +269,6 @@ export function VisitorChatWidget() {
     if (feedbackRating === 0 || !activeRoomId) return;
     setIsLoading(true);
     try {
-       // We leverage the public review submission mesh
-       // For chat reviews without tokens, we associate with the Room ID
        await submitPublicReview(`chat-${activeRoomId}`, {
           rating: feedbackRating,
           content: feedbackText,
@@ -339,7 +339,6 @@ export function VisitorChatWidget() {
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             className="w-[90vw] sm:w-[420px] h-[600px] max-h-[85vh] flex flex-col pointer-events-auto overflow-hidden rounded-[2.5rem] border border-white/20 bg-background/90 backdrop-blur-3xl shadow-[0_40px_100px_-20px_rgba(0,0,0,0.4)] dark:border-white/10"
           >
-            {/* Header */}
             <header className="p-6 bg-primary text-primary-foreground flex items-center justify-between shrink-0 relative overflow-hidden">
                <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
                <div className="flex items-center gap-4 relative z-10">
@@ -385,7 +384,6 @@ export function VisitorChatWidget() {
                </div>
             </header>
 
-            {/* Content Mesh */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar" ref={scrollRef}>
                {messages.map((msg, idx) => (
                  <motion.div 
@@ -562,7 +560,6 @@ export function VisitorChatWidget() {
                )}
             </div>
 
-            {/* Footer */}
             <footer className="p-4 border-t border-border/20 bg-secondary/10 shrink-0">
                {!showNewsletterInvite && !showFeedbackForm ? (
                  <>
