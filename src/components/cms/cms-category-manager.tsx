@@ -16,7 +16,7 @@ import {
   AlignCenter, AlignRight, Heading1, Heading2, Heading3, Undo2, Redo2, Table as TableIcon, MousePointer2, ListPlus, 
   HelpCircle, Check, BarChart3, Building2, Lock, BadgeAlert, ClipboardList, Mail, ShoppingCart, TriangleAlert, Cloud, 
   LayoutGrid, Stethoscope, Home, Factory, Bed, Utensils, Truck, Landmark, Flower2, HeartPulse, MessageSquare,
-  Copy, SendHorizontal
+  Copy, SendHorizontal, EyeOff, Share
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -191,7 +191,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
   const { data: catNodes, loading: loadingNodes, error: queryError } = useQueryMesh<ManagedContentNode>('managed_content', constraints, 500);
   
-  // RESILIENT SELECTORS: Fetch all non-deleted items to ensure absolute linkage stability in the CMS
   const { data: serviceCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'SERVICE_CATEGORY'), where('isDeleted', '==', false)], 100);
   const { data: packageCategories } = useQueryMesh<any>('managed_content', [where('category', '==', 'PACKAGE_CATEGORY'), where('isDeleted', '==', false)], 100);
   const { data: technologies } = useQueryMesh<any>('managed_content', [where('category', '==', 'TECHNOLOGY'), where('isDeleted', '==', false)], 100);
@@ -244,7 +243,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
            await updateDoc(docRef, updatePayload);
         }
 
-        // Wait a small bit before clearing local preview to avoid flicker
         setTimeout(() => {
           setLocalPreviewMesh(prev => {
               const next = { ...prev };
@@ -952,17 +950,73 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 <div className="flex flex-col h-full border-2 rounded-[2.5rem] overflow-hidden bg-gray-950"><header className="p-4 bg-white/5 border-b border-white/10 flex justify-between items-center shrink-0"><span className="text-[10px] font-black uppercase text-white/40">Technical Payload Mesh (Base)</span></header><div className="flex-1 overflow-y-auto p-8"><Editor value={form.body.html || ''} onValueChange={code => setForm({...form, body: {...form.body, html: code}})} highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')} padding={0} className="font-mono text-sm text-gray-300 h-full" textareaClassName="focus:outline-none" style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }} /></div></div>
               </TabsContent>
 
-              <TabsContent value="seo" className="space-y-8 mt-0 animate-fade-in-up">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+              <TabsContent value="seo" className="space-y-12 mt-0 animate-fade-in-up">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                   <div className="space-y-6">
+                    <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3">
+                       <SearchCode className="w-5 h-5 text-primary" /> Meta Registry
+                    </h3>
                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label><Input value={form.seo.title || ''} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} /></div>
                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label><Textarea value={form.seo.description || ''} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="min-h-[120px]" /></div>
+                  </div>
+
+                  <div className="space-y-8">
+                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3">
+                        <Share2 className="w-5 h-5 text-primary" /> Social Handshake
+                     </h3>
+                     
+                     <div className="space-y-4">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Social Preview Visual (ogImage)</Label>
+                        <div className="flex flex-col gap-6 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 group hover:border-primary/20 transition-all">
+                           <div className="flex flex-col sm:flex-row items-center gap-8">
+                              <div className="relative w-40 h-24 bg-background rounded-2xl border-2 border-border/50 overflow-hidden shadow-inner flex items-center justify-center shrink-0">
+                                 {((localPreviewMesh['seo.ogImage'] || form.seo.ogImage) && !brokenImages['seo.ogImage']) ? (
+                                    <img 
+                                       src={normalizeStorageUrl(localPreviewMesh['seo.ogImage'] || form.seo.ogImage)} 
+                                       alt="Social Preview" 
+                                       className="w-full h-full object-cover" 
+                                       onError={() => handleImageError('seo.ogImage')}
+                                    />
+                                 ) : (
+                                    <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                                 )}
+                                 {uploadProgressMesh['seo.ogImage'] > 0 && (
+                                    <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
+                                       <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                       <span className="text-[8px] font-black">{Math.round(uploadProgressMesh['seo.ogImage'])}%</span>
+                                    </div>
+                                 )}
+                              </div>
+                              <div className="flex-1 space-y-3">
+                                 <p className="text-[11px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
+                                    Stabilize the visual node for Facebook, LinkedIn, and Twitter discovery. Optimized for 1200x630.
+                                 </p>
+                                 <Button 
+                                    variant="outline" 
+                                    size="sm" 
+                                    onClick={() => document.getElementById('seo-asset-upload')?.click()} 
+                                    className="rounded-xl h-10 px-6 text-[9px] font-black uppercase tracking-widest gap-2"
+                                 >
+                                    <Upload className="w-3.5 h-3.5" /> Select Visual Node
+                                 </Button>
+                                 <input id="seo-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'seo.ogImage')} />
+                              </div>
+                           </div>
+                           
+                           {form.seo.ogImage && (
+                              <div className="pt-4 border-t border-border/10 flex items-center justify-between">
+                                 <p className="text-[9px] font-mono text-primary truncate max-w-[200px]">{form.seo.ogImage}</p>
+                                 <Button variant="ghost" size="icon" onClick={() => setForm({...form, seo: {...form.seo, ogImage: ''}})} className="h-8 w-8 text-destructive rounded-lg hover:bg-destructive/5"><X className="w-4 h-4" /></Button>
+                              </div>
+                           )}
+                        </div>
+                     </div>
                   </div>
                 </div>
               </TabsContent>
 
               <TabsContent value="preview" className="h-full mt-0 animate-fade-in-up">
-                 <div className="flex flex-col h-full bg-slate-100 rounded-[2.5rem] overflow-hidden border border-border/50"><header className="p-4 bg-white border-b flex justify-between items-center shrink-0 px-8"><div className="flex items-center gap-6"><h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><Eye className="w-4 h-4" /> Architectural Preview</h3><div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200"><button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-white shadow-sm" : "opacity-40")}><Monitor className="w-4 h-4" /></button><button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-white shadow-sm" : "opacity-40")}><Smartphone className="w-4 h-4" /></button></div></div><Badge variant="success" className="text-[8px] font-black px-3 py-1">REAL-TIME SYNC</Badge></header><div className="flex-1 bg-slate-200/50 p-12 overflow-y-auto custom-scrollbar flex justify-center items-start"><div className={cn("bg-white shadow-3xl overflow-hidden transition-all duration-700", previewDevice === 'desktop' ? "w-full min-h-[1000px] rounded-[3rem]" : "w-[375px] h-[667px] rounded-[3.5rem] border-[12px] border-slate-900 shadow-[0_40px_80px_rgba(0,0,0,0.4)]")}><iframe className="w-full h-full border-none" title="Live HTML Node Preview" srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:40px;font-family:sans-serif;color:#1a1a1a;}</style></head><body>${form.body.html || '<div style="padding:40px;text-align:center;color:#94a3b8;font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:0.2em;">Awaiting HTML Payload...</div>'}</body></html>`} /></div></div></div>
+                 <div className="flex flex-col h-full bg-slate-100 rounded-[2.5rem] overflow-hidden border border-border/50"><header className="p-4 bg-white border-b flex justify-between items-center shrink-0 px-8"><div className="flex items-center gap-6"><h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><Eye className="w-4 h-4" /> Architectural Preview</h3><div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200"><button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-white shadow-sm" : "opacity-40")}><Monitor className="w-4 h-4" /></button><button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-white shadow-sm" : "opacity-40")}><Smartphone className="w-4 h-4" /></button></div></div><Badge variant="success" className="text-[8px] font-black px-3 py-1">REAL-TIME SYNC</Badge></header><div className="flex-1 bg-slate-200/50 p-12 overflow-y-auto custom-scrollbar flex justify-center items-start"><div className={cn("bg-white shadow-3xl overflow-hidden transition-all duration-700", previewDevice === 'desktop' ? "w-full min-h-[1000px] rounded-[3rem]" : "w-[375px] h-[667px] rounded-[3.5rem] border-[12px] border-gray-900 shadow-[0_40px_80px_rgba(0,0,0,0.4)]")}><iframe className="w-full h-full border-none" title="Live HTML Node Preview" srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:40px;font-family:sans-serif;color:#1a1a1a;}</style></head><body>${form.body.html || '<div style="padding:40px;text-align:center;color:#94a3b8;font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:0.2em;">Awaiting HTML Payload...</div>'}</body></html>`} /></div></div></div>
               </TabsContent>
             </div>
           </Tabs>
@@ -985,3 +1039,4 @@ const CURRENCIES = [
   { code: 'EUR', label: 'Euro (€)' },
   { code: 'GBP', label: 'Pound Sterling (£)' },
 ];
+
