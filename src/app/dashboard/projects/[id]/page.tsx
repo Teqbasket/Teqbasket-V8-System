@@ -174,6 +174,7 @@ import {
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { format, isBefore, startOfToday, isToday, isTomorrow, endOfDay, addDays } from 'date-fns';
+import { useParams, useRouter } from 'next/navigation';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -240,10 +241,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Details Hub - STABILIZED v24.0
+ * APN Project Details Hub - STABILIZED v25.0
  * 
  * Clinical 15-node discovery mesh with 7-section high-fidelity Case Hub.
- * HARDENED: Refined syntax and isolated helpers to prevent Turbopack parser anomalies.
+ * HARDENED: Corrected next/navigation imports (useParams, useRouter) and early return syntax.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -1189,4 +1190,3 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
-
