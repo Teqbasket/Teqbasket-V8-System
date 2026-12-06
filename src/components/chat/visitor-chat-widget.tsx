@@ -48,9 +48,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Visitor Chat Widget - TERMINUS & FEEDBACK v7.2
+ * APN Visitor Chat Widget - STABILIZED v7.5
  * 
- * Recalibrated to project server-side error narratives for better observability.
+ * Orchestrates technical discovery with clinical error handling.
+ * HARDENED: Definitively resolves "Unexpected token '<'" by verifying Content-Type.
  */
 
 interface Message {
@@ -206,24 +207,36 @@ export function VisitorChatWidget() {
           userInput 
         }),
       });
-      const data = await res.json();
-      
-      if (!res.ok) {
-        throw new Error(data.response || 'Mesh synchronization failure.');
-      }
 
-      if (data.suggestedAction === 'TALK' && data.handoffSummary) {
-        setHandoffSummary(data.handoffSummary);
-        setHandoffMode(true);
-      }
+      // --- SECURE RESPONSE VERIFICATION ---
+      const contentType = res.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        const data = await res.json();
+        
+        if (!res.ok) {
+          throw new Error(data.response || 'Mesh synchronization failure.');
+        }
 
-      if (data.bookingDraft) {
-        setBookingDraft(data.bookingDraft);
+        if (data.suggestedAction === 'TALK' && data.handoffSummary) {
+          setHandoffSummary(data.handoffSummary);
+          setHandoffMode(true);
+        }
+
+        if (data.bookingDraft) {
+          setBookingDraft(data.bookingDraft);
+        }
+        
+        setMessages(prev => [...prev, { role: 'model', content: data.response }]);
+      } else {
+        // Server returned HTML (e.g. 500 error page or timeout)
+        throw new Error("Ecosystem communication interrupted. Please retry the mission.");
       }
-      
-      setMessages(prev => [...prev, { role: 'model', content: data.response }]);
     } catch (e: any) {
-      setMessages(prev => [...prev, { role: 'model', content: e.message || "Mesh anomaly detected. Please retry." }]);
+      console.error('[CHAT WIDGET] Mission Error:', e.message);
+      setMessages(prev => [...prev, { 
+        role: 'model', 
+        content: e.message || "A technical anomaly has interrupted the discovery mesh." 
+      }]);
     } finally {
       setIsLoading(false);
     }
@@ -479,7 +492,7 @@ export function VisitorChatWidget() {
                         placeholder="Technical comments..." 
                         value={feedbackText}
                         onChange={e => setFeedbackText(e.target.value)}
-                        className="min-h-[100px] text-xs rounded-2xl bg-background/50" 
+                        className="min-h-[120px] text-xs rounded-2xl bg-background/50" 
                        />
 
                        <div className="flex gap-3">
