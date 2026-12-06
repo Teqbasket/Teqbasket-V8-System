@@ -3,15 +3,15 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
-  ShieldCheck, 
-  Loader2, 
-  ArrowRight,
-  Target,
-  Rocket,
-  Zap,
-  Globe,
-  Building2,
-  Cpu
+  ShieldCheck as LucideShieldCheck, 
+  Loader2 as LucideLoader2, 
+  ArrowRight as LucideArrowRight,
+  Target as LucideTarget,
+  Rocket as LucideRocket,
+  Zap as LucideZap,
+  Globe as LucideGlobe,
+  Building2 as LucideBuilding2,
+  Cpu as LucideCpu
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -20,12 +20,13 @@ import Image from 'next/image';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useTheme } from 'next-themes';
 import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 
 /**
- * APN Clients Orbit Section - ARCHITECTURAL PROJECTION v1.0
+ * APN Clients Orbit Section - ARCHITECTURAL PROJECTION v1.1
  * 
- * Orchestrates a high-fidelity discovery mesh exactly matching the 
- * requested circular/rectangular orbit design.
+ * Orchestrates a high-fidelity discovery mesh matching the rectangular orbit design.
+ * HARDENED: Strictly limited to 6 nodes to maintain geometric integrity.
  */
 
 export function ClientsOrbitSection() {
@@ -42,7 +43,7 @@ export function ClientsOrbitSection() {
     ]
   );
 
-  // 2. Registry Handshake: Section Configuration
+  // 2. Registry Handshake: Section Configuration (Authoritative ID)
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'clients-configuration');
   const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
 
@@ -54,7 +55,7 @@ export function ClientsOrbitSection() {
     description: 'Every business has its own customers, challenges, and plans for growth. We work closely with our clients to understand what they need, then design and deliver digital solutions that fit their workflows and budget.'
   };
 
-  // Node Positions for the Orbit Mesh (6 nodes)
+  // Node Positions for the Orbit Mesh (Strict 6-node layout)
   const nodePositions = [
     { x: -100, y: -140 }, // C1: Top Left-ish
     { x: 100, y: -140 },  // C2: Top Right-ish
@@ -64,16 +65,18 @@ export function ClientsOrbitSection() {
     { x: -160, y: 0 },    // C6: Left Center
   ];
 
+  const activeClients = useMemo(() => clients.slice(0, 6), [clients]);
+
   if (loadingClients && clients.length === 0) {
     return (
       <div className="py-24 flex flex-col items-center gap-4 opacity-40">
-        <Loader2 className="w-10 h-10 animate-spin text-primary" />
+        <LucideLoader2 className="w-10 h-10 animate-spin text-primary" />
         <span className="text-[10px] font-black uppercase tracking-widest">Syncing Reputation Mesh...</span>
       </div>
     );
   }
 
-  if (clients.length === 0 && !loadingConfig) return null;
+  if (activeClients.length === 0 && !loadingConfig) return null;
 
   return (
     <section className="py-24 relative overflow-hidden bg-background" id="clients-mesh">
@@ -97,11 +100,11 @@ export function ClientsOrbitSection() {
 
            <div className="pt-4 flex flex-wrap gap-4">
               <div className="flex items-center gap-3 px-5 py-2.5 bg-secondary/5 rounded-2xl border border-border/50 group hover:border-primary/20 transition-all">
-                 <ShieldCheck className="w-4 h-4 text-primary opacity-40 group-hover:text-primary transition-all" />
+                 <LucideShieldCheck className="w-4 h-4 text-primary opacity-40 group-hover:text-primary transition-all" />
                  <span className="text-[10px] font-black uppercase tracking-[0.1em] text-foreground/80">Corporate Alignment</span>
               </div>
               <div className="flex items-center gap-3 px-5 py-2.5 bg-secondary/5 rounded-2xl border border-border/50 group hover:border-primary/20 transition-all">
-                 <Target className="w-4 h-4 text-primary opacity-40 group-hover:text-primary transition-all" />
+                 <LucideTarget className="w-4 h-4 text-primary opacity-40 group-hover:text-primary transition-all" />
                  <span className="text-[10px] font-black uppercase tracking-[0.1em] text-foreground/80">Goal Driven</span>
               </div>
            </div>
@@ -118,7 +121,7 @@ export function ClientsOrbitSection() {
                     <Image src={brandLogoUrl} alt="APN WebWorks" fill className="object-contain" unoptimized />
                  ) : (
                     <div className="flex items-center gap-3">
-                       <Cpu className="w-8 h-8 text-primary" />
+                       <LucideCpu className="w-8 h-8 text-primary" />
                        <span className="text-xl font-black uppercase tracking-tighter">APN HUB</span>
                     </div>
                  )}
@@ -131,7 +134,7 @@ export function ClientsOrbitSection() {
            {/* Orbiting Client Nodes */}
            <div className="absolute inset-0 flex items-center justify-center">
              {nodePositions.map((pos, idx) => {
-               const client = clients[idx];
+               const client = activeClients[idx];
                if (!client) return null;
                
                const logoUrl = normalizeStorageUrl(client.image);
@@ -159,7 +162,7 @@ export function ClientsOrbitSection() {
                                   <Image src={logoUrl} alt={client.title} fill className="object-contain" unoptimized />
                                </div>
                              ) : (
-                               <Building2 className="w-8 h-8 text-muted-foreground/20" />
+                               <LucideBuilding2 className="w-8 h-8 text-muted-foreground/20" />
                              )}
                           </div>
                        </Link>
@@ -178,7 +181,7 @@ export function ClientsOrbitSection() {
       </div>
 
       <div className="mt-20 flex items-center justify-center gap-3 opacity-30 select-none">
-         <ShieldCheck className="w-4 h-4 text-primary" />
+         <LucideShieldCheck className="w-4 h-4 text-primary" />
          <span className="text-[8px] font-black uppercase tracking-[0.5em]">Corporate Reputation Mesh • APN OS-V8</span>
       </div>
     </section>
@@ -186,17 +189,6 @@ export function ClientsOrbitSection() {
 }
 
 function ArrowPointer({ index }: { index: number }) {
-  // Positions and rotations for arrows based on the 6-node rectangular orbit
-  const arrowConfigs = [
-    { x: 100, y: 0, rotate: 0 },    // Arrow between C1 and C2 (Top)
-    { x: 130, y: 70, rotate: 90 },  // Arrow between C2 and C3 (Right side)
-    { x: 130, y: -70, rotate: 270 }, // Arrow between C3 and C4 (Right side) - wait logic
-  ];
-
-  // Simplified: Only show arrows in the flow directions shown in reference
-  const showArrow = [true, true, true, true, true, true][index];
-  if (!showArrow) return null;
-
   // We rotate based on the segment
   const rotations = [0, 0, 90, 180, 180, 270];
   const offsets = [
@@ -219,7 +211,7 @@ function ArrowPointer({ index }: { index: number }) {
          animate={{ x: [0, 10, 0] }}
          transition={{ duration: 2, repeat: Infinity }}
        >
-          <ArrowRight className="w-4 h-4 text-apn-lime" strokeWidth={3} />
+          <LucideArrowRight className="w-4 h-4 text-apn-lime" strokeWidth={3} />
        </motion.div>
     </div>
   );
