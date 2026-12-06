@@ -1,14 +1,15 @@
 'use client';
 
-import React, { createContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useState, useEffect, useRef, useCallback } from 'react';
 import type { AudioPreferences } from '@/types/domain';
 import { useUser } from '@/hooks/use-user';
 import { db } from '@/core/firebase/client';
 import { doc, onSnapshot } from 'firebase/firestore';
 
 /**
- * APN Audio Orchestration Mesh
+ * APN Audio Orchestration Mesh - STABILIZED v2.0
  * Manages global audio state, user preferences, and browser constraints.
+ * RECALIBRATED: Memoized dispatch nodes to prevent ecosystem re-render loops.
  */
 
 interface AudioContextType {
@@ -96,23 +97,21 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const updatePreferences = async (newPrefs: Partial<AudioPreferences>) => {
-    const updated = { ...preferences, ...newPrefs };
-    setPreferences(updated);
-    if (user && db) {
-      try {
-        const { updateDoc } = await import('firebase/firestore');
-        await updateDoc(doc(db, 'users', user.uid), {
+  const updatePreferences = useCallback(async (newPrefs: Partial<AudioPreferences>) => {
+    setPreferences(prev => {
+      const updated = { ...prev, ...newPrefs };
+      if (user && db) {
+        const { updateDoc, doc } = require('firebase/firestore');
+        updateDoc(doc(db, 'users', user.uid), {
           audioPreferences: updated,
           updatedAt: new Date()
-        });
-      } catch (e) {
-        console.warn('[AUDIO MESH] Sync Failure', e);
+        }).catch((e: any) => console.warn('[AUDIO MESH] Sync Failure', e));
       }
-    }
-  };
+      return updated;
+    });
+  }, [user]);
 
-  const playSound = (type: keyof typeof SOUND_URLS) => {
+  const playSound = useCallback((type: keyof typeof SOUND_URLS) => {
     if (!isUnlocked || preferences.masterMute) return;
 
     // Category Toggles
@@ -127,7 +126,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       audio.currentTime = 0;
       audio.play().catch(e => console.warn('[AUDIO MESH] Play Blocked', e));
     }
-  };
+  }, [isUnlocked, preferences]);
 
   return (
     <AudioContext.Provider value={{ preferences, playSound, updatePreferences }}>

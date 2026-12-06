@@ -39,7 +39,8 @@ import {
   MoreVertical,
   TriangleAlert,
   ArrowRight,
-  Info
+  Info,
+  Layers
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -98,14 +99,14 @@ import {
   declineChatTransfer
 } from '@/app/actions/chat-ops';
 import { usePermissions } from '@/hooks/use-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v6.4
+ * APN Chat Hub Mesh - MISSION COMMAND v6.5
  * 
  * Synchronized with the participants registry index.
- * FIXED: Resolved ReferenceError for ChevronRight by adding it to imports.
  */
 
 interface ChatHubMeshProps {
@@ -352,7 +353,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           "w-full lg:w-80 border-none glass-card flex flex-col shrink-0 overflow-hidden transition-all",
           activeRoomId ? "hidden lg:flex" : "flex"
         )}>
-          <CardHeader className="p-4 md:p-6 border-b border-border/30 bg-secondary/5">
+          <CardHeader className="p-4 md:p-6 border-b border-border/30 bg-secondary/5 space-y-4">
             <div className="flex items-center justify-between mb-4">
               <CardTitle className="text-xl font-black tracking-tight uppercase">Registry</CardTitle>
               <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10" onClick={() => setIsNewChatDialogOpen(true)}>
@@ -888,4 +889,3 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     </div>
   );
 }
-

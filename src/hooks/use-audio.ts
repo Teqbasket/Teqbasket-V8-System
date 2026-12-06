@@ -1,12 +1,12 @@
-
 'use client';
 
-import { useContext } from 'react';
+import { useContext, useCallback } from 'react';
 import { AudioContext } from '@/components/audio-provider';
 
 /**
- * APN Audio Telemetry Hook
+ * APN Audio Telemetry Hook - STABILIZED v2.0
  * Provides a clinical interface for triggering system sounds.
+ * HARDENED: Memoized trigger node to prevent re-render loops in consumers.
  */
 
 export type SoundNode = 'SENT' | 'RECEIVED' | 'NOTIFICATION' | 'URGENT';
@@ -20,9 +20,9 @@ export function useAudio() {
 
   const { playSound, preferences, updatePreferences } = context;
 
-  const triggerSound = (node: SoundNode) => {
+  const triggerSound = useCallback((node: SoundNode) => {
     playSound(node);
-  };
+  }, [playSound]);
 
   return {
     triggerSound,

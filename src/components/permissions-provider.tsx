@@ -1,17 +1,17 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { ROLE_PERMISSIONS, type ApnPermission } from '@/core/security/permissions';
 import { db } from '@/core/firebase/client';
 import { doc, onSnapshot } from 'firebase/firestore';
 
 /**
- * APN Permissions Provider - STABILIZED v2.0
+ * APN Permissions Provider - STABILIZED v2.1
  * 
  * Centralizes the identity node synchronization to prevent redundant Firestore listeners.
  * Orchestrates a single authoritative stream for the user profile and RBAC mesh.
- * HARDENED: Excised self-referential property access to prevent render-time anomalies.
+ * RECALIBRATED: Memoized helper functions to prevent cascading re-render loops.
  */
 
 interface PermissionsContextType {
@@ -96,13 +96,13 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
     return Array.from(perms) as ApnPermission[];
   }, [profile]);
 
-  const hasPermission = (permission: ApnPermission) => {
+  const hasPermission = useCallback((permission: ApnPermission) => {
     return permissions.includes(permission);
-  };
+  }, [permissions]);
 
-  const hasAnyPermission = (pList: ApnPermission[]) => {
+  const hasAnyPermission = useCallback((pList: ApnPermission[]) => {
     return pList.some(p => permissions.includes(p));
-  };
+  }, [permissions]);
 
   const value = {
     profile,
