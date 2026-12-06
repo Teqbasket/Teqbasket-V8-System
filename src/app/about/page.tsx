@@ -44,10 +44,10 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN About Us - Dynamic Orchestration v7.5
+ * APN About Us - Dynamic Orchestration v7.6
  * 
  * Clinical public viewport synchronized with the CMS About Registry.
- * HARDENED: Injected diagnostic mesh to resolve Handshake anomalies.
+ * FIXED: Resolved TypeError in Tech Stack mesh by correcting the MongoDB registry key.
  */
 export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   const [hasMounted, setHasMounted] = useState(false);
@@ -61,7 +61,6 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- REGISTRY HANDSHAKE MESH ---
-  // RECALIBRATED: Using updatedAt for definitive chronology and index alignment
   const { data: nodes, loading, error } = useQueryMesh<any>(
     'managed_content',
     [
@@ -146,8 +145,8 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
     badge: meta.whoWeAre?.badge || '+ WHO WE ARE',
     title: meta.whoWeAre?.title || 'Building Digital Solutions for a Better Tomorrow',
     description: meta.whoWeAre?.description || 'APN WebWorks is a full-service IT solutions company focused on web development, mobile apps, ERP systems and digital growth solutions.',
-    imageMain: normalizeStorageUrl(meta.whoWeAre?.imageMain) || images['about-office'].url,
-    imageSecondary: normalizeStorageUrl(meta.whoWeAre?.imageSecondary) || images['about-team-work'].url,
+    imageMain: normalizeStorageUrl(meta.whoWeAre?.imageMain) || (images as any)['about-office'].url,
+    imageSecondary: normalizeStorageUrl(meta.whoWeAre?.imageSecondary) || (images as any)['about-team-work'].url,
     pillars: (meta.whoWeAre?.pillars && meta.whoWeAre.pillars.length > 0) ? meta.whoWeAre.pillars : [
       { title: 'Our Mission', desc: 'To empower businesses with reliable and innovative technology solutions.', icon: 'Target' },
       { title: 'Our Vision', desc: 'To be a global leader in digital transformation for businesses of all sizes.', icon: 'Eye' },
@@ -176,16 +175,16 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
   };
 
   const techStack = [
-    { name: 'Next.js', img: images['tech-nextjs'] },
-    { name: 'React', img: images['tech-react'] },
-    { name: 'Node.js', img: images['tech-nodejs'] },
-    { name: 'Firebase', img: images['tech-firebase'] },
-    { name: 'AWS', img: images['tech-aws'] },
-    { name: 'Google Cloud', img: images['tech-gcloud'] },
-    { name: 'Stripe', img: images['tech-stripe'] },
-    { name: 'MongoDB', img: images['tech-mongodb'] },
-    { name: 'Vercel', img: images['tech-vercel'] },
-    { name: 'Docker', img: images['tech-docker'] },
+    { name: 'Next.js', img: (images as any)['tech-nextjs'] },
+    { name: 'React', img: (images as any)['tech-react'] },
+    { name: 'Node.js', img: (images as any)['tech-nodejs'] },
+    { name: 'Firebase', img: (images as any)['tech-firebase'] },
+    { name: 'AWS', img: (images as any)['tech-aws'] },
+    { name: 'Google Cloud', img: (images as any)['tech-gcloud'] },
+    { name: 'Stripe', img: (images as any)['tech-stripe'] },
+    { name: 'MongoDB', img: (images as any)['tech-get-mongodb'] },
+    { name: 'Vercel', img: (images as any)['tech-vercel'] },
+    { name: 'Docker', img: (images as any)['tech-docker'] },
   ];
 
   if ((loading || !hasMounted) && !dataOverride && nodes.length === 0) {
@@ -419,7 +418,9 @@ export default function AboutPage({ dataOverride }: { dataOverride?: any }) {
               <div key={i} className="group flex flex-col items-center gap-3">
                  <div className="w-16 h-16 rounded-2xl bg-secondary/30 border border-border/40 flex items-center justify-center p-3 group-hover:scale-110 group-hover:border-primary/40 transition-all duration-500 shadow-sm">
                     <div className="relative w-full h-full">
-                       <Image src={tech.img.url} alt={tech.name} fill className="object-contain" unoptimized />
+                       {tech.img?.url && (
+                          <Image src={tech.img.url} alt={tech.name} fill className="object-contain" unoptimized />
+                       )}
                     </div>
                  </div>
                  <span className="text-[9px] font-black uppercase tracking-widest opacity-40 group-hover:opacity-100 transition-opacity">{tech.name}</span>
