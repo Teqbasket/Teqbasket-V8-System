@@ -19,14 +19,10 @@ import { useTheme } from 'next-themes';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Clients Section - EXACT DESIGN v6.0
+ * APN Clients Section - EXACT DESIGN v6.1
  * 
  * Orchestrates a high-fidelity two-column layout matching the provided specification.
- * Features:
- * - Strategic narrative on the left with green accent node.
- * - Kinetic rounded-square orbit on the right.
- * - Dynamic registry synchronization with multi-track expansion logic.
- * - Upright Identity Protocol: Logos remain level during movement.
+ * RECALIBRATED: Reduced top padding to eliminate excessive white space.
  */
 
 export function ClientsOrbitSection() {
@@ -87,7 +83,7 @@ export function ClientsOrbitSection() {
   }
 
   return (
-    <section className="py-24 md:py-32 relative overflow-hidden bg-background" id="clients">
+    <section className="pt-0 pb-24 md:pb-32 relative overflow-hidden bg-background" id="clients">
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-16 lg:gap-24 items-center">
         
         {/* LEFT COLUMN: STRATEGIC NARRATIVE (EXACT DESIGN) */}
@@ -102,7 +98,7 @@ export function ClientsOrbitSection() {
               </p>
            </div>
 
-           <p className="text-sm md:text-base text-muted-foreground leading-relaxed font-medium max-w-xl mx-auto lg:mx-0">
+           <p className="text-sm md:text-base text-muted-foreground leading-relaxed font-medium max-xl mx-auto lg:mx-0">
               Every business has its own customers, challenges, and plans for growth. We work closely with our clients to understand what they need, then design and deliver digital solutions that fit their workflows and budget. From the first discussion through launch and ongoing support, we aim to make technology useful, dependable, and ready to grow with them.
            </p>
 
