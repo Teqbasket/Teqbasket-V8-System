@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -102,9 +101,9 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v6.1
+ * APN Chat Hub Mesh - MISSION COMMAND v6.2
  * 
- * Features: Concurrent Acceptance, REASSIGNMENT, and MISSION TRANSFER.
+ * Synchronized with the participants registry index.
  */
 
 interface ChatHubMeshProps {
@@ -143,7 +142,11 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
   const roomConstraints = useMemo(() => {
     if (!user) return [where('isDeleted', '==', true)];
-    return [where('participants', 'array-contains', user.uid)];
+    return [
+      where('participants', 'array-contains', user.uid),
+      where('isDeleted', '==', false),
+      orderBy('updatedAt', 'desc')
+    ];
   }, [user?.uid]);
 
   const { data: rooms, loading: roomsLoading } = useQueryMesh<any>('chatRooms', roomConstraints, 50, permissionsLoaded);
@@ -358,7 +361,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
             </div>
           </CardHeader>
           
-          <CardContent className="flex-1 overflow-y-auto p-2 md:p-3 custom-scrollbar space-y-1">
+          <CardContent className="flex-1 p-2 md:p-3 space-y-1 overflow-y-auto custom-scrollbar">
             {roomsLoading ? (
               <div className="flex flex-col items-center justify-center p-12 space-y-4 opacity-40">
                 <Loader2 className="w-6 h-6 animate-spin text-primary" />
@@ -710,7 +713,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                     </div>
                     <footer className="p-6 pt-0">
                        <div className="p-4 bg-primary/5 rounded-2xl border border-primary/20 flex gap-3">
-                          <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+                          <ShieldCheck className="w-4 h-4 text-primary" />
                           <p className="text-[8px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">
                              Privacy Sentinel: Raw IP nodes are forensicially masked from personnel viewports.
                           </p>
@@ -725,7 +728,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
       {/* --- MISSION TRANSFER DIALOG --- */}
       <Dialog open={isTransferDialogOpen} onOpenChange={setIsTransferDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <Send className="w-10 h-10 text-primary" />
@@ -791,7 +794,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
       {/* Reassign Dialog */}
       <Dialog open={isReassignDialogOpen} onOpenChange={setIsReassignDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
+        <DialogContent className="glass-card border-none max-lg rounded-[2.5rem] p-12 shadow-3xl">
           <DialogHeader className="space-y-4 text-center">
              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                 <Gavel className="w-10 h-10 text-primary" />
