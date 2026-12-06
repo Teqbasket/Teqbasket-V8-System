@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -85,6 +84,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
 import { recordHeartbeat } from '@/app/actions/presence-ops';
+import { NotificationBell } from '@/components/notifications/notification-bell';
+import { NotificationToastListener } from '@/components/notifications/notification-toast-listener';
 
 interface NavItem {
   icon: any;
@@ -330,6 +331,9 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row relative">
       <div className="fixed inset-0 -z-10 liquid-mesh opacity-10 pointer-events-none" />
+      
+      {/* 🔔 NOTIFICATION SENTINEL */}
+      <NotificationToastListener notifications={notifications} />
 
       {/* MOBILE HEADER */}
       <header className="md:hidden sticky top-0 z-[100] h-16 px-4 flex items-center justify-between bg-background/80 backdrop-blur-xl border-b border-border/50">
@@ -341,12 +345,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           )}
         </Link>
         <div className="flex items-center gap-2">
-           <Link href="/dashboard/reminders">
-              <Button variant="ghost" size="icon" className="relative h-10 w-10">
-                 <LucideBell className="w-5 h-5" />
-                 {notifications.length > 0 && <span className="absolute top-2 right-2 h-2.5 w-2.5 bg-destructive rounded-full border-2 border-background animate-pulse" />}
-              </Button>
-           </Link>
+           {user && <NotificationBell notifications={notifications} uid={user.uid} />}
            <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(true)}><LucideMenu className="w-6 h-6" /></Button>
         </div>
       </header>
@@ -432,12 +431,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Registry Online</span>
               </div>
               
-              <Link href="/dashboard/reminders">
-                <Button variant="ghost" size="icon" className="h-11 w-11 rounded-2xl border border-border/50 relative">
-                   <LucideBell className="w-5 h-5" />
-                   {notifications.length > 0 && <span className="absolute top-2.5 right-2.5 h-2.5 w-2.5 bg-destructive rounded-full border-2 border-background animate-pulse" />}
-                </Button>
-              </Link>
+              {user && <NotificationBell notifications={notifications} uid={user.uid} />}
            </div>
         </header>
 
