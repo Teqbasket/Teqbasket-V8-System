@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { 
   ClipboardList, 
-  Search, 
+  Search as SearchIcon, 
   Filter, 
   Plus, 
   ArrowUpRight, 
@@ -19,11 +19,11 @@ import {
   History as HistoryIcon,
   MoreVertical,
   ChevronRight,
-  User,
+  User as UserIcon,
   Timer,
   ShieldCheck,
   Target,
-  FileText,
+  FileText as FileTextIcon,
   RotateCcw,
   Terminal,
   ExternalLink,
@@ -62,7 +62,6 @@ import {
   List,
   ListTodo,
   Link as LinkIcon,
-  File as FileIcon,
   Settings2
 } from 'lucide-react';
 import Link from 'next/link';
@@ -116,8 +115,8 @@ const TASK_PRIORITY_OPTIONS = [
 
 const ICON_MAP: Record<string, any> = {
   Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
-  Palette, Search, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
-  MessageSquare, FileText, Zap, Target, Code, Binary, Briefcase
+  Palette, SearchIcon, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
+  MessageSquare, FileTextIcon, Zap, Target, Code, Binary, Briefcase
 };
 
 export default function GlobalTaskRegistry() {
@@ -141,7 +140,6 @@ export default function GlobalTaskRegistry() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // --- REGISTRY CONSTRAINTS ---
   const taskConstraints = useMemo(() => {
     if (!profile || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
@@ -152,8 +150,8 @@ export default function GlobalTaskRegistry() {
   }, [isStaffMember, profile, permissionsLoaded]);
 
   const { data: tasks, loading: loadingTasks, error: errorTasks } = useQueryMesh<any>('tasks', taskConstraints, 200, permissionsLoaded);
-  const { data: projects, loading: loadingProjects } = useFetchMesh<any>('projects', [], 100, permissionsLoaded);
-  const { data: staff, loading: loadingStaff } = useFetchMesh<any>('staff_members', [], 100, isStaffMember);
+  const { data: projects } = useFetchMesh<any>('projects', [], 100, permissionsLoaded);
+  const { data: staff } = useFetchMesh<any>('staff_members', [], 100, isStaffMember);
   const { data: clients } = useFetchMesh<any>('clients', [], 100, isStaffMember);
 
   const [form, setForm] = useState({
@@ -256,10 +254,6 @@ export default function GlobalTaskRegistry() {
     });
   };
 
-  const handleTitleChange = (title: string) => {
-    setForm(prev => ({ ...prev, title }));
-  };
-
   const addChecklistItem = () => {
     if (!checklistInput.trim()) return;
     setForm(prev => ({
@@ -270,22 +264,22 @@ export default function GlobalTaskRegistry() {
   };
 
   const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user) return;
+    const fileNode = e.target.files?.[0];
+    if (!fileNode || !user) return;
     
     setUploadProgress(1);
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', fileNode);
     
     try {
       const result = await propagateMediaToRemote(formData, 'MEDIA');
       if (result.success && result.url) {
         const attachment = {
           id: Math.random().toString(36).slice(2),
-          fileName: file.name,
+          fileName: fileNode.name,
           url: result.url,
-          size: file.size,
-          mimeType: file.type,
+          size: fileNode.size,
+          mimeType: fileNode.type,
           uploadedBy: user.uid,
           uploadedAt: new Date().toISOString()
         };
@@ -327,28 +321,9 @@ export default function GlobalTaskRegistry() {
     return { status: 'success', msg: 'No workload issues. Assignees are within acceptable workload.' };
   }, [form.assignees, workloadMesh]);
 
-  const renderDiagnosticPanel = (error: any) => {
-    if (!error || !isStaffMember) return null;
-    const msg = error.message || '';
-    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
-    const errorCode = (error as any).code || 'FIRESTORE_EXCEPTION';
+  if (!permissionsLoaded) return <div className="flex items-center justify-center p-24"><Loader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
-    return (
-      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
-        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
-           <Terminal className="w-6 h-6 text-destructive" />
-           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
-        </div>
-        <div className="p-4 bg-background/5 rounded-xl border border-border/10">
-           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{error.message}</p>
-        </div>
-        <div className="flex gap-4">
-           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"><ExternalLink className="w-4 h-4" /> Create Index</Button>}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(JSON.stringify({ code: errorCode, message: error.message }, null, 2)); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 text-[10px] font-black uppercase"><Copy className="w-4 h-4" /> Copy Error</Button>
-        </div>
-      </div>
-    );
-  };
+  if (!isStaffMember && !permissionsLoaded) return null;
 
   return (
     <div className="space-y-8 md:space-y-12 pb-32 animate-fade-in-up">
@@ -371,7 +346,7 @@ export default function GlobalTaskRegistry() {
 
       <Card className="border-none glass-card p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div className="relative"><Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Query task..." className="pl-12 h-11 rounded-xl bg-background/50 border-border/50" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
+          <div className="relative"><SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Query task..." className="pl-12 h-11 rounded-xl bg-background/50 border-border/50" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
           <Select value={projectFilter} onValueChange={setProjectFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Projects" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL PROJECTS</SelectItem>{projects.map(p => <SelectItem key={p.id} value={p.id}>{(p.title || 'Untitled').toUpperCase()}</SelectItem>)}</SelectContent></Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Statuses" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL STATUSES</SelectItem>{TASK_STATUS_OPTIONS.map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}</SelectContent></Select>
           <Select value={priorityFilter} onValueChange={setPriorityFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Priorities" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL PRIORITIES</SelectItem>{TASK_PRIORITY_OPTIONS.map(p => (<SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>))}</SelectContent></Select>
@@ -410,7 +385,7 @@ export default function GlobalTaskRegistry() {
                           </div>
                           <div>
                             <p className="font-bold text-sm truncate max-w-[200px]">{t.title}</p>
-                            <p className="text-[9px] font-mono opacity-40 uppercase">{t.displayId}</p>
+                            <p className="text-[9px] font-mono opacity-60 uppercase">{t.displayId}</p>
                           </div>
                         </div>
                       </TableCell>
@@ -491,7 +466,7 @@ export default function GlobalTaskRegistry() {
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-primary">Task Title <span className="text-destructive">*</span></Label>
-                      <Input placeholder="Enter a clear and concise task title" value={form.title} onChange={e => handleTitleChange(e.target.value)} className="h-11 rounded-xl bg-background border-border shadow-inner" />
+                      <Input placeholder="Enter a clear and concise task title" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-11 rounded-xl bg-background border-border shadow-inner" />
                       <div className="flex justify-end"><span className="text-[8px] font-black text-muted-foreground uppercase opacity-40">{form.title.length} / 120</span></div>
                    </div>
                 </div>
@@ -508,7 +483,7 @@ export default function GlobalTaskRegistry() {
                          <div className="flex gap-1">
                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><Bold className="w-3.5 h-3.5" /></Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><Italic className="w-3.5 h-3.5" /></Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg underline"><FileText className="w-3.5 h-3.5" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg underline"><FileTextIcon className="w-3.5 h-3.5" /></Button>
                          </div>
                          <div className="h-4 w-px bg-border/40" />
                          <div className="flex gap-1">
@@ -540,7 +515,7 @@ export default function GlobalTaskRegistry() {
                       <Label className="text-[10px] font-black uppercase opacity-60">Client <span className="text-destructive">*</span></Label>
                       <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
                          <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/50">
-                            <div className="flex items-center gap-3"><User className="w-4 h-4 opacity-40" /><SelectValue placeholder="Select Client Entity" /></div>
+                            <div className="flex items-center gap-3"><UserIcon className="w-4 h-4 opacity-40" /><SelectValue placeholder="Select Client Entity" /></div>
                          </SelectTrigger>
                          <SelectContent className="rounded-xl">
                             {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
@@ -612,7 +587,7 @@ export default function GlobalTaskRegistry() {
                       )}>
                          <div className="flex items-center gap-4">
                             <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", workloadStatus.status === 'success' ? "bg-green-500 text-white border-green-400" : "bg-orange-500 text-white border-orange-400")}>
-                               {workloadStatus.status === 'success' ? <Check className="w-5 h-5" strokeWidth={4} /> : <TriangleAlert className="w-5 h-5" />}
+                               {workloadStatus.status === 'success' ? <CheckIcon className="w-5 h-5" strokeWidth={4} /> : <TriangleAlert className="w-5 h-5" />}
                             </div>
                             <div className="space-y-1">
                                <p className="text-sm font-black uppercase tracking-tight leading-none">{workloadStatus.msg.split('.')[0]}.</p>
@@ -683,20 +658,6 @@ export default function GlobalTaskRegistry() {
                          <Input type="number" placeholder="e.g. 8.0" value={form.estimatedHours} onChange={e => setForm({...form, estimatedHours: e.target.value})} className="pl-10 h-11 rounded-xl bg-secondary/10 border-border/50 text-[10px] font-bold" />
                       </div>
                    </div>
-                </div>
-
-                <div className="space-y-2">
-                   <div className="flex items-center gap-2">
-                      <Label className="text-[10px] font-black uppercase opacity-60">Dependencies</Label>
-                      <Info className="w-3 h-3 opacity-20" />
-                   </div>
-                   <Select value={form.dependencies[0]} onValueChange={v => setForm({...form, dependencies: [v]})}>
-                      <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/50"><SelectValue placeholder="Select dependent task(s)" /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                         {tasks.filter(t => t.id !== form.id).map(t => <SelectItem key={t.id} value={t.id}>{t.displayId} - {t.title}</SelectItem>)}
-                      </SelectContent>
-                   </Select>
-                   <p className="text-[9px] font-bold text-muted-foreground uppercase opacity-40 ml-1 mt-1">This task may depend on the completion of other task(s).</p>
                 </div>
              </div>
 
@@ -783,7 +744,7 @@ export default function GlobalTaskRegistry() {
                    <div className="space-y-2">
                       <div className="flex items-center gap-2"><Label className="text-[10px] font-black uppercase opacity-60">Creator</Label><Info className="w-3 h-3 opacity-20" /></div>
                       <div className="flex items-center gap-4 p-3 bg-secondary/5 rounded-xl border border-border/50">
-                         <User className="w-4 h-4 opacity-30" />
+                         <UserIcon className="w-4 h-4 opacity-30" />
                          <span className="text-xs font-bold text-muted-foreground">Current User (Auto)</span>
                       </div>
                    </div>
