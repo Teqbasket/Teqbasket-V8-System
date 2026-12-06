@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   ShieldCheck as LucideShieldCheck, 
@@ -8,7 +8,8 @@ import {
   Target as LucideTarget,
   Building2 as LucideBuilding2,
   Cpu as LucideCpu,
-  Layers as LucideLayers
+  Layers as LucideLayers,
+  ChevronRight as LucideChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -20,19 +21,56 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 
 /**
- * APN Clients Technical Mesh - STABILIZED v2.0
+ * APN Clients Kinetic Mesh - SQUARE ORBIT v3.0
  * 
- * Orchestrates a high-fidelity, static discovery mesh for any number of partners.
- * Center Node: APN Corporate Hub.
- * Surrounding Mesh: Responsive rows of client identity nodes.
- * ENFORCEMENT: No rotation, increased scale, and automatic expansion.
+ * Orchestrates a high-fidelity rounded-square orbit animation.
+ * Center Node: APN Corporate Hub (Fixed).
+ * Orbiting Nodes: Client Identity Tiles (Upright).
+ * Multi-Track: Automatically adds outer tracks as nodes increase.
  */
+
+// --- TECHNICAL HELPER: Square Path Logic ---
+// Calculates the [x, y] coordinates on a square perimeter based on normalized progress (0 to 1)
+const getSquarePosition = (progress: number, radius: number) => {
+  const p = progress % 1;
+  const side = radius * 2;
+  const perimeter = side * 4;
+  const d = p * perimeter;
+
+  let x, y;
+  if (d < side) {
+    // Top Edge: Left to Right
+    x = d - radius;
+    y = -radius;
+  } else if (d < side * 2) {
+    // Right Edge: Top to Bottom
+    x = radius;
+    y = (d - side) - radius;
+  } else if (d < side * 3) {
+    // Bottom Edge: Right to Left
+    x = radius - (d - side * 2);
+    y = radius;
+  } else {
+    // Left Edge: Bottom to Top
+    x = -radius;
+    y = radius - (d - side * 3);
+  }
+  return { x, y };
+};
 
 export function ClientsOrbitSection() {
   const { theme } = useTheme();
+  const [windowWidth, setWindowWidth] = useState(1200);
 
-  // 1. Registry Handshake: Client Logos (Real-time Mesh)
-  // Fetches all published clients without the legacy 6-node limit
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setWindowWidth(window.innerWidth);
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // 1. Registry Handshake: Client Logos
   const { data: clients, loading: loadingClients } = useQueryMesh<any>(
     'managed_content',
     [
@@ -41,10 +79,10 @@ export function ClientsOrbitSection() {
       where('isDeleted', '==', false),
       orderBy('displayOrder', 'asc')
     ],
-    100 // Scale support for up to 100 partners
+    40
   );
 
-  // 2. Registry Handshake: Section Configuration
+  // 2. Registry Handshake: Branding
   const { data: config } = useDocMesh<any>('managed_content', 'clients-configuration');
   const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
 
@@ -56,31 +94,49 @@ export function ClientsOrbitSection() {
     description: 'Every business has its own customers, challenges, and plans for growth. We work closely with our clients to understand what they need, then design and deliver digital solutions that fit their workflows and budget.'
   };
 
+  // 3. Multi-Track Resolution
+  const tracks = useMemo(() => {
+    if (clients.length === 0) return [];
+    const result = [];
+    const itemsPerTrack = [8, 12, 20]; // 8 on inner, 12 on middle, etc.
+    let processed = 0;
+    
+    for (let i = 0; i < itemsPerTrack.length && processed < clients.length; i++) {
+      const count = itemsPerTrack[i];
+      result.push(clients.slice(processed, processed + count));
+      processed += count;
+    }
+    return result;
+  }, [clients]);
+
+  const baseRadius = windowWidth < 768 ? 130 : 240;
+  const trackGap = windowWidth < 768 ? 80 : 140;
+
   if (loadingClients && clients.length === 0) {
     return (
       <div className="py-24 flex flex-col items-center gap-4 opacity-40">
         <LucideLoader2 className="w-10 h-10 animate-spin text-primary" />
-        <span className="text-[10px] font-black uppercase tracking-widest">Syncing Reputation Mesh...</span>
+        <span className="text-[10px] font-black uppercase tracking-widest">Synchronizing Orbit...</span>
       </div>
     );
   }
 
   return (
     <section className="py-24 md:py-32 relative overflow-hidden bg-background" id="clients-mesh">
-      {/* Background Atmospheric Glow - Static Mesh */}
+      {/* Atmosphere Layer */}
       <div className="absolute inset-0 z-0">
          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80%] h-[80%] bg-primary/5 rounded-full blur-[120px] opacity-40" />
       </div>
 
       <div className="max-w-7xl mx-auto px-6 space-y-20 relative z-10">
         
-        {/* PHASE 1: STRATEGIC NARRATIVE - Centered for Impact */}
+        {/* PHASE 1: STRATEGIC NARRATIVE */}
         <div className="text-center space-y-6 max-w-4xl mx-auto animate-fade-in-up">
            <div className="flex flex-col items-center gap-4">
               <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 px-6 py-2 font-black uppercase tracking-[0.4em] text-[10px] shadow-sm">
                  <LucideLayers className="w-3.5 h-3.5 mr-2" /> Global Partner Network
               </Badge>
-              <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase font-headline leading-tight text-foreground">
+              <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase font-headline leading-tight">
                  {content.heading}
               </h2>
            </div>
@@ -92,74 +148,107 @@ export function ClientsOrbitSection() {
            </p>
         </div>
 
-        {/* PHASE 2: TECHNICAL IDENTITY MESH */}
-        <div className="space-y-12 flex flex-col items-center">
+        {/* PHASE 2: KINETIC ORBIT MESH */}
+        <div className="relative flex items-center justify-center py-20 min-h-[500px] md:min-h-[700px]">
            
-           {/* Center Anchor: APN Hub */}
-           <div className="w-full flex justify-center animate-fade-in-up">
-              <div className="w-72 md:w-80 lg:w-96 h-32 md:h-40 flex items-center justify-center bg-white dark:bg-slate-900 p-8 rounded-[3rem] border-4 border-primary/10 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] group transition-all duration-700 hover:border-primary/40 relative overflow-hidden">
-                 <div className="absolute inset-0 bg-primary/[0.01] group-hover:bg-primary/[0.03] transition-colors" />
-                 <div className="relative w-full h-full">
-                    {brandLogoUrl ? (
-                       <Image 
-                         src={brandLogoUrl} 
-                         alt="APN WebWorks" 
-                         fill 
-                         className="object-contain" 
-                         unoptimized 
-                       />
-                    ) : (
-                       <div className="flex items-center gap-4">
-                          <LucideCpu className="w-10 h-10 text-primary" />
-                          <span className="text-2xl font-black uppercase tracking-tighter">APN CORE</span>
-                       </div>
-                    )}
-                 </div>
+           {/* 🛡️ CENTER HUB (FIXED) */}
+           <div className="relative z-30 w-64 md:w-80 h-32 md:h-40 flex items-center justify-center bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border-4 border-primary/10 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] group transition-all duration-700 hover:border-primary/40 overflow-hidden">
+              <div className="absolute inset-0 bg-primary/[0.01] group-hover:bg-primary/[0.03] transition-colors" />
+              <div className="relative w-full h-full">
+                 {brandLogoUrl ? (
+                    <Image 
+                      src={brandLogoUrl} 
+                      alt="APN WebWorks" 
+                      fill 
+                      className="object-contain" 
+                      unoptimized 
+                    />
+                 ) : (
+                    <div className="flex items-center gap-4">
+                       <LucideCpu className="w-10 h-10 text-primary" />
+                       <span className="text-2xl font-black uppercase tracking-tighter">APN HUB</span>
+                    </div>
+                 )}
               </div>
            </div>
 
-           {/* Partners Mesh: Flexible Rows */}
-           <div className="w-full flex flex-wrap justify-center items-center gap-6 md:gap-10 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-              {clients.map((client: any, idx: number) => {
-                const logoUrl = normalizeStorageUrl(client.image);
-                return (
-                  <Link 
-                    key={client.id} 
-                    href={client.websiteUrl || '#'} 
-                    target="_blank" 
-                    className={cn(
-                      "block transition-all duration-500 hover:-translate-y-2",
-                      !client.websiteUrl && "pointer-events-none"
-                    )}
-                  >
-                    <div className="group relative flex flex-col items-center">
-                       <div className="w-24 h-24 md:w-32 md:h-32 p-6 md:p-8 bg-white dark:bg-slate-800 rounded-[2rem] md:rounded-[2.5rem] shadow-xl flex items-center justify-center border border-border/50 hover:border-primary/40 transition-all duration-700 bg-opacity-80 backdrop-blur-xl">
-                          {logoUrl ? (
-                            <div className="relative w-full h-full transition-transform duration-700 group-hover:scale-110">
-                               <Image 
-                                 src={logoUrl} 
-                                 alt={client.title} 
-                                 fill 
-                                 className="object-contain" 
-                                 unoptimized 
-                               />
-                            </div>
-                          ) : (
-                            <LucideBuilding2 className="w-10 h-10 text-muted-foreground/20" />
+           {/* 🛰️ ORBITING TRACKS */}
+           {tracks.map((trackItems, trackIdx) => {
+             const currentRadius = baseRadius + (trackIdx * trackGap);
+             const duration = 40 + (trackIdx * 20); // Outer tracks move slower
+             
+             return (
+               <React.Fragment key={`track-${trackIdx}`}>
+                  {/* Visual Path Guide */}
+                  <div 
+                    className="absolute border border-primary/5 rounded-[4rem] z-0 pointer-events-none"
+                    style={{ 
+                      width: currentRadius * 2, 
+                      height: currentRadius * 2,
+                    }} 
+                  />
+
+                  {trackItems.map((client: any, itemIdx: number) => {
+                    const logoUrl = normalizeStorageUrl(client.image);
+                    const offset = itemIdx / trackItems.length;
+                    
+                    return (
+                      <motion.div
+                        key={client.id}
+                        className="absolute z-20"
+                        animate={{
+                          offsetDistance: ["0%", "100%"]
+                        }}
+                        transition={{
+                          duration,
+                          repeat: Infinity,
+                          ease: "linear"
+                        }}
+                        style={{
+                          width: windowWidth < 768 ? 72 : 112,
+                          height: windowWidth < 768 ? 72 : 112,
+                          offsetPath: `path('M ${-currentRadius},${-currentRadius} L ${currentRadius},${-currentRadius} L ${currentRadius},${currentRadius} L ${-currentRadius},${currentRadius} Z')`,
+                          offsetRotate: "0deg", // ENFORCEMENT: Strictly upright
+                          offsetDistance: `${offset * 100}%`
+                        }}
+                      >
+                        <Link 
+                          href={client.websiteUrl || '#'} 
+                          target="_blank"
+                          className={cn(
+                            "block w-full h-full group transition-all duration-500",
+                            !client.websiteUrl && "pointer-events-none"
                           )}
-                       </div>
-                       
-                       {/* Identity Floating Label */}
-                       <div className="absolute -bottom-10 opacity-0 group-hover:opacity-100 transition-all duration-500 pointer-events-none z-20">
-                          <Badge variant="secondary" className="bg-background/95 backdrop-blur-md px-4 py-1.5 rounded-full border border-primary/20 text-[9px] font-black uppercase tracking-widest shadow-2xl whitespace-nowrap">
-                             {client.title}
-                          </Badge>
-                       </div>
-                    </div>
-                  </Link>
-                );
-              })}
-           </div>
+                        >
+                          <div className="w-full h-full p-4 md:p-6 bg-white dark:bg-slate-800 rounded-2xl md:rounded-[2rem] shadow-xl flex items-center justify-center border border-border/50 hover:border-primary/40 transition-all duration-700 bg-opacity-80 backdrop-blur-xl">
+                             {logoUrl ? (
+                               <div className="relative w-full h-full transition-transform duration-700 group-hover:scale-110">
+                                  <Image 
+                                    src={logoUrl} 
+                                    alt={client.title} 
+                                    fill 
+                                    className="object-contain" 
+                                    unoptimized 
+                                  />
+                               </div>
+                             ) : (
+                               <LucideBuilding2 className="w-8 h-8 text-muted-foreground/20" />
+                             )}
+
+                             {/* Dynamic Tooltip Label */}
+                             <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-all duration-500 pointer-events-none">
+                                <Badge variant="secondary" className="bg-background/95 backdrop-blur-md px-3 py-1 rounded-full border border-primary/20 text-[8px] font-black uppercase tracking-widest shadow-2xl whitespace-nowrap">
+                                   {client.title}
+                                </Badge>
+                             </div>
+                          </div>
+                        </Link>
+                      </motion.div>
+                    );
+                  })}
+               </React.Fragment>
+             );
+           })}
         </div>
 
         {/* Phase 3: Verification Mesh */}
@@ -175,6 +264,11 @@ export function ClientsOrbitSection() {
            </div>
         </div>
       </div>
+
+      <style jsx global>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
     </section>
   );
 }
