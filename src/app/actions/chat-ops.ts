@@ -10,10 +10,11 @@ import * as admin from 'firebase-admin';
 import type { ChatRoomType } from '@/types/domain';
 
 /**
- * APN Chat Orchestration Kernel - MISSION COMMAND v8.0
+ * APN Chat Orchestration Kernel - MISSION COMMAND v9.0
  * 
  * Orchestrates clinical stabilization of real-time communication nodes.
  * Features: Atomic Acceptance, Mission Transfer, and Visitor Real-time Sync.
+ * UPDATED: Sanitized error handling for AI connectivity anomalies.
  */
 
 export async function initializeChatRoom(data: {
@@ -105,7 +106,6 @@ export async function sendVisitorMessage(params: {
     });
 
     // 2. Intelligence Handshake (AI Flow)
-    // We call the Genkit flow directly from the server action for maximum resilience
     const aiResult = await processVisitorQuery({
       userInput: params.content,
       history: params.history.map(m => ({ 
@@ -115,7 +115,7 @@ export async function sendVisitorMessage(params: {
     });
 
     // 3. Stabilize AI Node in Registry
-    const aiMsgRef = await roomRef.collection('messages').add({
+    await roomRef.collection('messages').add({
       senderId: 'apn-assistant',
       senderName: 'APN Assistant',
       content: aiResult.response,
@@ -137,8 +137,8 @@ export async function sendVisitorMessage(params: {
       }
     };
 
-    if (aiResult.suggestedAction === 'TALK' && aiResult.handoffSummary) {
-      roomUpdate['metadata.handoffSummary'] = aiResult.handoffSummary;
+    if (aiResult.suggestedAction === 'TALK') {
+      roomUpdate['metadata.handoffSummary'] = aiResult.handoffSummary || "Visitor reached a technical dead-end in AI discovery or requested human assistance.";
       roomUpdate['metadata.handoffStatus'] = 'PENDING';
     }
 
@@ -157,7 +157,30 @@ export async function sendVisitorMessage(params: {
 
   } catch (error: any) {
     console.error('[CHAT KERNEL] Visitor Message Failure:', error.message);
-    return { success: false, error: error.message };
+    
+    // SANITIZED FALLBACK: Ensure the registry remains stable even on critical AI failure
+    const fallbackMsg = "The technical assistant is currently experiencing an anomaly. Please request a human orchestrator for immediate discovery.";
+    
+    try {
+      const roomRef = adminDb.collection('chatRooms').doc(params.roomId);
+      await roomRef.collection('messages').add({
+        senderId: 'apn-assistant',
+        senderName: 'APN Assistant',
+        content: fallbackMsg,
+        type: 'text',
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        readBy: [],
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        isDeleted: false
+      });
+      await roomRef.update({ 'metadata.handoffStatus': 'PENDING' });
+    } catch (e) {}
+
+    return { 
+      success: false, 
+      error: fallbackMsg,
+      suggestedAction: 'TALK'
+    };
   }
 }
 

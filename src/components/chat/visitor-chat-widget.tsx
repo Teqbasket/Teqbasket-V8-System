@@ -43,11 +43,10 @@ import { useAudio } from '@/hooks/use-audio';
 import { format } from 'date-fns';
 
 /**
- * APN Visitor Chat Widget - TEXT-ONLY AI HUB v9.0
+ * APN Visitor Chat Widget - TEXT-ONLY AI HUB v9.5
  * 
  * Orchestrates technical discovery with clinical Firestore synchronization.
- * RESTRICTED: Voice messaging decommissioned for public viewports.
- * HARDENED: AI connectivity and real-time mesh synchronized.
+ * HARDENED: Robust error handling for quota exhaustion and AI anomalies.
  */
 
 interface Message {
@@ -233,13 +232,19 @@ export function VisitorChatWidget() {
         }
       }
 
-      await sendVisitorMessage({
+      const result = await sendVisitorMessage({
         roomId: roomId!,
         sessionId,
         content,
         history: messages.map(m => ({ role: m.role, content: m.content }))
       });
+      
       triggerSound('SENT');
+
+      if (result.suggestedAction === 'TALK') {
+        if (result.handoffSummary) setHandoffSummary(result.handoffSummary);
+        setHandoffMode(true);
+      }
 
     } catch (e: any) {
       toast({ variant: 'destructive', title: "Mesh Anomaly", description: e.message });
@@ -267,7 +272,7 @@ export function VisitorChatWidget() {
         visitorEmail: bookingDraft?.email,
         visitorPhone: bookingDraft?.phone,
         preferredContactMethod: bookingDraft?.preferredContactMethod,
-        summary: handoffSummary
+        summary: handoffSummary || "Visitor requested human assistance during AI discovery."
       });
 
       if (result.success && result.roomId) {
@@ -396,34 +401,45 @@ export function VisitorChatWidget() {
                {messagesError ? (
                  <div className="py-12 text-center space-y-6 animate-fade-in-up">
                     <AlertCircle className="w-10 h-10 text-destructive mx-auto" />
-                    <p className="text-[10px] font-black uppercase text-destructive tracking-widest">Registry Sync Interrupted</p>
+                    <p className="text-[10px] font-black uppercase text-destructive tracking-widest text-center px-4">Registry Sync Interrupted. Please refresh or speak with a human orchestrator.</p>
                  </div>
                ) : (
-                 messages.map((msg, idx) => (
-                   <motion.div 
-                      key={msg.id || idx}
-                      initial={{ opacity: 0, x: msg.role === 'user' ? 10 : -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      className={cn("flex flex-col gap-1.5", msg.role === 'user' ? "items-end" : "items-start")}
-                   >
-                      <div className={cn(
-                        "p-4 rounded-2xl text-sm font-medium leading-relaxed max-w-[85%] shadow-sm",
-                        msg.role === 'user' ? "bg-primary text-primary-foreground rounded-[2rem] rounded-tr-none" : "bg-secondary/50 border border-border/50 text-foreground rounded-[2rem] rounded-tl-none"
-                      )}>
-                          {msg.content}
-                      </div>
-                      <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40 px-2">
-                          {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Sync'}
-                      </span>
-                   </motion.div>
-                 ))
+                 messages.map((msg, idx) => {
+                   const isError = msg.content.includes("technical capacity") || msg.content.includes("anomaly");
+                   
+                   return (
+                     <motion.div 
+                        key={msg.id || idx}
+                        initial={{ opacity: 0, x: msg.role === 'user' ? 10 : -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        className={cn("flex flex-col gap-1.5", msg.role === 'user' ? "items-end" : "items-start")}
+                     >
+                        <div className={cn(
+                          "p-4 rounded-2xl text-sm font-medium leading-relaxed max-w-[85%] shadow-sm",
+                          msg.role === 'user' ? "bg-primary text-primary-foreground rounded-[2rem] rounded-tr-none" : 
+                          isError ? "bg-orange-500/10 border border-orange-500/20 text-orange-800 dark:text-orange-200 rounded-[2rem] rounded-tl-none italic" :
+                          "bg-secondary/50 border border-border/50 text-foreground rounded-[2rem] rounded-tl-none"
+                        )}>
+                            {msg.content}
+                        </div>
+                        <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40 px-2">
+                            {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Sync'}
+                        </span>
+                     </motion.div>
+                   );
+                 })
                )}
 
                {handoffMode && (
                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
                     <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 space-y-4">
                        <div className="flex items-center gap-3"><ClipboardList className="w-5 h-5 text-primary" /><p className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Handoff Brief</p></div>
-                       <Textarea value={handoffSummary} onChange={e => setHandoffSummary(e.target.value)} className="min-h-[120px] bg-background/50 border-primary/10 text-xs font-medium leading-relaxed resize-none rounded-2xl" />
+                       <Textarea 
+                        value={handoffSummary} 
+                        onChange={e => setHandoffSummary(e.target.value)} 
+                        className="min-h-[120px] bg-background/50 border-primary/10 text-xs font-medium leading-relaxed resize-none rounded-2xl" 
+                        placeholder="Provide details for human assistance..."
+                       />
                        <div className="flex gap-2">
                           <Button variant="ghost" onClick={() => setHandoffMode(false)} className="flex-1 h-10 text-[9px] font-black uppercase tracking-widest gap-2">Abort</Button>
                           <Button onClick={handleConfirmHandoff} disabled={isLoading} className="flex-2 h-10 bg-primary text-white font-black uppercase text-[9px] tracking-widest gap-2 shadow-lg">

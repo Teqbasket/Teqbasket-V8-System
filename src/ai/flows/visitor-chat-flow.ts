@@ -180,7 +180,6 @@ const visitorChatFlow = ai.defineFlow(
   },
   async input => {
     // SECURE HANDSHAKE: Resolve API Key from the environment kernel
-    // We check both the primary and fallback nodes to ensure absolute connectivity.
     const apiKey = env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
@@ -199,8 +198,23 @@ const visitorChatFlow = ai.defineFlow(
       return output;
     } catch (error: any) {
       console.error('[AI KERNEL] Generation Anomaly:', error.message);
+      
+      let userMessage = "The technical intelligence mesh encountered an unexpected anomaly during resolution.";
+      
+      // PARSE FOR QUOTA OR RATE LIMIT ERRORS
+      // We check for specific keywords in the error message to provide a brand-consistent response
+      const errStr = String(error.message || '').toUpperCase();
+      
+      if (errStr.includes('RESOURCE_EXHAUSTED') || errStr.includes('429') || errStr.includes('QUOTA')) {
+        userMessage = "The technical assistant is currently experiencing a high volume of requests and has reached its technical capacity. Please try again in a few minutes or speak with a human orchestrator for immediate assistance.";
+      } else if (errStr.includes('INDEX')) {
+        userMessage = "The discovery registry is currently undergoing index stabilization. Some technical nodes may be temporarily unreachable.";
+      } else if (errStr.includes('SAFETY')) {
+        userMessage = "I apologize, but I cannot resolve that specific request as it violates the established technical safety protocols. How else can I assist your discovery?";
+      }
+
       return {
-        response: `TECHNICAL ANOMALY: The intelligence mesh encountered an error during resolution: ${error.message}. Please try again or speak with a human orchestrator.`,
+        response: userMessage,
         suggestedAction: 'TALK'
       };
     }
