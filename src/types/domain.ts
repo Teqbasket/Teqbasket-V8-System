@@ -63,6 +63,7 @@ export interface StaffProfile extends BaseEntity {
   designation: string; // Public Role
   photoURL?: string;
   bio: string; // Short Public Bio
+  shortIntro?: string; // High-fidelity pop-up narrative
   category: 'leadership' | 'core-team' | 'advisory';
   socialMesh: SocialMesh; // Only contains links where isVisible: true
   isPublic: boolean;
@@ -174,6 +175,7 @@ export interface HREmployeeProfile extends BaseEntity {
   onboardingStatus: OnboardingStatus;
   skills: string[];
   bio: string; // Full professional bio
+  shortIntro?: string; // Summary for discovery
   compensation: CompensationData; // STRICKLY PRIVATE
   socialMesh?: SocialMesh; // Master list with visibility flags
   leaveBalances: {
@@ -1181,7 +1183,7 @@ export interface MailHealthStats {
 }
 
 // =========================================================================
-// APPOINTMENT & CALENDAR MESH
+// APN_PROJECT_MEMORY
 // =========================================================================
 
 export type AppointmentType = 'ONE_ON_ONE' | 'TEAM_MEETING' | 'CLIENT_SYNC' | 'INTERNAL_REVIEW' | 'OTHER';

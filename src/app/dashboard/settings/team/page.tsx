@@ -51,7 +51,8 @@ import {
   Github,
   Twitter,
   Facebook,
-  Smartphone
+  Smartphone,
+  Quote
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -118,9 +119,9 @@ const SOCIAL_OPTIONS = [
 ];
 
 /**
- * APN Team Management Hub - STABILIZED v5.0
+ * APN Team Management Hub - STABILIZED v5.1
  * Forensicially manage personnel profiles, roles, permissions and account standing.
- * RECALIBRATED: Integrated Public Visibility and Display Order orchestration.
+ * RECALIBRATED: Injected Short Introduction node for discovery pop-ups.
  */
 export default function TeamManagementPage() {
   const { hasPermission, profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -147,6 +148,7 @@ export default function TeamManagementPage() {
     department: '',
     category: 'core-team',
     bio: '',
+    shortIntro: '',
     isPublic: true,
     displayOrder: 0
   });
@@ -281,6 +283,7 @@ export default function TeamManagementPage() {
       department: hr?.department || 'GENERAL_OPS',
       category: member.category || 'core-team',
       bio: hr?.bio || '',
+      shortIntro: hr?.shortIntro || member.shortIntro || '',
       isPublic: member.isPublic ?? true,
       displayOrder: member.displayOrder || 0
     });
@@ -323,6 +326,7 @@ export default function TeamManagementPage() {
         role: profileForm.designation,
         category: profileForm.category,
         bio: profileForm.bio,
+        shortIntro: profileForm.shortIntro,
         isPublic: profileForm.isPublic,
         displayOrder: profileForm.displayOrder,
         socialMesh: { ...socialMesh }
@@ -607,6 +611,18 @@ export default function TeamManagementPage() {
                          <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Designation</Label><Input value={profileForm.designation} onChange={e => setProfileForm({...profileForm, designation: e.target.value})} className="h-12 rounded-xl" /></div>
                          <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Department</Label><Input value={profileForm.department} onChange={e => setProfileForm({...profileForm, department: e.target.value})} className="h-12 rounded-xl" /></div>
                          <div className="space-y-2 col-span-full"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Professional Bio</Label><Textarea value={profileForm.bio} onChange={e => setProfileForm({...profileForm, bio: e.target.value})} className="min-h-[120px] rounded-3xl" /></div>
+                         <div className="space-y-2 col-span-full">
+                            <Label className="text-[9px] font-black uppercase text-primary ml-1 flex items-center gap-2">
+                               <Quote className="w-3 h-3" /> Registry Intro (Short Summary)
+                            </Label>
+                            <Input 
+                              placeholder="Brief identity summary for discovery pop-ups..." 
+                              value={profileForm.shortIntro} 
+                              onChange={e => setProfileForm({...profileForm, shortIntro: e.target.value})} 
+                              className="h-12 rounded-xl"
+                            />
+                            <p className="text-[8px] font-bold text-muted-foreground uppercase ml-1 opacity-60 italic">Projects as hover tooltip on desktop cards.</p>
+                         </div>
                       </div>
                    </div>
 

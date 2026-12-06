@@ -21,7 +21,8 @@ import {
   TrendingUp,
   Award,
   Medal,
-  Crown
+  Crown,
+  Quote
 } from 'lucide-react';
 import { GlassCard } from '@/components/shared/glass';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -32,6 +33,12 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import type { SocialMesh, StaffProfile } from '@/types/domain';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
   <svg 
@@ -108,56 +115,96 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-7xl mx-auto animate-fade-in-up" aria-label="APN Leadership Registry">
-      {displayFounders.map((founder, idx) => (
-        <motion.div
-          key={founder.id || idx}
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: idx * 0.1, duration: 0.8 }}
-          className="w-full"
-        >
-          <GlassCard className={cn(
-            "group p-2.5 flex flex-row items-center gap-5 rounded-full transition-all duration-700 shadow-2xl overflow-hidden w-full h-[96px]",
-            "bg-white/80 dark:bg-[#082A52]/20 border-border/40 dark:border-white/10 hover:border-primary/40 hover:-translate-y-1"
-          )}>
-            {/* Visual Node (Photo) */}
-            <div className="relative shrink-0 flex items-center justify-center">
-              <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-primary via-apn-cyan to-apn-lime opacity-0 group-hover:opacity-100 animate-spin-slow transition-opacity duration-1000" />
-              <Avatar className="h-[72px] w-[72px] rounded-full border-2 border-background relative z-10 shadow-xl transition-all duration-700 group-hover:scale-105">
-                <AvatarImage src={normalizeStorageUrl(founder.photoURL)} className="object-cover transition-all duration-700 group-hover:grayscale-0 grayscale-[0.2]" />
-                <AvatarFallback className="font-black text-lg uppercase bg-primary/10 text-primary">
-                  {founder.name?.charAt(0) || '?'}
-                </AvatarFallback>
-              </Avatar>
-            </div>
-            
-            {/* Information Mesh */}
-            <div className="flex-1 space-y-1.5 min-w-0">
-              <h3 className="font-black text-sm md:text-base uppercase tracking-tight text-foreground truncate leading-none font-headline">
-                {founder.name}
-              </h3>
-              
-              <div className="flex flex-col gap-2">
-                <Badge variant="outline" className={cn("text-[7px] md:text-[8px] font-black uppercase tracking-[0.15em] px-2.5 py-0.5 h-auto rounded-full leading-none border-transparent w-fit shadow-sm", getRoleStyles(founder.designation))}>
-                  {founder.designation}
-                </Badge>
-                
-                <div className="flex items-center gap-3 opacity-60 group-hover:opacity-100 transition-opacity">
-                  {renderSocialMesh(founder.socialMesh)}
-                </div>
-              </div>
-            </div>
+    <TooltipProvider delayDuration={200}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-7xl mx-auto animate-fade-in-up" aria-label="APN Leadership Registry">
+        {displayFounders.map((founder, idx) => (
+          <motion.div
+            key={founder.id || idx}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: idx * 0.1, duration: 0.8 }}
+            className="w-full"
+          >
+            <Tooltip>
+               <TooltipTrigger asChild>
+                  <div className="outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-full">
+                    <GlassCard className={cn(
+                      "group p-2.5 flex flex-row items-center gap-5 rounded-full transition-all duration-700 shadow-2xl overflow-hidden w-full h-[96px]",
+                      "bg-white/80 dark:bg-[#082A52]/20 border-border/40 dark:border-white/10 hover:border-primary/40 hover:-translate-y-1"
+                    )}>
+                      {/* Visual Node (Photo) */}
+                      <div className="relative shrink-0 flex items-center justify-center">
+                        <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-primary via-apn-cyan to-apn-lime opacity-0 group-hover:opacity-100 animate-spin-slow transition-opacity duration-1000" />
+                        <Avatar className="h-[72px] w-[72px] rounded-full border-2 border-background relative z-10 shadow-xl transition-all duration-700 group-hover:scale-105">
+                          <AvatarImage src={normalizeStorageUrl(founder.photoURL)} className="object-cover transition-all duration-700 group-hover:grayscale-0 grayscale-[0.2]" />
+                          <AvatarFallback className="font-black text-lg uppercase bg-primary/10 text-primary">
+                            {founder.name?.charAt(0) || '?'}
+                          </AvatarFallback>
+                        </Avatar>
+                      </div>
+                      
+                      {/* Information Mesh */}
+                      <div className="flex-1 space-y-1.5 min-w-0">
+                        <h3 className="font-black text-sm md:text-base uppercase tracking-tight text-foreground truncate leading-none font-headline">
+                          {founder.name}
+                        </h3>
+                        
+                        <div className="flex flex-col gap-2">
+                          <Badge variant="outline" className={cn("text-[7px] md:text-[8px] font-black uppercase tracking-[0.15em] px-2.5 py-0.5 h-auto rounded-full leading-none border-transparent w-fit shadow-sm", getRoleStyles(founder.designation))}>
+                            {founder.designation}
+                          </Badge>
+                          
+                          <div className="flex items-center gap-3 opacity-60 group-hover:opacity-100 transition-opacity">
+                            {renderSocialMesh(founder.socialMesh)}
+                          </div>
+                        </div>
+                      </div>
 
-            {/* Neural Presence Node */}
-            {founder.status === 'active' && (
-              <div className="pr-6 shrink-0 hidden sm:block">
-                <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_15px_rgba(34,197,94,0.8)]" aria-hidden="true" />
-              </div>
-            )}
-          </GlassCard>
-        </motion.div>
-      ))}
+                      {/* Neural Presence Node */}
+                      {founder.status === 'active' && (
+                        <div className="pr-6 shrink-0 hidden sm:block">
+                          <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_15px_rgba(34,197,94,0.8)]" aria-hidden="true" />
+                        </div>
+                      )}
+                    </GlassCard>
+                  </div>
+               </TooltipTrigger>
+               
+               {/* 🚀 DESKTOP-ONLY DISCOVERY POP-UP */}
+               <TooltipContent 
+                side="top" 
+                sideOffset={15} 
+                className="hidden md:block w-72 p-6 glass-card border-primary/20 bg-apn-navy text-white rounded-[2rem] shadow-[0_30px_70px_rgba(0,0,0,0.4)] animate-in fade-in zoom-in duration-300 z-[100]"
+               >
+                  <div className="space-y-4">
+                     <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                        <div className="space-y-1">
+                           <p className="text-[10px] font-black uppercase tracking-tight text-white">{founder.name}</p>
+                           <p className="text-[8px] font-bold text-apn-cyan uppercase tracking-widest">{founder.designation}</p>
+                        </div>
+                        <Zap className="w-4 h-4 text-apn-lime fill-current" />
+                     </div>
+                     
+                     <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                           <Quote className="w-3 h-3 text-apn-cyan opacity-40" />
+                           <span className="text-[8px] font-black uppercase tracking-widest text-apn-cyan">Identity Brief</span>
+                        </div>
+                        <p className="text-[11px] font-medium leading-relaxed text-white/80 italic">
+                           {founder.shortIntro || "A senior orchestrator within the APN Business OS mesh, focused on high-fidelity technical delivery."}
+                        </p>
+                     </div>
+
+                     <div className="pt-2 flex items-center gap-2">
+                        <ShieldCheck className="w-3 h-3 text-apn-lime" />
+                        <span className="text-[7px] font-black uppercase tracking-[0.2em] text-white/40">Verified Registry Node</span>
+                     </div>
+                  </div>
+               </TooltipContent>
+            </Tooltip>
+          </motion.div>
+        ))}
+      </div>
       
       <style jsx global>{`
         @keyframes spin-slow {
@@ -168,6 +215,6 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
           animation: spin-slow 8s linear infinite;
         }
       `}</style>
-    </div>
+    </TooltipProvider>
   );
 }

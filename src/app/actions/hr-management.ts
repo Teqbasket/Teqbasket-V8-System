@@ -10,7 +10,7 @@ import * as admin from 'firebase-admin';
 import type { HREmployeeProfile, SocialMesh, StaffProfile } from '@/types/domain';
 
 /**
- * APN HR Orchestration Kernel - PRIVACY HARDENED v16.0
+ * APN HR Orchestration Kernel - PRIVACY HARDENED v17.0
  * 
  * Orchestrates clinical synchronization across database layers:
  * 1. hr_employees: Authoritative Private Ledger (Master).
@@ -61,6 +61,7 @@ export async function stabilizeHREmployeeProfile(uid: string, userData: any) {
       onboardingStatus: 'IN_PROGRESS',
       skills: userData.skills || [],
       bio: userData.bio || '',
+      shortIntro: userData.shortIntro || '',
       compensation: {
         baseSalary: 0,
         currency: 'USD',
@@ -151,6 +152,7 @@ export async function updateHRParameters(targetUid: string, data: Partial<HREmpl
     if (data.role) publicUpdate.designation = data.role;
     if (data.photoURL !== undefined) publicUpdate.photoURL = data.photoURL;
     if (data.bio !== undefined) publicUpdate.bio = data.bio;
+    if (data.shortIntro !== undefined) publicUpdate.shortIntro = data.shortIntro;
     if (data.isActive !== undefined) publicUpdate.status = data.isActive ? 'active' : 'offline';
     if (data.category) publicUpdate.category = data.category as any;
     if (data.isPublic !== undefined) publicUpdate.isPublic = data.isPublic;

@@ -142,6 +142,7 @@
         "designation": { "type": "string" },
         "photoURL": { "type": "string" },
         "bio": { "type": "string" },
+        "shortIntro": { "type": "string", "description": "Brief identity summary for discovery pop-ups." },
         "socialMesh": {
           "type": "object",
           "properties": {
