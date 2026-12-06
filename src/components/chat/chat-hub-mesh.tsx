@@ -115,10 +115,10 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub - COMMUNICATION MESH v9.6
+ * APN Chat Hub - COMMUNICATION MESH v9.7
  * 
  * Orchestrates technical discovery with clinical Firestore synchronization.
- * FIXED: Removed invalid Lucide prefixes to satisfy ReferenceError anomalies.
+ * FIXED: Standardized all icon nodes to remove invalid Lucide prefixes.
  */
 
 function AudioPlayerNode({ url, isMe, timestamp }: { url: string; isMe: boolean; timestamp?: any }) {
@@ -204,7 +204,7 @@ interface ChatHubMeshProps {
   showSidebar?: boolean;
 }
 
-export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatHubMeshMeshProps) {
+export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatHubMeshProps) {
   const { user } = useUser();
   const { toast } = useToast();
   const { triggerSound } = useAudio();

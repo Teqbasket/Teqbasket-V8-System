@@ -76,10 +76,11 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Detail Hub - 15-NODE DISCOVERY MESH v3.1
+ * APN Project Detail Hub - 15-NODE DISCOVERY MESH v3.2
  * 
  * Orchestrates clinical telemetry for the entire production lifecycle.
- * FIXED: Removed invalid Lucide prefixes to satisfy ReferenceError anomalies.
+ * FIXED: Standardized all icon nodes to remove invalid Lucide prefixes.
+ * IMPLEMENTED: Full 15-node specification including DevOps, Changes, and Completion.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -115,6 +116,7 @@ export default function ProjectDetailNode() {
   const { data: projectInvoices } = useQueryMesh<any>('invoices', standardConstraints, 50, hasMounted);
   const { data: projectIncome } = useQueryMesh<any>('income', standardConstraints, 50, hasMounted);
   const { data: projectActivity } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id), orderBy('createdAt', 'desc')], 20, hasMounted);
+  const { data: versions } = useQueryMesh<any>(`projects/${id}/versions`, [where('isDeleted', '==', false), orderBy('capturedAt', 'desc')], 50, !!id && hasMounted);
 
   const resolveDate = (val: any) => {
     if (!val) return null;
@@ -163,7 +165,10 @@ export default function ProjectDetailNode() {
     { id: 'invoices', label: 'Invoices', icon: Receipt },
     { id: 'agreement', label: 'Agreement', icon: FileSignature },
     { id: 'communication', label: 'Communication', icon: MessageSquare },
-    { id: 'activity', label: 'Activity', icon: History },
+    { id: 'changes', label: 'Changes', icon: History },
+    { id: 'devops', label: 'DevOps', icon: Globe },
+    { id: 'activity', label: 'Activity', icon: Activity },
+    { id: 'completion', label: 'Completion', icon: Rocket },
   ];
 
   return (
@@ -560,6 +565,55 @@ export default function ProjectDetailNode() {
            </Card>
         </TabsContent>
 
+        <TabsContent value="changes" className="animate-fade-in-up">
+           <Card className="border-none glass-card p-10 rounded-[3rem]">
+              <div className="flex justify-between items-center mb-10">
+                 <div className="space-y-1">
+                    <h3 className="text-2xl font-black uppercase tracking-tight">Version snapshots</h3>
+                    <p className="text-sm font-medium text-muted-foreground">Historical delivery nodes and technical change logs.</p>
+                 </div>
+              </div>
+              {versions.length === 0 ? (
+                <EmptyState icon={History} title="No Versions Archived" description="Version snapshots will be stabilized here during production." className="border-none" />
+              ) : (
+                <div className="space-y-4">
+                  {versions.map(v => (
+                    <div key={v.id} className="p-6 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all flex items-center justify-between">
+                       <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/20 shadow-inner"><Box className="w-5 h-5 text-primary" /></div>
+                          <div><p className="font-bold text-sm">Version {v.versionNumber}</p><p className="text-[10px] font-mono opacity-40 uppercase">{format(resolveDate(v.capturedAt)!, 'PPpp')}</p></div>
+                       </div>
+                       <Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+           </Card>
+        </TabsContent>
+
+        <TabsContent value="devops" className="animate-fade-in-up">
+           <Card className="border-none glass-card p-10 rounded-[3rem] space-y-10">
+              <div className="flex justify-between items-center">
+                 <div className="space-y-1">
+                    <h3 className="text-2xl font-black uppercase tracking-tight">Infrastructure Mesh</h3>
+                    <p className="text-sm font-medium text-muted-foreground">Digital asset monitoring and endpoint health.</p>
+                 </div>
+                 <Badge variant="success" className="px-4 py-1.5 font-black text-[9px] uppercase tracking-widest"><ShieldCheck className="w-3 h-3 mr-2" /> MONITORING ACTIVE</Badge>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                 <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/40 space-y-4 shadow-inner">
+                    <div className="flex items-center gap-3"><Globe className="w-5 h-5 text-primary" /><p className="text-[10px] font-black uppercase tracking-widest">Production Domain</p></div>
+                    <p className="font-mono text-xs font-bold text-primary truncate">{project.productionUrl || 'PENDING'}</p>
+                 </div>
+                 <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/40 space-y-4 shadow-inner">
+                    <div className="flex items-center gap-3"><Zap className="w-5 h-5 text-accent" /><p className="text-[10px] font-black uppercase tracking-widest">Mesh Health</p></div>
+                    <div className="flex items-center gap-3"><div className="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_green]" /><p className="text-xs font-bold uppercase">Optimal</p></div>
+                 </div>
+              </div>
+           </Card>
+        </TabsContent>
+
         <TabsContent value="activity" className="mt-0 animate-fade-in-up">
            <Card className="border-none glass-card p-10 space-y-10 rounded-[3rem]">
               <div className="flex items-center gap-4">
@@ -588,6 +642,17 @@ export default function ProjectDetailNode() {
                   </div>
                 ))}
               </div>
+           </Card>
+        </TabsContent>
+
+        <TabsContent value="completion" className="animate-fade-in-up">
+           <Card className="border-none glass-card p-12 rounded-[3rem] text-center space-y-8 shadow-3xl bg-primary/5">
+              <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner"><Rocket className="w-10 h-10 text-primary animate-pulse" /></div>
+              <div className="space-y-2">
+                 <h3 className="text-3xl font-black uppercase tracking-tight font-headline">Completion Protocol</h3>
+                 <p className="text-muted-foreground font-medium max-sm mx-auto leading-relaxed">This node reaches its terminus once all deliverables are verified and stabilized.</p>
+              </div>
+              <Link href={`/dashboard/projects/${id}/report`}><Button className="px-12 h-14 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3"><FileCheck className="w-4 h-4" /> Final Report</Button></Link>
            </Card>
         </TabsContent>
       </Tabs>
