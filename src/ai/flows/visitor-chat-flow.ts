@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview APN Visitor Intelligence Flow - REGISTRY & BOOKING SYNCHRONIZED
@@ -49,7 +48,8 @@ export type VisitorChatOutput = z.infer<typeof VisitorChatOutputSchema>;
  * TECHNICAL DISCOVERY TOOL: searchPublicRegistry
  * 
  * Forensicially queries the managed_content registry for published technical nodes.
- * STRICTLY EXCLUDES: Drafts, deleted items, internal notes, and customer data.
+ * Optimized: Increased document retrieval count and removed strict client-side filtering 
+ * to allow the AI to reason about a broader set of results.
  */
 const searchPublicRegistry = ai.defineTool(
   {
@@ -74,7 +74,7 @@ const searchPublicRegistry = ai.defineTool(
 
       const allowedCategories = ['SERVICE', 'BLOG', 'FAQ', 'INDUSTRY', 'SYSTEM', 'SOLUTION'];
       
-      // REGISTRY HANDSHAKE: Align with composite index [isDeleted ASC, status ASC, category ASC]
+      // REGISTRY HANDSHAKE: Align with composite index [isDeleted ASC, status ASC, category ASC, createdAt DESC]
       let baseQuery: any = adminDb.collection('managed_content')
         .where('isDeleted', '==', false)
         .where('status', '==', 'published');
@@ -85,9 +85,8 @@ const searchPublicRegistry = ai.defineTool(
         baseQuery = baseQuery.where('category', 'in', allowedCategories);
       }
 
-      const snap = await baseQuery.limit(10).get();
-      
-      const keywords = input.query.toLowerCase().split(' ').filter(kw => kw.length > 2);
+      // TECHNICAL OPTIMIZATION: Retrieve more nodes to ensure relevant content is captured
+      const snap = await baseQuery.orderBy('createdAt', 'desc').limit(50).get();
       
       return snap.docs
         .map(doc => {
@@ -105,15 +104,9 @@ const searchPublicRegistry = ai.defineTool(
             slug: d.slug,
             url: `https://www.apnwebworks.ca/${path}/${d.slug}`
           };
-        })
-        .filter(node => {
-          if (keywords.length === 0) return true;
-          const text = `${node.title} ${node.description}`.toLowerCase();
-          return keywords.some(kw => text.includes(kw));
         });
     } catch (error: any) {
       console.warn('[AI TOOL] searchPublicRegistry anomaly:', error.message);
-      // Return empty instead of throwing to prevent flow crash during generation
       return [];
     }
   }
