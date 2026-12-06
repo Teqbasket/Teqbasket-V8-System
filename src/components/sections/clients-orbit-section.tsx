@@ -24,10 +24,10 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Clients Section - ARCHITECTURAL ORBIT v9.0
+ * APN Clients Section - ARCHITECTURAL ORBIT v10.0
  * 
  * Forensicially synchronized with the "THE TOOLS WE COMMAND" aesthetic.
- * Features: Left-aligned kinetic mesh, right-aligned narrative, and circular cycle logic.
+ * RECALIBRATED: Narrative (Letters) on the LEFT, Orbit (Logos) on the RIGHT.
  */
 
 export function ClientsOrbitSection() {
@@ -105,11 +105,42 @@ export function ClientsOrbitSection() {
     <section className="py-24 relative overflow-hidden bg-background" id="clients">
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
         
-        {/* LEFT COLUMN: KINETIC ORBIT MESH (Order 2 on Mobile, Order 1 on Desktop) */}
-        <div className="lg:col-span-7 relative w-full aspect-square flex items-center justify-center order-2 lg:order-1 transition-all duration-700">
+        {/* LEFT COLUMN: STRATEGIC NARRATIVE (Letters) */}
+        <div className="lg:col-span-5 space-y-8 order-1 lg:order-1 text-center lg:text-left animate-fade-in-up">
+           <div className="space-y-4">
+              <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 mb-6">
+                 {/* 🏷️ SIDE IDENTITY NODE */}
+                 <div className="w-20 h-10 relative shrink-0 grayscale opacity-40 hover:grayscale-0 hover:opacity-100 transition-all duration-700">
+                    {brandLogoUrl && <Image src={brandLogoUrl} alt="APN" fill className="object-contain object-left" unoptimized />}
+                 </div>
+                 <div className="w-16 h-1.5 bg-[#A5BE12] rounded-full shadow-sm mt-4 lg:mt-5" />
+              </div>
+              <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase font-headline leading-[0.95] text-foreground">
+                 OUR CLIENTS
+              </h2>
+              <p className="text-lg md:text-xl font-bold text-apn-cyan/80 uppercase tracking-tight">
+                 Partnerships built around your goals
+              </p>
+           </div>
+
+           <p className="text-base md:text-lg text-muted-foreground leading-relaxed font-medium max-xl mx-auto lg:mx-0">
+              Every business has its own customers, challenges, and plans for growth. We work closely with our clients to understand what they need, then design and deliver digital solutions that fit their workflows and budget. From the first discussion through launch and ongoing support, we aim to make technology useful, dependable, and ready to grow with them.
+           </p>
+
+           <div className="pt-6 hidden lg:flex items-center gap-6">
+              <div className="flex items-center gap-4 opacity-40 select-none grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-700">
+                 <ShieldCheck className="w-6 h-6 text-primary" />
+                 <span className="text-[10px] font-black uppercase tracking-[0.4em]">Corporate Reputation Mesh</span>
+              </div>
+              <div className="h-px w-24 bg-border/40" />
+           </div>
+        </div>
+
+        {/* RIGHT COLUMN: KINETIC ORBIT MESH (Logos) */}
+        <div className="lg:col-span-7 relative w-full aspect-square flex items-center justify-center order-2 lg:order-2 transition-all duration-700">
            
            {/* Center Node: Fixed Identity */}
-           <div className="relative z-30 w-32 md:w-48 h-16 md:h-20 flex items-center justify-center bg-background p-2 select-none pointer-events-none rounded-3xl border-2 border-primary/10 shadow-3xl overflow-hidden group">
+           <div className="relative z-[50] w-32 md:w-48 h-16 md:h-20 flex items-center justify-center bg-background p-2 select-none pointer-events-none rounded-3xl border-2 border-primary/10 shadow-3xl overflow-hidden group">
               <div className="absolute inset-0 bg-primary/[0.02] group-hover:bg-primary/5 transition-colors" />
               {brandLogoUrl ? (
                 <div className="relative w-full h-full p-2">
@@ -141,7 +172,7 @@ export function ClientsOrbitSection() {
                return (
                  <div 
                    key={`${item.id}-${idx}`}
-                   className="absolute pointer-events-none select-none"
+                   className="absolute pointer-events-none select-none z-20"
                    style={{ 
                      left: `calc(50% + ${x}px)`, 
                      top: `calc(50% + ${y}px)`,
@@ -180,39 +211,8 @@ export function ClientsOrbitSection() {
                 className="flex items-center gap-3 px-6 py-3 rounded-full bg-secondary/80 backdrop-blur-xl hover:bg-primary hover:text-white transition-all border border-border/50 shadow-2xl group pointer-events-auto"
               >
                 {isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5 fill-current" />}
-                <span className="text-[10px] font-black uppercase tracking-widest">{isPaused ? 'Resume' : 'Pause'}</span>
+                <span className="text-[9px] font-black uppercase tracking-widest">{isPaused ? 'Resume' : 'Pause'}</span>
               </button>
-           </div>
-        </div>
-
-        {/* RIGHT COLUMN: STRATEGIC NARRATIVE (Order 1 on Mobile, Order 2 on Desktop) */}
-        <div className="lg:col-span-5 space-y-8 order-1 lg:order-2 text-center lg:text-left animate-fade-in-up">
-           <div className="space-y-4">
-              <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 mb-6">
-                 {/* 🏷️ SIDE IDENTITY NODE */}
-                 <div className="w-20 h-10 relative shrink-0 grayscale opacity-40 hover:grayscale-0 hover:opacity-100 transition-all duration-700">
-                    {brandLogoUrl && <Image src={brandLogoUrl} alt="APN" fill className="object-contain object-left" unoptimized />}
-                 </div>
-                 <div className="w-16 h-1.5 bg-[#A5BE12] rounded-full shadow-sm mt-4 lg:mt-5" />
-              </div>
-              <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase font-headline leading-[0.95] text-foreground">
-                 OUR CLIENTS
-              </h2>
-              <p className="text-lg md:text-xl font-bold text-apn-cyan/80 uppercase tracking-tight">
-                 Partnerships built around your goals
-              </p>
-           </div>
-
-           <p className="text-base md:text-lg text-muted-foreground leading-relaxed font-medium max-xl mx-auto lg:mx-0">
-              Every business has its own customers, challenges, and plans for growth. We work closely with our clients to understand what they need, then design and deliver digital solutions that fit their workflows and budget. From the first discussion through launch and ongoing support, we aim to make technology useful, dependable, and ready to grow with them.
-           </p>
-
-           <div className="pt-6 hidden lg:flex items-center gap-6">
-              <div className="flex items-center gap-4 opacity-40 select-none grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-700">
-                 <ShieldCheck className="w-6 h-6 text-primary" />
-                 <span className="text-[10px] font-black uppercase tracking-[0.4em]">Corporate Reputation Mesh</span>
-              </div>
-              <div className="h-px w-24 bg-border/40" />
            </div>
         </div>
       </div>
