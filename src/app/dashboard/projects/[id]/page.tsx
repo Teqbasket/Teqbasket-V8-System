@@ -1,9 +1,6 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { 
   Activity as LucideActivity,
   AlertCircle as LucideAlertCircle,
@@ -177,7 +174,6 @@ import {
 } from '@/components/ui/table';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { cn } from '@/lib/utils';
 import { format, isBefore, startOfToday, isToday, isTomorrow, endOfDay, addDays, isSameDay, isSameMonth } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -244,10 +240,11 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Details Hub - STABILIZED v22.0
+ * APN Project Details Hub - STABILIZED v23.0
  * 
  * Clinical 15-node discovery mesh with 7-section high-fidelity Case Hub.
  * HARDENED: Refined Timeline hub with 14-node stepper and date ribbon.
+ * RECALIBRATED: Expanded Case Hub to project full technical and financial telemetry.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -661,42 +658,41 @@ export default function ProjectDetailNode() {
                        <p className="text-xs font-medium max-w-[220px]">A chronological record of project activities will appear here.</p>
                     </div>
                  </CardContent>
-              </Card>
-           </div>
+              </div>
 
-           {/* 5. DEADLINE REMINDER SCHEDULE */}
-           <Card className="border-none glass-card p-10 space-y-8 rounded-[3rem]">
-              <div className="flex items-center justify-between">
-                 <div className="flex items-center gap-3">
-                    <LucideBell className="w-6 h-6 text-primary" />
-                    <h3 className="text-xl font-black uppercase tracking-tight">Deadline Reminder Schedule</h3>
+              {/* 5. DEADLINE REMINDER SCHEDULE */}
+              <Card className="border-none glass-card p-10 space-y-8 rounded-[3rem]">
+                 <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                       <LucideBell className="w-6 h-6 text-primary" />
+                       <h3 className="text-xl font-black uppercase tracking-tight">Deadline Reminder Schedule</h3>
+                    </div>
+                    <Badge variant="outline" className="px-4 py-1.5 font-black uppercase text-[10px] bg-primary/5 text-primary">CONFIGURABLE</Badge>
                  </div>
-                 <Badge variant="outline" className="px-4 py-1.5 font-black uppercase text-[10px] bg-primary/5 text-primary">CONFIGURABLE</Badge>
-              </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
-                 {[14, 7, 3, 1, 0].map((days) => (
-                   <div key={days} className="p-6 rounded-[2rem] bg-secondary/10 border-2 border-border/50 text-center space-y-4 group hover:border-primary/40 transition-all">
-                      <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center mx-auto border border-border/50 group-hover:bg-primary transition-all">
-                         <LucideClock className="w-5 h-5 text-muted-foreground group-hover:text-white" />
+                 <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
+                    {[14, 7, 3, 1, 0].map((days) => (
+                      <div key={days} className="p-6 rounded-[2rem] bg-secondary/10 border-2 border-border/50 text-center space-y-4 group hover:border-primary/40 transition-all">
+                         <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center mx-auto border border-border/50 group-hover:bg-primary transition-all">
+                            <LucideClock className="w-5 h-5 text-muted-foreground group-hover:text-white" />
+                         </div>
+                         <div className="space-y-1">
+                            <p className="text-2xl font-black">{days === 0 ? 'D-Day' : `${days}d`}</p>
+                            <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Automatic Alert</p>
+                         </div>
+                         <StatusIndicator status="PENDING" label="STANDBY" showDot={false} className="h-5 text-[8px]" />
                       </div>
-                      <div className="space-y-1">
-                         <p className="text-2xl font-black">{days === 0 ? 'D-Day' : `${days}d`}</p>
-                         <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Automatic Alert</p>
-                      </div>
-                      <StatusIndicator status="PENDING" label="STANDBY" showDot={false} className="h-5 text-[8px]" />
-                   </div>
-                 ))}
-              </div>
+                    ))}
+                 </div>
 
-              <div className="p-6 bg-primary/5 rounded-2xl border border-primary/10 flex gap-4">
-                 <LucideInfo className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                 <p className="text-[11px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                    Reminders are automatically dispatched to the mission team and client liaison at the identified temporal milestones.
-                 </p>
-              </div>
-           </Card>
-        </TabsContent>
+                 <div className="p-6 bg-primary/5 rounded-2xl border border-primary/10 flex gap-4">
+                    <LucideInfo className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                    <p className="text-[11px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
+                       Reminders are automatically dispatched to the mission team and client liaison at the identified temporal milestones.
+                    </p>
+                 </div>
+              </Card>
+           </TabsContent>
 
         <TabsContent value="tasks" className="animate-fade-in-up mt-0 space-y-8">
            <Card className="border-none glass-card overflow-hidden">
@@ -775,31 +771,122 @@ export default function ProjectDetailNode() {
                    {selectedCase ? (
                      <>
                        <header className="p-8 border-b border-border/30 bg-secondary/5 flex justify-between items-start">
-                          <div className="space-y-2"><div className="flex items-center gap-3"><Badge variant="outline" className="font-mono text-[9px] uppercase">{selectedCase.displayId}</Badge><Badge variant="secondary" className="text-[8px] font-black uppercase">{selectedCase.type}</Badge></div><h2 className="text-2xl font-black uppercase leading-none">{selectedCase.title}</h2></div>
+                          <div className="space-y-2">
+                             <div className="flex items-center gap-3">
+                                <Badge variant="outline" className="font-mono text-[9px] uppercase">{selectedCase.displayId}</Badge>
+                                <Badge variant="secondary" className="text-[8px] font-black uppercase">{selectedCase.type}</Badge>
+                                <StatusIndicator status={selectedCase.status} label={selectedCase.status} />
+                             </div>
+                             <h2 className="text-2xl font-black uppercase leading-none">{selectedCase.title}</h2>
+                          </div>
                           <Button variant="ghost" size="icon" onClick={() => setSelectedCase(null)}><LucideX className="h-5 w-5" /></Button>
                        </header>
-                       <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-10">
+                       <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-12">
+                          {/* SECTION 01: Core Parameters */}
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                             <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                                <p className="text-[8px] font-black uppercase opacity-40 mb-1">Reported At</p>
+                                <div className="flex items-center gap-2 font-bold text-xs">
+                                   <LucideClock className="w-3.5 h-3.5 text-primary" />
+                                   {selectedCase.reportedAt ? format(resolveDate(selectedCase.reportedAt)!, 'MMM dd, yyyy') : 'N/A'}
+                                </div>
+                             </div>
+                             <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                                <p className="text-[8px] font-black uppercase opacity-40 mb-1">Priority Rank</p>
+                                <Badge variant={selectedCase.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="text-[9px] font-black h-5">{selectedCase.priority}</Badge>
+                             </div>
+                             <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
+                                <p className="text-[8px] font-black uppercase opacity-40 mb-1">Personnel Mesh</p>
+                                <div className="flex -space-x-1.5">
+                                   {selectedCase.assignedStaff?.map((uid: string) => {
+                                      const s = staffMembers.find(st => st.uid === uid);
+                                      return (
+                                        <Avatar key={uid} className="h-6 w-6 border-2 border-background shadow-lg">
+                                           <AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{s?.name?.charAt(0) || '?'}</AvatarFallback>
+                                        </Avatar>
+                                      );
+                                   })}
+                                </div>
+                             </div>
+                          </div>
+
                           <div className="space-y-4">
-                             <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideTarget className="w-4 h-4" /> Description</h4>
+                             <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideTarget className="w-4 h-4" /> Discovery Narrative</h4>
                              <div className="p-6 bg-secondary/5 rounded-[2rem] border border-border/40">
-                                <p className="text-sm font-medium text-muted-foreground leading-relaxed">{selectedCase.description}</p>
+                                <p className="text-sm font-medium text-muted-foreground leading-relaxed whitespace-pre-wrap">{selectedCase.description}</p>
                              </div>
                           </div>
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-border/10">
                              <div className="space-y-4">
-                                <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideUsers className="w-4 h-4" /> Contact Mesh</h4>
-                                <p className="text-xs font-medium italic opacity-60 leading-relaxed">"{selectedCase.contactDetails || 'No contact details established.'}"</p>
+                                <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideUsers className="w-4 h-4" /> Customer Correspondence</h4>
+                                <p className="text-xs font-medium italic opacity-60 leading-relaxed bg-background/40 p-4 rounded-xl">"{selectedCase.contactDetails || 'No correspondence established.'}"</p>
                              </div>
                              <div className="space-y-4">
-                                <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideLock className="w-4 h-4" /> Resolution</h4>
-                                <p className="text-xs font-medium italic opacity-60 leading-relaxed">"{selectedCase.internalNotes || 'Internal analysis pending.'}"</p>
+                                <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideLock className="w-4 h-4" /> Resolution Intelligence</h4>
+                                <div className="space-y-4">
+                                   <p className="text-xs font-medium italic opacity-60 leading-relaxed bg-background/40 p-4 rounded-xl">"{selectedCase.internalNotes || 'Internal analysis pending.'}"</p>
+                                   {selectedCase.resolution && (
+                                     <div className="p-4 bg-green-500/5 border border-green-500/20 rounded-xl">
+                                        <p className="text-[9px] font-black uppercase text-green-700 mb-1">Official Resolution</p>
+                                        <p className="text-xs font-bold text-green-800">{selectedCase.resolution}</p>
+                                        {selectedCase.resolvedAt && <p className="text-[8px] font-medium text-green-600 mt-2">Verified: {format(resolveDate(selectedCase.resolvedAt)!, 'MMM dd, yyyy')}</p>}
+                                     </div>
+                                   )}
+                                </div>
+                             </div>
+                          </div>
+
+                          {/* SECTION: Capital Mesh (Restricted) */}
+                          <div className="space-y-6 pt-6 border-t border-border/10">
+                             <div className="flex items-center justify-between">
+                                <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideCreditCard className="w-4 h-4" /> Capital Mesh</h4>
+                                <Badge variant="outline" className="text-[7px] font-black uppercase border-orange-500/20 text-orange-600 bg-orange-500/5">RESTRICTED ACCESS</Badge>
+                             </div>
+                             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                                <div><p className="text-[8px] font-black uppercase opacity-40 mb-1">Billing Protocol</p><p className="text-xs font-bold">{selectedCase.billingType || 'WARRANTY'}</p></div>
+                                <div><p className="text-[8px] font-black uppercase opacity-40 mb-1">Quote Total</p><p className="text-sm font-black">${selectedCase.quoteAmount?.toLocaleString() || '0'}</p></div>
+                                <div><p className="text-[8px] font-black uppercase opacity-40 mb-1">Settled</p><p className="text-sm font-black text-green-600">${selectedCase.amountPaid?.toLocaleString() || '0'}</p></div>
+                                <div><p className="text-[8px] font-black uppercase opacity-40 mb-1">Balance</p><p className={cn("text-sm font-black", (selectedCase.balanceDue || 0) > 0 ? "text-destructive" : "text-green-600")}>${selectedCase.balanceDue?.toLocaleString() || '0'}</p></div>
+                             </div>
+                             <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl">
+                                <div className="flex items-center gap-3">
+                                   <StatusIndicator status={selectedCase.paymentStatus || 'UNPAID'} label={selectedCase.paymentStatus || 'UNPAID'} className="h-5 text-[8px]" />
+                                   <span className="text-[9px] font-bold text-muted-foreground uppercase">Registry Payment Node</span>
+                                </div>
+                                {selectedCase.paymentDate && <span className="text-[9px] font-black opacity-40">Finalized: {format(resolveDate(selectedCase.paymentDate)!, 'MMM dd')}</span>}
+                             </div>
+                          </div>
+
+                          {/* SECTION: Forensic Activity Ledger */}
+                          <div className="space-y-8 pt-10 border-t border-border/10">
+                             <div className="flex items-center gap-3"><LucideHistory className="w-5 h-5 text-primary" /><h4 className="text-xl font-black uppercase tracking-tight font-headline">Activity Ledger</h4></div>
+                             <div className="relative pl-12 space-y-12">
+                                <div className="absolute left-[20px] top-4 bottom-4 w-[1px] bg-border/40" />
+                                {selectedCase.activity?.length > 0 ? [...selectedCase.activity].reverse().map((act: any, idx: number) => (
+                                  <div key={idx} className="relative flex items-start gap-8 group animate-fade-in-up">
+                                     <div className="absolute -left-[40px] w-10 h-10 rounded-full bg-background border-2 border-primary/20 flex items-center justify-center z-10 shadow-lg group-hover:border-primary transition-all">
+                                        <LucideZap className="w-4 h-4 text-primary opacity-60" />
+                                     </div>
+                                     <div className="flex-1 space-y-2">
+                                        <div className="flex justify-between items-start">
+                                           <div className="space-y-0.5">
+                                              <p className="text-[9px] font-black uppercase text-primary tracking-widest">{act.actorEmail || 'System Agent'}</p>
+                                              <p className="text-xs font-bold leading-tight">{act.content}</p>
+                                           </div>
+                                           <span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{act.timestamp ? format(resolveDate(act.timestamp)!, 'MMM dd, HH:mm') : 'Recently'}</span>
+                                        </div>
+                                     </div>
+                                  </div>
+                                )) : (
+                                  <div className="py-12 text-center opacity-30 italic font-medium text-xs uppercase tracking-widest">No activity nodes resolved in current mesh.</div>
+                                )}
                              </div>
                           </div>
                        </div>
                      </>
                    ) : (
-                     <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-30 text-center p-12"><LucideFileSearch className="w-16 h-16" /><p className="text-xs font-black uppercase tracking-widest">Select a case node for discovery</p></div>
+                     <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-30 text-center p-12"><LucideFileSearch className="w-16 h-16" /><p className="text-xs font-black uppercase tracking-widest">Select a case node for technical discovery</p></div>
                    )}
                 </Card>
              </div>
@@ -1139,7 +1226,7 @@ export default function ProjectDetailNode() {
       <Dialog open={isEditProjectDialogOpen} onOpenChange={setIsEditProjectDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 shadow-3xl">
            <DialogHeader className="space-y-4">
-              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Mission Re-Calibration</DialogTitle>
+              <DialogTitle className="text-3xl font-black tracking-tight">Mission Re-Calibration</DialogTitle>
               <DialogDescription className="text-lg font-medium">Update the production parameters for this mission hub.</DialogDescription>
            </DialogHeader>
            <div className="py-8 space-y-6">
