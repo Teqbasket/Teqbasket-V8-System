@@ -13,13 +13,13 @@ import { PageBackground } from '@/components/shared/page-background';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Hero Section - DYNAMIC OVERRIDE v4.7
+ * APN Hero Section - DYNAMIC OVERRIDE v4.8
  * 
  * Synchronized with requested branding and background mesh.
  * - Primary: "Get a Quote" -> /bookings/new
  * - Secondary: "Our Team" -> /team
- * - Background Protocol: CSS-only mesh (No Images)
- * FIXED: Resolved background occlusion and recalibrated for high-luminance white aesthetic.
+ * - Background Protocol: Solid White (Removed Gradient Curves)
+ * FIXED: Removed colorful background effects as requested by shifting to 'solid' type.
  */
 interface HeroSectionProps {
   data?: any;
@@ -42,11 +42,11 @@ export function HeroSection({ data }: HeroSectionProps) {
   };
 
   // Resolve background config with clinical fallback
-  // ENFORCEMENT: Strictly utilize 'gradient' type for CSS-only curves.
+  // ENFORCEMENT: Shifted to 'solid' type to remove colorful aqua/lime accents.
   // RECALIBRATED: Default base to #ffffff for high-luminance aesthetic.
   const backgroundConfig = {
     ...data?.backgroundConfig,
-    type: 'gradient',
+    type: 'solid',
     backgroundColor: data?.backgroundColor || '#ffffff',
     showDots: data?.backgroundConfig?.showDots ?? true
   };

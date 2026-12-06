@@ -6,15 +6,16 @@ import { cn } from '@/lib/utils';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Canonical Page Background - ATMOSPHERIC MESH v1.8
+ * APN Canonical Page Background - ATMOSPHERIC MESH v1.9
  * 
  * Hardened with clinical normalization and dynamic color stabilization.
  * RECALIBRATED: Implements zero-flash image stabilization and high-fidelity CSS curves.
  * UPDATED: Optimized for maximum luminance (near-white) and ultra-subtle edge accents.
+ * MODIFIED: Support for 'solid' type to remove colorful gradient effects.
  */
 
 interface BackgroundConfig {
-  type: 'gradient' | 'image';
+  type: 'gradient' | 'image' | 'solid';
   imageUrl?: string;
   backgroundColor?: string;
   showDots?: boolean;
@@ -53,9 +54,9 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
         style={{ backgroundColor: backgroundColor || '#ffffff' }} 
       />
 
-      {/* 2. LAYER TWO: DYNAMIC MESH */}
-      {type === 'gradient' ? (
-        <div className="absolute inset-0 overflow-hidden">
+      {/* 2. LAYER TWO: GRADIENT MESH - Only rendered if type is gradient */}
+      {type === 'gradient' && (
+        <div className="absolute inset-0 overflow-hidden animate-in fade-in duration-1000">
            {/* Top Technical Glow - High Luminance (Reduced to 6% intensity) */}
            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-25%,_#0dafbe06,_transparent_60%)]" />
            
@@ -77,7 +78,10 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
              }} 
            />
         </div>
-      ) : (
+      )}
+
+      {/* 3. LAYER THREE: IMAGE MESH */}
+      {type === 'image' && (
         <>
           {typeof normalizedUrl === 'string' && normalizedUrl && (
             <div className={cn(
@@ -103,7 +107,7 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
         </>
       )}
       
-      {/* 3. LAYER THREE: FORENSIC GEOMETRY (Reduced opacity for ultra-clean look) */}
+      {/* 4. LAYER FOUR: FORENSIC GEOMETRY (Reduced opacity for ultra-clean look) */}
       {showDots && (
         <div 
           className="absolute inset-0 opacity-[0.015] dark:opacity-[0.03]" 
@@ -114,10 +118,10 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
         />
       )}
 
-      {/* 4. LAYER FOUR: GRADIENT TERMINUS - Optimized for High Luminance */}
+      {/* 5. LAYER FIVE: GRADIENT TERMINUS - Optimized for High Luminance */}
       <div className={cn(
         "absolute inset-0 bg-gradient-to-b from-transparent via-transparent opacity-20",
-        type === 'gradient' ? "to-background" : "to-[#051426]"
+        type === 'gradient' ? "to-background" : (type === 'image' ? "to-[#051426]" : "to-transparent")
       )} />
     </div>
   );
