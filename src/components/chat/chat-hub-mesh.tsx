@@ -5,14 +5,12 @@ import {
   MessageSquare, 
   Search, 
   Plus, 
-  Hash, 
   User, 
   Briefcase, 
   Lock, 
   Loader2, 
   ChevronLeft, 
   ChevronRight,
-  Settings2, 
   X, 
   Reply, 
   File as FileIcon, 
@@ -31,28 +29,24 @@ import {
   Globe,
   History,
   ExternalLink,
-  Target,
-  ArrowUpRight,
   UserPlus,
-  Send,
   MoreVertical,
-  TriangleAlert,
-  ArrowRight,
-  Info,
   Layers,
   Terminal,
-  RotateCcw,
+  RefreshCcw,
   AlertCircle,
   Copy,
   Mic,
-  MicOff,
   Square,
   Trash2,
   ClipboardList,
   FileEdit,
   Database,
   Check,
-  Zap
+  Zap,
+  Play,
+  Pause,
+  Volume2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -100,7 +94,6 @@ import {
   initializeChatRoom, 
   markRoomAsRead, 
   setTypingStatus, 
-  addReaction,
   acceptHandoffMission,
   reassignMission,
   closeMission,
@@ -117,11 +110,93 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 
 /**
- * APN Chat Hub Mesh - MISSION COMMAND v8.6
- * 
- * Synchronized with the recalibrated subcollection index.
- * FIXED: Removed orphaned Lucide prefixes and implemented diagnostic error reporting for messages.
+ * APN Audio Player Node - STABILIZED v1.1
+ * Custom technical player for voice mesh messages.
  */
+function AudioPlayerNode({ url, isMe, timestamp }: { url: string; isMe: boolean; timestamp?: any }) {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const audioRef = useRef<HTMLAudioElement>(null);
+
+  const togglePlay = () => {
+    if (!audioRef.current) return;
+    if (isPlaying) {
+      audioRef.current.pause();
+    } else {
+      audioRef.current.play();
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    if (audioRef.current) {
+      const p = (audioRef.current.currentTime / audioRef.current.duration) * 100;
+      setProgress(p);
+    }
+  };
+
+  const handleLoadedMetadata = () => {
+    if (audioRef.current) setDuration(audioRef.current.duration);
+  };
+
+  const formatTime = (time: number) => {
+    const mins = Math.floor(time / 60);
+    const secs = Math.floor(time % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const displayTime = timestamp ? format(timestamp.toDate(), 'HH:mm') : 'Sync';
+
+  return (
+    <div className={cn("flex flex-col gap-2", isMe ? "items-end" : "items-start")}>
+      <div className={cn(
+        "flex flex-col gap-4 p-5 min-w-[200px] md:min-w-[240px] shadow-xl relative",
+        isMe ? "bg-primary text-primary-foreground rounded-[2rem] rounded-tr-none" : "bg-white border border-border/50 text-foreground rounded-[2rem] rounded-tl-none"
+      )}>
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={togglePlay}
+            className={cn(
+              "w-12 h-12 rounded-full flex items-center justify-center transition-all shadow-xl active:scale-95",
+              isMe ? "bg-white text-primary" : "bg-primary text-white"
+            )}
+          >
+            {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
+          </button>
+
+          <div className="flex-1 space-y-2">
+            <div className="h-6 w-full bg-current/5 rounded-full flex items-center justify-center relative overflow-hidden px-3">
+               <div className={cn("h-full absolute left-0 top-0 transition-all duration-300 opacity-20", isMe ? "bg-white" : "bg-primary")} style={{ width: `${progress}%` }} />
+               <span className="text-[7px] font-black uppercase tracking-[0.2em] relative z-10 opacity-60">
+                 {isPlaying ? 'Streaming Mesh' : 'Audio Node Ready'}
+               </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-center pt-3 border-t border-current/10">
+           <div className="flex items-center gap-2">
+              <span className="text-[8px] font-black uppercase tracking-[0.2em] opacity-80">VOICE MESSAGE</span>
+           </div>
+        </div>
+
+        <audio 
+          ref={audioRef} 
+          src={url} 
+          onPlay={() => setIsPlaying(true)} 
+          onPause={() => setIsPlaying(false)}
+          onTimeUpdate={handleTimeUpdate}
+          onLoadedMetadata={handleLoadedMetadata}
+          onEnded={() => setIsPlaying(false)}
+          className="hidden"
+        />
+      </div>
+      <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-40 px-2">
+        {formatTime(audioRef.current?.currentTime || 0)} / {formatTime(duration)} • {displayTime}
+      </span>
+    </div>
+  );
+}
 
 interface ChatHubMeshProps {
   initialRoomId?: string | null;
@@ -166,7 +241,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
   const isStaff = profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // --- REGISTRY CONSTRAINTS MESH ---
   const roomConstraints = useMemo(() => {
     if (!user) return [where('isDeleted', '==', true)];
     return [
@@ -197,7 +271,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     recordRoomView(activeRoomId);
     setMessagesError(null);
 
-    // Standardized Query Mesh: Latest-First Ingestion
     const q = query(
       collection(db, 'chatRooms', activeRoomId, 'messages'),
       where('isDeleted', '==', false),
@@ -209,8 +282,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     try {
       unsubscribe = onSnapshot(q, (snapshot) => {
         if (!isMounted || !snapshot) return;
-        
-        // Reverse to maintain top-to-bottom reading order
         const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).reverse();
         
         const lastMsg = msgs[msgs.length - 1];
@@ -503,7 +574,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
   return (
     <div className="h-full flex gap-4 md:gap-8">
-      {/* Sidebar: Conversation Registry */}
       {showSidebar && (
         <Card className={cn(
           "w-full lg:w-80 border-none glass-card flex flex-col shrink-0 overflow-hidden transition-all",
@@ -550,7 +620,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
             ) : (
               rooms.filter(r => r.title?.toLowerCase().includes(searchQuery.toLowerCase())).map((room) => {
                 const isSelected = activeRoomId === room.id;
-                const Icon = room.type === 'PROJECT' ? Briefcase : room.type === 'DM' ? User : Hash;
+                const Icon = room.type === 'PROJECT' ? Briefcase : room.type === 'DM' ? User : Zap;
                 const unreadCount = room.unreadCounts?.[user?.uid || ''] || 0;
                 const isPending = room.metadata?.handoffStatus === 'PENDING';
 
@@ -559,7 +629,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                     key={room.id}
                     onClick={() => { setActiveRoomId(room.id); setIsSearchingMessages(false); }}
                     className={cn(
-                      "w-full text-left p-3 rounded-xl transition-all flex items-center gap-4 group relative",
+                      "w-full text-left p-3 rounded-xl transition-all flex items-center justify-between group relative",
                       isSelected ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : isPending ? "bg-accent/10 border-accent/20 border" : "hover:bg-secondary/10"
                     )}
                   >
@@ -592,7 +662,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
         </Card>
       )}
 
-      {/* Main Chat Interface */}
       <Card className={cn(
         "flex-1 border-none glass-card flex flex-col overflow-hidden relative transition-all",
         !activeRoomId ? "hidden lg:flex" : "flex"
@@ -612,7 +681,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                     <ChevronLeft className="w-6 h-6" />
                  </Button>
                  <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
-                    {activeRoom?.type === 'PROJECT' ? <Briefcase className="w-5 h-5 text-primary" /> : <Hash className="w-5 h-5 text-primary" />}
+                    {activeRoom?.type === 'PROJECT' ? <Briefcase className="w-5 h-5 text-primary" /> : <Zap className="w-5 h-5 text-primary" />}
                  </div>
                  <div className="min-w-0">
                     <CardTitle className="text-lg font-black truncate">{activeRoom?.title || 'Active Channel'}</CardTitle>
@@ -648,7 +717,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
               </div>
             </CardHeader>
 
-            {/* --- TRANSFER ALERT VIEWPORT --- */}
             {isTargetOfTransfer && (
               <div className="p-6 bg-primary/5 border-b border-primary/20 animate-fade-in-up">
                  <div className="flex flex-col md:flex-row items-center justify-between gap-6">
@@ -746,23 +814,24 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                                  {parentMsg.content}
                               </div>
                             )}
-                            <div className={cn("p-3 md:p-4 rounded-2xl text-sm font-medium leading-relaxed shadow-lg", isMe ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-card border border-border/50 rounded-tl-none")}>
+                            <div className={cn("text-sm font-medium leading-relaxed shadow-lg overflow-hidden", isMe ? "bg-primary text-primary-foreground rounded-[2rem] rounded-tr-none" : "bg-card border border-border/50 rounded-[2rem] rounded-tl-none")}>
                               {msg.type === 'file' ? (
-                                <div className="flex items-center gap-4 p-2 bg-black/5 rounded-2xl">
+                                <div className="flex items-center gap-4 p-4 bg-black/5 rounded-2xl">
                                    <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center"><FileIcon className="w-5 h-5" /></div>
                                    <p className="text-xs font-bold truncate">{msg.fileName || 'Technical Artifact'}</p>
                                    <Button variant="ghost" size="icon" onClick={() => window.open(msg.fileUrl)} className="h-8 w-8"><Download className="w-4 h-4" /></Button>
                                 </div>
                               ) : msg.type === 'audio' ? (
-                                <div className="space-y-2 p-2">
-                                   <audio src={msg.fileUrl} controls className="h-10 w-full max-w-[240px]" />
-                                   <p className="text-[8px] font-black uppercase opacity-60">Voice Message</p>
-                                </div>
-                              ) : msg.content}
+                                <AudioPlayerNode url={msg.fileUrl} isMe={isMe} timestamp={msg.timestamp} />
+                              ) : (
+                                <div className="p-3 md:p-4">{msg.content}</div>
+                              )}
                             </div>
-                            <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40 px-1">
-                              {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Sync'}
-                            </span>
+                            {msg.type !== 'audio' && (
+                              <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40 px-1">
+                                {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Sync'}
+                              </span>
+                            )}
                           </div>
                         </div>
                       );
@@ -847,7 +916,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                   )}
                </div>
 
-               {/* --- CUSTOMER CONTEXT TIMELINE --- */}
                {showContext && isStaff && (
                  <aside className="hidden xl:flex w-80 flex-col bg-secondary/5 border-l border-border/30 animate-in slide-in-from-right duration-300">
                     <header className="p-6 border-b border-border/30 flex items-center gap-3">
@@ -960,7 +1028,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
         )}
       </Card>
 
-      {/* --- MISSION TRANSFER DIALOG --- */}
       <Dialog open={isTransferDialogOpen} onOpenChange={setIsTransferDialogOpen}>
         <DialogContent className="glass-card border-none max-xl rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4 text-center">
@@ -974,7 +1041,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           <div className="py-8 space-y-8">
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Select Technical Lead</Label>
-                <Select value={transferTarget} onValueChange={transferTarget => setTransferTarget(transferTarget)}>
+                <Select value={transferTarget} onValueChange={v => setTransferTarget(v)}>
                    <SelectTrigger className="h-12 rounded-xl">
                       <SelectValue placeholder="Select Recipient Node" />
                    </SelectTrigger>
@@ -1026,7 +1093,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
         </DialogContent>
       </Dialog>
 
-      {/* Reassign Dialog */}
       <Dialog open={isReassignDialogOpen} onOpenChange={setIsReassignDialogOpen}>
         <DialogContent className="glass-card border-none max-lg rounded-[2.5rem] p-12 shadow-3xl">
           <DialogHeader className="space-y-4 text-center">
@@ -1062,7 +1128,6 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
         </DialogContent>
       </Dialog>
 
-      {/* New Chat Dialog */}
       <Dialog open={isNewChatDialogOpen} onOpenChange={setIsNewChatDialogOpen}>
         <DialogContent className="glass-card border-none max-w-lg rounded-[2.5rem] p-12">
           <DialogHeader className="space-y-4">
@@ -1085,7 +1150,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                     title: member.name
                   }).then(res => {
                     if (res.success) {
-                      setActiveRoomId(res.roomId);
+                      setActiveRoomId(res.roomId!);
                       setIsNewChatDialogOpen(false);
                     }
                     setIsCreatingRoom(false);

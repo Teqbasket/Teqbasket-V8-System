@@ -17,7 +17,6 @@ import {
   ArrowRight,
   ClipboardList,
   CheckCircle2,
-  Undo2,
   UserCheck,
   Clock,
   Phone,
@@ -25,14 +24,16 @@ import {
   HelpCircle,
   Archive,
   Star,
-  BellRing,
   LogOut,
   File as FileIcon,
   Mic,
   Square,
   Trash2,
   Download,
-  AlertCircle
+  AlertCircle,
+  Play,
+  Pause,
+  Volume2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { initiateVisitorHandoff } from '@/app/actions/handoff-ops';
 import { stabilizeNewsletterContact } from '@/app/actions/newsletter';
@@ -56,11 +56,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useAudio } from '@/hooks/use-audio';
 
 /**
- * APN Visitor Chat Widget - REAL-TIME PERSISTENCE v8.7
+ * APN Visitor Chat Widget - STABILIZED v8.9
  * 
  * Orchestrates technical discovery with clinical Firestore synchronization.
- * FEATURES: Voice messaging, real-time sync, and mission handoff.
- * FIXED: Standardized ingestion mesh to ensure messages and audio are projected.
+ * FIXED: Resolved JSX nesting error in feedback form and recalibrated Audio UI.
  */
 
 interface Message {
@@ -76,6 +75,95 @@ const BOOKING_STORAGE_KEY = 'apn_booking_draft';
 const SESSION_ID_KEY = 'apn_visitor_session_id';
 const ROOM_ID_KEY = 'apn_visitor_active_room_id';
 
+/**
+ * APN Audio Player Node
+ * Custom technical player for voice mesh messages.
+ */
+function AudioPlayerNode({ url, isMe, timestamp }: { url: string; isMe: boolean; timestamp?: any }) {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const audioRef = useRef<HTMLAudioElement>(null);
+
+  const togglePlay = () => {
+    if (!audioRef.current) return;
+    if (isPlaying) {
+      audioRef.current.pause();
+    } else {
+      audioRef.current.play();
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    if (audioRef.current) {
+      const p = (audioRef.current.currentTime / audioRef.current.duration) * 100;
+      setProgress(p);
+    }
+  };
+
+  const handleLoadedMetadata = () => {
+    if (audioRef.current) setDuration(audioRef.current.duration);
+  };
+
+  const formatTime = (time: number) => {
+    const mins = Math.floor(time / 60);
+    const secs = Math.floor(time % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const displayTime = timestamp ? format(timestamp.toDate(), 'HH:mm') : 'Sync';
+
+  return (
+    <div className={cn("flex flex-col gap-2", isMe ? "items-end" : "items-start")}>
+      <div className={cn(
+        "flex flex-col gap-4 p-5 min-w-[200px] md:min-w-[240px] shadow-xl relative",
+        isMe ? "bg-primary text-primary-foreground rounded-[2rem] rounded-tr-none" : "bg-white border border-border/50 text-foreground rounded-[2rem] rounded-tl-none"
+      )}>
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={togglePlay}
+            className={cn(
+              "w-12 h-12 rounded-full flex items-center justify-center transition-all shadow-xl active:scale-95",
+              isMe ? "bg-white text-primary" : "bg-primary text-white"
+            )}
+          >
+            {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
+          </button>
+
+          <div className="flex-1 space-y-2">
+            <div className="h-6 w-full bg-current/5 rounded-full flex items-center justify-center relative overflow-hidden px-3">
+               <div className={cn("h-full absolute left-0 top-0 transition-all duration-300 opacity-20", isMe ? "bg-white" : "bg-primary")} style={{ width: `${progress}%` }} />
+               <span className="text-[7px] font-black uppercase tracking-[0.2em] relative z-10 opacity-60">
+                 {isPlaying ? 'Streaming Mesh' : 'Audio Node Ready'}
+               </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-center pt-3 border-t border-current/10">
+           <div className="flex items-center gap-2">
+              <span className="text-[8px] font-black uppercase tracking-[0.2em] opacity-80">VOICE MESSAGE</span>
+           </div>
+        </div>
+
+        <audio 
+          ref={audioRef} 
+          src={url} 
+          onPlay={() => setIsPlaying(true)} 
+          onPause={() => setIsPlaying(false)}
+          onTimeUpdate={handleTimeUpdate}
+          onLoadedMetadata={handleLoadedMetadata}
+          onEnded={() => setIsPlaying(false)}
+          className="hidden"
+        />
+      </div>
+      <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-40 px-2">
+        {formatTime(audioRef.current?.currentTime || 0)} / {formatTime(duration)} • {displayTime}
+      </span>
+    </div>
+  );
+}
+
 export function VisitorChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -84,7 +172,6 @@ export function VisitorChatWidget() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
-  // Intelligence nodes
   const [handoffMode, setHandoffMode] = useState(false);
   const [handoffSummary, setHandoffSummary] = useState('');
   const [isHandoffActive, setIsHandoffActive] = useState(false);
@@ -95,14 +182,12 @@ export function VisitorChatWidget() {
   const [responderId, setResponderId] = useState<string | null>(null);
   const [messagesError, setMessagesError] = useState<any>(null);
 
-  // Voice Mesh State
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Terminal protocols
   const [showNewsletterInvite, setShowNewsletterInvite] = useState(false);
   const [showFeedbackForm, setShowFeedbackForm] = useState(false);
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
@@ -123,7 +208,6 @@ export function VisitorChatWidget() {
 
   const { data: agentProfile } = useDocMesh<any>('staff_members', responderId || '');
 
-  // 1. SESSION INITIALIZATION
   useEffect(() => {
     let sid = localStorage.getItem(SESSION_ID_KEY);
     if (!sid) {
@@ -136,14 +220,12 @@ export function VisitorChatWidget() {
     if (rid) setActiveRoomId(rid);
   }, []);
 
-  // 2. REAL-TIME REGISTRY LISTENER
   useEffect(() => {
     if (!activeRoomId || !db) return;
 
     let isMounted = true;
     setMessagesError(null);
 
-    // Room Status Monitor
     const unsubRoom = onSnapshot(doc(db, 'chatRooms', activeRoomId), (snap) => {
       if (!isMounted || !snap.exists()) return;
       const data = snap.data();
@@ -173,7 +255,6 @@ export function VisitorChatWidget() {
       console.warn('[VISITOR CHAT] Room listener error:', err.message);
     });
 
-    // Standardized Ingestion Mesh
     const q = query(
       collection(db, 'chatRooms', activeRoomId, 'messages'),
       where('isDeleted', '==', false),
@@ -276,7 +357,6 @@ export function VisitorChatWidget() {
     }
   };
 
-  // --- VOICE MESH PROTOCOL ---
   const startRecording = async () => {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -517,17 +597,21 @@ export function VisitorChatWidget() {
                       animate={{ opacity: 1, x: 0 }}
                       className={cn("flex flex-col gap-1.5", msg.role === 'user' ? "items-end" : "items-start")}
                    >
-                      <div className={cn(
-                        "p-4 rounded-2xl text-sm font-medium leading-relaxed max-w-[85%] shadow-sm",
-                        msg.role === 'user' ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-secondary/50 border border-border/50 text-foreground rounded-tl-none"
-                      )}>
-                         {msg.type === 'audio' ? (
-                           <div className="space-y-2 py-1">
-                              <audio src={msg.fileUrl} controls className="h-8 w-full max-w-[200px]" />
-                              <p className="text-[7px] font-black uppercase opacity-60">Voice Registry Node</p>
-                           </div>
-                         ) : msg.content}
-                      </div>
+                      {msg.type === 'audio' ? (
+                        <AudioPlayerNode url={msg.fileUrl!} isMe={msg.role === 'user'} timestamp={msg.timestamp} />
+                      ) : (
+                        <div className={cn(
+                          "p-4 rounded-2xl text-sm font-medium leading-relaxed max-w-[85%] shadow-sm",
+                          msg.role === 'user' ? "bg-primary text-primary-foreground rounded-[2rem] rounded-tr-none" : "bg-secondary/50 border border-border/50 text-foreground rounded-[2rem] rounded-tl-none"
+                        )}>
+                           {msg.content}
+                        </div>
+                      )}
+                      {msg.type !== 'audio' && (
+                        <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground opacity-40 px-2">
+                           {msg.timestamp ? format(msg.timestamp.toDate(), 'HH:mm') : 'Sync'}
+                        </span>
+                      )}
                    </motion.div>
                  ))
                )}
@@ -641,19 +725,23 @@ export function VisitorChatWidget() {
                           className={cn("h-12 pr-12 rounded-xl bg-background border-border/50 font-bold text-xs", isRecording && "border-destructive ring-1 ring-destructive")} 
                           disabled={isLoading || isRecording} 
                         />
-                        <Button type="submit" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-lg shadow-lg" disabled={isLoading || !input.trim() || isRecording}><SendHorizontal className="w-4 h-4" /></Button>
+                        <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                          <Button type="submit" size="icon" className="h-10 w-10 rounded-lg shadow-lg" disabled={isLoading || !input.trim() || isRecording}><SendHorizontal className="w-4 h-4" /></Button>
+                        </div>
                       </div>
                       
-                      {isRecording ? (
-                        <div className="flex gap-2 animate-fade-in-up">
-                          <Button onClick={stopRecording} variant="destructive" size="icon" className="h-12 w-12 rounded-xl shadow-xl"><Square className="w-5 h-5 fill-current" /></Button>
-                          <Button onClick={cancelRecording} variant="outline" size="icon" className="h-12 w-12 rounded-xl border-destructive/20 text-destructive"><X className="w-5 h-5" /></Button>
-                        </div>
-                      ) : (
-                        <Button type="button" onClick={startRecording} disabled={isLoading} variant="outline" size="icon" className="h-12 w-12 rounded-xl border-primary/20 text-primary bg-primary/5 hover:bg-primary hover:text-white transition-all">
-                           <Mic className="w-5 h-5" />
-                        </Button>
-                      )}
+                      <div className="flex gap-2">
+                        {isRecording ? (
+                          <div className="flex gap-2 animate-fade-in-up">
+                            <Button onClick={stopRecording} variant="destructive" size="icon" className="h-12 w-12 rounded-xl shadow-xl"><Square className="w-5 h-5 fill-current" /></Button>
+                            <Button onClick={cancelRecording} variant="outline" size="icon" className="h-12 w-12 rounded-xl border-destructive/20 text-destructive"><X className="w-5 h-5" /></Button>
+                          </div>
+                        ) : (
+                          <Button type="button" onClick={startRecording} disabled={isLoading} variant="outline" size="icon" className="h-12 w-12 rounded-xl border-primary/20 text-primary bg-primary/5 hover:bg-primary hover:text-white transition-all">
+                             <Mic className="w-5 h-5" />
+                          </Button>
+                        )}
+                      </div>
                    </form>
                    <div className="flex items-center justify-center gap-2 opacity-30 select-none">
                       <ShieldCheck className="w-3 h-3 text-primary" />
