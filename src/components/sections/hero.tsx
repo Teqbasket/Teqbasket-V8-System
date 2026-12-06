@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ShieldCheck, SendHorizontal, Zap } from 'lucide-react';
@@ -13,12 +13,13 @@ import { PageBackground } from '@/components/shared/page-background';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Hero Section - DYNAMIC OVERRIDE v4.5
+ * APN Hero Section - DYNAMIC OVERRIDE v4.6
  * 
  * Synchronized with requested branding and background mesh.
  * - Primary: "Get a Quote" -> /bookings/new
  * - Secondary: "Our Team" -> /team
  * - Background Protocol: CSS-only mesh (No Images)
+ * FIXED: Resolved background occlusion by removing redundant solid background style and adjusting z-index.
  */
 interface HeroSectionProps {
   data?: any;
@@ -26,8 +27,9 @@ interface HeroSectionProps {
 
 export function HeroSection({ data }: HeroSectionProps) {
   // --- DYNAMIC STYLE MESH ---
+  // Background color is handled by PageBackground to ensure curves are visible on top of the base color.
   const sectionStyle = {
-    backgroundColor: data?.backgroundColor || undefined,
+    // backgroundColor: data?.backgroundColor || undefined, // REMOVED to prevent curve occlusion
   };
 
   const textStyle = {
@@ -56,18 +58,18 @@ export function HeroSection({ data }: HeroSectionProps) {
   return (
     <section 
       style={sectionStyle}
-      className="relative md:h-[750px] h-auto pt-24 md:pt-16 pb-8 flex flex-col items-center justify-center overflow-hidden transition-colors duration-700"
+      className="relative md:min-h-[750px] min-h-[600px] h-auto pt-24 md:pt-16 pb-8 flex flex-col items-center justify-center overflow-hidden transition-colors duration-700 bg-transparent"
       aria-label="APN WebWorks Hero"
     >
       {/* BACKGROUND MESH: Synchronized with Admin Registry & CSS Protocols */}
-      <PageBackground config={backgroundConfig as any} />
+      <PageBackground config={backgroundConfig as any} className="z-0" />
 
       <div className="max-w-7xl mx-auto w-full px-6 flex-1 flex flex-col justify-between relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center flex-1">
           
           <div className="md:col-span-7 space-y-6 md:space-y-6 animate-fade-in-up text-center md:text-left flex flex-col justify-center py-8 md:py-0 relative z-20">
             
-            <div className="inline-flex items-center self-center md:self-start gap-3 rounded-full border border-primary/20 bg-background/60 dark:bg-background/40 backdrop-blur-xl px-5 py-2 text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] text-primary shadow-2xl select-none">
+            <div className="inline-flex items-center self-center md:self-start gap-3 rounded-full border border-primary/20 bg-white/40 dark:bg-background/40 backdrop-blur-xl px-5 py-2 text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] text-primary shadow-2xl select-none">
               <ShieldCheck className="w-4 h-4 text-primary/60" aria-hidden="true" />
               {data?.badge || 'TRUSTED WEB SOLUTIONS IN CANADA'}
             </div>
