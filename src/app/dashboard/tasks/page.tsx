@@ -62,7 +62,8 @@ import {
   List as LucideList, 
   ListTodo as LucideListTodo, 
   Link as LucideLink, 
-  Settings2 as LucideSettings2
+  Settings2 as LucideSettings2,
+  File as LucideFileIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -94,7 +95,7 @@ import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { createTaskNode, updateTaskNode } from '@/app/actions/task-management';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
-import { where, orderBy, limit as firestoreLimit } from 'firebase/firestore';
+import { where, orderBy } from 'firebase/firestore';
 import { 
   Table, 
   TableBody, 
@@ -134,7 +135,6 @@ export default function GlobalTaskRegistry() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  // --- REGISTRY CONSTRAINTS MESH ---
   const taskConstraints = useMemo(() => {
     if (!profile || !permissionsLoaded) return [where('isDeleted', '==', true)];
     const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
@@ -315,8 +315,6 @@ export default function GlobalTaskRegistry() {
     
     return { status: 'success', msg: 'No workload issues. Assignees are within acceptable workload.' };
   }, [form.assignees, workloadMesh]);
-
-  if (!permissionsLoaded) return <div className="flex items-center justify-center p-24"><LucideLoader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
   return (
     <div className="space-y-8 md:space-y-12 pb-32 animate-fade-in-up">
