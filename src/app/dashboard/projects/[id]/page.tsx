@@ -189,6 +189,7 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { where, orderBy } from 'firebase/firestore';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 /**
  * TECHNICAL HELPER: Onboarding Activity Mesh
@@ -240,12 +241,6 @@ const PROJECT_STATUSES = [
   'PORTFOLIO_DRAFT', 'REVIEW_REQUEST', 'MONITORING', 'MAINTENANCE'
 ];
 
-/**
- * APN Project Details Hub - STABILIZED v25.0
- * 
- * Clinical 15-node discovery mesh with 7-section high-fidelity Case Hub.
- * HARDENED: Corrected next/navigation imports (useParams, useRouter) and early return syntax.
- */
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
@@ -445,6 +440,7 @@ export default function ProjectDetailNode() {
 
   return (
     <div className="space-y-6 pb-24 animate-fade-in-up">
+      {/* 🚀 HEADER RIBBON */}
       <div className="space-y-4">
         <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
           <Link href="/dashboard/projects" className="hover:text-primary transition-colors">Projects</Link>
@@ -460,6 +456,7 @@ export default function ProjectDetailNode() {
         </div>
       </div>
 
+      {/* 📊 TELEMETRY MESH */}
       <Card className="border-none glass-card shadow-2xl overflow-hidden rounded-[2.5rem]">
         <CardContent className="p-6">
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6 items-center">
@@ -473,6 +470,7 @@ export default function ProjectDetailNode() {
         </CardContent>
       </Card>
 
+      {/* 📋 DISCOVERY TABS */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="bg-secondary/30 p-1 rounded-2xl border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto no-scrollbar mb-8">
            {[
@@ -667,7 +665,11 @@ export default function ProjectDetailNode() {
                    tasks.map(t => (
                      <TableRow key={t.id} className="h-11">
                        <TableCell className="pl-10"><p className="font-bold text-sm">{t.title}</p><p className="text-[9px] font-mono opacity-40">{t.displayId}</p></TableCell>
-                       <TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (<Avatar key={uid} className="h-7 w-7 border-2 border-background"><AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{(staffMembers.find(s => s.uid === uid || s.id === uid)?.name || '?').charAt(0)}</AvatarFallback></Avatar>))}</div></TableCell>
+                       <TableCell><div className="flex -space-x-2">{t.assignees?.map((uid: string) => (
+                          <Avatar key={uid} className="h-7 w-7 border-2 border-background">
+                            <AvatarFallback className="text-[7px] font-black bg-primary/10 text-primary">{(staffMembers.find(s => s.uid === uid || s.id === uid)?.name || '?').charAt(0)}</AvatarFallback>
+                          </Avatar>
+                       ))}</div></TableCell>
                        <TableCell><Badge variant={t.priority === 'CRITICAL' ? 'destructive' : 'secondary'} className="h-6 font-black text-[9px] px-3">{t.priority}</Badge></TableCell>
                        <TableCell className="text-10px font-bold uppercase">{t.dueDate || 'TBD'}</TableCell>
                        <TableCell><StatusIndicator status={t.status} label={t.status} /></TableCell>
@@ -1183,6 +1185,11 @@ export default function ProjectDetailNode() {
         </DialogContent>
       </Dialog>
       
+      {/* 🚀 MAIN VIEWPORT MESH */}
+      <div className="space-y-6 pb-24 animate-fade-in-up">
+        {/* Placeholder for actual content */}
+      </div>
+
       <div className="pt-20 text-center space-y-6 opacity-30 select-none border-t border-border/20">
          <LucideShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
          <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4">APN BUSINESS OS • GLOBAL MISSION REGISTRY • PROTECTED IDENTITY MESH</p>
