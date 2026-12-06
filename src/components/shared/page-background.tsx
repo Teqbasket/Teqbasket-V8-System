@@ -6,10 +6,10 @@ import { cn } from '@/lib/utils';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Canonical Page Background - ATMOSPHERIC MESH v1.4
+ * APN Canonical Page Background - ATMOSPHERIC MESH v1.5
  * 
  * Hardened with clinical normalization and dynamic color stabilization.
- * RECALIBRATED: Implements zero-flash image stabilization mesh.
+ * RECALIBRATED: Implements zero-flash image stabilization and high-fidelity CSS curves.
  */
 
 interface BackgroundConfig {
@@ -54,7 +54,28 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
 
       {/* 2. LAYER TWO: DYNAMIC MESH */}
       {type === 'gradient' ? (
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,_#0dafbe33,_transparent_70%)] animate-pulse duration-[10s]" />
+        <div className="absolute inset-0 overflow-hidden">
+           {/* Primary technical glow */}
+           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,_#0dafbe15,_transparent_70%)] animate-pulse duration-[10s]" />
+           
+           {/* Aqua Curved Accent - CSS Shape Mesh */}
+           <div 
+             className="absolute top-[-20%] left-[-10%] w-full h-full opacity-30 blur-[120px]" 
+             style={{ 
+               background: 'radial-gradient(circle at 20% 30%, #0C92A1 0%, transparent 60%)',
+               borderRadius: '40% 60% 70% 30% / 40% 50% 60% 70%' 
+             }} 
+           />
+
+           {/* Lime Curved Accent - CSS Shape Mesh */}
+           <div 
+             className="absolute bottom-[-20%] right-[-10%] w-full h-full opacity-25 blur-[120px]"
+             style={{ 
+               background: 'radial-gradient(circle at 80% 70%, #A5BE12 0%, transparent 60%)',
+               borderRadius: '60% 40% 30% 70% / 50% 40% 70% 60%'
+             }} 
+           />
+        </div>
       ) : (
         <>
           {typeof normalizedUrl === 'string' && normalizedUrl && (

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -14,12 +13,12 @@ import { PageBackground } from '@/components/shared/page-background';
 import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Hero Section - DYNAMIC OVERRIDE v4.4
+ * APN Hero Section - DYNAMIC OVERRIDE v4.5
  * 
  * Synchronized with requested branding and background mesh.
  * - Primary: "Get a Quote" -> /bookings/new
  * - Secondary: "Our Team" -> /team
- * - Fallback Background: home-hero-bg
+ * - Background Protocol: CSS-only mesh (No Images)
  */
 interface HeroSectionProps {
   data?: any;
@@ -46,11 +45,12 @@ export function HeroSection({ data }: HeroSectionProps) {
   };
 
   // Resolve background config with clinical fallback
-  const backgroundConfig = data?.backgroundConfig || {
-    type: 'image',
-    imageUrl: images['home-hero-bg'].url,
-    overlayOpacity: 0.5,
-    showDots: true
+  // ENFORCEMENT: Strictly utilize 'gradient' type for CSS-only curves as per architecture update
+  const backgroundConfig = {
+    ...data?.backgroundConfig,
+    type: 'gradient',
+    backgroundColor: data?.backgroundColor || '#f8fafc',
+    showDots: data?.backgroundConfig?.showDots ?? true
   };
 
   return (
@@ -59,8 +59,8 @@ export function HeroSection({ data }: HeroSectionProps) {
       className="relative md:h-[750px] h-auto pt-24 md:pt-16 pb-8 flex flex-col items-center justify-center overflow-hidden transition-colors duration-700"
       aria-label="APN WebWorks Hero"
     >
-      {/* BACKGROUND MESH: Synchronized with Admin Registry */}
-      <PageBackground config={backgroundConfig} />
+      {/* BACKGROUND MESH: Synchronized with Admin Registry & CSS Protocols */}
+      <PageBackground config={backgroundConfig as any} />
 
       <div className="max-w-7xl mx-auto w-full px-6 flex-1 flex flex-col justify-between relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center flex-1">
