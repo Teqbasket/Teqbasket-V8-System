@@ -6,6 +6,12 @@
     "h": 1080,
     "hint": "modern office tech"
   },
+  "home-hero-bg": {
+    "url": "https://picsum.photos/seed/apn-bg-curves/1920/1080",
+    "w": 1920,
+    "h": 1080,
+    "hint": "soft aqua lime abstract curves"
+  },
   "dashboard-preview": {
     "url": "https://picsum.photos/seed/apn2/1200/800",
     "w": 1200,
@@ -110,7 +116,7 @@
   "tech-aws": { "url": "https://placehold.co/100x100/232F3E/FF9900?text=AWS", "w": 100, "h": 100, "hint": "aws logo" },
   "tech-gcloud": { "url": "https://placehold.co/100x100/4285F4/FFFFFF?text=GCP", "w": 100, "h": 100, "hint": "google cloud logo" },
   "tech-stripe": { "url": "https://placehold.co/100x100/6772E5/FFFFFF?text=Stripe", "w": 100, "h": 100, "hint": "stripe logo" },
-  "tech-mongodb": { "url": "https://placehold.co/100x100/47A248/FFFFFF?text=Mongo", "w": 100, "h": 100, "hint": "mongodb logo" },
+  "tech-get-mongodb": { "url": "https://placehold.co/100x100/47A248/FFFFFF?text=Mongo", "w": 100, "h": 100, "hint": "mongodb logo" },
   "tech-vercel": { "url": "https://placehold.co/100x100/000000/FFFFFF?text=Vercel", "w": 100, "h": 100, "hint": "vercel logo" },
   "tech-docker": { "url": "https://placehold.co/100x100/2496ED/FFFFFF?text=Docker", "w": 100, "h": 100, "hint": "docker logo" },
   "services-hero": { "url": "https://picsum.photos/seed/serhero/1920/600", "w": 1920, "h": 600, "hint": "office night lighting" },

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -9,14 +10,16 @@ import { HeroAnimation } from './hero-animations';
 import { FoundersSection } from './founders';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import { PageBackground } from '@/components/shared/page-background';
+import images from '@/app/lib/placeholder-images.json';
 
 /**
- * APN Hero Section - DYNAMIC OVERRIDE v4.3
+ * APN Hero Section - DYNAMIC OVERRIDE v4.4
  * 
- * Synchronized with requested branding:
+ * Synchronized with requested branding and background mesh.
  * - Primary: "Get a Quote" -> /bookings/new
  * - Secondary: "Our Team" -> /team
- * - Fallback: GLOBAL_TELEMETRY_ORB
+ * - Fallback Background: home-hero-bg
  */
 interface HeroSectionProps {
   data?: any;
@@ -42,12 +45,23 @@ export function HeroSection({ data }: HeroSectionProps) {
     color: data?.secondaryButtonTextColor || undefined,
   };
 
+  // Resolve background config with clinical fallback
+  const backgroundConfig = data?.backgroundConfig || {
+    type: 'image',
+    imageUrl: images['home-hero-bg'].url,
+    overlayOpacity: 0.5,
+    showDots: true
+  };
+
   return (
     <section 
       style={sectionStyle}
       className="relative md:h-[750px] h-auto pt-24 md:pt-16 pb-8 flex flex-col items-center justify-center overflow-hidden transition-colors duration-700"
       aria-label="APN WebWorks Hero"
     >
+      {/* BACKGROUND MESH: Synchronized with Admin Registry */}
+      <PageBackground config={backgroundConfig} />
+
       <div className="max-w-7xl mx-auto w-full px-6 flex-1 flex flex-col justify-between relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center flex-1">
           
