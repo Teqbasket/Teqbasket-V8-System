@@ -474,7 +474,7 @@ export default function ProjectDetailNode() {
                           <TableCell>
                              <div className="flex -space-x-2">
                                 {t.assignees?.map((uid: string) => {
-                                   const s = staffMembers.find(m => m.uid === uid || m.id === uid);
+                                   const s = staffMembers.find((m: any) => m.uid === uid || m.id === uid);
                                    return (
                                       <Avatar key={uid} className="h-7 w-7 border-2 border-background shadow-lg">
                                          <AvatarFallback className="text-[7px] font-black bg-secondary text-primary">{(s?.name || '?').charAt(0)}</AvatarFallback>
@@ -769,7 +769,7 @@ export default function ProjectDetailNode() {
                     </div>
                     <div className="text-right">
                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-40">
-                         {log.createdAt ? format(resolveDate(log.createdAt)!, 'MMM dd, HH:mm:ss') : 'LIVE'}
+                         {log.createdAt ? format(resolveDate(log.createdAt)!, 'MMM dd, yyyy HH:mm:ss') : 'LIVE'}
                        </span>
                     </div>
                   </div>
@@ -827,7 +827,7 @@ export default function ProjectDetailNode() {
              <div className="space-y-4">
                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
                 <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
-                   {staffMembers.map(member => {
+                   {staffMembers.map((member: any) => {
                      const uid = member.uid || member.id;
                      const isSelected = form.assignees.includes(uid);
                      return (
