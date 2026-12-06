@@ -47,7 +47,12 @@ import {
   Mic,
   MicOff,
   Square,
-  Trash2
+  Trash2,
+  ClipboardList,
+  FileEdit,
+  Database,
+  Check,
+  Zap
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

@@ -20,7 +20,8 @@ import {
   Monitor,
   Cpu,
   Info,
-  ShieldCheck
+  ShieldCheck,
+  Link as LinkIcon
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
@@ -37,10 +38,10 @@ import {
 } from "@/components/ui/tooltip";
 
 /**
- * APN Blog Showcase Section - INTERACTIVE v1.1
+ * APN Blog Showcase Section - INTERACTIVE v1.2
  * 
  * Clinical 4-column row projecting real published blog nodes.
- * Hardened with technical preview pop-ups for desktop and touch discovery.
+ * Hardened with technical preview pop-ups and fixed icon references.
  */
 
 const CATEGORY_ICONS: Record<string, any> = {

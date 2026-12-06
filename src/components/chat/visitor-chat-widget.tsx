@@ -27,36 +27,48 @@ import {
   Star,
   BellRing,
   LogOut,
-  File as FileIcon
+  File as FileIcon,
+  Mic,
+  Square,
+  Trash2,
+  Download,
+  AlertCircle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { initiateVisitorHandoff } from '@/app/actions/handoff-ops';
 import { stabilizeNewsletterContact } from '@/app/actions/newsletter';
-import { closeMission, initializeChatRoom, sendVisitorMessage } from '@/app/actions/chat-ops';
+import { closeMission, initializeChatRoom, sendVisitorMessage, sendMessage } from '@/app/actions/chat-ops';
 import { submitPublicReview } from '@/app/actions/review-management';
+import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { db } from '@/core/firebase/client';
 import { doc, onSnapshot, collection, query, orderBy, limit, where } from 'firebase/firestore';
 import { useDocMesh } from '@/hooks/use-db-client';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useToast } from '@/hooks/use-toast';
+import { useAudio } from '@/hooks/use-audio';
 
 /**
- * APN Visitor Chat Widget - REAL-TIME PERSISTENCE v8.5
+ * APN Visitor Chat Widget - REAL-TIME PERSISTENCE v8.7
  * 
  * Orchestrates technical discovery with clinical Firestore synchronization.
- * HARDENED: Standardized query mesh (DESC + reverse) to match global indexes.
+ * FEATURES: Voice messaging, real-time sync, and mission handoff.
+ * FIXED: Standardized ingestion mesh to ensure messages and audio are projected.
  */
 
 interface Message {
   id?: string;
   role: 'user' | 'model';
   content: string;
+  type?: 'text' | 'audio' | 'system';
+  fileUrl?: string;
   timestamp?: any;
 }
 
@@ -67,7 +79,7 @@ const ROOM_ID_KEY = 'apn_visitor_active_room_id';
 export function VisitorChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'model', content: "Greetings. I am the APN Assistant. How can I help orchestrate your success today?" }
+    { role: 'model', content: "Greetings. I am the APN Assistant. How can I help orchestrate your success today?", type: 'text' }
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -81,7 +93,15 @@ export function VisitorChatWidget() {
   const [timeLeft, setTimeLeft] = useState(120);
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [responderId, setResponderId] = useState<string | null>(null);
-  
+  const [messagesError, setMessagesError] = useState<any>(null);
+
+  // Voice Mesh State
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+
   // Terminal protocols
   const [showNewsletterInvite, setShowNewsletterInvite] = useState(false);
   const [showFeedbackForm, setShowFeedbackForm] = useState(false);
@@ -99,6 +119,7 @@ export function VisitorChatWidget() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const { toast } = useToast();
+  const { triggerSound } = useAudio();
 
   const { data: agentProfile } = useDocMesh<any>('staff_members', responderId || '');
 
@@ -120,6 +141,7 @@ export function VisitorChatWidget() {
     if (!activeRoomId || !db) return;
 
     let isMounted = true;
+    setMessagesError(null);
 
     // Room Status Monitor
     const unsubRoom = onSnapshot(doc(db, 'chatRooms', activeRoomId), (snap) => {
@@ -129,37 +151,29 @@ export function VisitorChatWidget() {
       const respId = data.metadata?.responderId;
       
       if (respId) setResponderId(respId);
-      
       if (status === 'ACCEPTED') {
         setIsHandoffActive(true);
         setIsWaitingForHuman(false);
       }
-
       if (status === 'CLOSED') {
         setIsHandoffActive(false);
         setIsWaitingForHuman(false);
         if (!data.metadata?.visitorEmail && !feedbackSubmitted) setShowFeedbackForm(true);
         else if (newsletterStatus === 'IDLE') setShowNewsletterInvite(true);
       }
-
       if (status === 'PENDING' && data.metadata?.requestedAt) {
         const start = data.metadata.requestedAt.toDate().getTime();
         const elapsed = Math.floor((Date.now() - start) / 1000);
         const remaining = Math.max(0, 120 - elapsed);
         setTimeLeft(remaining);
       }
-      
-      if (data.metadata?.bookingDraft) {
-        setBookingDraft(data.metadata.bookingDraft);
-      }
-
-      if (data.metadata?.handoffSummary) {
-        setHandoffSummary(data.metadata.handoffSummary);
-      }
+      if (data.metadata?.bookingDraft) setBookingDraft(data.metadata.bookingDraft);
+      if (data.metadata?.handoffSummary) setHandoffSummary(data.metadata.handoffSummary);
+    }, (err) => {
+      console.warn('[VISITOR CHAT] Room listener error:', err.message);
     });
 
-    // Standardized Query Mesh: Latest-First Ingestion
-    // Matches global composite index for high-fidelity discovery.
+    // Standardized Ingestion Mesh
     const q = query(
       collection(db, 'chatRooms', activeRoomId, 'messages'),
       where('isDeleted', '==', false),
@@ -175,13 +189,19 @@ export function VisitorChatWidget() {
           id: doc.id,
           role: d.senderId === 'visitor' ? 'user' : 'model',
           content: d.content,
+          type: d.type || 'text',
+          fileUrl: d.fileUrl,
           timestamp: d.timestamp
         } as Message;
-      }).reverse(); // Reverse to project chronological order
+      }).reverse();
 
       if (remoteMsgs.length > 0) {
         setMessages(remoteMsgs);
       }
+      setMessagesError(null);
+    }, (err) => {
+      console.error('[VISITOR CHAT] Ingestion error:', err.message);
+      if (isMounted) setMessagesError(err);
     });
 
     return () => {
@@ -206,12 +226,14 @@ export function VisitorChatWidget() {
     if (scrollRef.current) {
       scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
     }
-  }, [messages, isLoading, handoffMode, bookingDraft, isWaitingForHuman, isFollowUpMode, isHandoffActive, showNewsletterInvite, showFeedbackForm]);
+  }, [messages, isLoading, handoffMode, isWaitingForHuman, isFollowUpMode, isHandoffActive, showNewsletterInvite, showFeedbackForm]);
 
   const handleAction = (label: string, value: string) => {
     setInput(value);
-    // Explicitly call send logic
-    setTimeout(() => document.getElementById('visitor-chat-form')?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })), 10);
+    setTimeout(() => {
+      const form = document.getElementById('visitor-chat-form');
+      if (form) form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    }, 10);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -223,7 +245,6 @@ export function VisitorChatWidget() {
     setIsLoading(true);
 
     try {
-      // 1. Ensure Room Node exists
       let roomId = activeRoomId;
       if (!roomId) {
         const roomResult = await initializeChatRoom({
@@ -240,19 +261,99 @@ export function VisitorChatWidget() {
         }
       }
 
-      // 2. Dispatch to Intelligence Mesh
-      const result = await sendVisitorMessage({
+      await sendVisitorMessage({
         roomId: roomId!,
         sessionId,
         content,
         history: messages.map(m => ({ role: m.role, content: m.content }))
       });
-
-      if (!result.success) throw new Error(result.error);
+      triggerSound('SENT');
 
     } catch (e: any) {
       toast({ variant: 'destructive', title: "Mesh Anomaly", description: e.message });
-      setMessages(prev => [...prev, { role: 'model', content: "Ecosystem communication interrupted. Please retry the mission." }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // --- VOICE MESH PROTOCOL ---
+  const startRecording = async () => {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast({ 
+          variant: 'destructive', 
+          title: 'Handshake Error', 
+          description: 'Your browser or connection does not support audio mesh protocols.' 
+        });
+        return;
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        if (audioBlob.size > 1000) {
+           await handleVoiceSend(audioBlob);
+        }
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      recorder.start();
+      setIsRecording(true);
+      setRecordingTime(0);
+      timerRef.current = setInterval(() => {
+        setRecordingTime(prev => prev + 1);
+      }, 1000);
+      triggerSound('SENT');
+    } catch (err: any) {
+      toast({ variant: 'destructive', title: 'Handshake Failed', description: 'Microphone access restricted.' });
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+      if (timerRef.current) clearInterval(timerRef.current);
+    }
+  };
+
+  const cancelRecording = () => {
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.onstop = null;
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+      if (timerRef.current) clearInterval(timerRef.current);
+      toast({ title: 'Recording Aborted' });
+    }
+  };
+
+  const handleVoiceSend = async (blob: Blob) => {
+    if (!activeRoomId) return;
+    setIsLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', new File([blob], `voice_${Date.now()}.webm`, { type: 'audio/webm' }));
+      
+      const uploadRes = await propagateMediaToRemote(formData, 'MEDIA');
+      if (uploadRes.success && uploadRes.url) {
+        await sendMessage(activeRoomId, {
+          senderName: 'Visitor',
+          content: 'Voice Message',
+          type: 'audio',
+          fileUrl: uploadRes.url
+        });
+        triggerSound('SENT');
+      }
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Voice Propagation Failed' });
     } finally {
       setIsLoading(false);
     }
@@ -403,21 +504,33 @@ export function VisitorChatWidget() {
             </header>
 
             <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar" ref={scrollRef}>
-               {messages.map((msg, idx) => (
-                 <motion.div 
-                    key={msg.id || idx}
-                    initial={{ opacity: 0, x: msg.role === 'user' ? 10 : -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    className={cn("flex flex-col gap-1.5", msg.role === 'user' ? "items-end" : "items-start")}
-                 >
-                    <div className={cn(
-                      "p-4 rounded-2xl text-sm font-medium leading-relaxed max-w-[85%] shadow-sm",
-                      msg.role === 'user' ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-secondary/50 border border-border/50 text-foreground rounded-tl-none"
-                    )}>
-                       {msg.content}
-                    </div>
-                 </motion.div>
-               ))}
+               {messagesError ? (
+                 <div className="py-12 text-center space-y-6 animate-fade-in-up">
+                    <AlertCircle className="w-10 h-10 text-destructive mx-auto" />
+                    <p className="text-[10px] font-black uppercase text-destructive tracking-widest">Registry Sync Interrupted</p>
+                 </div>
+               ) : (
+                 messages.map((msg, idx) => (
+                   <motion.div 
+                      key={msg.id || idx}
+                      initial={{ opacity: 0, x: msg.role === 'user' ? 10 : -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className={cn("flex flex-col gap-1.5", msg.role === 'user' ? "items-end" : "items-start")}
+                   >
+                      <div className={cn(
+                        "p-4 rounded-2xl text-sm font-medium leading-relaxed max-w-[85%] shadow-sm",
+                        msg.role === 'user' ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-secondary/50 border border-border/50 text-foreground rounded-tl-none"
+                      )}>
+                         {msg.type === 'audio' ? (
+                           <div className="space-y-2 py-1">
+                              <audio src={msg.fileUrl} controls className="h-8 w-full max-w-[200px]" />
+                              <p className="text-[7px] font-black uppercase opacity-60">Voice Registry Node</p>
+                           </div>
+                         ) : msg.content}
+                      </div>
+                   </motion.div>
+                 ))
+               )}
 
                {handoffMode && (
                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
@@ -518,19 +631,38 @@ export function VisitorChatWidget() {
 
             <footer className="p-4 border-t border-border/20 bg-secondary/10 shrink-0">
                {!showNewsletterInvite && !showFeedbackForm ? (
-                 <>
-                   <form id="visitor-chat-form" onSubmit={handleSubmit} className="relative">
-                      <Input placeholder={isHandoffActive ? "Reply to team..." : "Type a message..."} value={input} onChange={e => setInput(e.target.value)} className="h-12 pr-12 rounded-xl bg-background border-border/50 font-bold text-xs" disabled={isLoading} />
-                      <Button type="submit" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-lg shadow-lg" disabled={isLoading || !input.trim()}><SendHorizontal className="w-4 h-4" /></Button>
+                 <div className="space-y-4">
+                   <form id="visitor-chat-form" onSubmit={handleSubmit} className="relative flex gap-2">
+                      <div className="flex-1 relative">
+                        <Input 
+                          placeholder={isHandoffActive ? "Reply to team..." : isRecording ? "Recording Mesh..." : "Type a message..."} 
+                          value={input} 
+                          onChange={e => setInput(e.target.value)} 
+                          className={cn("h-12 pr-12 rounded-xl bg-background border-border/50 font-bold text-xs", isRecording && "border-destructive ring-1 ring-destructive")} 
+                          disabled={isLoading || isRecording} 
+                        />
+                        <Button type="submit" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 rounded-lg shadow-lg" disabled={isLoading || !input.trim() || isRecording}><SendHorizontal className="w-4 h-4" /></Button>
+                      </div>
+                      
+                      {isRecording ? (
+                        <div className="flex gap-2 animate-fade-in-up">
+                          <Button onClick={stopRecording} variant="destructive" size="icon" className="h-12 w-12 rounded-xl shadow-xl"><Square className="w-5 h-5 fill-current" /></Button>
+                          <Button onClick={cancelRecording} variant="outline" size="icon" className="h-12 w-12 rounded-xl border-destructive/20 text-destructive"><X className="w-5 h-5" /></Button>
+                        </div>
+                      ) : (
+                        <Button type="button" onClick={startRecording} disabled={isLoading} variant="outline" size="icon" className="h-12 w-12 rounded-xl border-primary/20 text-primary bg-primary/5 hover:bg-primary hover:text-white transition-all">
+                           <Mic className="w-5 h-5" />
+                        </Button>
+                      )}
                    </form>
-                   <div className="mt-4 flex items-center justify-center gap-2 opacity-30 select-none">
+                   <div className="flex items-center justify-center gap-2 opacity-30 select-none">
                       <ShieldCheck className="w-3 h-3 text-primary" />
                       <span className="text-[7px] font-black uppercase tracking-[0.4em]">APN-VISITOR-MESH-STABILIZED</span>
                    </div>
-                 </>
+                 </div>
                ) : (
                  <div className="py-2 text-center">
-                    <p className="text-[8px] font-black uppercase tracking-[0.3em] opacity-40">Awaiting preference selection...</p>
+                    <p className="text-[8px] font-black uppercase tracking-widest opacity-40">Awaiting Preference Calibration</p>
                  </div>
                )}
             </footer>
