@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -236,10 +237,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Details Hub - STABILIZED v18.0
+ * APN Project Details Hub - STABILIZED v21.0
  * 
  * Clinical 15-node discovery mesh with 7-section high-fidelity Case Hub.
- * HARDENED: Wrapped early returns and stabilized syntax to prevent parser errors.
+ * HARDENED: Resolved cases visibility anomaly by injecting diagnostic surfacing and index sync.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -300,14 +301,22 @@ export default function ProjectDetailNode() {
 
   const { data: tasks } = useQueryMesh<any>('tasks', standardConstraints, 200, permissionsLoaded && !!id);
   const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded);
-  const { data: cases } = useQueryMesh<any>(`projects/${id}/cases`, [where('isDeleted', '==', false), orderBy('reportedAt', 'desc')], 50, !!id);
-  const { data: documents } = useQueryMesh<any>('documents', standardConstraints, 100, !!id);
-  const { data: agreements } = useQueryMesh<any>('agreements', standardConstraints, 50, !!id);
-  const { data: projectInvoices } = useQueryMesh<any>('invoices', standardConstraints);
-  const { data: projectIncome } = useQueryMesh<any>('income', standardConstraints);
-  const { data: projectExpenses } = useQueryMesh<any>('expenses', standardConstraints);
-  const { data: versions } = useQueryMesh<any>(`projects/${id}/versions`, [where('isDeleted', '==', false), orderBy('capturedAt', 'desc')], 20, !!id);
-  const { data: projectActivity } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id), orderBy('createdAt', 'desc')], 20);
+  
+  // --- CASES REGISTRY: SURFACING ANOMALIES ---
+  const { data: cases, error: casesError } = useQueryMesh<any>(
+    `projects/${id}/cases`, 
+    [where('isDeleted', '==', false), orderBy('reportedAt', 'desc')], 
+    50, 
+    !!id && hasMounted
+  );
+
+  const { data: documents } = useQueryMesh<any>('documents', standardConstraints, 100, !!id && hasMounted);
+  const { data: agreements } = useQueryMesh<any>('agreements', standardConstraints, 50, !!id && hasMounted);
+  const { data: projectInvoices } = useQueryMesh<any>('invoices', standardConstraints, 50, hasMounted);
+  const { data: projectIncome } = useQueryMesh<any>('income', standardConstraints, 50, hasMounted);
+  const { data: projectExpenses } = useQueryMesh<any>('expenses', standardConstraints, 50, hasMounted);
+  const { data: versions } = useQueryMesh<any>(`projects/${id}/versions`, [where('isDeleted', '==', false), orderBy('capturedAt', 'desc')], 20, !!id && hasMounted);
+  const { data: projectActivity } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id), orderBy('createdAt', 'desc')], 20, hasMounted);
 
   const resolveDate = (val: any): Date | null => {
     if (!val) return null;
@@ -401,6 +410,35 @@ export default function ProjectDetailNode() {
     return { budget, invoiced, paid, balance, paidPerc: budget > 0 ? (paid / budget) * 100 : 0 };
   }, [project, projectInvoices, projectIncome]);
 
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <LucideTerminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           <div className="p-4 bg-background/5 rounded-xl border border-border/10">
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive text-white text-[10px] h-11 px-6 rounded-xl uppercase font-black">Create Index</Button>}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Copied" }); }} className="rounded-xl border-border/50 h-11 px-6 text-[10px] font-black uppercase">Copy Details</Button>
+        </div>
+      </div>
+    );
+  };
+
   if (projectLoading || !permissionsLoaded || !hasMounted) {
      return (
        <div className="flex justify-center p-24">
@@ -474,7 +512,7 @@ export default function ProjectDetailNode() {
                     </span>
                     <Badge variant="success" className="text-[7px] h-5 px-2 bg-green-500 text-white border-none">PUBLIC</Badge>
                   </div>
-                  <ProjectHealthIndicator project={project} showExplanation={false} className="w-full" />
+                  <ProjectHealthIndicator project={project as any} showExplanation={false} className="w-full" />
                 </div>
               </Card>
 
@@ -589,39 +627,76 @@ export default function ProjectDetailNode() {
         </TabsContent>
 
         <TabsContent value="cases" className="animate-fade-in-up mt-0 space-y-6">
-           <div className="flex flex-col lg:flex-row gap-6 h-[700px]">
-              <Card className="lg:w-[450px] border-none glass-card flex flex-col overflow-hidden">
-                 <header className="p-6 border-b border-border/30 bg-secondary/5 space-y-6">
-                    <div className="flex items-center justify-between">
-                       <h3 className="text-xl font-black uppercase tracking-tight">Project Cases</h3>
-                       <Button variant="ghost" size="icon" onClick={() => setIsCaseDialogOpen(true)} className="rounded-xl h-10 w-10"><LucidePlus className="w-5 h-5" /></Button>
-                    </div>
-                 </header>
-                 <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-2">
-                    {cases.map(c => (
-                      <div key={c.id} onClick={() => setSelectedCase(c)} className={cn("p-4 rounded-2xl border-2 transition-all cursor-pointer group", selectedCase?.id === c.id ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/40")}>
-                         <div className="flex justify-between items-start mb-2"><Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{c.displayId}</Badge><StatusIndicator status={c.status} label={c.status} showDot={false} className="h-5 text-[7px]" /></div>
-                         <p className="font-bold text-sm truncate">{c.title}</p>
+           {casesError ? (
+             <div className="py-24 text-center space-y-8 animate-fade-in-up">
+                <LucideAlertCircle className="w-16 h-16 text-destructive mx-auto" />
+                <div className="space-y-2">
+                  <h2 className="text-2xl font-black uppercase tracking-tight">Registry Sync Interrupted</h2>
+                  <p className="text-muted-foreground font-medium max-w-md mx-auto">The technical discovery mesh for cases could not be established.</p>
+                </div>
+                {renderDiagnosticPanel(casesError)}
+                <Button variant="outline" onClick={() => window.location.reload()} className="rounded-full px-12 h-14 gap-3 font-black uppercase text-xs tracking-widest border-border hover:bg-secondary/5 transition-all shadow-2xl">
+                   <LucideRotateCcw className="w-4 h-4" /> Retry Handshake
+                </Button>
+             </div>
+           ) : (
+             <div className="flex flex-col lg:flex-row gap-6 h-[700px]">
+                <Card className="lg:w-[450px] border-none glass-card flex flex-col overflow-hidden">
+                   <header className="p-6 border-b border-border/30 bg-secondary/5 space-y-6">
+                      <div className="flex items-center justify-between">
+                         <h3 className="text-xl font-black uppercase tracking-tight">Project Cases</h3>
+                         <Button variant="ghost" size="icon" onClick={() => setIsCaseDialogOpen(true)} className="rounded-xl h-10 w-10"><LucidePlus className="w-5 h-5" /></Button>
                       </div>
-                    ))}
-                 </div>
-              </Card>
-              <Card className="flex-1 border-none glass-card overflow-hidden flex flex-col">
-                 {selectedCase ? (
-                   <>
-                     <header className="p-8 border-b border-border/30 bg-secondary/5 flex justify-between items-start">
-                        <div className="space-y-2"><div className="flex items-center gap-3"><Badge variant="outline" className="font-mono text-[9px] uppercase">{selectedCase.displayId}</Badge><Badge variant="secondary" className="text-[8px] font-black uppercase">{selectedCase.type}</Badge></div><h2 className="text-2xl font-black uppercase">{selectedCase.title}</h2></div>
-                        <Button variant="ghost" size="icon" onClick={() => setSelectedCase(null)}><LucideX className="w-5 h-5" /></Button>
-                     </header>
-                     <div className="flex-1 overflow-y-auto custom-scrollbar p-8">
-                        <p className="text-sm font-medium text-muted-foreground leading-relaxed">{selectedCase.description}</p>
-                     </div>
-                   </>
-                 ) : (
-                   <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-30 text-center p-12"><LucideFileSearch className="w-16 h-16" /><p className="text-xs font-black uppercase tracking-widest">Select a case node for discovery</p></div>
-                 )}
-              </Card>
-           </div>
+                   </header>
+                   <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-2">
+                      {cases.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center h-full opacity-20 text-center space-y-4">
+                           <LucideLayers className="w-12 h-12" />
+                           <p className="text-[10px] font-black uppercase tracking-widest">No cases initialized</p>
+                        </div>
+                      ) : (
+                        cases.map(c => (
+                          <div key={c.id} onClick={() => setSelectedCase(c)} className={cn("p-4 rounded-2xl border-2 transition-all cursor-pointer group", selectedCase?.id === c.id ? "bg-primary/5 border-primary" : "bg-secondary/5 border-transparent hover:border-border/40")}>
+                             <div className="flex justify-between items-start mb-2"><Badge variant="outline" className="font-mono text-[8px] opacity-60 uppercase">{c.displayId}</Badge><StatusIndicator status={c.status} label={c.status} showDot={false} className="h-5 text-[7px]" /></div>
+                             <p className="font-bold text-sm truncate uppercase">{c.title}</p>
+                          </div>
+                        ))
+                      )}
+                   </div>
+                </Card>
+                <Card className="flex-1 border-none glass-card overflow-hidden flex flex-col">
+                   {selectedCase ? (
+                     <>
+                       <header className="p-8 border-b border-border/30 bg-secondary/5 flex justify-between items-start">
+                          <div className="space-y-2"><div className="flex items-center gap-3"><Badge variant="outline" className="font-mono text-[9px] uppercase">{selectedCase.displayId}</Badge><Badge variant="secondary" className="text-[8px] font-black uppercase">{selectedCase.type}</Badge></div><h2 className="text-2xl font-black uppercase leading-none">{selectedCase.title}</h2></div>
+                          <Button variant="ghost" size="icon" onClick={() => setSelectedCase(null)}><LucideX className="h-5 w-5" /></Button>
+                       </header>
+                       <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-10">
+                          <div className="space-y-4">
+                             <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideTarget className="w-4 h-4" /> Description</h4>
+                             <div className="p-6 bg-secondary/5 rounded-[2rem] border border-border/40">
+                                <p className="text-sm font-medium text-muted-foreground leading-relaxed">{selectedCase.description}</p>
+                             </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-border/10">
+                             <div className="space-y-4">
+                                <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideUsers className="w-4 h-4" /> Contact Mesh</h4>
+                                <p className="text-xs font-medium italic opacity-60 leading-relaxed">"{selectedCase.contactDetails || 'No contact details established.'}"</p>
+                             </div>
+                             <div className="space-y-4">
+                                <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideLock className="w-4 h-4" /> Resolution</h4>
+                                <p className="text-xs font-medium italic opacity-60 leading-relaxed">"{selectedCase.internalNotes || 'Internal analysis pending.'}"</p>
+                             </div>
+                          </div>
+                       </div>
+                     </>
+                   ) : (
+                     <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-30 text-center p-12"><LucideFileSearch className="w-16 h-16" /><p className="text-xs font-black uppercase tracking-widest">Select a case node for discovery</p></div>
+                   )}
+                </Card>
+             </div>
+           )}
         </TabsContent>
 
         <TabsContent value="team" className="animate-fade-in-up mt-0 space-y-8">
@@ -889,7 +964,7 @@ export default function ProjectDetailNode() {
              <div className="space-y-8 pt-10 border-t border-border/10 pb-10">
                 <div className="flex items-center gap-3"><LucideActivity className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">07. Case Activity Timeline</h3></div>
                 <div className="relative pl-12 space-y-10">
-                   <div className="absolute left-[20px] top-4 bottom-4 w-px bg-border/40" />
+                   <div className="absolute left-[20px] top-4 bottom-4 w-[1px] bg-border/40" />
                    {[ { label: 'Call Log', icon: LucidePhone }, { label: 'Appointment', icon: LucideCalendar }, { label: 'Status Update', icon: LucideRefreshCcw }, { label: 'Resolution', icon: LucideCheckCircle2 } ].map((step, i) => (
                      <div key={i} className="relative flex items-center justify-between gap-10 group">
                         <div className="absolute -left-[40px] w-10 h-10 rounded-full bg-background border-2 border-border/40 flex items-center justify-center z-10 shadow-sm"><step.icon className="w-4 h-4 text-muted-foreground opacity-40" /></div>
