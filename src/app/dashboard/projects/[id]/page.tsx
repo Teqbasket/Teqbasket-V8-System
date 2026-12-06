@@ -224,6 +224,8 @@ export default function ProjectDetailNode() {
   const [caseForm, setCaseForm] = useState<any>({
     title: '', 
     type: 'BUG', 
+    category: '',
+    subcategory: '',
     description: '', 
     priority: 'NORMAL',
     reportedAt: format(new Date(), 'yyyy-MM-dd'), 
@@ -231,9 +233,14 @@ export default function ProjectDetailNode() {
     status: 'OPEN',
     contactDetails: '',
     internalNotes: '',
+    fixSummary: '',
+    versionNumber: '',
+    changeLog: '',
     billingType: 'WARRANTY',
     quoteAmount: '',
-    amountPaid: ''
+    amountPaid: '',
+    invoiceLink: '',
+    accessPermissions: [] as string[]
   });
 
   const [completionForm, setCompletionForm] = useState({ liveApplicationUrl: '' });
@@ -832,7 +839,7 @@ export default function ProjectDetailNode() {
                       <TableRow key={doc.id}>
                         <TableCell><div className="flex items-center gap-4"><LucideFileText className="w-5 h-5 text-primary/40" /><div><p className="font-bold text-sm">{doc.title}</p><p className="text-[9px] font-mono opacity-40">{doc.displayId}</p></div></div></TableCell>
                         <TableCell><Badge variant="outline" className="text-[8px] font-black">{doc.category}</Badge></TableCell>
-                        <TableCell className="text-[10px] font-bold uppercase opacity-60">{doc.createdAt ? format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy') : 'Recently'}</TableCell>
+                        <TableCell className="text-10px font-bold uppercase opacity-60">{doc.createdAt ? format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy') : 'Recently'}</TableCell>
                         <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => window.open(doc.url, '_blank')} className="rounded-xl"><LucideDownload className="w-4 h-4" /></Button></TableCell>
                       </TableRow>
                     ))
@@ -1012,44 +1019,237 @@ export default function ProjectDetailNode() {
         </TabsContent>
       </Tabs>
 
-      {/* --- ADD CASE DIALOG --- */}
+      {/* --- ADD CASE DIALOG - 7-SECTION HIGH-FIDELITY MESH --- */}
       <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
-          <header className="p-8 md:p-10 border-b bg-background flex justify-between items-center shrink-0">
+        <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[95vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
+          <header className="p-6 md:p-8 border-b bg-background flex justify-between items-center shrink-0">
              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-border/50 shadow-inner">
-                   <LucideFileEdit className="w-7 h-7 text-foreground" />
+                <div className="w-10 h-10 bg-secondary/20 rounded-2xl flex items-center justify-center border border-border/50 shadow-inner">
+                   <LucideFileEdit className="w-6 h-6 text-foreground" />
                 </div>
-                <div>
-                   <DialogTitle className="text-2xl font-black uppercase tracking-tight font-headline">Create Case</DialogTitle>
-                </div>
+                <DialogTitle className="text-xl font-black uppercase tracking-tight font-headline">Create Case</DialogTitle>
              </div>
              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10">
-                   <LucideLock className="w-3.5 h-3.5 text-primary" />
-                   <span className="text-[9px] font-black text-primary uppercase tracking-widest">Internal Only</span>
+                <div className="flex items-center gap-2 px-4 py-1.5 bg-green-500/10 rounded-full border border-green-500/20">
+                   <LucideLock className="w-3.5 h-3.5 text-green-600" />
+                   <span className="text-[8px] font-black text-green-700 uppercase tracking-widest">INTERNAL ONLY</span>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-10 w-10"><LucideX className="h-6 w-6" /></Button>
+                <Button variant="ghost" size="icon" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-9 w-9"><LucideX className="h-5 w-5" /></Button>
              </div>
           </header>
 
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-12 space-y-12">
-             <div className="space-y-10">
+          <div className="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-10 space-y-12">
+             
+             {/* 01. CASE INFORMATION */}
+             <div className="space-y-6">
                 <div className="flex items-center justify-between border-b border-border/10 pb-4">
-                   <div className="flex items-center gap-3"><LucideDatabase className="w-5 h-5 text-primary" /><h3 className="text-base font-black uppercase tracking-tight">Case Information</h3></div>
+                   <div className="flex items-center gap-3"><LucideDatabase className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">01. Case Information</h3></div>
+                   <LucideChevronRight className="w-4 h-4 opacity-20" />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Case ID (Generated)</Label><Input value={caseIDPreview} disabled className="h-12 bg-secondary/10 border-border/50 font-mono text-[11px] font-black uppercase text-primary/60" /></div>
-                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Linked Project ID</Label><Input value={project?.displayId} disabled className="h-12 bg-secondary/10 border-border/50 font-mono text-[11px] font-black uppercase opacity-60" /></div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase opacity-40 ml-1">Case ID (Generated)</Label><Input value={caseIDPreview} disabled className="h-10 bg-secondary/10 border-border/50 font-mono text-[10px] font-black uppercase text-primary/60" /></div>
+                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase opacity-40 ml-1">Linked Project ID</Label><Input value={project?.displayId} disabled className="h-10 bg-secondary/10 border-border/50 font-mono text-[10px] font-black uppercase opacity-60" /></div>
                 </div>
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Case Title <span className="text-destructive">*</span></Label><Input placeholder="Enter title..." value={caseForm.title} onChange={e => setCaseForm({...caseForm, title: e.target.value})} className="h-12 rounded-xl" /></div>
-                <div className="space-y-3"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description <span className="text-destructive">*</span></Label><Textarea placeholder="Describe the issue..." className="min-h-[140px] rounded-[2rem]" value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value})} /></div>
+
+                <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Case Title <span className="text-destructive">*</span></Label><Input placeholder="Enter a concise case title..." value={caseForm.title} onChange={e => setForm({...caseForm, title: e.target.value})} className="h-10 rounded-xl" /></div>
+                
+                <div className="space-y-3">
+                   <Label className="text-[9px] font-black uppercase text-primary">Type <span className="text-destructive">*</span></Label>
+                   <div className="flex flex-wrap gap-4">
+                      {['Bug Fix', 'Update', 'New Version'].map(type => (
+                        <div key={type} onClick={() => setCaseForm({...caseForm, type})} className="flex items-center gap-2 cursor-pointer group">
+                           <div className={cn("w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all", caseForm.type === type ? "border-primary" : "border-border/60")}>
+                              {caseForm.type === type && <div className="w-2 h-2 rounded-full bg-primary" />}
+                           </div>
+                           <span className="text-[11px] font-bold uppercase opacity-80 group-hover:opacity-100">{type}</span>
+                        </div>
+                      ))}
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Category <span className="text-destructive">*</span></Label><Select value={caseForm.category} onValueChange={v => setCaseForm({...caseForm, category: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Category..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="TECHNICAL">Technical Node</SelectItem><SelectItem value="VISUAL">Visual Polish</SelectItem><SelectItem value="SYSTEM">System Alignment</SelectItem></SelectContent></Select></div>
+                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Subcategory</Label><Select value={caseForm.subcategory} onValueChange={v => setCaseForm({...caseForm, subcategory: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Subcategory..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOGIC">Logic Bridge</SelectItem><SelectItem value="SCHEMA">Database Schema</SelectItem><SelectItem value="UI">UI Mesh</SelectItem></SelectContent></Select></div>
+                </div>
+
+                <div className="space-y-2">
+                   <Label className="text-[9px] font-black uppercase text-primary ml-1">Issue / Request Description <span className="text-destructive">*</span></Label>
+                   <Textarea placeholder="Describe the issue, request, or requirement in detail..." className="min-h-[100px] rounded-xl text-xs font-medium" value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value.slice(0, 2000)})} />
+                   <div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.description.length} / 2000</span></div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Priority <span className="text-destructive">*</span></Label><Select value={caseForm.priority} onValueChange={v => setCaseForm({...caseForm, priority: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Priority..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem></SelectContent></Select></div>
+                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Reported Date <span className="text-destructive">*</span></Label><div className="relative"><LucideCalendar className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-30" /><Input type="date" value={caseForm.reportedAt} onChange={e => setCaseForm({...caseForm, reportedAt: e.target.value})} className="h-10 pl-9 rounded-xl text-[10px] font-black uppercase" /></div></div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Assigned Team Members <span className="text-destructive">*</span></Label><Select onValueChange={v => setCaseForm({...caseForm, assignedStaff: Array.from(new Set([...caseForm.assignedStaff, v]))})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select team member(s)..." /></SelectTrigger><SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}</SelectContent></Select></div>
+                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Status <span className="text-destructive">*</span></Label><Select value={caseForm.status} onValueChange={v => setCaseForm({...caseForm, status: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select status..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="OPEN">OPEN</SelectItem><SelectItem value="IN_PROGRESS">IN PROGRESS</SelectItem><SelectItem value="WAITING">WAITING</SelectItem><SelectItem value="RESOLVED">RESOLVED</SelectItem></SelectContent></Select></div>
+                </div>
              </div>
+
+             {/* 02. CUSTOMER CONTACT / APPOINTMENT */}
+             <div className="space-y-6 pt-6 border-t border-border/10">
+                <div className="flex items-center justify-between">
+                   <div className="flex items-center gap-3"><LucideUsers className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">02. Customer Contact / Appointment (Reported Issue)</h3></div>
+                   <LucideChevronRight className="w-4 h-4 opacity-20" />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Customer Contact / Appointment Notes</Label>
+                   <Textarea placeholder="Add customer communication, reported issue details, or appointment notes..." className="min-h-[80px] rounded-xl text-xs font-medium bg-secondary/5" value={caseForm.contactDetails} onChange={e => setCaseForm({...caseForm, contactDetails: e.target.value.slice(0, 1000)})} />
+                   <div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.contactDetails.length} / 1000</span></div>
+                </div>
+             </div>
+
+             {/* 03. INTERNAL RESOLUTION */}
+             <div className="space-y-6 pt-6 border-t border-border/10">
+                <div className="flex items-center justify-between">
+                   <div className="flex items-center gap-3"><LucideTarget className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">03. Internal Resolution</h3></div>
+                   <LucideChevronRight className="w-4 h-4 opacity-20" />
+                </div>
+                <div className="space-y-6">
+                   <div className="space-y-2">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Internal Resolution Notes</Label>
+                      <Textarea placeholder="Add internal analysis, troubleshooting steps, and resolution notes..." className="min-h-[100px] rounded-xl text-xs font-medium bg-secondary/5" value={caseForm.internalNotes} onChange={e => setCaseForm({...caseForm, internalNotes: e.target.value.slice(0, 2000)})} />
+                      <div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.internalNotes.length} / 2000</span></div>
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Fix Summary</Label>
+                      <Input placeholder="Summarize the fix, update, or change..." className="h-10 rounded-xl bg-secondary/5" value={caseForm.fixSummary} onChange={e => setCaseForm({...caseForm, fixSummary: e.target.value.slice(0, 1000)})} />
+                      <div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.fixSummary.length} / 1000</span></div>
+                   </div>
+                </div>
+             </div>
+
+             {/* 04. VERSION / HISTORY */}
+             <div className="space-y-6 pt-6 border-t border-border/10">
+                <div className="flex items-center justify-between">
+                   <div className="flex items-center gap-3"><LucideHistory className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">04. Version / History</h3></div>
+                   <LucideChevronRight className="w-4 h-4 opacity-20" />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                   <div className="space-y-2 md:col-span-1">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Version Number</Label>
+                      <Input placeholder="e.g. v1.0.0" value={caseForm.versionNumber} onChange={e => setCaseForm({...caseForm, versionNumber: e.target.value})} className="h-10 rounded-xl" />
+                   </div>
+                   <div className="space-y-2 md:col-span-2">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Version History / Change Log</Label>
+                      <Textarea placeholder="Describe changes in this version..." className="min-h-[80px] rounded-xl text-xs font-medium" value={caseForm.changeLog} onChange={e => setCaseForm({...caseForm, changeLog: e.target.value.slice(0, 1000)})} />
+                      <div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.changeLog.length} / 1000</span></div>
+                   </div>
+                </div>
+             </div>
+
+             {/* 05. REMOTE STORAGE & CODE FILE */}
+             <div className="space-y-6 pt-6 border-t border-border/10">
+                <div className="flex items-center justify-between">
+                   <div className="flex items-center gap-3"><LucideCloud className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">05. Remote Storage & Code File</h3></div>
+                   <LucideChevronRight className="w-4 h-4 opacity-20" />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                   <div className="space-y-4">
+                      <Label className="text-[9px] font-black uppercase text-primary ml-1">Upload Code File (Remote Storage)</Label>
+                      <div className="border-2 border-dashed border-border/60 rounded-[2rem] h-32 flex flex-col items-center justify-center text-center p-6 bg-secondary/5 group hover:border-primary/40 transition-all cursor-pointer">
+                         <LucideUpload className="w-6 h-6 text-muted-foreground/40 mb-2 group-hover:scale-110 group-hover:text-primary transition-all duration-500" />
+                         <p className="text-[10px] font-black uppercase tracking-tight leading-tight">Drag & drop a file here, or <span className="text-primary underline">browse to upload</span></p>
+                         <p className="text-[7px] font-bold text-muted-foreground uppercase mt-2">Allowed: ZIP, RAR, 7Z, TAR, etc.</p>
+                      </div>
+                   </div>
+                   <div className="space-y-6">
+                      <div className="space-y-2">
+                         <Label className="text-[9px] font-black uppercase text-primary ml-1">Access Permissions <span className="text-destructive">*</span></Label>
+                         <Select value={caseForm.accessPermissions[0]} onValueChange={v => setCaseForm({...caseForm, accessPermissions: [v]})}>
+                            <SelectTrigger className="h-10 rounded-xl bg-background"><SelectValue placeholder="Select team member(s) to allow view / download..." /></SelectTrigger>
+                            <SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}</SelectContent>
+                         </Select>
+                      </div>
+                      <div className="bg-secondary/5 rounded-2xl border border-border/50 p-4 space-y-3 relative overflow-hidden">
+                         <div className="absolute top-2 right-2"><Badge variant="success" className="text-[7px] gap-1 px-2 h-5 bg-green-500/10 text-green-700 border-none"><LucideLock className="w-2.5 h-2.5" /> SECURE</Badge></div>
+                         <p className="text-[9px] font-black uppercase opacity-60">File Details (Archive)</p>
+                         <div className="space-y-2">
+                            <div className="flex items-center gap-3"><LucideFileIcon className="w-3.5 h-3.5 opacity-30" /><p className="text-[10px] font-bold">File Name : <span className="opacity-40">---</span></p></div>
+                            <div className="flex items-center gap-3"><LucideBinary className="w-3.5 h-3.5 opacity-30" /><p className="text-[10px] font-bold">Version : <span className="opacity-40">---</span></p></div>
+                            <div className="flex items-center gap-3"><LucideLinkIcon className="w-3.5 h-3.5 opacity-30" /><p className="text-[10px] font-bold">Remote Link : <span className="opacity-40">---</span></p></div>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+             </div>
+
+             {/* 06. PAYMENT (PERMISSION-GATED) */}
+             <div className="space-y-6 pt-6 border-t border-border/10">
+                <div className="flex items-center justify-between">
+                   <div className="flex items-center gap-3"><LucideCreditCard className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">06. Payment (Permission-Gated)</h3></div>
+                   <div className="flex items-center gap-2 px-3 py-1 bg-orange-500/10 rounded-full border border-orange-500/20">
+                      <LucideLock className="w-3 h-3 text-orange-600" />
+                      <span className="text-[8px] font-black text-orange-700 uppercase tracking-widest">RESTRICTED ACCESS</span>
+                   </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                   <div className="space-y-1.5">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Amount</Label>
+                      <div className="relative"><LucideDollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-40" /><Input type="number" placeholder="Enter amount..." value={caseForm.quoteAmount} onChange={e => setCaseForm({...caseForm, quoteAmount: e.target.value})} className="h-10 pl-9 rounded-xl" /></div>
+                   </div>
+                   <div className="space-y-1.5">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Payment Status <span className="text-destructive">*</span></Label>
+                      <Select value={caseForm.paymentStatus} onValueChange={v => setCaseForm({...caseForm, paymentStatus: v as any})}><SelectTrigger className="h-10 rounded-xl bg-background"><SelectValue placeholder="Select status..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="UNPAID">UNPAID</SelectItem><SelectItem value="PAID">PAID</SelectItem><SelectItem value="NO_CHARGE">NO CHARGE</SelectItem></SelectContent></Select>
+                   </div>
+                   <div className="space-y-1.5">
+                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Invoice Link</Label>
+                      <div className="relative"><LucideLinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-40" /><Input placeholder="Paste internal invoice link..." value={caseForm.invoiceLink} onChange={e => setCaseForm({...caseForm, invoiceLink: e.target.value})} className="h-10 pl-9 rounded-xl font-mono text-[9px]" /></div>
+                   </div>
+                </div>
+                
+                <div className="p-5 bg-secondary/10 rounded-2xl border border-border/50 flex items-center gap-4 shadow-inner">
+                   <LucideShieldAlert className="w-5 h-5 text-muted-foreground opacity-40" />
+                   <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">Financial details are restricted to authorized team members only.</p>
+                </div>
+             </div>
+
+             {/* 07. CASE ACTIVITY TIMELINE */}
+             <div className="space-y-8 pt-10 border-t border-border/10 pb-10">
+                <div className="flex items-center gap-3"><LucideActivity className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">07. Case Activity Timeline</h3></div>
+                
+                <div className="relative pl-12 space-y-10">
+                   <div className="absolute left-[20px] top-4 bottom-4 w-px bg-border/40" />
+                   {[
+                     { label: 'Call', text: 'Internal call log / discussion notes...', icon: LucidePhone },
+                     { label: 'Appointment', text: 'Appointment / meeting notes...', icon: LucideCalendar },
+                     { label: 'Status Change', text: 'Case status updated to...', icon: LucideRefreshCcw },
+                     { label: 'File / Version Upload', text: 'Uploaded file / new version...', icon: LucideUpload },
+                     { label: 'Resolution', text: 'Case resolved with fix summary...', icon: LucideCheckCircle2 }
+                   ].map((step, i) => (
+                     <div key={i} className="relative flex items-center justify-between gap-10 group">
+                        <div className="absolute -left-[40px] w-10 h-10 rounded-full bg-background border-2 border-border/40 flex items-center justify-center z-10 shadow-sm group-hover:border-primary/40 transition-all">
+                           <step.icon className="w-4 h-4 text-muted-foreground opacity-40 group-hover:text-primary transition-all" />
+                        </div>
+                        <div className="flex-1 flex items-center justify-between">
+                           <div className="space-y-1">
+                              <p className="text-[11px] font-black uppercase tracking-tight">{step.label}</p>
+                              <p className="text-[10px] font-medium text-muted-foreground opacity-60 italic">{step.text}</p>
+                           </div>
+                           <div className="h-px flex-1 bg-border/20 mx-10 border-dashed" />
+                           <span className="text-[9px] font-black text-muted-foreground opacity-20">---</span>
+                        </div>
+                     </div>
+                   ))}
+                </div>
+             </div>
+
           </div>
 
-          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0 gap-6 flex justify-between items-center">
-             <Button variant="outline" onClick={() => setIsCaseDialogOpen(false)} disabled={!!isProcessing} className="rounded-2xl h-14 px-10">CANCEL</Button>
-             <Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title || !caseForm.description} className="px-16 shadow-3xl h-14 rounded-2xl bg-[#082A52] text-white font-black uppercase text-xs">CREATE CASE</Button>
+          <DialogFooter className="p-6 md:p-8 border-t border-border/30 bg-secondary/5 shrink-0 gap-6 flex justify-between items-center">
+             <Button variant="outline" onClick={() => setIsCaseDialogOpen(false)} disabled={!!isProcessing} className="rounded-2xl h-14 px-12 font-black uppercase text-xs tracking-widest bg-background">CANCEL</Button>
+             <Button 
+                onClick={handleSaveCase} 
+                disabled={isProcessing === 'save_case' || !caseForm.title || !caseForm.description} 
+                className="px-16 shadow-3xl h-14 rounded-2xl bg-[#082A52] text-white font-black uppercase text-xs tracking-[0.2em]"
+             >
+                {isProcessing === 'save_case' ? <LucideLoader2 className="w-4 h-4 animate-spin" /> : 'CREATE CASE'}
+             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1080,7 +1280,7 @@ export default function ProjectDetailNode() {
               </div>
            </div>
            <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0 gap-6 flex justify-between items-center">
-              <Button variant="outline" onClick={() => setIsTaskDialogOpen(false)} disabled={!!isProcessing} className="rounded-2xl h-14 px-10">CANCEL</Button>
+              <Button variant="outline" onClick={() => setIsTaskDialogOpen(false)} disabled={!!isProcessing} className="rounded-2xl h-14 px-10 font-black uppercase text-xs tracking-widest border-border/50 bg-background/50">CANCEL</Button>
               <Button onClick={handleSaveTask} disabled={isProcessing === 'save_task' || !taskForm.title} className="px-16 shadow-3xl h-14 rounded-2xl bg-[#082A52] text-white font-black uppercase text-xs">STABILIZE TASK</Button>
            </DialogFooter>
         </DialogContent>
