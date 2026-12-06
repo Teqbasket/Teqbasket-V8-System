@@ -1,14 +1,15 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Canonical Page Background - ATMOSPHERIC MESH v1.3
+ * APN Canonical Page Background - ATMOSPHERIC MESH v1.4
  * 
  * Hardened with clinical normalization and dynamic color stabilization.
+ * RECALIBRATED: Implements zero-flash image stabilization mesh.
  */
 
 interface BackgroundConfig {
@@ -25,6 +26,8 @@ interface PageBackgroundProps {
 }
 
 export function PageBackground({ config, className }: PageBackgroundProps) {
+  const [isLoaded, setIsLoaded] = useState(false);
+
   // --- CLINICAL DEFAULTS MESH ---
   const { 
     type = 'gradient', 
@@ -36,9 +39,14 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
 
   const normalizedUrl = normalizeStorageUrl(imageUrl);
 
+  // Reset load state when URL changes to prevent flashing old visual
+  useEffect(() => {
+    setIsLoaded(false);
+  }, [normalizedUrl]);
+
   return (
     <div className={cn("absolute inset-0 -z-10 overflow-hidden pointer-events-none select-none", className)}>
-      {/* 1. LAYER ONE: COLOR BASE */}
+      {/* 1. LAYER ONE: COLOR BASE - Always visible as the fallback mesh */}
       <div 
         className="absolute inset-0 transition-colors duration-1000" 
         style={{ backgroundColor: backgroundColor || '#051426' }} 
@@ -50,14 +58,20 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
       ) : (
         <>
           {typeof normalizedUrl === 'string' && normalizedUrl && (
-            <Image 
-              src={normalizedUrl} 
-              alt="" 
-              fill 
-              className="object-cover opacity-100" 
-              priority
-              unoptimized
-            />
+            <div className={cn(
+              "absolute inset-0 transition-opacity duration-1000",
+              isLoaded ? "opacity-100" : "opacity-0"
+            )}>
+              <Image 
+                src={normalizedUrl} 
+                alt="" 
+                fill 
+                className="object-cover" 
+                priority
+                unoptimized
+                onLoad={() => setIsLoaded(true)}
+              />
+            </div>
           )}
           {/* Obsidian Overlay for Information Legibility */}
           <div 
