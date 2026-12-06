@@ -38,6 +38,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from '@/components/ui/select';
+import { 
   Dialog, 
   DialogContent, 
   DialogHeader, 
@@ -59,10 +66,10 @@ import { cn } from '@/lib/utils';
 import { where, orderBy } from 'firebase/firestore';
 
 /**
- * APN Clients Architect - STABILIZED v1.2
+ * APN Clients Architect - STABILIZED v1.3
  * 
  * Orchestrates the "Our Clients" kinetic orbit section narrative and logo registry.
- * FIXED: Resolved ReferenceError for LucideLayers.
+ * FIXED: Resolved ReferenceError for Select component family.
  */
 export default function ClientsArchitectPage() {
   const router = useRouter();
@@ -356,7 +363,7 @@ export default function ClientsArchitectPage() {
                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Handshake Link (Optional)</Label>
                 <div className="relative group">
                    <LucideLinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40 group-focus-within:text-primary transition-colors" />
-                   <Input placeholder="https://..." value={nodeForm.websiteUrl} onChange={e => setNodeForm({...form, websiteUrl: e.target.value})} className="h-12 pl-12 rounded-xl bg-background font-mono text-xs" />
+                   <Input placeholder="https://..." value={nodeForm.websiteUrl} onChange={e => setNodeForm({...nodeForm, websiteUrl: e.target.value})} className="h-12 pl-12 rounded-xl bg-background font-mono text-xs" />
                 </div>
              </div>
 
