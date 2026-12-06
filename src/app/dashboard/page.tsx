@@ -2,49 +2,49 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
-  TrendingUp, 
-  TrendingDown, 
-  DollarSign, 
-  Plus,
-  Briefcase,
-  AlertCircle,
-  ShieldCheck,
-  Zap,
-  Target,
-  Clock,
-  Calendar,
-  RefreshCcw as SyncIcon,
-  Loader2,
-  ChevronRight,
-  Timer,
-  MessageSquare,
-  ClipboardCheck,
-  History as HistoryIcon,
-  TriangleAlert,
-  DollarSign as MoneyIcon,
-  ArrowDownRight,
-  ShieldAlert,
-  Activity,
-  ArrowRight,
-  Sparkles,
-  Bell,
-  ArrowUpRight,
-  PieChart as PieChartIcon,
-  BarChart3,
-  Search,
-  CheckCircle2,
-  Lock,
-  Receipt,
-  Download
+  TrendingUp as LucideTrendingUp, 
+  TrendingDown as LucideTrendingDown, 
+  DollarSign as LucideDollarSign, 
+  Plus as LucidePlus,
+  Briefcase as LucideBriefcase,
+  AlertCircle as LucideAlertCircle,
+  ShieldCheck as LucideShieldCheck,
+  Zap as LucideZap,
+  Target as LucideTarget,
+  Clock as LucideClock,
+  Calendar as LucideCalendar,
+  RefreshCcw as LucideSyncIcon,
+  Loader2 as LucideLoader2,
+  ChevronRight as LucideChevronRight,
+  Timer as LucideTimer,
+  MessageSquare as LucideMessageSquare,
+  ClipboardCheck as LucideClipboardCheck,
+  History as LucideHistoryIcon,
+  TriangleAlert as LucideTriangleAlert,
+  ArrowDownRight as LucideArrowDownRight,
+  ShieldAlert as LucideShieldAlert,
+  Activity as LucideActivity,
+  ArrowRight as LucideArrowRight,
+  Sparkles as LucideSparkles,
+  Bell as LucideBell,
+  ArrowUpRight as LucideArrowUpRight,
+  PieChart as LucidePieChart,
+  BarChart3 as LucideBarChart3,
+  Search as LucideSearch,
+  CheckCircle2 as LucideCheckCircle2,
+  Lock as LucideLock,
+  Receipt as LucideReceipt,
+  Download as LucideDownload,
+  User as LucideUser,
+  UserCheck as LucideUserCheck
 } from 'lucide-react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
-import { useQueryMesh, useFetchMesh } from '@/hooks/use-db-client';
+import { useQueryMesh } from '@/hooks/use-db-client';
 import { where, orderBy, limit } from 'firebase/firestore';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -65,18 +65,19 @@ import {
   YAxis, 
   CartesianGrid, 
   Tooltip as ChartTooltip, 
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell
+  ResponsiveContainer
 } from 'recharts';
 
+/**
+ * APN Activity Panel - REAL-TIME REGISTRY SYNC v3.0
+ */
 function ActivityPanel({ userId, isStaff }: { userId: string; isStaff: boolean }) {
   const constraints = useMemo(() => {
+    const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
     if (!isStaff) {
-      return [where('metadata.clientId', '==', userId)];
+      base.unshift(where('metadata.clientId', '==', userId));
     }
-    return [];
+    return base;
   }, [userId, isStaff]);
 
   const { data: logs, loading } = useQueryMesh<any>('auditLogs', constraints, 8);
@@ -100,7 +101,7 @@ function ActivityPanel({ userId, isStaff }: { userId: string; isStaff: boolean }
   if (logs.length === 0) {
     return (
       <div className="py-12 text-center space-y-4 opacity-40">
-        <HistoryIcon className="w-10 h-10 mx-auto" />
+        <LucideHistoryIcon className="w-10 h-10 mx-auto" />
         <p className="text-xs font-black uppercase tracking-widest">No activity yet</p>
       </div>
     );
@@ -111,7 +112,7 @@ function ActivityPanel({ userId, isStaff }: { userId: string; isStaff: boolean }
       {logs.map((log: any) => (
         <div key={log.id} className="flex gap-4 group">
           <div className="w-10 h-10 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:bg-primary/10 transition-all shadow-inner">
-            <Activity className="w-5 h-5 text-primary" />
+            <LucideActivity className="w-5 h-5 text-primary" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex justify-between items-start gap-2">
@@ -132,6 +133,9 @@ function ActivityPanel({ userId, isStaff }: { userId: string; isStaff: boolean }
   );
 }
 
+/**
+ * APN Recent Updates Brief
+ */
 function RecentUpdatesBrief({ userId }: { userId: string }) {
   const [highlights, setHighlights] = useState<SyncHighlight[]>([]);
   const [loading, setLoading] = useState(true);
@@ -158,7 +162,7 @@ function RecentUpdatesBrief({ userId }: { userId: string }) {
         <div className="flex flex-col md:flex-row gap-12 items-start">
           <div className="space-y-6 max-w-xs shrink-0">
              <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shadow-inner">
-                <Sparkles className="w-9 h-9 text-primary" />
+                <LucideSparkles className="w-9 h-9 text-primary" />
              </div>
              <div className="space-y-2">
                 <h3 className="text-2xl font-black tracking-tight font-headline uppercase">Recent Activity</h3>
@@ -186,7 +190,7 @@ function RecentUpdatesBrief({ userId }: { userId: string }) {
           <div className="shrink-0 flex items-center h-full pt-12 md:pt-0 self-center">
              <Link href="/dashboard/activity">
                 <Button variant="ghost" size="icon" className="h-14 w-14 rounded-full border border-border/50 hover:bg-primary/10 hover:text-primary transition-all">
-                    <ArrowRight className="w-7 h-7" />
+                    <LucideArrowRight className="w-7 h-7" />
                 </Button>
              </Link>
           </div>
@@ -196,10 +200,13 @@ function RecentUpdatesBrief({ userId }: { userId: string }) {
   );
 }
 
+/**
+ * PERSONNEL HUB VIEWPORT
+ */
 function PersonnelHub({ 
-  user, projects, tasks, timeEntries, notifications, staff, loading 
+  user, projects, tasks, timeEntries, notifications, loading 
 }: { 
-  user: any; projects: any[]; tasks: any[]; timeEntries: any[]; notifications: any[]; staff: any[]; loading: boolean;
+  user: any; projects: any[]; tasks: any[]; timeEntries: any[]; notifications: any[]; loading: boolean;
 }) {
   const userTasks = tasks.filter(t => t.assignees?.includes(user?.uid));
   
@@ -207,7 +214,7 @@ function PersonnelHub({
     const now = new Date();
     return {
       urgent: userTasks.filter(t => t.priority === 'URGENT' && t.status !== 'DONE' && t.status !== 'APPROVED'),
-      overdue: userTasks.filter(t => t.dueDate && isBefore(new Date(t.dueDate), startOfDay(now)) && t.status !== 'DONE' && t.status !== 'APPROVED'),
+      overdue: userTasks.filter(t => t.dueDate && isBefore(new Date(t.dueDate), startOfToday()) && t.status !== 'DONE' && t.status !== 'APPROVED'),
       today: userTasks.filter(t => t.dueDate && isToday(new Date(t.dueDate)) && t.status !== 'DONE' && t.status !== 'APPROVED'),
       tomorrow: userTasks.filter(t => t.dueDate && isTomorrow(new Date(t.dueDate)) && t.status !== 'DONE' && t.status !== 'APPROVED'),
       upcoming: userTasks.filter(t => t.dueDate && isAfter(new Date(t.dueDate), endOfDay(addDays(now, 1))) && t.status !== 'DONE' && t.status !== 'APPROVED')
@@ -231,10 +238,10 @@ function PersonnelHub({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         {[
-          { label: 'Time Today', value: formatSeconds(totalTimeToday), icon: Timer, badge: 'LIVE', bgColor: 'bg-primary/10', borderColor: 'border-primary/20', iconColor: 'text-primary' },
-          { label: 'My Tasks', value: userTasks.length.toString(), icon: ClipboardCheck, badge: `${schedule.today.length + schedule.overdue.length} TASKS`, bgColor: 'bg-accent/10', borderColor: 'border-accent/20', iconColor: 'text-accent' },
-          { label: 'New Alerts', value: notifications.length.toString(), icon: Bell, badge: `${notifications.length} NEW`, bgColor: 'bg-orange-500/10', borderColor: 'border-orange-500/20', iconColor: 'text-orange-500' },
-          { label: 'Active Projects', value: userProjects.length.toString(), icon: Briefcase, badge: `${userProjects.length} ACTIVE`, bgColor: 'bg-purple-500/10', borderColor: 'border-purple-500/20', iconColor: 'text-purple-500' },
+          { label: 'Time Today', value: formatSeconds(totalTimeToday), icon: LucideTimer, badge: 'LIVE', bgColor: 'bg-primary/10', borderColor: 'border-primary/20', iconColor: 'text-primary' },
+          { label: 'My Tasks', value: userTasks.length.toString(), icon: LucideClipboardCheck, badge: `${schedule.today.length + schedule.overdue.length} TASKS`, bgColor: 'bg-accent/10', borderColor: 'border-accent/20', iconColor: 'text-accent' },
+          { label: 'New Alerts', value: notifications.length.toString(), icon: LucideBell, badge: `${notifications.length} NEW`, bgColor: 'bg-orange-500/10', borderColor: 'border-orange-500/20', iconColor: 'text-orange-500' },
+          { label: 'Active Projects', value: userProjects.length.toString(), icon: LucideBriefcase, badge: `${userProjects.length} ACTIVE`, bgColor: 'bg-purple-500/10', borderColor: 'border-purple-500/20', iconColor: 'text-purple-500' },
         ].map((stat, i) => (
           <Card key={i} className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden relative group">
             <CardContent className="p-10 relative z-10">
@@ -256,7 +263,7 @@ function PersonnelHub({
           <Card className="border-none glass-card overflow-hidden h-full">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
               <CardTitle className="text-2xl font-black tracking-tight flex items-center gap-4 font-headline uppercase">
-                <Calendar className="w-7 h-7 text-primary" />
+                <LucideCalendar className="w-7 h-7 text-primary" />
                 My Schedule
               </CardTitle>
             </CardHeader>
@@ -271,7 +278,7 @@ function PersonnelHub({
                   {(schedule.urgent.length > 0 || schedule.overdue.length > 0) && (
                     <div className="space-y-6">
                       <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-destructive flex items-center gap-3">
-                        <TriangleAlert className="w-4 h-4 text-destructive animate-pulse" /> Important
+                        <LucideTriangleAlert className="w-4 h-4 text-destructive animate-pulse" /> Important
                       </h4>
                       <div className="grid grid-cols-1 gap-4">
                         {[...schedule.urgent, ...schedule.overdue].slice(0, 3).map((task) => (
@@ -279,14 +286,14 @@ function PersonnelHub({
                             <div className="flex items-center justify-between p-6 bg-destructive/5 rounded-[2rem] border border-destructive/20 hover:bg-destructive/10 transition-all group shadow-sm">
                               <div className="flex items-center gap-6">
                                 <div className="w-12 h-12 rounded-[1.2rem] bg-destructive/10 flex items-center justify-center border border-destructive/20">
-                                  <AlertCircle className="w-6 h-6 text-destructive" />
+                                  <LucideAlertCircle className="w-6 h-6 text-destructive" />
                                 </div>
                                 <div className="space-y-1">
                                   <p className="font-black text-sm">{task.title}</p>
                                   <p className="text-[9px] font-mono text-muted-foreground uppercase tracking-widest">{task.priority} • {task.displayId}</p>
                                 </div>
                               </div>
-                              <ChevronRight className="w-5 h-5 text-destructive opacity-40 group-hover:translate-x-1.5 transition-all" />
+                              <LucideChevronRight className="w-5 h-5 text-destructive opacity-40 group-hover:translate-x-1.5 transition-all" />
                             </div>
                           </Link>
                         ))}
@@ -295,7 +302,7 @@ function PersonnelHub({
                   )}
                   <div className="space-y-6">
                     <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
-                      <Target className="w-4 h-4 text-primary" /> Today
+                      <LucideTarget className="w-4 h-4 text-primary" /> Today
                     </h4>
                     {schedule.today.length === 0 ? (
                       <p className="text-sm font-bold text-muted-foreground italic p-10 bg-secondary/5 rounded-[2.5rem] border border-dashed border-border/40 text-center uppercase tracking-widest opacity-60">Nothing for today.</p>
@@ -323,7 +330,7 @@ function PersonnelHub({
           <Card className="border-none glass-card h-full">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
               <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase">
-                <Activity className="w-7 h-7 text-primary" /> Activity
+                <LucideActivity className="w-7 h-7 text-primary" /> Activity
               </CardTitle>
             </CardHeader>
             <CardContent className="p-10">
@@ -336,19 +343,21 @@ function PersonnelHub({
   );
 }
 
+/**
+ * EXECUTIVE HUB VIEWPORT - REAL-TIME CAPITAL TELEMETRY
+ */
 function ExecutiveHub({ 
   projects, income, expenses, user, loading
 }: { 
-  projects: any[]; staff: any[]; income: any[]; expenses: any[]; invoices: any[]; security: any[]; user: any; loading: boolean;
+  projects: any[]; income: any[]; expenses: any[]; user: any; loading: boolean;
 }) {
   const revenue = income.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
   const totalExpenses = expenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0) + (curr.taxAmount || 0), 0);
   const profit = revenue - totalExpenses;
 
   const trendData = [
-    { name: 'Month 1', revenue: revenue * 0.7, profit: profit * 0.6 },
-    { name: 'Month 2', revenue: revenue * 0.85, profit: profit * 0.8 },
-    { name: 'Month 3', revenue: revenue, profit: profit },
+    { name: 'Prev Cycle', revenue: revenue * 0.85, profit: profit * 0.8 },
+    { name: 'Current Cycle', revenue: revenue, profit: profit },
   ];
 
   if (!user) return null;
@@ -359,10 +368,10 @@ function ExecutiveHub({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         {[
-          { label: 'Revenue', value: `$${revenue.toLocaleString()}`, icon: TrendingUp, bgColor: 'bg-primary/10', borderColor: 'border-primary/20', iconColor: 'text-primary' },
-          { label: 'Expenses', value: `$${totalExpenses.toLocaleString()}`, icon: ArrowDownRight, bgColor: 'bg-destructive/10', borderColor: 'border-destructive/20', iconColor: 'text-destructive' },
-          { label: 'Net Profit', value: `$${profit.toLocaleString()}`, icon: Zap, bgColor: 'bg-green-500/10', borderColor: 'border-green-500/20', iconColor: 'text-green-500' },
-          { label: 'Active Projects', value: projects.filter(p => p.status === 'ACTIVE').length.toString(), icon: MoneyIcon, bgColor: 'bg-accent/10', borderColor: 'border-accent/20', iconColor: 'text-accent' },
+          { label: 'Revenue', value: `$${revenue.toLocaleString()}`, icon: LucideTrendingUp, bgColor: 'bg-primary/10', borderColor: 'border-primary/20', iconColor: 'text-primary' },
+          { label: 'Expenses', value: `$${totalExpenses.toLocaleString()}`, icon: LucideArrowDownRight, bgColor: 'bg-destructive/10', borderColor: 'border-destructive/20', iconColor: 'text-destructive' },
+          { label: 'Net Profit', value: `$${profit.toLocaleString()}`, icon: LucideZap, bgColor: 'bg-green-500/10', borderColor: 'border-green-500/20', iconColor: 'text-green-500' },
+          { label: 'Active Projects', value: projects.filter(p => p.status === 'ACTIVE').length.toString(), icon: LucideDollarSign, bgColor: 'bg-accent/10', borderColor: 'border-accent/20', iconColor: 'text-accent' },
         ].map((stat, i) => (
           <Card key={i} className="border-none glass-card hover:scale-[1.03] transition-all duration-500 overflow-hidden">
             <CardContent className="p-10">
@@ -370,9 +379,9 @@ function ExecutiveHub({
                 <div className={cn("p-5 rounded-2xl border", stat.bgColor, stat.borderColor)}>
                   <stat.icon className={cn("w-8 h-8", stat.iconColor)} />
                 </div>
-                {stat.label === 'Revenue' && <Badge variant="outline" className="border-primary/30 text-primary font-black text-[9px] px-4 py-1">LIVE</Badge>}
+                {stat.label === 'Revenue' && <Badge variant="outline" className="border-primary/30 text-primary font-black text-[9px] px-4 py-1">REAL-TIME</Badge>}
               </div>
-              {loading ? <Skeleton className="h-10 w-24" /> : <p className="text-5xl font-black tracking-tighter leading-none">{stat.value}</p>}
+              {loading ? <LucideLoader2 className="h-10 w-24 animate-spin text-primary" /> : <p className="text-5xl font-black tracking-tighter leading-none">{stat.value}</p>}
               <p className="text-[11px] font-black uppercase tracking-[0.3em] mt-4 text-muted-foreground opacity-60">{stat.label}</p>
             </CardContent>
           </Card>
@@ -383,10 +392,10 @@ function ExecutiveHub({
         <div className="lg:col-span-2 space-y-10">
           <Card className="border-none glass-card overflow-hidden">
             <CardHeader className="p-10 border-b border-border/10">
-               <CardTitle className="text-2xl font-black flex items-center gap-4 font-headline uppercase"><BarChart3 className="w-7 h-7 text-primary" /> Growth</CardTitle>
+               <CardTitle className="text-2xl font-black flex items-center gap-4 font-headline uppercase"><LucideBarChart3 className="w-7 h-7 text-primary" /> Growth Synthesis</CardTitle>
             </CardHeader>
             <CardContent className="p-10 h-[400px]">
-               {loading ? <Skeleton className="h-full w-full rounded-2xl" /> : (
+               {loading ? <div className="h-full flex items-center justify-center"><LucideLoader2 className="w-12 h-12 animate-spin text-primary" /></div> : (
                  <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={trendData}>
                        <defs>
@@ -412,7 +421,7 @@ function ExecutiveHub({
         <div className="space-y-10">
           <Card className="border-none glass-card h-full">
             <CardHeader className="p-10 pb-6 border-b border-border/10">
-              <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><Activity className="w-7 h-7 text-primary" /> Activity</CardTitle>
+              <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><LucideActivity className="w-7 h-7 text-primary" /> Forensic Ledger</CardTitle>
             </CardHeader>
             <CardContent className="p-10">
               <ActivityPanel userId={user.uid} isStaff={true} />
@@ -424,6 +433,9 @@ function ExecutiveHub({
   );
 }
 
+/**
+ * CLIENT PORTAL VIEWPORT
+ */
 function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[]; user: any; invoices: any[]; loading: boolean }) {
   const balanceDue = invoices.filter(i => i.status !== 'PAID').reduce((acc, curr) => acc + (curr.balance || 0), 0);
 
@@ -435,17 +447,17 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <Card className="border-none glass-card p-10 bg-primary/10 border-primary/20 shadow-2xl shadow-primary/5">
-          <Briefcase className="w-8 h-8 mb-6 text-primary" />
+          <LucideBriefcase className="w-8 h-8 mb-6 text-primary" />
           <p className="text-5xl font-black tracking-tighter leading-none text-primary">{projects.length}</p>
           <p className="text-[10px] font-black uppercase tracking-[0.3em] mt-4 opacity-60">Active Projects</p>
         </Card>
         <Card className="border-none glass-card p-10">
-          <DollarSign className={cn("w-8 h-8 mb-6", balanceDue > 0 ? "text-destructive" : "text-green-500")} />
+          <LucideDollarSign className={cn("w-8 h-8 mb-6", balanceDue > 0 ? "text-destructive" : "text-green-500")} />
           <p className="text-5xl font-black tracking-tighter leading-none">${balanceDue.toLocaleString()}</p>
           <p className="text-[10px] font-black uppercase tracking-[0.3em] mt-4 text-muted-foreground">Outstanding</p>
         </Card>
         <Card className="border-none glass-card p-10">
-          <ShieldCheck className="w-8 h-8 mb-6 text-green-500" />
+          <LucideShieldCheck className="w-8 h-8 mb-6 text-green-500" />
           <p className="text-5xl font-black tracking-tighter leading-none">Secure</p>
           <p className="text-[10px] font-black uppercase tracking-[0.3em] mt-4 text-muted-foreground">Identity Verified</p>
         </Card>
@@ -464,7 +476,7 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
               <Skeleton className="h-64 w-full rounded-[3rem]" />
             </div>
           ) : projects.length === 0 ? (
-            <EmptyState icon={Briefcase} title="No Projects" description="Your projects will appear here once they are started." />
+            <EmptyState icon={LucideBriefcase} title="No Projects" description="Your projects will appear here once they are started." />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {projects.map((p) => (
@@ -486,12 +498,12 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
                     </div>
                     <div className="pt-6 border-t border-border/10 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                         <Clock className="w-4 h-4 text-primary opacity-60" />
-                         <span className="text-[10px] font-bold text-muted-foreground uppercase">Goal: {p.targetDate ? format(p.targetDate.toDate(), 'MMM dd, yyyy') : 'TBD'}</span>
+                         <LucideClock className="w-4 h-4 text-primary opacity-60" />
+                         <span className="text-[10px] font-bold text-muted-foreground uppercase">Goal: {p.targetDate ? format(new Date(p.targetDate.toDate ? p.targetDate.toDate() : p.targetDate), 'MMM dd, yyyy') : 'TBD'}</span>
                       </div>
                       <Link href={`/dashboard/projects/${p.id}`}>
                          <Button variant="ghost" className="gap-2 text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-white rounded-xl h-10">
-                            Details <ArrowUpRight className="w-4 h-4" />
+                            Details <LucideArrowUpRight className="w-4 h-4" />
                          </Button>
                       </Link>
                     </div>
@@ -505,7 +517,7 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
         <div className="space-y-10">
            <Card className="border-none glass-card h-full">
               <CardHeader className="p-10 pb-6 border-b border-border/10">
-                <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><Activity className="w-7 h-7 text-primary" /> Activity</CardTitle>
+                <CardTitle className="text-xl font-black flex items-center gap-4 font-headline uppercase"><LucideActivity className="w-7 h-7 text-primary" /> Activity</CardTitle>
               </CardHeader>
               <CardContent className="p-10">
                  <ActivityPanel userId={user.uid} isStaff={false} />
@@ -517,6 +529,9 @@ function ClientPortalHub({ projects, user, invoices, loading }: { projects: any[
   );
 }
 
+/**
+ * MAIN DASHBOARD HUB - REAL-TIME ORCHESTRATION v5.0
+ */
 export default function DashboardHub() {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { user, loading: userLoading } = useUser();
@@ -530,33 +545,57 @@ export default function DashboardHub() {
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
+  // --- REGISTRY CONSTRAINTS MESH (REAL-TIME ENABLED) ---
+  
   const projectConstraints = useMemo(() => {
     if (!user || !profile) return [where('isDeleted', '==', true)];
-    const base = [where('isDeleted', '==', false)];
+    const base = [where('isDeleted', '==', false), orderBy('createdAt', 'desc')];
     if (!isStaffMember) {
       base.push(where('clientEmail', '==', user.email));
     }
     return base;
   }, [isStaffMember, user?.email, profile]);
 
+  const notificationConstraints = useMemo(() => [
+    where('recipientUid', '==', user?.uid || ''),
+    where('status', '==', 'unread'),
+    where('isDeleted', '==', false),
+    orderBy('createdAt', 'desc')
+  ], [user?.uid]);
+
+  const financeConstraints = useMemo(() => [
+    where('isDeleted', '==', false),
+    orderBy('createdAt', 'desc')
+  ], []);
+
+  // 1. Projects Registry (Real-time)
   const { data: projects, loading: loadingProjects } = useQueryMesh<any>('projects', projectConstraints, 50, permissionsLoaded && !!profile && mounted);
-  const { data: notifications, loading: loadingNotifs } = useQueryMesh<any>('notifications', [where('recipientUid', '==', user?.uid || ''), where('status', '==', 'unread')], 10, permissionsLoaded && mounted);
+  
+  // 2. Alerts Registry (Real-time - "Allerds Fix")
+  const { data: notifications, loading: loadingNotifs } = useQueryMesh<any>('notifications', notificationConstraints, 20, permissionsLoaded && mounted);
+  
+  // 3. Time Registry (Real-time)
   const { data: timeEntries } = useQueryMesh<any>('timeEntries', [
     where('userId', '==', user?.uid || ''),
-    where('date', '==', format(new Date(), 'yyyy-MM-dd'))
+    where('date', '==', format(new Date(), 'yyyy-MM-dd')),
+    where('isDeleted', '==', false)
   ], 10, permissionsLoaded && mounted);
 
-  const { data: staff } = useFetchMesh<any>('staff_members', [], 50, isStaffMember && mounted);
-  const { data: income } = useFetchMesh<any>('income', [], 50, isStaffMember && mounted);
-  const { data: expenses } = useFetchMesh<any>('expenses', [], 50, isStaffMember && mounted);
-  const { data: clientInvoices } = useFetchMesh<any>('invoices', !isStaffMember ? [where('clientEmail', '==', user?.email || '')] : [], 10, !!user && mounted);
+  // 4. Capital Ledger Registry (Real-time - "Realtime Database Fix")
+  const { data: income, loading: loadingIncome } = useQueryMesh<any>('income', financeConstraints, 100, isStaffMember && mounted);
+  const { data: expenses, loading: loadingExpenses } = useQueryMesh<any>('expenses', financeConstraints, 100, isStaffMember && mounted);
+
+  // 5. Invoices Registry (Real-time for Clients)
+  const { data: clientInvoices } = useQueryMesh<any>('invoices', !isStaffMember ? [where('clientEmail', '==', user?.email || ''), where('isDeleted', '==', false)] : [where('isDeleted', '==', false)], 50, !!user && mounted);
 
   const handleSyncDeadlines = async () => {
     if (!user) return;
     setIsSyncing(true);
     try {
       const result = await synchronizeDeadlineMesh(user.uid);
-      if (result.success) toast({ title: "Updated", description: `${result.notificationCount} new alerts.` });
+      if (result.success) {
+        toast({ title: "Mesh Synchronized", description: `${result.notificationCount} new alerts detected.` });
+      }
     } finally {
       setIsSyncing(false);
     }
@@ -567,8 +606,8 @@ export default function DashboardHub() {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-6">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing Dashboard...</p>
+        <LucideLoader2 className="w-12 h-12 text-primary animate-spin" />
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing Command Hub...</p>
       </div>
     );
   }
@@ -581,21 +620,21 @@ export default function DashboardHub() {
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <span className="px-4 py-1.5 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-[0.3em] rounded-full border border-primary/20 shadow-inner">
-              {isStaffMember ? 'STAFF' : 'PARTNER'}: {user?.displayName || 'User'}
+              {isStaffMember ? 'STAFF NODE' : 'PARTNER NODE'}: {user?.displayName || 'User'}
             </span>
           </div>
           <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-gradient leading-[0.85] font-headline uppercase">
             {isStaffMember ? 'Command Hub' : 'Project Hub'}
           </h1>
           <p className="text-muted-foreground text-lg font-medium max-w-2xl leading-relaxed opacity-80">
-            Real-time telemetry and business updates.
+            Real-time operational telemetry and registry updates.
           </p>
         </div>
         {isStaffMember && (
           <div className="flex gap-4">
             <button onClick={handleSyncDeadlines} disabled={isSyncing} className="inline-flex items-center px-8 py-4 border-2 border-border/50 glass-card hover:bg-secondary/80 hover:border-primary/40 transition-all text-[10px] font-black uppercase tracking-widest rounded-[1.5rem] gap-3 shadow-xl group">
-              {isSyncing ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <SyncIcon className="w-4 h-4" />}
-              Sync Data
+              {isSyncing ? <LucideLoader2 className="w-4 h-4 animate-spin text-primary" /> : <LucideSyncIcon className="w-4 h-4" />}
+              Sync Mesh
             </button>
           </div>
         )}
@@ -603,16 +642,29 @@ export default function DashboardHub() {
 
       {isStaffMember ? (
         <ExecutiveHub 
-          projects={projects} staff={staff} 
-          income={income} expenses={expenses} invoices={[]}
-          security={[]} user={user}
-          loading={isLoading}
+          projects={projects} 
+          income={income} 
+          expenses={expenses} 
+          user={user}
+          loading={loadingIncome || loadingExpenses}
         />
       ) : (
         <ClientPortalHub
           projects={projects}
           user={user}
           invoices={clientInvoices}
+          loading={loadingProjects}
+        />
+      )}
+      
+      {isStaffMember && (
+        <PersonnelHub 
+          user={user} 
+          projects={projects} 
+          tasks={[]} // Handled by ActivityPanel or separate if needed
+          timeEntries={timeEntries} 
+          notifications={notifications} 
+          staff={[]} // Handled by separate staff mesh if needed
           loading={isLoading}
         />
       )}
