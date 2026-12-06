@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { 
   ClipboardList, 
-  Search as SearchIcon, 
+  Search as LucideSearch, 
   Filter, 
   Plus, 
   ArrowUpRight, 
@@ -16,10 +16,10 @@ import {
   Zap, 
   Loader2, 
   X, 
-  History as HistoryIcon, 
+  History as LucideHistory, 
   MoreVertical, 
   ChevronRight, 
-  User as UserIcon, 
+  User as LucideUser, 
   Timer, 
   ShieldCheck, 
   Target, 
@@ -34,7 +34,7 @@ import {
   PlusCircle, 
   Paperclip, 
   Upload, 
-  Image as ImageIcon, 
+  Image as LucideImage, 
   TriangleAlert, 
   Edit3, 
   Trash2, 
@@ -51,7 +51,7 @@ import {
   MessageSquare, 
   Code, 
   Binary, 
-  Check as CheckIcon, 
+  Check as LucideCheck, 
   ChevronDown, 
   Info, 
   ShieldAlert, 
@@ -59,11 +59,11 @@ import {
   Bold, 
   Italic, 
   HelpCircle, 
-  List as ListIcon, 
+  List as LucideList, 
   ListTodo, 
-  Link as LinkIcon, 
+  Link as LucideLink, 
   Settings2,
-  File as FileIcon
+  File as LucideFile
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -116,7 +116,7 @@ const TASK_PRIORITY_OPTIONS = [
 
 const ICON_MAP: Record<string, any> = {
   Globe, Smartphone, BarChart3, Monitor, LayoutGrid, Cloud, ShoppingCart, 
-  Palette, SearchIcon, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
+  Palette, LucideSearch, RefreshCcw, ShieldCheck, Megaphone, Cpu, Layers, 
   MessageSquare, FileTextIcon, Zap, Target, Code, Binary, Briefcase
 };
 
@@ -150,7 +150,7 @@ export default function GlobalTaskRegistry() {
     return base;
   }, [isStaffMember, profile, permissionsLoaded]);
 
-  const { data: tasks, loading: loadingTasks, error: errorTasks } = useQueryMesh<any>('tasks', taskConstraints, 200, permissionsLoaded);
+  const { data: tasks, loading: loadingTasks } = useQueryMesh<any>('tasks', taskConstraints, 200, permissionsLoaded);
   const { data: projects } = useFetchMesh<any>('projects', [], 100, permissionsLoaded);
   const { data: staff } = useFetchMesh<any>('staff_members', [], 100, isStaffMember);
   const { data: clients } = useFetchMesh<any>('clients', [], 100, isStaffMember);
@@ -347,7 +347,7 @@ export default function GlobalTaskRegistry() {
 
       <Card className="border-none glass-card p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div className="relative"><SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Query task..." className="pl-12 h-11 rounded-xl bg-background/50 border-border/50" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
+          <div className="relative"><LucideSearch className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Query task..." className="pl-12 h-11 rounded-xl bg-background/50 border-border/50" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
           <Select value={projectFilter} onValueChange={setProjectFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Projects" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL PROJECTS</SelectItem>{projects.map(p => <SelectItem key={p.id} value={p.id}>{(p.title || 'Untitled').toUpperCase()}</SelectItem>)}</SelectContent></Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Statuses" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL STATUSES</SelectItem>{TASK_STATUS_OPTIONS.map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}</SelectContent></Select>
           <Select value={priorityFilter} onValueChange={setPriorityFilter}><SelectTrigger className="rounded-xl h-11 bg-background/50 border-border/50"><SelectValue placeholder="All Priorities" /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="ALL">ALL PRIORITIES</SelectItem>{TASK_PRIORITY_OPTIONS.map(p => (<SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>))}</SelectContent></Select>
@@ -428,7 +428,7 @@ export default function GlobalTaskRegistry() {
 
       {/* --- ADD NEW TASK DIALOG --- */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden flex flex-col h-[90vh] shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
+        <DialogContent className="glass-card border-none max-w-2xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
           <header className="p-8 md:p-12 border-b bg-background flex justify-between items-center shrink-0">
              <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-border/50">
@@ -488,11 +488,11 @@ export default function GlobalTaskRegistry() {
                          </div>
                          <div className="h-4 w-px bg-border/40" />
                          <div className="flex gap-1">
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ListIcon className="w-3.5 h-3.5" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><LucideList className="w-3.5 h-3.5" /></Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ListTodo className="w-3.5 h-3.5" /></Button>
                          </div>
                          <div className="h-4 w-px bg-border/40" />
-                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><LinkIcon className="w-3.5 h-3.5" /></Button>
+                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><LucideLink className="w-3.5 h-3.5" /></Button>
                       </div>
                       <Textarea 
                         placeholder="Provide detailed description, scope, requirements and acceptance notes..." 
@@ -516,7 +516,7 @@ export default function GlobalTaskRegistry() {
                       <Label className="text-[10px] font-black uppercase opacity-60">Client <span className="text-destructive">*</span></Label>
                       <Select value={form.clientId} onValueChange={v => setForm({...form, clientId: v, projectId: ''})}>
                          <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/50">
-                            <div className="flex items-center gap-3"><UserIcon className="w-4 h-4 opacity-40" /><SelectValue placeholder="Select Client Entity" /></div>
+                            <div className="flex items-center gap-3"><LucideUser className="w-4 h-4 opacity-40" /><SelectValue placeholder="Select Client Entity" /></div>
                          </SelectTrigger>
                          <SelectContent className="rounded-xl">
                             {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.company}</SelectItem>)}
@@ -588,7 +588,7 @@ export default function GlobalTaskRegistry() {
                       )}>
                          <div className="flex items-center gap-4">
                             <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border", workloadStatus.status === 'success' ? "bg-green-500 text-white border-green-400" : "bg-orange-500 text-white border-orange-400")}>
-                               {workloadStatus.status === 'success' ? <CheckIcon className="w-5 h-5" strokeWidth={4} /> : <TriangleAlert className="w-5 h-5" />}
+                               {workloadStatus.status === 'success' ? <LucideCheck className="w-5 h-5" strokeWidth={4} /> : <TriangleAlert className="w-5 h-5" />}
                             </div>
                             <div className="space-y-1">
                                <p className="text-sm font-black uppercase tracking-tight leading-none">{workloadStatus.msg.split('.')[0]}.</p>
@@ -725,7 +725,7 @@ export default function GlobalTaskRegistry() {
                       {form.attachments.map((attachment, idx) => (
                         <div key={idx} className="flex items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-2xl animate-fade-in-up group/at">
                            <div className="flex items-center gap-3 min-w-0">
-                              <FileIcon className="w-5 h-5 text-primary shrink-0 opacity-60" />
+                              <LucideFile className="w-5 h-5 text-primary shrink-0 opacity-60" />
                               <p className="text-[10px] font-bold truncate">{attachment.fileName}</p>
                            </div>
                            <button onClick={() => setForm(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="p-1.5 rounded-lg text-destructive hover:bg-destructive/10">
@@ -743,14 +743,14 @@ export default function GlobalTaskRegistry() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                    <div className="space-y-2">
-                      <div className="flex items-center gap-2"><Label className="text-[10px] font-black uppercase opacity-60">Creator</Label><Info className="w-3 h-3 opacity-20" /></div>
+                      <div className="flex items-center gap-2"><Label className="text-[10px] font-black uppercase opacity-60">Creator</Label><HelpCircle className="w-3 h-3 opacity-20" /></div>
                       <div className="flex items-center gap-4 p-3 bg-secondary/5 rounded-xl border border-border/50">
-                         <UserIcon className="w-4 h-4 opacity-30" />
+                         <LucideUser className="w-4 h-4 opacity-30" />
                          <span className="text-xs font-bold text-muted-foreground">Current User (Auto)</span>
                       </div>
                    </div>
                    <div className="space-y-2">
-                      <div className="flex items-center gap-2"><Label className="text-[10px] font-black uppercase opacity-60">Review State</Label><Info className="w-3 h-3 opacity-20" /></div>
+                      <div className="flex items-center gap-2"><Label className="text-[10px] font-black uppercase opacity-60">Review State</Label><HelpCircle className="w-3 h-3 opacity-20" /></div>
                       <div className="flex items-center gap-4 p-3 bg-secondary/5 rounded-xl border border-border/50">
                          <Lock className="w-4 h-4 opacity-30" />
                          <span className="text-xs font-bold text-muted-foreground">Controlled by Review Workflow</span>
