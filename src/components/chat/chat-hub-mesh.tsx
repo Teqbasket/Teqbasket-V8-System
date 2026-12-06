@@ -17,6 +17,7 @@ import {
   Download, 
   ShieldCheck, 
   Shield,
+  ShieldAlert,
   Send,
   SendHorizontal,
   ChevronDown,

@@ -154,7 +154,7 @@ const PROJECT_STATUSES = [
 ];
 
 const ICON_MAP: Record<string, any> = {
-  Code, Binary, Zap, Lightbulb, Briefcase, Layout, Layers, FileText, Globe, Monitor, Smartphone, ShieldCheck, Target, Box
+  Code, Binary, Zap, Briefcase, Layout, Layers, FileText, Globe, Monitor, Smartphone, ShieldCheck, Target, Box
 };
 
 export default function ProjectDetailNode() {
@@ -883,6 +883,62 @@ export default function ProjectDetailNode() {
              </Button>
           </DialogFooter>
         </DialogContent>
+      </Dialog>
+
+      <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
+         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 shadow-3xl">
+           <DialogHeader className="space-y-4 text-center">
+              <div className="w-20 h-20 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto shadow-inner">
+                 <ShieldAlert className="w-10 h-10 text-destructive" />
+              </div>
+              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Discovery Incident</DialogTitle>
+              <DialogDescription className="text-lg font-medium text-center">Record a bug, update, or post-handover request.</DialogDescription>
+           </DialogHeader>
+
+           <div className="py-8 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Case Title</Label>
+                 <Input placeholder="e.g. Navigation Mesh Misalignment" className="h-12 rounded-xl font-bold" />
+              </div>
+              <div className="grid grid-cols-2 gap-8">
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Type</Label>
+                    <Select defaultValue="BUG">
+                       <SelectTrigger className="h-11 rounded-xl bg-secondary/10"><SelectValue /></SelectTrigger>
+                       <SelectContent className="rounded-xl">
+                          <SelectItem value="BUG">BUG (Anomaly)</SelectItem>
+                          <SelectItem value="SUPPORT">SUPPORT (Discovery)</SelectItem>
+                          <SelectItem value="UPDATE">UPDATE (Recalibration)</SelectItem>
+                          <SelectItem value="FEATURE_REQUEST">FEATURE REQUEST</SelectItem>
+                       </SelectContent>
+                    </Select>
+                 </div>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Priority</Label>
+                    <Select defaultValue="NORMAL">
+                       <SelectTrigger className="h-11 rounded-xl bg-secondary/10"><SelectValue /></SelectTrigger>
+                       <SelectContent className="rounded-xl">
+                          <SelectItem value="LOW">LOW</SelectItem>
+                          <SelectItem value="NORMAL">NORMAL</SelectItem>
+                          <SelectItem value="HIGH">HIGH</SelectItem>
+                          <SelectItem value="CRITICAL">CRITICAL</SelectItem>
+                       </SelectContent>
+                    </Select>
+                 </div>
+              </div>
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label>
+                 <Textarea placeholder="Define the anomaly or requirement..." className="min-h-[120px] rounded-3xl bg-secondary/5" />
+              </div>
+           </div>
+
+           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
+              <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
+              <Button className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">
+                 Initialize Discovery Case
+              </Button>
+           </DialogFooter>
+         </DialogContent>
       </Dialog>
     </div>
   );
