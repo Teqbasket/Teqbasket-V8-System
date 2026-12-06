@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -54,7 +53,8 @@ import {
   Link as LucideLinkIcon,
   ArrowUpRight as LucideArrowUpRight,
   LayoutGrid as LucideLayoutGrid,
-  Menu as LucideMenu
+  Menu as LucideMenu,
+  Move as LucideMove
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -607,30 +607,5 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
          </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-// Fixed Lucide Move import as it was causing ReferenceError
-function LucideMove(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="5 9 2 12 5 15" />
-      <polyline points="9 5 12 2 15 5" />
-      <polyline points="15 19 12 22 9 19" />
-      <polyline points="19 9 22 12 19 15" />
-      <line x1="2" y1="12" x2="22" y2="12" />
-      <line x1="12" y1="2" x2="12" y2="22" />
-    </svg>
   );
 }

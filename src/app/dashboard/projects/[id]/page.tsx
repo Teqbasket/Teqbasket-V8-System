@@ -644,7 +644,7 @@ export default function ProjectDetailNode() {
                   {versions.map(v => (
                     <div key={v.id} className="p-6 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all flex items-center justify-between">
                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 rounded-xl bg-primary/5 rounded-xl flex items-center justify-center border border-primary/20 shadow-inner"><LucideBox className="w-5 h-5 text-primary" /></div>
+                          <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/20 shadow-inner"><LucideBox className="w-5 h-5 text-primary" /></div>
                           <div><p className="font-bold text-sm">Version {v.versionNumber}</p><p className="text-[10px] font-mono opacity-40 uppercase">{format(resolveDate(v.capturedAt)!, 'PPpp')}</p></div>
                        </div>
                        <Button variant="ghost" size="icon" className="rounded-xl"><LucideArrowUpRight className="w-4 h-4" /></Button>
