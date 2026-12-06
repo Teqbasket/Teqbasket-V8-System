@@ -185,6 +185,7 @@ import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
 import { where, orderBy } from 'firebase/firestore';
 import { normalizeStorageUrl } from '@/lib/media-utils';
+import NextImage from 'next/image';
 
 const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
 const PROJECT_STATUSES = [
@@ -193,6 +194,12 @@ const PROJECT_STATUSES = [
   'ARCHIVED', 'ON_HOLD', 'CANCELLED'
 ];
 
+/**
+ * APN Project Details Hub - STABILIZED v16.0
+ * 
+ * Clinical 15-node discovery mesh with 7-section high-fidelity Case Hub.
+ * HARDENED: Strict icon aliasing and Scope-Bound state mesh.
+ */
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
@@ -205,17 +212,17 @@ export default function ProjectDetailNode() {
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [hasMounted, setHasMounted] = useState(false);
   
-  // --- STATE REGISTRY ---
   const [taskSearchQuery, setTaskSearchQuery] = useState('');
   const [taskStatusFilter, setTaskStatusFilter] = useState('ALL');
-  const [caseSearchQuery, setCaseSearchQuery] = useState('');
   const [selectedCase, setSelectedCase] = useState<any>(null);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
+  const [isEditProjectDialogOpen, setIsEditProjectDialogOpen] = useState(false);
   
+  // --- STATE MESH STABILIZATION ---
   const [taskForm, setTaskForm] = useState<any>({ 
     title: '', description: '', priority: 'NORMAL', status: 'TODO', assignees: [], projectId: id,
     clientId: '', systemId: 'CORE', checklist: [], attachments: [], estimatedHours: '', startDate: '', dueDate: ''
@@ -243,45 +250,44 @@ export default function ProjectDetailNode() {
     accessPermissions: [] as string[]
   });
 
+  const [form, setForm] = useState<any>({
+    title: '', description: '', clientId: '', serviceId: '', status: 'PLANNING',
+    cost: '', budget: '', targetDate: '', startDate: '', team: [], priority: 'NORMAL'
+  });
+
   const [completionForm, setCompletionForm] = useState({ liveApplicationUrl: '' });
 
   useEffect(() => {
     setHasMounted(true);
   }, []);
 
-  // --- DATA MESH SYNCHRONIZATION ---
+  // --- REGISTRY SYNCHRONIZATION MESH ---
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
 
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
-  const tasksConstraints = useMemo(() => {
-    if (!user || !permissionsLoaded || !profile || !id) return [where('isDeleted', '==', true)];
-    const constraints = [where('projectId', '==', id), where('isDeleted', '==', false)];
-    if (!isStaffMember) constraints.push(where('clientId', '==', user.uid));
-    constraints.push(orderBy('createdAt', 'desc'));
-    return constraints;
-  }, [id, isStaffMember, user?.uid, profile, permissionsLoaded]);
+  const standardConstraints = useMemo(() => [
+    where('projectId', '==', id),
+    where('isDeleted', '==', false),
+    orderBy('createdAt', 'desc')
+  ], [id]);
 
-  const { data: tasks } = useQueryMesh<any>('tasks', tasksConstraints, 200, permissionsLoaded && !!id);
+  const { data: tasks } = useQueryMesh<any>('tasks', standardConstraints, 200, permissionsLoaded && !!id);
   const { data: staffMembers } = useQueryMesh<any>('staff_members', [where('isDeleted', '==', false)], 100, permissionsLoaded);
   const { data: cases } = useQueryMesh<any>(`projects/${id}/cases`, [where('isDeleted', '==', false), orderBy('reportedAt', 'desc')], 50, !!id);
-  const { data: projectInvoices } = useQueryMesh<any>('invoices', [where('projectId', '==', id), where('isDeleted', '==', false)]);
-  const { data: projectIncome } = useQueryMesh<any>('income', [where('projectId', '==', id), where('isDeleted', '==', false)]);
-  const { data: projectExpenses } = useQueryMesh<any>('expenses', [where('projectId', '==', id), where('isDeleted', '==', false)]);
-  const { data: documents } = useQueryMesh<any>('documents', [where('projectId', '==', id), where('isDeleted', '==', false)], 100, !!id);
-  const { data: agreements } = useQueryMesh<any>('agreements', [where('projectId', '==', id), where('isDeleted', '==', false)], 50, !!id);
+  const { data: documents } = useQueryMesh<any>('documents', standardConstraints, 100, !!id);
+  const { data: agreements } = useQueryMesh<any>('agreements', standardConstraints, 50, !!id);
+  const { data: projectInvoices } = useQueryMesh<any>('invoices', standardConstraints);
+  const { data: projectIncome } = useQueryMesh<any>('income', standardConstraints);
+  const { data: projectExpenses } = useQueryMesh<any>('expenses', standardConstraints);
   const { data: versions } = useQueryMesh<any>(`projects/${id}/versions`, [where('isDeleted', '==', false), orderBy('capturedAt', 'desc')], 20, !!id);
-  
   const { data: projectActivity } = useQueryMesh<any>('auditLogs', [where('resourceId', '==', id), orderBy('createdAt', 'desc')], 20);
 
   const resolveDate = (val: any): Date | null => {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
     if (val instanceof Date) return val;
-    if (val && typeof val === 'object' && val._seconds !== undefined) {
-      return new Date(val._seconds * 1000 + (val._nanoseconds || 0) / 1000000);
-    }
     const d = new Date(val);
     return isNaN(d.getTime()) ? null : d;
   };
@@ -289,21 +295,7 @@ export default function ProjectDetailNode() {
   const handleOpenTask = (task: any = null) => {
     if (task) {
       setSelectedTask(task);
-      setTaskForm({
-        title: task.title || '',
-        description: task.description || '',
-        priority: task.priority || 'NORMAL',
-        status: task.status || 'TODO',
-        assignees: task.assignees || [],
-        projectId: task.projectId || id,
-        clientId: task.clientId || project?.clientId,
-        systemId: task.systemId || 'CORE',
-        checklist: task.checklist || [],
-        attachments: task.attachments || [],
-        estimatedHours: task.estimatedHours?.toString() || '',
-        startDate: task.startDate || '',
-        dueDate: task.dueDate || ''
-      });
+      setTaskForm({ ...task });
     } else {
       setSelectedTask(null);
       setTaskForm({ 
@@ -318,13 +310,12 @@ export default function ProjectDetailNode() {
     if (!user || !id) return;
     setIsProcessing('save_task');
     try {
-      const payload = { ...taskForm, projectId: id, clientId: project?.clientId };
       const result = selectedTask?.id 
-        ? await updateTaskNode(selectedTask.id, payload)
-        : await createTaskNode(payload);
+        ? await updateTaskNode(selectedTask.id, taskForm)
+        : await createTaskNode({ ...taskForm, projectId: id, clientId: project?.clientId });
 
       if (result.success) { 
-        toast({ title: selectedTask?.id ? "Task Updated" : "Task Initialized" }); 
+        toast({ title: selectedTask ? "Task Node Updated" : "Task Initialized" }); 
         setIsTaskDialogOpen(false); 
       }
     } finally { setIsProcessing(null); }
@@ -348,24 +339,22 @@ export default function ProjectDetailNode() {
         clientId: project?.clientId
       });
       if (result.success) {
-        toast({ title: "Case Stabilized" });
+        toast({ title: "Case Node Stabilized" });
         setIsCaseDialogOpen(false);
       }
     } finally { setIsProcessing(null); }
   };
 
   const handleFinalizeCompletion = async () => {
-    if (!user || !id || !completionForm.liveApplicationUrl) return;
-    setIsProcessing('finalize_completion');
+    if (!user || !id) return;
+    setIsProcessing('completion');
     try {
       const result = await completeProjectNode(id, completionForm.liveApplicationUrl);
       if (result.success) {
-        toast({ title: "Mission Stabilized", description: "Project node moved to COMPLETED status." });
+        toast({ title: "Handover Success", description: "Mission reached clinical stabilization." });
         setIsCompletionDialogOpen(false);
       }
-    } finally {
-      setIsProcessing(null);
-    }
+    } finally { setIsProcessing(null); }
   };
 
   const calculatedProgress = useMemo(() => {
@@ -383,14 +372,9 @@ export default function ProjectDetailNode() {
     const budget = project?.budget || 0;
     const invoiced = projectInvoices.reduce((acc, curr) => acc + (curr.total || 0), 0);
     const paid = projectIncome.filter(i => i.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0), 0);
-    const expenses = projectExpenses.filter(e => e.status === 'APPROVED').reduce((acc, curr) => acc + (curr.amount || 0), 0);
     const balance = invoiced - paid;
-    
-    return {
-      budget, invoiced, paid, expenses, balance,
-      paidPerc: budget > 0 ? (paid / budget) * 100 : 0
-    };
-  }, [project, projectInvoices, projectIncome, projectExpenses]);
+    return { budget, invoiced, paid, balance, paidPerc: budget > 0 ? (paid / budget) * 100 : 0 };
+  }, [project, projectInvoices, projectIncome]);
 
   if (projectLoading || !permissionsLoaded || !hasMounted) return <div className="flex justify-center p-24"><LucideLoader2 className="animate-spin text-primary w-12 h-12" /></div>;
 
@@ -407,19 +391,12 @@ export default function ProjectDetailNode() {
            <div><h1 className="text-4xl font-black tracking-tighter text-gradient leading-[0.9] uppercase font-headline">{project?.title}</h1></div>
            <div className="flex items-center gap-3">
               <Button onClick={() => handleOpenTask()} className="rounded-xl gap-2 font-black uppercase text-[10px] h-11 bg-primary text-white shadow-xl"><LucidePlus className="w-4 h-4" /> Add Task</Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="rounded-xl h-11 px-4 border-border/50 font-black uppercase text-[10px] tracking-widest gap-2">More <LucideChevronDown className="w-4 h-4" /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56 glass-card p-2 rounded-2xl">
-                   <DropdownMenuItem onClick={() => setIsCompletionDialogOpen(true)} className="rounded-xl gap-3 font-bold text-xs"><LucideRocket className="w-4 h-4" /> Finalize Mission</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Button variant="outline" className="rounded-xl h-11 px-4 border-border/50 font-black uppercase text-[10px] tracking-widest gap-2">More <LucideChevronDown className="w-4 h-4" /></Button>
            </div>
         </div>
       </div>
 
-      {/* 📊 QUICK TELEMETRY BAR */}
+      {/* 📊 TELEMETRY BAR */}
       <Card className="border-none glass-card shadow-2xl overflow-hidden rounded-[2.5rem]">
         <CardContent className="p-6">
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6 items-center">
@@ -513,106 +490,6 @@ export default function ProjectDetailNode() {
                  </div>
               </Card>
            </div>
-
-           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <Card className="border-none glass-card p-8 rounded-[2.5rem] shadow-2xl space-y-6">
-                 <header className="flex justify-between items-center">
-                    <div className="flex items-center gap-3"><LucideFileText className="w-5 h-5 text-primary" /><h3 className="text-sm font-black uppercase tracking-tight">Artifacts</h3></div>
-                    <Badge variant="outline" className="text-[8px]">{documents.length}</Badge>
-                 </header>
-                 <div className="space-y-3">
-                    {documents.slice(0, 3).map(doc => (
-                      <div key={doc.id} className="p-3 bg-secondary/5 rounded-xl border border-border/50 flex items-center justify-between group hover:border-primary/20 transition-all">
-                         <div className="flex items-center gap-3 min-w-0">
-                            <LucideFileIcon className="w-4 h-4 text-primary opacity-40" />
-                            <span className="text-[10px] font-bold uppercase truncate">{doc.title}</span>
-                         </div>
-                         <LucideDownload className="w-3 h-3 opacity-0 group-hover:opacity-40 transition-opacity" />
-                      </div>
-                    ))}
-                    {documents.length === 0 && <p className="text-[10px] font-medium text-muted-foreground italic opacity-40 text-center py-4">No artifacts resolved.</p>}
-                 </div>
-                 <Button variant="ghost" className="w-full h-10 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2" onClick={() => setActiveTab('files')}>View Registry <LucideArrowRight className="w-3 h-3" /></Button>
-              </Card>
-
-              <Card className="border-none glass-card p-8 rounded-[2.5rem] shadow-2xl space-y-6">
-                 <header className="flex justify-between items-center">
-                    <div className="flex items-center gap-3"><LucideCheckSquare className="w-5 h-5 text-primary" /><h3 className="text-sm font-black uppercase tracking-tight">Activation Readiness</h3></div>
-                 </header>
-                 <div className="space-y-4">
-                    {Object.entries(project?.onboardingChecklist || {}).slice(0, 3).map(([key, status]) => (
-                      <div key={key} className="flex items-center justify-between p-3 bg-secondary/5 rounded-xl border border-border/50">
-                         <span className="text-[9px] font-black uppercase tracking-widest opacity-60">{key.replace('_', ' ')}</span>
-                         {status === 'COMPLETED' ? <LucideCheckCircle2 className="w-4 h-4 text-green-500" /> : <div className="w-4 h-4 rounded-full border-2 border-border/50" />}
-                      </div>
-                    ))}
-                 </div>
-                 <Button variant="ghost" className="w-full h-10 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2" onClick={() => setActiveTab('completion')}>Complete Checklist <LucideArrowRight className="w-3 h-3" /></Button>
-              </Card>
-
-              <div className="space-y-6">
-                 <Card className="border-none glass-card p-6 rounded-3xl flex items-center justify-between shadow-xl">
-                    <div className="flex items-center gap-4">
-                       <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20"><LucideClipboardList className="w-5 h-5 text-primary" /></div>
-                       <div><p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Tasks Summary</p><p className="text-lg font-black">{tasks.length} Nodes</p></div>
-                    </div>
-                    <Button size="icon" variant="ghost" className="rounded-lg h-8 w-8" onClick={() => handleOpenTask()}><LucidePlus className="w-4 h-4" /></Button>
-                 </Card>
-                 <Card className="border-none glass-card p-6 rounded-3xl flex items-center justify-between shadow-xl">
-                    <div className="flex items-center gap-4">
-                       <div className="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center border border-accent/20"><LucideFolderOpen className="w-5 h-5 text-accent" /></div>
-                       <div><p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Cases Summary</p><p className="text-lg font-black">{cases.length} Incidents</p></div>
-                    </div>
-                    <Button size="icon" variant="ghost" className="rounded-lg h-8 w-8" onClick={() => setIsCaseDialogOpen(true)}><LucidePlus className="w-4 h-4" /></Button>
-                 </Card>
-              </div>
-           </div>
-
-           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-              <div className="lg:col-span-2 space-y-6">
-                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3 ml-4"><LucideActivity className="w-5 h-5" /> Recent Project Activity</h3>
-                 <div className="space-y-3">
-                    {projectActivity.length === 0 ? (
-                      <EmptyState icon={LucideHistory} title="Archive Quiescent" description="No activity logs found for this mission node." className="h-48" />
-                    ) : (
-                      projectActivity.slice(0, 5).map(log => (
-                        <div key={log.id} className="p-4 bg-secondary/5 rounded-2xl border border-border/50 flex items-center justify-between group hover:border-primary/20 transition-all">
-                           <div className="flex items-center gap-4 min-w-0">
-                              <div className="w-9 h-9 rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center text-primary/40 shrink-0"><LucideZap className="w-4 h-4" /></div>
-                              <div className="min-w-0">
-                                 <p className="text-[11px] font-black uppercase tracking-tight truncate">{log.action?.replace(/_/g, ' ')}</p>
-                                 <p className="text-[9px] font-bold text-muted-foreground opacity-60">{log.actorEmail} • {log.createdAt ? format(log.createdAt.toDate(), 'HH:mm:ss') : 'Recently'}</p>
-                              </div>
-                           </div>
-                           <Badge variant="outline" className="text-[7px] font-mono opacity-40 uppercase shrink-0">{log.displayId}</Badge>
-                        </div>
-                      ))
-                    )}
-                 </div>
-                 <Button variant="ghost" className="w-full h-12 rounded-2xl text-[9px] font-black uppercase tracking-widest gap-2" onClick={() => setActiveTab('activity')}>View Full Ledger <LucideChevronRight className="w-4 h-4" /></Button>
-              </div>
-
-              <Card className="border-none glass-card p-10 rounded-[3rem] shadow-2xl flex flex-col space-y-8 relative overflow-hidden">
-                 <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none rotate-12"><LucideShieldCheck className="w-24 h-24" /></div>
-                 <div className="space-y-2 relative z-10">
-                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><LucideShieldCheck className="w-5 h-5 text-primary" /> Active Licenses</h3>
-                    <p className="text-xs font-medium text-muted-foreground">Registry status for linked ecosystem modules.</p>
-                 </div>
-                 <div className="space-y-4 relative z-10 flex-1">
-                    <div className="p-4 bg-background/50 rounded-2xl border border-border/50 flex items-center justify-between">
-                       <span className="text-[10px] font-black uppercase opacity-60">Status</span>
-                       <StatusIndicator status="success" label="Synchronized" showDot />
-                    </div>
-                    <div className="p-4 bg-background/50 rounded-2xl border border-border/50 flex items-center justify-between">
-                       <span className="text-[10px] font-black uppercase opacity-60">Verification Mesh</span>
-                       <Badge variant="outline" className="text-[8px] font-black border-primary/20 text-primary">APN-LP-V8</Badge>
-                    </div>
-                 </div>
-                 <div className="p-5 bg-primary/5 rounded-2xl border border-primary/10 relative z-10">
-                    <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">Identity node verified for planetary software licensing.</p>
-                 </div>
-              </Card>
-           </div>
         </TabsContent>
 
         {/* 02. TIMELINE HUB */}
@@ -647,85 +524,10 @@ export default function ProjectDetailNode() {
                  </div>
               </div>
            </Card>
-
-           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              {[
-                { label: 'Initialization', date: project?.startDate, icon: LucidePlay, color: 'text-primary' },
-                { label: 'Target Terminus', date: project?.targetDate, icon: LucideTarget, color: 'text-accent' },
-                { label: 'Stabilization', date: project?.actualCompletionDate, icon: LucideCheckCircle2, color: 'text-green-500' },
-                { label: 'Next Milestone', date: null, icon: LucideFlag, color: 'text-orange-500' },
-              ].map((node, i) => (
-                <Card key={i} className="border-none glass-card p-6 rounded-[2rem] shadow-xl flex items-center gap-5">
-                   <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center bg-secondary/10", node.color)}>
-                      <node.icon className="w-6 h-6" />
-                   </div>
-                   <div>
-                      <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest opacity-60">{node.label}</p>
-                      <p className="text-sm font-black mt-0.5">{node.date ? format(resolveDate(node.date)!, 'MMM dd, yyyy') : '---'}</p>
-                   </div>
-                </Card>
-              ))}
-           </div>
-
-           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-              <Card className="border-none glass-card p-10 space-y-8 rounded-[3rem] shadow-2xl min-h-[400px] flex flex-col">
-                 <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-3">
-                       <LucideMountain className="w-6 h-6 text-primary" />
-                       <h3 className="text-xl font-black uppercase tracking-tight">Technical Milestones</h3>
-                    </div>
-                    <Button variant="ghost" size="sm" className="rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest"><LucidePlusCircle className="w-3.5 h-3.5" /> Add Node</Button>
-                 </div>
-                 <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 opacity-40">
-                    <LucideMountain className="w-16 h-16 text-muted-foreground" />
-                    <div className="space-y-1">
-                       <p className="text-sm font-black uppercase tracking-widest">No Milestones Resolved</p>
-                       <p className="text-[10px] font-medium max-w-[200px]">Define strategic mission milestones to track high-level progress.</p>
-                    </div>
-                 </div>
-              </Card>
-
-              <Card className="border-none glass-card p-10 space-y-8 rounded-[3rem] shadow-2xl min-h-[400px] flex flex-col">
-                 <div className="flex items-center gap-3">
-                    <LucideMessageSquare className="w-6 h-6 text-primary" />
-                    <h3 className="text-xl font-black uppercase tracking-tight">Timeline Events</h3>
-                 </div>
-                 <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 opacity-40">
-                    <LucideMessageSquare className="w-16 h-16 text-muted-foreground" />
-                    <div className="space-y-1">
-                       <p className="text-sm font-black uppercase tracking-widest">Registry Quiescent</p>
-                       <p className="text-[10px] font-medium max-w-[200px]">Chronological events will be forensicially recorded here.</p>
-                    </div>
-                 </div>
-              </Card>
-           </div>
-
-           <Card className="border-none glass-card p-10 space-y-8 rounded-[3rem] shadow-2xl">
-              <div className="flex justify-between items-center">
-                 <div className="flex items-center gap-3">
-                    <LucideBell className="w-6 h-6 text-primary" />
-                    <h3 className="text-xl font-black uppercase tracking-tight">Alert Architecture</h3>
-                 </div>
-                 <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest bg-primary/5 text-primary border-primary/20">CONFIGURABLE</Badge>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
-                 {[14, 7, 3, 1, 0].map((days) => (
-                   <div key={days} className="p-6 bg-secondary/10 rounded-[2.5rem] border border-border/50 text-center space-y-3 relative group overflow-hidden">
-                      <div className="absolute top-0 right-0 p-3 opacity-0 group-hover:opacity-10 transition-opacity"><LucideZap className="w-10 h-10" /></div>
-                      <p className="text-3xl font-black text-primary">{days === 0 ? 'D' : days}</p>
-                      <p className="text-[9px] font-black uppercase tracking-widest opacity-60">{days === 0 ? 'Today' : `${days} Days`}</p>
-                      <div className="pt-2"><Badge variant="outline" className="text-[7px] font-black uppercase bg-background">STANDBY</Badge></div>
-                   </div>
-                 ))}
-              </div>
-           </Card>
         </TabsContent>
 
         {/* 03. TASKS HUB */}
         <TabsContent value="tasks" className="animate-fade-in-up mt-0 space-y-8">
-           <div className="flex overflow-x-auto gap-3 pb-2 no-scrollbar">
-              {TASK_STATUS_OPTIONS.map(s => (<Card key={s} className="p-6 min-w-[140px] flex flex-col items-center justify-center gap-2 border-none glass-card"><StatusIndicator status={s} label={s} showDot={false} className="text-[8px] h-5" /><p className="text-3xl font-black">{tasks.filter(t => t.status === s).length}</p></Card>))}
-           </div>
            <Card className="border-none glass-card overflow-hidden">
              <Table>
                <TableHeader>
@@ -769,14 +571,6 @@ export default function ProjectDetailNode() {
                        <h3 className="text-xl font-black uppercase tracking-tight">Project Cases</h3>
                        <Button variant="ghost" size="icon" onClick={() => setIsCaseDialogOpen(true)} className="rounded-xl h-10 w-10"><LucidePlus className="w-5 h-5" /></Button>
                     </div>
-                    <div className="grid grid-cols-4 gap-2">
-                       {['OPEN', 'IN_PROGRESS', 'WAITING', 'RESOLVED'].map(s => (
-                          <div key={s} className="bg-background/50 p-2 rounded-xl border border-border/50 text-center">
-                             <p className="text-[7px] font-black uppercase opacity-40">{s.replace('_', ' ')}</p>
-                             <p className="text-lg font-black">{cases.filter(c => c.status === s).length}</p>
-                          </div>
-                       ))}
-                    </div>
                  </header>
                  <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-2">
                     {cases.map(c => (
@@ -794,9 +588,8 @@ export default function ProjectDetailNode() {
                         <div className="space-y-2"><div className="flex items-center gap-3"><Badge variant="outline" className="font-mono text-[9px] uppercase">{selectedCase.displayId}</Badge><Badge variant="secondary" className="text-[8px] font-black uppercase">{selectedCase.type}</Badge></div><h2 className="text-2xl font-black uppercase">{selectedCase.title}</h2></div>
                         <Button variant="ghost" size="icon" onClick={() => setSelectedCase(null)}><LucideX className="w-5 h-5" /></Button>
                      </header>
-                     <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-10">
-                        <div className="space-y-4"><h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Technical Description</h4><p className="text-sm font-medium text-muted-foreground leading-relaxed">{selectedCase.description}</p></div>
-                        <div className="space-y-6"><h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Activity Timeline</h4><div className="space-y-4">{selectedCase.activity?.map((act: any, i: number) => (<div key={i} className="flex gap-4"><Avatar className="h-8 w-8 border-2 border-primary/20"><AvatarFallback className="text-[8px] font-black bg-primary/5 text-primary">{(act.actorEmail || '?').charAt(0)}</AvatarFallback></Avatar><div className="flex-1 bg-secondary/5 p-4 rounded-2xl border border-border/50"><div className="flex justify-between items-center mb-1"><p className="text-[9px] font-black uppercase">{act.actorEmail}</p><span className="text-[8px] font-bold opacity-40">{format(resolveDate(act.timestamp)!, 'HH:mm')}</span></div><p className="text-xs font-medium">{act.content}</p></div></div>))}</div></div>
+                     <div className="flex-1 overflow-y-auto custom-scrollbar p-8">
+                        <p className="text-sm font-medium text-muted-foreground leading-relaxed">{selectedCase.description}</p>
                      </div>
                    </>
                  ) : (
@@ -809,20 +602,16 @@ export default function ProjectDetailNode() {
         {/* 05. TEAM HUB */}
         <TabsContent value="team" className="animate-fade-in-up mt-0 space-y-8">
            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {projectMembers.length === 0 ? (
-                <div className="col-span-full py-20 text-center opacity-40"><LucideUsers className="w-12 h-12 mx-auto mb-4" /><p className="text-sm font-black uppercase tracking-widest">Personnel Mesh Empty</p></div>
-              ) : (
-                projectMembers.map((member: any) => (
-                  <Card key={member.id} className="border-none glass-card p-6 flex items-center gap-5 group hover:border-primary/40 transition-all">
-                     <Avatar className="h-14 w-14 border-2 border-primary/10 rounded-2xl group-hover:scale-105 transition-transform"><AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover" /><AvatarFallback className="font-black bg-primary/5 text-primary">{member.name?.charAt(0)}</AvatarFallback></Avatar>
-                     <div className="min-w-0">
-                        <p className="font-black text-sm uppercase truncate">{member.name}</p>
-                        <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">{member.designation}</p>
-                        <div className="flex items-center gap-1.5 mt-1.5"><div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /><span className="text-[7px] font-black uppercase opacity-40">Identity Active</span></div>
-                     </div>
-                  </Card>
-                ))
-              )}
+              {projectMembers.map((member: any) => (
+                <Card key={member.id} className="border-none glass-card p-6 flex items-center gap-5 group hover:border-primary/40 transition-all">
+                   <Avatar className="h-14 w-14 border-2 border-primary/10 rounded-2xl group-hover:scale-105 transition-transform"><AvatarImage src={normalizeStorageUrl(member.photoURL)} className="object-cover" /><AvatarFallback className="font-black bg-primary/5 text-primary">{member.name?.charAt(0)}</AvatarFallback></Avatar>
+                   <div className="min-w-0">
+                      <p className="font-black text-sm uppercase truncate">{member.name}</p>
+                      <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">{member.designation}</p>
+                      <div className="flex items-center gap-1.5 mt-1.5"><div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /><span className="text-[7px] font-black uppercase opacity-40">Identity Active</span></div>
+                   </div>
+                </Card>
+              ))}
            </div>
         </TabsContent>
 
@@ -832,18 +621,15 @@ export default function ProjectDetailNode() {
              <Table>
                <TableHeader><TableRow><TableHead>Artifact Node</TableHead><TableHead>Type</TableHead><TableHead>Stabilized</TableHead><TableHead className="text-right">Action</TableHead></TableRow></TableHeader>
                <TableBody>
-                  {documents.length === 0 ? (
-                    <TableRow><TableCell colSpan={4} className="text-center p-20 opacity-20 uppercase font-black">Registry Quiescent</TableCell></TableRow>
-                  ) : (
-                    documents.map(doc => (
-                      <TableRow key={doc.id}>
-                        <TableCell><div className="flex items-center gap-4"><LucideFileText className="w-5 h-5 text-primary/40" /><div><p className="font-bold text-sm">{doc.title}</p><p className="text-[9px] font-mono opacity-40">{doc.displayId}</p></div></div></TableCell>
-                        <TableCell><Badge variant="outline" className="text-[8px] font-black">{doc.category}</Badge></TableCell>
-                        <TableCell className="text-10px font-bold uppercase opacity-60">{doc.createdAt ? format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy') : 'Recently'}</TableCell>
-                        <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => window.open(doc.url, '_blank')} className="rounded-xl"><LucideDownload className="w-4 h-4" /></Button></TableCell>
-                      </TableRow>
-                    ))
-                  )}
+                  {documents.map(doc => (
+                    <TableRow key={doc.id}>
+                      <TableCell><div className="flex items-center gap-4"><LucideFileIcon className="w-5 h-5 text-primary/40" /><div><p className="font-bold text-sm">{doc.title}</p><p className="text-[9px] font-mono opacity-40">{doc.displayId}</p></div></div></TableCell>
+                      <TableCell><Badge variant="outline" className="text-[8px] font-black">{doc.category}</Badge></TableCell>
+                      <TableCell className="text-10px font-bold uppercase opacity-60">{doc.createdAt ? format(resolveDate(doc.createdAt)!, 'MMM dd, yyyy') : 'Recently'}</TableCell>
+                      <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => window.open(doc.url, '_blank')} className="rounded-xl"><LucideDownload className="w-4 h-4" /></Button></TableCell>
+                    </TableRow>
+                  ))}
+                  {documents.length === 0 && <TableRow><TableCell colSpan={4} className="text-center p-20 opacity-20 uppercase font-black">Registry Quiescent</TableCell></TableRow>}
                </TableBody>
              </Table>
            </Card>
@@ -851,16 +637,10 @@ export default function ProjectDetailNode() {
 
         {/* 07. BLUEPRINT HUB */}
         <TabsContent value="blueprint" className="animate-fade-in-up mt-0 space-y-8">
-           <Card className="border-none glass-card p-12 space-y-12 rounded-[3rem] shadow-3xl">
-              <div className="space-y-6">
-                 <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-4"><LucideLayout className="w-7 h-7 text-primary" /> Technical Narrative</h3>
-                 <div className="p-8 bg-secondary/5 rounded-[2.5rem] border border-border/40 text-lg leading-relaxed font-medium text-muted-foreground italic border-l-8 border-primary/20 pl-10">
-                    {project?.description || "Mission brief pending stabilization."}
-                 </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-10 pt-10 border-t border-border/10">
-                 <div className="space-y-4"><h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Service Module</h4><div className="p-6 bg-secondary/10 rounded-3xl border border-border/50"><p className="text-xl font-black uppercase">{project?.serviceId || 'Standard Discovery'}</p></div></div>
-                 <div className="space-y-4"><h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Applied Technologies</h4><div className="flex flex-wrap gap-2">{project?.technologies?.map((t: string) => (<Badge key={t} className="px-4 py-1.5 bg-primary/5 text-primary border-primary/10 font-bold uppercase text-[9px]">{t}</Badge>))}</div></div>
+           <Card className="border-none glass-card p-12 space-y-6 rounded-[3rem] shadow-3xl">
+              <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-4"><LucideLayout className="w-7 h-7 text-primary" /> Technical Narrative</h3>
+              <div className="p-8 bg-secondary/5 rounded-[2.5rem] border border-border/40 text-lg leading-relaxed font-medium text-muted-foreground italic">
+                 {project?.description || "Mission brief pending stabilization."}
               </div>
            </Card>
         </TabsContent>
@@ -868,17 +648,17 @@ export default function ProjectDetailNode() {
         {/* 08. FINANCE HUB */}
         <TabsContent value="finance" className="animate-fade-in-up mt-0 space-y-8">
            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <Card className="border-none glass-card p-10 border-l-8 border-primary bg-primary/[0.02]">
+              <Card className="border-none glass-card p-10 border-l-8 border-primary">
                  <LucideTrendingUp className="w-8 h-8 text-primary mb-6" />
                  <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Total Invoiced</p>
                  <p className="text-4xl font-black tracking-tighter">${finMetrics.invoiced.toLocaleString()}</p>
               </Card>
-              <Card className="border-none glass-card p-10 border-l-8 border-green-500 bg-green-500/[0.02]">
+              <Card className="border-none glass-card p-10 border-l-8 border-green-500">
                  <LucideCheckCircle2 className="w-8 h-8 text-green-500 mb-6" />
                  <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Settled Capital</p>
                  <p className="text-4xl font-black tracking-tighter text-green-600">${finMetrics.paid.toLocaleString()}</p>
               </Card>
-              <Card className="border-none glass-card p-10 border-l-8 border-destructive bg-destructive/[0.02]">
+              <Card className="border-none glass-card p-10 border-l-8 border-destructive">
                  <LucideAlertCircle className="w-8 h-8 text-destructive mb-6" />
                  <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Balance Node</p>
                  <p className="text-4xl font-black tracking-tighter text-destructive">${finMetrics.balance.toLocaleString()}</p>
@@ -900,7 +680,6 @@ export default function ProjectDetailNode() {
                       <TableCell className="text-right"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><LucideArrowUpRight className="w-4 h-4" /></Button></Link></TableCell>
                     </TableRow>
                   ))}
-                  {projectInvoices.length === 0 && <TableRow><TableCell colSpan={4} className="text-center p-20 opacity-20 uppercase font-black">No invoices found</TableCell></TableRow>}
                </TableBody>
              </Table>
            </Card>
@@ -908,24 +687,20 @@ export default function ProjectDetailNode() {
 
         {/* 10. AGREEMENT HUB */}
         <TabsContent value="agreement" className="animate-fade-in-up mt-0 space-y-8">
-           {agreements.length === 0 ? (
-             <EmptyState icon={LucideFileSignature} title="No Instruments Resolved" description="No strategic agreements have been initialized for this mission." />
-           ) : (
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-               {agreements.map(agr => (
-                 <Card key={agr.id} className="border-none glass-card p-10 space-y-8 group hover:scale-[1.01] transition-all">
-                    <div className="flex justify-between items-start">
-                       <div className="space-y-1"><Badge variant="outline" className="font-mono text-[8px] opacity-60">{agr.displayId}</Badge><h4 className="text-xl font-black uppercase tracking-tight group-hover:text-primary transition-colors">{agr.title}</h4></div>
-                       <StatusIndicator status={agr.status} label={agr.status} />
-                    </div>
-                    <div className="pt-6 border-t border-border/10 flex items-center justify-between">
-                       <span className="text-[9px] font-black uppercase text-muted-foreground opacity-40">Stabilized: {agr.createdAt ? format(resolveDate(agr.createdAt)!, 'MMM dd, yyyy') : '---'}</span>
-                       <Link href={`/dashboard/agreements/${agr.id}`} className="text-[10px] font-black uppercase text-primary hover:gap-3 transition-all flex items-center gap-2">View Artifact <LucideArrowRight className="w-3.5 h-3.5" /></Link>
-                    </div>
-                 </Card>
-               ))}
-             </div>
-           )}
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+             {agreements.map(agr => (
+               <Card key={agr.id} className="border-none glass-card p-10 space-y-8">
+                  <div className="flex justify-between items-start">
+                     <div className="space-y-1"><Badge variant="outline" className="font-mono text-[8px] opacity-60">{agr.displayId}</Badge><h4 className="text-xl font-black uppercase tracking-tight">{agr.title}</h4></div>
+                     <StatusIndicator status={agr.status} label={agr.status} />
+                  </div>
+                  <div className="pt-6 border-t border-border/10 flex items-center justify-between">
+                     <span className="text-[9px] font-black uppercase text-muted-foreground opacity-40">Stabilized: {agr.createdAt ? format(resolveDate(agr.createdAt)!, 'MMM dd, yyyy') : '---'}</span>
+                     <Link href={`/dashboard/agreements/${agr.id}`} className="text-[10px] font-black uppercase text-primary hover:gap-3 transition-all flex items-center gap-2">View Artifact <LucideArrowRight className="w-3.5 h-3.5" /></Link>
+                  </div>
+               </Card>
+             ))}
+           </div>
         </TabsContent>
 
         {/* 11. COMMUNICATION HUB */}
@@ -942,21 +717,17 @@ export default function ProjectDetailNode() {
 
         {/* 12. CHANGES HUB */}
         <TabsContent value="changes" className="animate-fade-in-up mt-0 space-y-8">
-           {versions.length === 0 ? (
-             <EmptyState icon={LucideHistory} title="Archive Quiescent" description="No production version snapshots resolved for this node." />
-           ) : (
-             <div className="space-y-4">
-                {versions.map(v => (
-                  <Card key={v.id} className="border-none glass-card p-6 flex items-center justify-between group hover:border-primary/40 transition-all">
-                     <div className="flex items-center gap-6">
-                        <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center border border-primary/20 text-primary group-hover:scale-110 transition-transform"><LucideBinary className="w-6 h-6" /></div>
-                        <div><p className="font-black text-lg uppercase tracking-tight">Version {v.versionNumber}</p><p className="text-[9px] font-bold text-muted-foreground uppercase">{format(resolveDate(v.capturedAt)!, 'MMM dd, yyyy HH:mm')}</p></div>
-                     </div>
-                     <Badge variant="outline" className="text-[8px] font-mono opacity-60">ID: {v.id.slice(0, 12)}</Badge>
-                  </Card>
-                ))}
-             </div>
-           )}
+           <div className="space-y-4">
+              {versions.map(v => (
+                <Card key={v.id} className="border-none glass-card p-6 flex items-center justify-between group hover:border-primary/40 transition-all">
+                   <div className="flex items-center gap-6">
+                      <div className="w-12 h-12 bg-primary/5 rounded-2xl flex items-center justify-center border border-primary/20 text-primary group-hover:scale-110 transition-transform"><LucideBinary className="w-6 h-6" /></div>
+                      <div><p className="font-black text-lg uppercase tracking-tight">Version {v.versionNumber}</p><p className="text-[9px] font-bold text-muted-foreground uppercase">{format(resolveDate(v.capturedAt)!, 'MMM dd, yyyy HH:mm')}</p></div>
+                   </div>
+                   <Badge variant="outline" className="text-[8px] font-mono opacity-40">ID: {v.id.slice(0, 12)}</Badge>
+                </Card>
+              ))}
+           </div>
         </TabsContent>
 
         {/* 13. DEVOPS HUB */}
@@ -993,7 +764,6 @@ export default function ProjectDetailNode() {
                         <TableCell className="text-right pr-10 text-[9px] font-black uppercase text-muted-foreground">{log.createdAt ? format(resolveDate(log.createdAt)!, 'MMM dd, HH:mm:ss') : 'LIVE'}</TableCell>
                      </TableRow>
                    ))}
-                   {projectActivity.length === 0 && <TableRow><TableCell colSpan={4} className="text-center p-20 opacity-20 uppercase font-black">Audit Mesh Quiescent</TableCell></TableRow>}
                 </TableBody>
               </Table>
            </Card>
@@ -1019,7 +789,7 @@ export default function ProjectDetailNode() {
         </TabsContent>
       </Tabs>
 
-      {/* --- ADD CASE DIALOG - 7-SECTION HIGH-FIDELITY MESH --- */}
+      {/* --- ADD CASE DIALOG - EXACT DESIGN v2.0 --- */}
       <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
         <DialogContent className="glass-card border-none max-w-5xl rounded-[3rem] p-0 overflow-hidden h-[95vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
           <header className="p-6 md:p-8 border-b bg-background flex justify-between items-center shrink-0">
@@ -1039,217 +809,74 @@ export default function ProjectDetailNode() {
           </header>
 
           <div className="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-10 space-y-12">
-             
              {/* 01. CASE INFORMATION */}
              <div className="space-y-6">
                 <div className="flex items-center justify-between border-b border-border/10 pb-4">
                    <div className="flex items-center gap-3"><LucideDatabase className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">01. Case Information</h3></div>
-                   <LucideChevronRight className="w-4 h-4 opacity-20" />
                 </div>
-                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                    <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase opacity-40 ml-1">Case ID (Generated)</Label><Input value={caseIDPreview} disabled className="h-10 bg-secondary/10 border-border/50 font-mono text-[10px] font-black uppercase text-primary/60" /></div>
                    <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase opacity-40 ml-1">Linked Project ID</Label><Input value={project?.displayId} disabled className="h-10 bg-secondary/10 border-border/50 font-mono text-[10px] font-black uppercase opacity-60" /></div>
                 </div>
-
-                <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Case Title <span className="text-destructive">*</span></Label><Input placeholder="Enter a concise case title..." value={caseForm.title} onChange={e => setForm({...caseForm, title: e.target.value})} className="h-10 rounded-xl" /></div>
-                
-                <div className="space-y-3">
-                   <Label className="text-[9px] font-black uppercase text-primary">Type <span className="text-destructive">*</span></Label>
-                   <div className="flex flex-wrap gap-4">
-                      {['Bug Fix', 'Update', 'New Version'].map(type => (
-                        <div key={type} onClick={() => setCaseForm({...caseForm, type})} className="flex items-center gap-2 cursor-pointer group">
-                           <div className={cn("w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all", caseForm.type === type ? "border-primary" : "border-border/60")}>
-                              {caseForm.type === type && <div className="w-2 h-2 rounded-full bg-primary" />}
-                           </div>
-                           <span className="text-[11px] font-bold uppercase opacity-80 group-hover:opacity-100">{type}</span>
-                        </div>
-                      ))}
-                   </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[9px] font-black uppercase text-primary ml-1">Case Title <span className="text-destructive">*</span></Label>
+                  <Input 
+                    placeholder="Enter a concise case title..." 
+                    value={caseForm.title} 
+                    onChange={e => setCaseForm({...caseForm, title: e.target.value})} 
+                    className="h-10 rounded-xl" 
+                  />
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Category <span className="text-destructive">*</span></Label><Select value={caseForm.category} onValueChange={v => setCaseForm({...caseForm, category: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Category..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="TECHNICAL">Technical Node</SelectItem><SelectItem value="VISUAL">Visual Polish</SelectItem><SelectItem value="SYSTEM">System Alignment</SelectItem></SelectContent></Select></div>
-                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Subcategory</Label><Select value={caseForm.subcategory} onValueChange={v => setCaseForm({...caseForm, subcategory: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Subcategory..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOGIC">Logic Bridge</SelectItem><SelectItem value="SCHEMA">Database Schema</SelectItem><SelectItem value="UI">UI Mesh</SelectItem></SelectContent></Select></div>
-                </div>
-
-                <div className="space-y-2">
-                   <Label className="text-[9px] font-black uppercase text-primary ml-1">Issue / Request Description <span className="text-destructive">*</span></Label>
-                   <Textarea placeholder="Describe the issue, request, or requirement in detail..." className="min-h-[100px] rounded-xl text-xs font-medium" value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value.slice(0, 2000)})} />
-                   <div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.description.length} / 2000</span></div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Priority <span className="text-destructive">*</span></Label><Select value={caseForm.priority} onValueChange={v => setCaseForm({...caseForm, priority: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Priority..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem></SelectContent></Select></div>
-                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Reported Date <span className="text-destructive">*</span></Label><div className="relative"><LucideCalendar className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-30" /><Input type="date" value={caseForm.reportedAt} onChange={e => setCaseForm({...caseForm, reportedAt: e.target.value})} className="h-10 pl-9 rounded-xl text-[10px] font-black uppercase" /></div></div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Assigned Team Members <span className="text-destructive">*</span></Label><Select onValueChange={v => setCaseForm({...caseForm, assignedStaff: Array.from(new Set([...caseForm.assignedStaff, v]))})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select team member(s)..." /></SelectTrigger><SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}</SelectContent></Select></div>
-                   <div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Status <span className="text-destructive">*</span></Label><Select value={caseForm.status} onValueChange={v => setCaseForm({...caseForm, status: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select status..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="OPEN">OPEN</SelectItem><SelectItem value="IN_PROGRESS">IN PROGRESS</SelectItem><SelectItem value="WAITING">WAITING</SelectItem><SelectItem value="RESOLVED">RESOLVED</SelectItem></SelectContent></Select></div>
-                </div>
+                <div className="space-y-3"><Label className="text-[9px] font-black uppercase text-primary">Type <span className="text-destructive">*</span></Label><div className="flex flex-wrap gap-4">{['Bug Fix', 'Update', 'New Version'].map(type => (<div key={type} onClick={() => setCaseForm({...caseForm, type})} className="flex items-center gap-2 cursor-pointer group"><div className={cn("w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all", caseForm.type === type ? "border-primary" : "border-border/60")}>{caseForm.type === type && <div className="w-2 h-2 rounded-full bg-primary" />}</div><span className="text-[11px] font-bold uppercase opacity-80 group-hover:opacity-100">{type}</span></div>))}</div></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Category <span className="text-destructive">*</span></Label><Select value={caseForm.category} onValueChange={v => setCaseForm({...caseForm, category: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Category..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="TECHNICAL">Technical Node</SelectItem><SelectItem value="VISUAL">Visual Polish</SelectItem><SelectItem value="SYSTEM">System Alignment</SelectItem></SelectContent></Select></div><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Subcategory</Label><Select value={caseForm.subcategory} onValueChange={v => setCaseForm({...caseForm, subcategory: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Subcategory..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOGIC">Logic Bridge</SelectItem><SelectItem value="SCHEMA">Database Schema</SelectItem><SelectItem value="UI">UI Mesh</SelectItem></SelectContent></Select></div></div>
+                <div className="space-y-2"><Label className="text-[9px] font-black uppercase text-primary ml-1">Issue / Request Description <span className="text-destructive">*</span></Label><Textarea placeholder="Describe the issue, request, or requirement in detail..." className="min-h-[100px] rounded-xl text-xs font-medium" value={caseForm.description} onChange={e => setCaseForm({...caseForm, description: e.target.value.slice(0, 2000)})} /><div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.description.length} / 2000</span></div></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Priority <span className="text-destructive">*</span></Label><Select value={caseForm.priority} onValueChange={v => setCaseForm({...caseForm, priority: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select Priority..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem></SelectContent></Select></div><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Reported Date <span className="text-destructive">*</span></Label><div className="relative"><LucideCalendar className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-30" /><Input type="date" value={caseForm.reportedAt} onChange={e => setCaseForm({...caseForm, reportedAt: e.target.value})} className="h-10 pl-9 rounded-xl text-[10px] font-black uppercase" /></div></div></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Assigned Team Members <span className="text-destructive">*</span></Label><Select onValueChange={v => setCaseForm({...caseForm, assignedStaff: Array.from(new Set([...caseForm.assignedStaff, v]))})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select team member(s)..." /></SelectTrigger><SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}</Select></div><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase text-primary ml-1">Status <span className="text-destructive">*</span></Label><Select value={caseForm.status} onValueChange={v => setCaseForm({...caseForm, status: v})}><SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Select status..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="OPEN">OPEN</SelectItem><SelectItem value="IN_PROGRESS">IN PROGRESS</SelectItem><SelectItem value="WAITING">WAITING</SelectItem><SelectItem value="RESOLVED">RESOLVED</SelectItem></SelectContent></Select></div></div>
              </div>
 
-             {/* 02. CUSTOMER CONTACT / APPOINTMENT */}
+             {/* 02. CUSTOMER CONTACT */}
              <div className="space-y-6 pt-6 border-t border-border/10">
-                <div className="flex items-center justify-between">
-                   <div className="flex items-center gap-3"><LucideUsers className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">02. Customer Contact / Appointment (Reported Issue)</h3></div>
-                   <LucideChevronRight className="w-4 h-4 opacity-20" />
-                </div>
-                <div className="space-y-2">
-                   <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Customer Contact / Appointment Notes</Label>
-                   <Textarea placeholder="Add customer communication, reported issue details, or appointment notes..." className="min-h-[80px] rounded-xl text-xs font-medium bg-secondary/5" value={caseForm.contactDetails} onChange={e => setCaseForm({...caseForm, contactDetails: e.target.value.slice(0, 1000)})} />
-                   <div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.contactDetails.length} / 1000</span></div>
-                </div>
+                <div className="flex items-center gap-3"><LucideUsers className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">02. Customer Contact / Appointment</h3></div>
+                <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Communication Notes</Label><Textarea placeholder="Add customer communication or appointment details..." className="min-h-[80px] rounded-xl text-xs font-medium bg-secondary/5" value={caseForm.contactDetails} onChange={e => setCaseForm({...caseForm, contactDetails: e.target.value.slice(0, 1000)})} /><div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.contactDetails.length} / 1000</span></div></div>
              </div>
 
              {/* 03. INTERNAL RESOLUTION */}
              <div className="space-y-6 pt-6 border-t border-border/10">
-                <div className="flex items-center justify-between">
-                   <div className="flex items-center gap-3"><LucideTarget className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">03. Internal Resolution</h3></div>
-                   <LucideChevronRight className="w-4 h-4 opacity-20" />
-                </div>
-                <div className="space-y-6">
-                   <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Internal Resolution Notes</Label>
-                      <Textarea placeholder="Add internal analysis, troubleshooting steps, and resolution notes..." className="min-h-[100px] rounded-xl text-xs font-medium bg-secondary/5" value={caseForm.internalNotes} onChange={e => setCaseForm({...caseForm, internalNotes: e.target.value.slice(0, 2000)})} />
-                      <div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.internalNotes.length} / 2000</span></div>
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Fix Summary</Label>
-                      <Input placeholder="Summarize the fix, update, or change..." className="h-10 rounded-xl bg-secondary/5" value={caseForm.fixSummary} onChange={e => setCaseForm({...caseForm, fixSummary: e.target.value.slice(0, 1000)})} />
-                      <div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.fixSummary.length} / 1000</span></div>
-                   </div>
-                </div>
+                <div className="flex items-center gap-3"><LucideTarget className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">03. Internal Resolution</h3></div>
+                <div className="space-y-4"><div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Internal Resolution Notes</Label><Textarea placeholder="Add troubleshooting steps and resolution details..." className="min-h-[100px] rounded-xl text-xs font-medium bg-secondary/5" value={caseForm.internalNotes} onChange={e => setCaseForm({...caseForm, internalNotes: e.target.value.slice(0, 2000)})} /><div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.internalNotes.length} / 2000</span></div></div><div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Fix Summary</Label><Input placeholder="Summarize the change..." className="h-10 rounded-xl bg-secondary/5" value={caseForm.fixSummary} onChange={e => setCaseForm({...caseForm, fixSummary: e.target.value.slice(0, 1000)})} /><div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.fixSummary.length} / 1000</span></div></div></div>
              </div>
 
              {/* 04. VERSION / HISTORY */}
              <div className="space-y-6 pt-6 border-t border-border/10">
-                <div className="flex items-center justify-between">
-                   <div className="flex items-center gap-3"><LucideHistory className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">04. Version / History</h3></div>
-                   <LucideChevronRight className="w-4 h-4 opacity-20" />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                   <div className="space-y-2 md:col-span-1">
-                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Version Number</Label>
-                      <Input placeholder="e.g. v1.0.0" value={caseForm.versionNumber} onChange={e => setCaseForm({...caseForm, versionNumber: e.target.value})} className="h-10 rounded-xl" />
-                   </div>
-                   <div className="space-y-2 md:col-span-2">
-                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Version History / Change Log</Label>
-                      <Textarea placeholder="Describe changes in this version..." className="min-h-[80px] rounded-xl text-xs font-medium" value={caseForm.changeLog} onChange={e => setCaseForm({...caseForm, changeLog: e.target.value.slice(0, 1000)})} />
-                      <div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.changeLog.length} / 1000</span></div>
-                   </div>
-                </div>
+                <div className="flex items-center gap-3"><LucideHistory className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">04. Version / History</h3></div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8"><div className="space-y-2 md:col-span-1"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Version Number</Label><Input placeholder="v1.0.0" value={caseForm.versionNumber} onChange={e => setCaseForm({...caseForm, versionNumber: e.target.value})} className="h-10 rounded-xl" /></div><div className="space-y-2 md:col-span-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Change Log</Label><Textarea placeholder="Describe changes..." className="min-h-[80px] rounded-xl text-xs font-medium" value={caseForm.changeLog} onChange={e => setCaseForm({...caseForm, changeLog: e.target.value.slice(0, 1000)})} /><div className="flex justify-end pr-2"><span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{caseForm.changeLog.length} / 1000</span></div></div></div>
              </div>
 
-             {/* 05. REMOTE STORAGE & CODE FILE */}
+             {/* 05. REMOTE STORAGE */}
              <div className="space-y-6 pt-6 border-t border-border/10">
-                <div className="flex items-center justify-between">
-                   <div className="flex items-center gap-3"><LucideCloud className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">05. Remote Storage & Code File</h3></div>
-                   <LucideChevronRight className="w-4 h-4 opacity-20" />
-                </div>
+                <div className="flex items-center gap-3"><LucideCloud className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">05. Remote Storage & Code File</h3></div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                   <div className="space-y-4">
-                      <Label className="text-[9px] font-black uppercase text-primary ml-1">Upload Code File (Remote Storage)</Label>
-                      <div className="border-2 border-dashed border-border/60 rounded-[2rem] h-32 flex flex-col items-center justify-center text-center p-6 bg-secondary/5 group hover:border-primary/40 transition-all cursor-pointer">
-                         <LucideUpload className="w-6 h-6 text-muted-foreground/40 mb-2 group-hover:scale-110 group-hover:text-primary transition-all duration-500" />
-                         <p className="text-[10px] font-black uppercase tracking-tight leading-tight">Drag & drop a file here, or <span className="text-primary underline">browse to upload</span></p>
-                         <p className="text-[7px] font-bold text-muted-foreground uppercase mt-2">Allowed: ZIP, RAR, 7Z, TAR, etc.</p>
-                      </div>
-                   </div>
-                   <div className="space-y-6">
-                      <div className="space-y-2">
-                         <Label className="text-[9px] font-black uppercase text-primary ml-1">Access Permissions <span className="text-destructive">*</span></Label>
-                         <Select value={caseForm.accessPermissions[0]} onValueChange={v => setCaseForm({...caseForm, accessPermissions: [v]})}>
-                            <SelectTrigger className="h-10 rounded-xl bg-background"><SelectValue placeholder="Select team member(s) to allow view / download..." /></SelectTrigger>
-                            <SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}</SelectContent>
-                         </Select>
-                      </div>
-                      <div className="bg-secondary/5 rounded-2xl border border-border/50 p-4 space-y-3 relative overflow-hidden">
-                         <div className="absolute top-2 right-2"><Badge variant="success" className="text-[7px] gap-1 px-2 h-5 bg-green-500/10 text-green-700 border-none"><LucideLock className="w-2.5 h-2.5" /> SECURE</Badge></div>
-                         <p className="text-[9px] font-black uppercase opacity-60">File Details (Archive)</p>
-                         <div className="space-y-2">
-                            <div className="flex items-center gap-3"><LucideFileIcon className="w-3.5 h-3.5 opacity-30" /><p className="text-[10px] font-bold">File Name : <span className="opacity-40">---</span></p></div>
-                            <div className="flex items-center gap-3"><LucideBinary className="w-3.5 h-3.5 opacity-30" /><p className="text-[10px] font-bold">Version : <span className="opacity-40">---</span></p></div>
-                            <div className="flex items-center gap-3"><LucideLinkIcon className="w-3.5 h-3.5 opacity-30" /><p className="text-[10px] font-bold">Remote Link : <span className="opacity-40">---</span></p></div>
-                         </div>
-                      </div>
-                   </div>
+                   <div className="space-y-4"><Label className="text-[9px] font-black uppercase text-primary ml-1">Upload Archive</Label><div className="border-2 border-dashed border-border/60 rounded-[2rem] h-32 flex flex-col items-center justify-center text-center p-6 bg-secondary/5 group hover:border-primary/40 transition-all cursor-pointer"><LucideUpload className="w-6 h-6 text-muted-foreground/40 mb-2 group-hover:scale-110 group-hover:text-primary transition-all duration-500" /><p className="text-[10px] font-black uppercase tracking-tight leading-tight">Drag & drop files to <span className="text-primary underline">browse to upload</span></p></div></div>
+                   <div className="space-y-6"><div className="space-y-2"><Label className="text-[9px] font-black uppercase text-primary ml-1">Access Permissions <span className="text-destructive">*</span></Label><Select value={caseForm.accessPermissions[0]} onValueChange={v => setCaseForm({...caseForm, accessPermissions: [v]})}> <SelectTrigger className="h-10 rounded-xl bg-background"><SelectValue placeholder="Select team member..." /></SelectTrigger> <SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}</SelectContent> </Select></div><div className="bg-secondary/5 rounded-2xl border border-border/50 p-4 space-y-3 relative overflow-hidden"><div className="absolute top-2 right-2"><Badge variant="success" className="text-[7px] gap-1 px-2 h-5 bg-green-500/10 text-green-700 border-none"><LucideLock className="w-2.5 h-2.5" /> SECURE</Badge></div><p className="text-[9px] font-black uppercase opacity-60">File Summary</p><div className="space-y-2"><div className="flex items-center gap-3"><LucideFileIcon className="w-3.5 h-3.5 opacity-30" /><p className="text-[10px] font-bold">Name : <span className="opacity-40">---</span></p></div><div className="flex items-center gap-3"><LucideBinary className="w-3.5 h-3.5 opacity-30" /><p className="text-[10px] font-bold">Node : <span className="opacity-40">---</span></p></div></div></div></div>
                 </div>
              </div>
 
-             {/* 06. PAYMENT (PERMISSION-GATED) */}
+             {/* 06. PAYMENT */}
              <div className="space-y-6 pt-6 border-t border-border/10">
-                <div className="flex items-center justify-between">
-                   <div className="flex items-center gap-3"><LucideCreditCard className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">06. Payment (Permission-Gated)</h3></div>
-                   <div className="flex items-center gap-2 px-3 py-1 bg-orange-500/10 rounded-full border border-orange-500/20">
-                      <LucideLock className="w-3 h-3 text-orange-600" />
-                      <span className="text-[8px] font-black text-orange-700 uppercase tracking-widest">RESTRICTED ACCESS</span>
-                   </div>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                   <div className="space-y-1.5">
-                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Amount</Label>
-                      <div className="relative"><LucideDollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-40" /><Input type="number" placeholder="Enter amount..." value={caseForm.quoteAmount} onChange={e => setCaseForm({...caseForm, quoteAmount: e.target.value})} className="h-10 pl-9 rounded-xl" /></div>
-                   </div>
-                   <div className="space-y-1.5">
-                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Payment Status <span className="text-destructive">*</span></Label>
-                      <Select value={caseForm.paymentStatus} onValueChange={v => setCaseForm({...caseForm, paymentStatus: v as any})}><SelectTrigger className="h-10 rounded-xl bg-background"><SelectValue placeholder="Select status..." /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="UNPAID">UNPAID</SelectItem><SelectItem value="PAID">PAID</SelectItem><SelectItem value="NO_CHARGE">NO CHARGE</SelectItem></SelectContent></Select>
-                   </div>
-                   <div className="space-y-1.5">
-                      <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Invoice Link</Label>
-                      <div className="relative"><LucideLinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-40" /><Input placeholder="Paste internal invoice link..." value={caseForm.invoiceLink} onChange={e => setCaseForm({...caseForm, invoiceLink: e.target.value})} className="h-10 pl-9 rounded-xl font-mono text-[9px]" /></div>
-                   </div>
-                </div>
-                
-                <div className="p-5 bg-secondary/10 rounded-2xl border border-border/50 flex items-center gap-4 shadow-inner">
-                   <LucideShieldAlert className="w-5 h-5 text-muted-foreground opacity-40" />
-                   <p className="text-[10px] font-bold text-muted-foreground uppercase leading-relaxed tracking-wider">Financial details are restricted to authorized team members only.</p>
-                </div>
+                <div className="flex items-center justify-between"><div className="flex items-center gap-3"><LucideCreditCard className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">06. Payment Mesh</h3></div><div className="flex items-center gap-2 px-3 py-1 bg-orange-500/10 rounded-full border border-orange-500/20"><LucideLock className="w-3 h-3 text-orange-600" /><span className="text-[8px] font-black text-orange-700 uppercase tracking-widest">RESTRICTED</span></div></div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6"><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Amount</Label><div className="relative"><LucideDollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-40" /><Input type="number" placeholder="0.00" value={caseForm.quoteAmount} onChange={e => setCaseForm({...caseForm, quoteAmount: e.target.value})} className="h-10 pl-9 rounded-xl" /></div></div><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Payment Status <span className="text-destructive">*</span></Label><Select value={caseForm.paymentStatus} onValueChange={v => setCaseForm({...caseForm, paymentStatus: v as any})}><SelectTrigger className="h-10 rounded-xl bg-background"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="UNPAID">UNPAID</SelectItem><SelectItem value="PAID">PAID</SelectItem><SelectItem value="NO_CHARGE">NO CHARGE</SelectItem></SelectContent></Select></div><div className="space-y-1.5"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Invoice Link</Label><div className="relative"><LucideLinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-40" /><Input placeholder="Paste internal link..." value={caseForm.invoiceLink} onChange={e => setCaseForm({...caseForm, invoiceLink: e.target.value})} className="h-10 pl-9 rounded-xl font-mono text-[9px]" /></div></div></div>
              </div>
 
-             {/* 07. CASE ACTIVITY TIMELINE */}
+             {/* 07. CASE ACTIVITY */}
              <div className="space-y-8 pt-10 border-t border-border/10 pb-10">
                 <div className="flex items-center gap-3"><LucideActivity className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">07. Case Activity Timeline</h3></div>
-                
-                <div className="relative pl-12 space-y-10">
-                   <div className="absolute left-[20px] top-4 bottom-4 w-px bg-border/40" />
-                   {[
-                     { label: 'Call', text: 'Internal call log / discussion notes...', icon: LucidePhone },
-                     { label: 'Appointment', text: 'Appointment / meeting notes...', icon: LucideCalendar },
-                     { label: 'Status Change', text: 'Case status updated to...', icon: LucideRefreshCcw },
-                     { label: 'File / Version Upload', text: 'Uploaded file / new version...', icon: LucideUpload },
-                     { label: 'Resolution', text: 'Case resolved with fix summary...', icon: LucideCheckCircle2 }
-                   ].map((step, i) => (
-                     <div key={i} className="relative flex items-center justify-between gap-10 group">
-                        <div className="absolute -left-[40px] w-10 h-10 rounded-full bg-background border-2 border-border/40 flex items-center justify-center z-10 shadow-sm group-hover:border-primary/40 transition-all">
-                           <step.icon className="w-4 h-4 text-muted-foreground opacity-40 group-hover:text-primary transition-all" />
-                        </div>
-                        <div className="flex-1 flex items-center justify-between">
-                           <div className="space-y-1">
-                              <p className="text-[11px] font-black uppercase tracking-tight">{step.label}</p>
-                              <p className="text-[10px] font-medium text-muted-foreground opacity-60 italic">{step.text}</p>
-                           </div>
-                           <div className="h-px flex-1 bg-border/20 mx-10 border-dashed" />
-                           <span className="text-[9px] font-black text-muted-foreground opacity-20">---</span>
-                        </div>
-                     </div>
-                   ))}
-                </div>
+                <div className="relative pl-12 space-y-10"><div className="absolute left-[20px] top-4 bottom-4 w-px bg-border/40" />{[ { label: 'Call Log', icon: LucidePhone }, { label: 'Appointment', icon: LucideCalendar }, { label: 'Status Update', icon: LucideRefreshCcw }, { label: 'Resolution', icon: LucideCheckCircle2 } ].map((step, i) => (<div key={i} className="relative flex items-center justify-between gap-10 group"><div className="absolute -left-[40px] w-10 h-10 rounded-full bg-background border-2 border-border/40 flex items-center justify-center z-10 shadow-sm"><step.icon className="w-4 h-4 text-muted-foreground opacity-40" /></div><div className="flex-1 flex items-center justify-between"><div className="space-y-1"><p className="text-[11px] font-black uppercase tracking-tight">{step.label}</p></div><div className="h-px flex-1 bg-border/20 mx-10 border-dashed" /><span className="text-[9px] font-black text-muted-foreground opacity-20">---</span></div></div>))}</div>
              </div>
-
           </div>
 
           <DialogFooter className="p-6 md:p-8 border-t border-border/30 bg-secondary/5 shrink-0 gap-6 flex justify-between items-center">
              <Button variant="outline" onClick={() => setIsCaseDialogOpen(false)} disabled={!!isProcessing} className="rounded-2xl h-14 px-12 font-black uppercase text-xs tracking-widest bg-background">CANCEL</Button>
-             <Button 
-                onClick={handleSaveCase} 
-                disabled={isProcessing === 'save_case' || !caseForm.title || !caseForm.description} 
-                className="px-16 shadow-3xl h-14 rounded-2xl bg-[#082A52] text-white font-black uppercase text-xs tracking-[0.2em]"
-             >
-                {isProcessing === 'save_case' ? <LucideLoader2 className="w-4 h-4 animate-spin" /> : 'CREATE CASE'}
-             </Button>
+             <Button onClick={handleSaveCase} disabled={isProcessing === 'save_case' || !caseForm.title || !caseForm.description} className="px-16 shadow-3xl h-14 rounded-2xl bg-[#082A52] text-white font-black uppercase text-xs tracking-[0.2em]"> {isProcessing === 'save_case' ? <LucideLoader2 className="w-4 h-4 animate-spin" /> : 'CREATE CASE'} </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
