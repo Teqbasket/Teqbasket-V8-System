@@ -43,7 +43,6 @@ import {
   FileCode as LucideFileCode,
   FileEdit as LucideFileEdit,
   FileSearch as LucideFileSearch,
-  FileSearch2 as LucideFileSearch2,
   FileSignature as LucideFileSignature,
   FileText as LucideFileText,
   Filter as LucideFilter,
@@ -174,7 +173,7 @@ import {
 } from '@/components/ui/table';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
-import { format, isBefore, startOfToday, isToday, isTomorrow, endOfDay, addDays, isSameDay, isSameMonth } from 'date-fns';
+import { format, isBefore, startOfToday, isToday, isTomorrow, endOfDay, addDays } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -188,6 +187,7 @@ import { ProjectHealthIndicator } from '@/components/shared/project-health-indic
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { where, orderBy } from 'firebase/firestore';
+import Link from 'next/link';
 
 /**
  * TECHNICAL HELPER: Onboarding Activity Mesh
@@ -240,11 +240,10 @@ const PROJECT_STATUSES = [
 ];
 
 /**
- * APN Project Details Hub - STABILIZED v23.0
+ * APN Project Details Hub - STABILIZED v24.0
  * 
  * Clinical 15-node discovery mesh with 7-section high-fidelity Case Hub.
- * HARDENED: Refined Timeline hub with 14-node stepper and date ribbon.
- * RECALIBRATED: Expanded Case Hub to project full technical and financial telemetry.
+ * HARDENED: Refined syntax and isolated helpers to prevent Turbopack parser anomalies.
  */
 export default function ProjectDetailNode() {
   const params = useParams();
@@ -555,7 +554,6 @@ export default function ProjectDetailNode() {
         </TabsContent>
 
         <TabsContent value="timeline" className="animate-fade-in-up mt-0 space-y-8">
-           {/* 1. PROJECT LIFECYCLE STEPPER (14 Nodes) */}
            <Card className="border-none glass-card p-10 space-y-10 rounded-[3rem] shadow-2xl">
               <div className="flex items-center gap-3">
                  <LucideTarget className="w-6 h-6 text-primary" />
@@ -598,7 +596,6 @@ export default function ProjectDetailNode() {
               </div>
            </Card>
 
-           {/* 2. DATE RIBBON (4-Column Stats Bar) */}
            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               {[
                 { label: 'INITIALIZATION', date: project?.startDate, icon: LucidePlay, color: 'text-primary' },
@@ -621,27 +618,19 @@ export default function ProjectDetailNode() {
            </div>
 
            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* 3. MILESTONES REGISTRY */}
               <Card className="border-none glass-card flex flex-col min-h-[400px]">
                  <CardHeader className="p-8 border-b border-border/10 bg-secondary/5 flex flex-row items-center justify-between">
                     <div className="flex items-center gap-3">
                        <LucideMountain className="w-5 h-5 text-primary" />
                        <CardTitle className="text-lg font-black uppercase">Technical Milestones</CardTitle>
                     </div>
-                    <Button variant="ghost" size="sm" className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest border border-border/50">
-                       <LucidePlus className="w-3.5 h-3.5" /> Add Milestone
-                    </Button>
                  </CardHeader>
                  <CardContent className="flex-1 flex flex-col items-center justify-center p-12 text-center opacity-40">
                     <LucideMountain className="w-16 h-16 text-muted-foreground mb-6" />
-                    <div className="space-y-1">
-                       <p className="text-sm font-black uppercase tracking-widest">Registry Quiescent</p>
-                       <p className="text-xs font-medium max-w-[220px]">No Gantt-mesh milestones have been stabilized for this mission.</p>
-                    </div>
+                    <p className="text-sm font-black uppercase tracking-widest">Registry Quiescent</p>
                  </CardContent>
               </Card>
 
-              {/* 4. TIMELINE EVENTS */}
               <Card className="border-none glass-card flex flex-col min-h-[400px]">
                  <CardHeader className="p-8 border-b border-border/10 bg-secondary/5 flex flex-row items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -650,49 +639,12 @@ export default function ProjectDetailNode() {
                     </div>
                  </CardHeader>
                  <CardContent className="flex-1 flex flex-col items-center justify-center p-12 text-center opacity-40">
-                    <div className="w-16 h-16 rounded-full border-4 border-dashed border-muted-foreground flex items-center justify-center mb-6">
-                       <LucideMessageSquare className="w-8 h-8 text-muted-foreground" />
-                    </div>
-                    <div className="space-y-1">
-                       <p className="text-sm font-black uppercase tracking-widest">Temporal Log Empty</p>
-                       <p className="text-xs font-medium max-w-[220px]">A chronological record of project activities will appear here.</p>
-                    </div>
+                    <LucideMessageSquare className="w-16 h-16 text-muted-foreground mb-6" />
+                    <p className="text-sm font-black uppercase tracking-widest">Temporal Log Empty</p>
                  </CardContent>
-              </div>
-
-              {/* 5. DEADLINE REMINDER SCHEDULE */}
-              <Card className="border-none glass-card p-10 space-y-8 rounded-[3rem]">
-                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                       <LucideBell className="w-6 h-6 text-primary" />
-                       <h3 className="text-xl font-black uppercase tracking-tight">Deadline Reminder Schedule</h3>
-                    </div>
-                    <Badge variant="outline" className="px-4 py-1.5 font-black uppercase text-[10px] bg-primary/5 text-primary">CONFIGURABLE</Badge>
-                 </div>
-
-                 <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
-                    {[14, 7, 3, 1, 0].map((days) => (
-                      <div key={days} className="p-6 rounded-[2rem] bg-secondary/10 border-2 border-border/50 text-center space-y-4 group hover:border-primary/40 transition-all">
-                         <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center mx-auto border border-border/50 group-hover:bg-primary transition-all">
-                            <LucideClock className="w-5 h-5 text-muted-foreground group-hover:text-white" />
-                         </div>
-                         <div className="space-y-1">
-                            <p className="text-2xl font-black">{days === 0 ? 'D-Day' : `${days}d`}</p>
-                            <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Automatic Alert</p>
-                         </div>
-                         <StatusIndicator status="PENDING" label="STANDBY" showDot={false} className="h-5 text-[8px]" />
-                      </div>
-                    ))}
-                 </div>
-
-                 <div className="p-6 bg-primary/5 rounded-2xl border border-primary/10 flex gap-4">
-                    <LucideInfo className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                    <p className="text-[11px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
-                       Reminders are automatically dispatched to the mission team and client liaison at the identified temporal milestones.
-                    </p>
-                 </div>
               </Card>
-           </TabsContent>
+           </div>
+        </TabsContent>
 
         <TabsContent value="tasks" className="animate-fade-in-up mt-0 space-y-8">
            <Card className="border-none glass-card overflow-hidden">
@@ -782,7 +734,6 @@ export default function ProjectDetailNode() {
                           <Button variant="ghost" size="icon" onClick={() => setSelectedCase(null)}><LucideX className="h-5 w-5" /></Button>
                        </header>
                        <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-12">
-                          {/* SECTION 01: Core Parameters */}
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                              <div className="p-5 bg-secondary/5 rounded-2xl border border-border/50">
                                 <p className="text-[8px] font-black uppercase opacity-40 mb-1">Reported At</p>
@@ -837,7 +788,6 @@ export default function ProjectDetailNode() {
                              </div>
                           </div>
 
-                          {/* SECTION: Capital Mesh (Restricted) */}
                           <div className="space-y-6 pt-6 border-t border-border/10">
                              <div className="flex items-center justify-between">
                                 <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideCreditCard className="w-4 h-4" /> Capital Mesh</h4>
@@ -849,16 +799,8 @@ export default function ProjectDetailNode() {
                                 <div><p className="text-[8px] font-black uppercase opacity-40 mb-1">Settled</p><p className="text-sm font-black text-green-600">${selectedCase.amountPaid?.toLocaleString() || '0'}</p></div>
                                 <div><p className="text-[8px] font-black uppercase opacity-40 mb-1">Balance</p><p className={cn("text-sm font-black", (selectedCase.balanceDue || 0) > 0 ? "text-destructive" : "text-green-600")}>${selectedCase.balanceDue?.toLocaleString() || '0'}</p></div>
                              </div>
-                             <div className="flex items-center justify-between p-4 bg-secondary/5 rounded-2xl">
-                                <div className="flex items-center gap-3">
-                                   <StatusIndicator status={selectedCase.paymentStatus || 'UNPAID'} label={selectedCase.paymentStatus || 'UNPAID'} className="h-5 text-[8px]" />
-                                   <span className="text-[9px] font-bold text-muted-foreground uppercase">Registry Payment Node</span>
-                                </div>
-                                {selectedCase.paymentDate && <span className="text-[9px] font-black opacity-40">Finalized: {format(resolveDate(selectedCase.paymentDate)!, 'MMM dd')}</span>}
-                             </div>
                           </div>
 
-                          {/* SECTION: Forensic Activity Ledger */}
                           <div className="space-y-8 pt-10 border-t border-border/10">
                              <div className="flex items-center gap-3"><LucideHistory className="w-5 h-5 text-primary" /><h4 className="text-xl font-black uppercase tracking-tight font-headline">Activity Ledger</h4></div>
                              <div className="relative pl-12 space-y-12">
@@ -874,7 +816,7 @@ export default function ProjectDetailNode() {
                                               <p className="text-[9px] font-black uppercase text-primary tracking-widest">{act.actorEmail || 'System Agent'}</p>
                                               <p className="text-xs font-bold leading-tight">{act.content}</p>
                                            </div>
-                                           <span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{act.timestamp ? format(resolveDate(act.timestamp)!, 'MMM dd, HH:mm') : 'Recently'}</span>
+                                           <span className="text-[8px] font-black uppercase text-muted-foreground opacity-40">{act.timestamp ? format(resolveDate(act.timestamp)!, 'MMM dd, HH:mm:ss') : 'Recently'}</span>
                                         </div>
                                      </div>
                                   </div>
@@ -901,7 +843,6 @@ export default function ProjectDetailNode() {
                    <div className="min-w-0">
                       <p className="font-black text-sm uppercase truncate">{member.name}</p>
                       <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">{member.designation}</p>
-                      <div className="flex items-center gap-1.5 mt-1.5"><div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /><span className="text-[7px] font-black uppercase opacity-40">Identity Active</span></div>
                    </div>
                 </Card>
               ))}
@@ -1158,7 +1099,7 @@ export default function ProjectDetailNode() {
              <div className="space-y-8 pt-10 border-t border-border/10 pb-10">
                 <div className="flex items-center gap-3"><LucideActivity className="w-4 h-4 text-primary" /><h3 className="text-xs font-black uppercase tracking-tight">07. Case Activity Timeline</h3></div>
                 <div className="relative pl-12 space-y-10">
-                   <div className="absolute left-[20px] top-4 bottom-4 w-[1px] bg-border/40" />
+                   <div className="absolute left-[20px] top-2 bottom-2 w-[1px] bg-border/40" />
                    {[ { label: 'Call Log', icon: LucidePhone }, { label: 'Appointment', icon: LucideCalendar }, { label: 'Status Update', icon: LucideRefreshCcw }, { label: 'Resolution', icon: LucideCheckCircle2 } ].map((step, i) => (
                      <div key={i} className="relative flex items-center justify-between gap-10 group">
                         <div className="absolute -left-[40px] w-10 h-10 rounded-full bg-background border-2 border-border/40 flex items-center justify-center z-10 shadow-sm"><step.icon className="w-4 h-4 text-muted-foreground opacity-40" /></div>
@@ -1248,3 +1189,4 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
+
