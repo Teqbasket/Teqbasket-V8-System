@@ -17,6 +17,7 @@ import {
   Download, 
   SearchCode, 
   ShieldCheck, 
+  Send,
   SendHorizontal,
   ChevronDown,
   UserCheck,
@@ -989,7 +990,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                                           <p className="text-[10px] font-black uppercase">Orchestrator Joined</p>
                                           <p className="text-[9px] font-medium text-muted-foreground">Handover successfully executed.</p>
                                        </div>
-                                    </div>
+                                 </div>
                                  )}
 
                                  {isClosed && (
