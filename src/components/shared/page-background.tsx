@@ -6,12 +6,11 @@ import { cn } from '@/lib/utils';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Canonical Page Background - ATMOSPHERIC MESH v1.9
+ * APN Canonical Page Background - ATMOSPHERIC MESH v2.0
  * 
- * Hardened with clinical normalization and dynamic color stabilization.
- * RECALIBRATED: Implements zero-flash image stabilization and high-fidelity CSS curves.
- * UPDATED: Optimized for maximum luminance (near-white) and ultra-subtle edge accents.
- * MODIFIED: Support for 'solid' type to remove colorful gradient effects.
+ * Hardened with theme-aware luminance stabilization.
+ * RECALIBRATED: Definitively resolves Dark Mode synchronization by using 'bg-background' 
+ * semantic tokens when color nodes are at default white levels.
  */
 
 interface BackgroundConfig {
@@ -34,7 +33,7 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
   const { 
     type = 'gradient', 
     imageUrl = '', 
-    backgroundColor = '#ffffff', // Recalibrated default to pure white
+    backgroundColor = '', 
     showDots = true, 
     overlayOpacity = 0.5 
   } = config || {};
@@ -46,12 +45,18 @@ export function PageBackground({ config, className }: PageBackgroundProps) {
     setIsLoaded(false);
   }, [normalizedUrl]);
 
+  // Determine if we should use the theme-standard background color
+  const isDefaultColor = !backgroundColor || backgroundColor.toLowerCase() === '#ffffff';
+
   return (
     <div className={cn("absolute inset-0 -z-10 overflow-hidden pointer-events-none select-none", className)}>
-      {/* 1. LAYER ONE: COLOR BASE - Always visible as the fallback mesh */}
+      {/* 1. LAYER ONE: COLOR BASE - Theme Aware */}
       <div 
-        className="absolute inset-0 transition-colors duration-1000" 
-        style={{ backgroundColor: backgroundColor || '#ffffff' }} 
+        className={cn(
+          "absolute inset-0 transition-colors duration-1000",
+          isDefaultColor ? "bg-background" : ""
+        )} 
+        style={isDefaultColor ? {} : { backgroundColor }} 
       />
 
       {/* 2. LAYER TWO: GRADIENT MESH - Only rendered if type is gradient */}
