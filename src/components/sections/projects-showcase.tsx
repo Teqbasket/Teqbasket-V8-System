@@ -74,21 +74,21 @@ export function ProjectsShowcase() {
   if (projects.length === 0) return null;
 
   return (
-    <section className="py-12 relative overflow-hidden" id="projects-mesh">
-      <div className="max-w-7xl mx-auto px-6 space-y-10">
-        
-        {/* Header Node */}
-        <div className="text-center space-y-3 animate-fade-in-up">
-           <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.4em] mb-1">
-              <Briefcase className="w-4 h-4 text-primary" /> Production Showcase
-           </div>
-           <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
-              Featured Projects
-           </h2>
-        </div>
+    <TooltipProvider delayDuration={200}>
+      <section className="py-12 relative overflow-hidden" id="projects-mesh">
+        <div className="max-w-7xl mx-auto px-6 space-y-10">
+          
+          {/* Header Node */}
+          <div className="text-center space-y-3 animate-fade-in-up">
+             <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.4em] mb-1">
+                <Briefcase className="w-4 h-4 text-primary" /> Production Showcase
+             </div>
+             <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
+                Featured Projects
+             </h2>
+          </div>
 
-        {/* 2-Column Mesh - SMALL LENGTH LANDSCAPE DESIGN */}
-        <TooltipProvider delayDuration={200}>
+          {/* 2-Column Mesh - SMALL LENGTH LANDSCAPE DESIGN */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
             {projects.map((node: any, idx: number) => {
               const sequenceNumber = (idx + 1).toString().padStart(2, '0');
@@ -116,32 +116,34 @@ export function ProjectsShowcase() {
                            <Info className="w-4 h-4" />
                          </button>
                       </TooltipTrigger>
-                      <TooltipContent 
-                        side="right" 
-                        sideOffset={15} 
-                        className="w-64 p-5 bg-popover/95 text-popover-foreground rounded-[2rem] border border-border/50 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
-                      >
-                         <div className="space-y-4">
-                            <div className="flex items-center justify-between border-b border-border/50 pb-3">
-                               <div className="flex items-center gap-3">
-                                  <Target className="w-3.5 h-3.5 text-primary" />
-                                  <span className="text-[9px] font-black uppercase tracking-widest text-primary">Mission Node</span>
-                               </div>
-                            </div>
-                            <div className="space-y-2">
-                               <p className="text-[10px] font-black uppercase text-foreground">{node.title}</p>
-                               <p className="text-[11px] font-medium leading-relaxed text-muted-foreground">
-                                  {node.description}
-                                </p>
-                            </div>
-                            <div className="pt-3 border-t border-border/10 flex items-center justify-between">
-                               <div className="flex items-center gap-2">
-                                  <CheckCircle2 className="w-3 h-3 text-primary opacity-40" />
-                                  <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Delivery Verified</span>
-                               </div>
-                            </div>
-                         </div>
-                      </TooltipContent>
+                      <TooltipPortal>
+                        <TooltipContent 
+                          side="top" 
+                          sideOffset={15} 
+                          className="w-64 p-5 bg-popover/95 text-popover-foreground rounded-[2rem] border border-border/50 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                        >
+                           <div className="space-y-4">
+                              <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                                 <div className="flex items-center gap-3">
+                                    <Target className="w-3.5 h-3.5 text-primary" />
+                                    <span className="text-[9px] font-black uppercase tracking-widest text-primary">Mission Node</span>
+                                 </div>
+                              </div>
+                              <div className="space-y-2">
+                                 <p className="text-[10px] font-black uppercase text-foreground">{node.title}</p>
+                                 <p className="text-[11px] font-medium leading-relaxed text-muted-foreground">
+                                    {node.description}
+                                  </p>
+                              </div>
+                              <div className="pt-3 border-t border-border/10 flex items-center justify-between">
+                                 <div className="flex items-center gap-2">
+                                    <CheckCircle2 className="w-3 h-3 text-primary opacity-40" />
+                                    <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Delivery Verified</span>
+                                 </div>
+                              </div>
+                           </div>
+                        </TooltipContent>
+                      </TooltipPortal>
                     </Tooltip>
                   </div>
 
@@ -234,7 +236,7 @@ export function ProjectsShowcase() {
               );
             })}
           </div>
-        </TooltipProvider>
+        </div>
 
         {/* View All Gateway */}
         <div className="flex justify-center pt-6">
@@ -246,7 +248,7 @@ export function ProjectsShowcase() {
              </button>
           </Link>
         </div>
-      </div>
-    </section>
+      </section>
+    </TooltipProvider>
   );
 }
