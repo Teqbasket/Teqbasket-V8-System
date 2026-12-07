@@ -208,7 +208,7 @@ export function RequirementsShowcase() {
                         <TooltipContent 
                           side="top" 
                           sideOffset={15} 
-                          className="z-[250] w-72 p-6 bg-popover/95 text-popover-foreground rounded-[2rem] border border-primary/20 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                          className="z-[250] w-72 p-6 bg-popover/95 text-popover-foreground rounded-[2rem] border border-primary/20 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-200 backdrop-blur-xl"
                         >
                            <div className="space-y-5">
                               <div className="flex items-center justify-between border-b border-border/50 pb-3">
@@ -226,7 +226,7 @@ export function RequirementsShowcase() {
                                        {cell.item.definition}
                                     </p>
                                  </div>
-                                 <div className="space-y-2 bg-primary/5 p-4 rounded-2xl border border-primary/10">
+                                 <div className="space-y-2 bg-primary/5 p-4 rounded-xl border border-primary/10">
                                     <p className="text-[9px] font-black uppercase tracking-widest text-primary">APN Orchestration</p>
                                     <p className="text-[10px] font-bold leading-relaxed italic opacity-90">
                                        {cell.item.apnAction}
@@ -362,7 +362,7 @@ export function RequirementsShowcase() {
                            <TooltipContent 
                              side="top" 
                              sideOffset={10} 
-                             className="z-[250] w-72 p-6 bg-popover/95 text-popover-foreground rounded-[2rem] border border-primary/20 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                             className="z-[250] w-72 p-6 bg-popover/95 text-popover-foreground rounded-[2rem] border border-primary/20 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-200 backdrop-blur-xl"
                            >
                               <div className="space-y-5">
                                  <div className="flex items-center justify-between border-b border-border/50 pb-3">
@@ -381,7 +381,7 @@ export function RequirementsShowcase() {
                                           {item.definition}
                                        </p>
                                     </div>
-                                    <div className="space-y-2 bg-primary/5 p-4 rounded-2xl border border-primary/10">
+                                    <div className="space-y-2 bg-primary/5 p-4 rounded-xl border border-primary/10">
                                        <p className="text-[9px] font-black uppercase tracking-widest text-primary">APN Orchestration</p>
                                        <p className="text-[10px] font-bold leading-relaxed italic opacity-90">
                                           {item.apnAction}
