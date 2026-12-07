@@ -210,6 +210,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           href: '#', 
           permission: APN_PERMISSIONS.CMS_MANAGE,
           subItems: [
+            { label: 'Systems', href: '/dashboard/cms/systems', icon: LucideCpu },
             { label: 'Services', href: '/dashboard/cms/services', icon: LucideZap },
             { label: 'Service Categories', href: '/dashboard/cms/service-categories', icon: LucideListTodo },
             { label: 'Industries', href: '/dashboard/cms/industries', icon: LucideBriefcase },
@@ -403,7 +404,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
 
       {/* MOBILE MENU OVERLAY */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-[200] md:hidden bg-background flex flex-col animate-in slide-in-from-right duration-500 ease-out overflow-y-auto custom-scrollbar">
+        <div className="fixed inset-0 z-[200] md:hidden bg-background/95 backdrop-blur-3xl flex flex-col animate-in slide-in-from-right duration-500 ease-out overflow-y-auto custom-scrollbar">
            <div className="h-16 px-4 flex items-center justify-between border-b border-border/50"><span className="font-black text-lg tracking-tighter uppercase font-headline">Navigation Mesh</span><Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)}><LucideX className="w-6 h-6" /></Button></div>
            <nav className="flex-1 overflow-y-auto p-4 space-y-8">
               {navGroups.map((group) => {
