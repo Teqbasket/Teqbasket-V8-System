@@ -13,11 +13,6 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: '50mb',
     },
-    turbo: {
-      resolveAlias: {
-        '@radix-ui/primitive/is-development': '@radix-ui/primitive',
-      },
-    },
   },
   webpack: (config) => {
     config.resolve.alias = {
