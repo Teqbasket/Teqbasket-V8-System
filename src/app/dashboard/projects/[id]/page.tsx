@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { 
   Activity, 
-  AlertCircle, 
+  AlertCircle as LucideAlertCircle, 
   Archive, 
   ArrowLeft as LucideArrowLeft, 
   ArrowUpRight as LucideArrowUpRight, 
@@ -64,8 +64,8 @@ import {
   Terminal, 
   Timer, 
   Trash2, 
-  TrendingUp, 
-  TrendingDown, 
+  TrendingUp as LucideTrendingUp, 
+  TrendingDown as LucideTrendingDown, 
   TriangleAlert, 
   Upload as LucideUpload, 
   User, 
@@ -87,7 +87,8 @@ import {
   ClipboardList as LucideClipboardList,
   UserCircle as LucideUserCircle,
   Settings2 as LucideSettings2,
-  Search as LucideSearch
+  Search as LucideSearch,
+  DollarSign as LucideDollarSign
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -126,8 +127,7 @@ import {
   Table, 
   TableBody, 
   TableCell, 
-  TableHead, 
-  TableHeader, 
+  TableHead, TableHeader, 
   TableRow 
 } from '@/components/ui/table';
 import { StatusIndicator } from '@/components/shared/status-indicator';
@@ -262,6 +262,32 @@ export default function ProjectDetailNode() {
 
   const [selectedTask, setSelectedTask] = useState<any>(null);
 
+  const isStaffMember = useMemo(() => permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT'), [permissionsLoaded, profile]);
+
+  const tabList = useMemo(() => [
+    { id: 'overview', label: 'Overview', icon: LucideLayoutGrid },
+    { id: 'timeline', label: 'Timeline', icon: LucideCalendar },
+    { id: 'tasks', label: 'Tasks', icon: LucideListTodo },
+    { id: 'cases', label: 'Cases', icon: LucideShieldAlert },
+    { id: 'team', label: 'Team', icon: LucideUsers },
+    { id: 'files', label: 'Files', icon: Database },
+    { id: 'blueprint', label: 'Blueprint', icon: FileText },
+    { id: 'finance', label: 'Finance', icon: Wallet, permission: APN_PERMISSIONS.FINANCE_READ },
+    { id: 'invoices', label: 'Invoices', icon: Receipt },
+    { id: 'agreement', label: 'Agreement', icon: FileSignature },
+    { id: 'communication', label: 'Communication', icon: MessageSquare },
+    { id: 'changes', label: 'Changes', icon: History },
+    { id: 'devops', label: 'DevOps', icon: LucideGlobe },
+    { id: 'activity', label: 'Activity', icon: Activity },
+    { id: 'completion', label: 'Completion', icon: LucideRocket },
+  ], [hasPermission]);
+
+  const previewContent = useMemo(() => {
+    let finalHtml = project?.liveHtml || '';
+    if (!finalHtml) return '';
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:0;}</style></head><body>${finalHtml}</body></html>`;
+  }, [project?.liveHtml]);
+
   useEffect(() => {
     if (project) {
       setForm(prev => ({
@@ -288,32 +314,6 @@ export default function ProjectDetailNode() {
       }));
     }
   }, [project]);
-
-  const isStaffMember = useMemo(() => permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT'), [permissionsLoaded, profile]);
-
-  const tabList = useMemo(() => [
-    { id: 'overview', label: 'Overview', icon: LucideLayoutGrid },
-    { id: 'timeline', label: 'Timeline', icon: LucideCalendar },
-    { id: 'tasks', label: 'Tasks', icon: LucideListTodo },
-    { id: 'cases', label: 'Cases', icon: LucideShieldAlert },
-    { id: 'team', label: 'Team', icon: LucideUsers },
-    { id: 'files', label: 'Files', icon: Database },
-    { id: 'blueprint', label: 'Blueprint', icon: FileText },
-    { id: 'finance', label: 'Finance', icon: Wallet, permission: APN_PERMISSIONS.FINANCE_READ },
-    { id: 'invoices', label: 'Invoices', icon: Receipt },
-    { id: 'agreement', label: 'Agreement', icon: FileSignature },
-    { id: 'communication', label: 'Communication', icon: MessageSquare },
-    { id: 'changes', label: 'Changes', icon: History },
-    { id: 'devops', label: 'DevOps', icon: LucideGlobe },
-    { id: 'activity', label: 'Activity', icon: Activity },
-    { id: 'completion', label: 'Completion', icon: LucideRocket },
-  ], [hasPermission]);
-
-  const previewContent = useMemo(() => {
-    let finalHtml = project?.liveHtml || '';
-    if (!finalHtml) return '';
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:0;}</style></head><body>${finalHtml}</body></html>`;
-  }, [project?.liveHtml]);
 
   const calculatedProgress = useMemo(() => {
     if (!tasks || tasks.length === 0) return project?.progress || 0;
@@ -831,7 +831,7 @@ export default function ProjectDetailNode() {
         <TabsContent value="finance" className="animate-fade-in-up space-y-8">
            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <Card className="p-10 glass-card border-none rounded-[3rem] space-y-6">
-                 <DollarSign className="w-8 h-8 text-primary" />
+                 <LucideDollarSign className="w-8 h-8 text-primary" />
                  <div><p className="text-4xl font-black tracking-tighter">${finMetrics.budget.toLocaleString()}</p><p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-1">Total Mission Budget</p></div>
               </Card>
               <Card className="p-10 glass-card border-none rounded-[3rem] space-y-6">
@@ -1039,7 +1039,8 @@ export default function ProjectDetailNode() {
         </TabsContent>
       </Tabs>
 
-      {/* DIALOGS MESH */}
+      {/* --- DIALOGS MESH --- */}
+
       <Dialog open={isTaskDialogOpen} onOpenChange={(open) => {
         setIsTaskDialogOpen(open);
         if (!open) setSelectedTask(null);
@@ -1290,7 +1291,7 @@ export default function ProjectDetailNode() {
         </Dialog>
 
         <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-          <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
+          <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
              <DialogHeader className="text-center space-y-4">
                 <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
                    <LucideRocket className="w-10 h-10 text-primary animate-pulse" />
