@@ -38,6 +38,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
+  TooltipPortal,
 } from "@/components/ui/tooltip";
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
@@ -61,7 +62,6 @@ const SOCIAL_ICONS: Record<string, any> = {
 };
 
 export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) {
-  // --- REGISTRY HANDSHAKE MESH ---
   const { data: rawFounders, loading } = useQueryMesh<StaffProfile>(
     'staff_members',
     [
@@ -132,7 +132,6 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
                       "group p-2.5 flex flex-row items-center gap-5 rounded-full transition-all duration-700 shadow-2xl overflow-hidden w-full h-[96px]",
                       "bg-white/80 dark:bg-[#082A52]/20 border-border/40 dark:border-white/10 hover:border-primary/40 hover:-translate-y-1"
                     )}>
-                      {/* Visual Node (Photo) */}
                       <div className="relative shrink-0 flex items-center justify-center">
                         <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-primary via-apn-cyan to-apn-lime opacity-0 group-hover:opacity-100 animate-spin-slow transition-opacity duration-1000" />
                         <Avatar className="h-[72px] w-[72px] rounded-full border-2 border-background relative z-10 shadow-xl transition-all duration-700 group-hover:scale-105">
@@ -143,7 +142,6 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
                         </Avatar>
                       </div>
                       
-                      {/* Information Mesh */}
                       <div className="flex-1 space-y-1.5 min-w-0">
                         <h3 className="font-black text-sm md:text-base uppercase tracking-tight text-foreground truncate leading-none font-headline">
                           {founder.name}
@@ -160,7 +158,6 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
                         </div>
                       </div>
 
-                      {/* Neural Presence Node */}
                       {founder.status === 'active' && (
                         <div className="pr-6 shrink-0 hidden sm:block">
                           <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.8)]" aria-hidden="true" />
@@ -170,37 +167,38 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
                   </div>
                </TooltipTrigger>
                
-               {/* 🚀 DESKTOP-ONLY DISCOVERY POP-UP */}
-               <TooltipContent 
-                side="top" 
-                sideOffset={10} 
-                className="hidden md:block w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 z-[200] backdrop-blur-xl"
-               >
-                  <div className="space-y-4">
-                     <div className="flex items-center justify-between border-b border-border/50 pb-3">
-                        <div className="space-y-1">
-                           <p className="text-[10px] font-black uppercase tracking-tight text-foreground">{founder.name}</p>
-                           <p className="text-[8px] font-bold text-apn-cyan uppercase tracking-widest">{founder.designation}</p>
-                        </div>
-                        <Zap className="w-4 h-4 text-apn-lime fill-current" />
-                     </div>
-                     
-                     <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                           <Quote className="w-3 h-3 text-apn-cyan opacity-40" />
-                           <span className="text-[8px] font-black uppercase tracking-widest text-apn-cyan">Identity Brief</span>
-                        </div>
-                        <p className="text-[11px] font-medium leading-relaxed text-muted-foreground italic">
-                           {founder.shortIntro || "A senior orchestrator within the APN Business OS mesh, focused on high-fidelity technical delivery."}
-                        </p>
-                     </div>
+               <TooltipPortal>
+                <TooltipContent 
+                  side="top" 
+                  sideOffset={15} 
+                  className="z-[250] w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                >
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                          <div className="space-y-1">
+                            <p className="text-[10px] font-black uppercase tracking-tight">{founder.name}</p>
+                            <p className="text-[8px] font-bold text-apn-cyan uppercase tracking-widest">{founder.designation}</p>
+                          </div>
+                          <Zap className="w-4 h-4 text-apn-lime fill-current" />
+                      </div>
+                      
+                      <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Quote className="w-3 h-3 text-apn-cyan opacity-40" />
+                            <span className="text-[8px] font-black uppercase tracking-widest text-apn-cyan">Identity Brief</span>
+                          </div>
+                          <p className="text-[11px] font-medium leading-relaxed italic">
+                            {founder.shortIntro || "A senior orchestrator within the APN Business OS mesh, focused on high-fidelity technical delivery."}
+                          </p>
+                      </div>
 
-                     <div className="pt-2 flex items-center gap-2 border-t border-border/10">
-                        <ShieldCheck className="w-3 h-3 text-apn-lime" />
-                        <span className="text-[7px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">Verified Registry Node</span>
-                     </div>
-                  </div>
-               </TooltipContent>
+                      <div className="pt-2 flex items-center gap-2 border-t border-border/10">
+                          <ShieldCheck className="w-3 h-3 text-apn-lime" />
+                          <span className="text-[7px] font-black uppercase tracking-[0.2em] opacity-60">Verified Registry Node</span>
+                      </div>
+                    </div>
+                </TooltipContent>
+               </TooltipPortal>
             </Tooltip>
           </motion.div>
         ))}

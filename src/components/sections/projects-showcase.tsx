@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
@@ -15,7 +15,10 @@ import {
   Settings,
   ShieldCheck,
   Cpu,
-  Terminal
+  Terminal,
+  Info,
+  Target,
+  CheckCircle2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -23,11 +26,18 @@ import { Card } from '@/components/ui/card';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { where, orderBy, limit } from 'firebase/firestore';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  TooltipPortal,
+} from "@/components/ui/tooltip";
 
 /**
- * APN Featured Projects Showcase - SMALL LENGTH COMPACT MESH v2.5
+ * APN Featured Projects Showcase - SMALL LENGTH COMPACT MESH v2.6
  * 
- * Hardened with direct public URL propagation mesh.
+ * UPDATED: Injected portal-based discovery popovers for technical production nodes.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -77,111 +87,155 @@ export function ProjectsShowcase() {
         </div>
 
         {/* 2-Column Mesh - SMALL LENGTH LANDSCAPE DESIGN */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
-          {projects.map((node: any, idx: number) => {
-            const sequenceNumber = (idx + 1).toString().padStart(2, '0');
-            const meta = node.metadata || {};
-            const displayImage = normalizeStorageUrl(node.image);
+        <TooltipProvider delayDuration={200}>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+            {projects.map((node: any, idx: number) => {
+              const sequenceNumber = (idx + 1).toString().padStart(2, '0');
+              const meta = node.metadata || {};
+              const displayImage = normalizeStorageUrl(node.image);
 
-            return (
-              <motion.div
-                key={node.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: idx * 0.1, duration: 0.8 }}
-              >
-                <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[220px]">
-                  
-                  {/* Visual Node */}
-                  <div className="relative w-full sm:w-[35%] h-44 sm:h-auto overflow-hidden bg-secondary/10 shrink-0">
-                    <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-105">
-                       {displayImage ? (
-                         <Image 
-                           src={displayImage} 
-                           alt={node.title} 
-                           fill 
-                           className="object-cover"
-                           unoptimized
-                         />
-                       ) : (
-                         <div className="w-full h-full flex flex-col items-center justify-center gap-2 opacity-20 bg-primary/5">
-                            <Briefcase className="w-10 h-10" />
-                            <span className="text-[7px] font-black uppercase tracking-widest">Visual Node Pending</span>
-                         </div>
-                       )}
-                    </div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
+              return (
+                <motion.div
+                  key={node.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: idx * 0.1, duration: 0.8 }}
+                  className="relative"
+                >
+                  {/* Discovery Trigger Mesh */}
+                  <div className="absolute top-4 right-4 z-40">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                         <button 
+                           className="w-9 h-9 rounded-xl bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-0 group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none focus:opacity-100"
+                           onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                           aria-label="View mission details"
+                         >
+                           <Info className="w-4 h-4" />
+                         </button>
+                      </TooltipTrigger>
+                      <TooltipPortal>
+                        <TooltipContent 
+                          side="right" 
+                          sideOffset={15} 
+                          className="z-[250] w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                        >
+                           <div className="space-y-4">
+                              <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                                 <div className="flex items-center gap-3">
+                                    <Target className="w-3.5 h-3.5 text-primary" />
+                                    <span className="text-[9px] font-black uppercase tracking-widest text-primary">Mission Node</span>
+                                 </div>
+                              </div>
+                              <div className="space-y-2">
+                                 <p className="text-[10px] font-black uppercase text-foreground">{node.title}</p>
+                                 <p className="text-[11px] font-medium leading-relaxed text-muted-foreground">
+                                    {node.description}
+                                 </p>
+                              </div>
+                              <div className="pt-3 border-t border-border/10 flex items-center justify-between">
+                                 <div className="flex items-center gap-2">
+                                    <CheckCircle2 className="w-3 h-3 text-primary opacity-40" />
+                                    <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Delivery Verified</span>
+                                 </div>
+                              </div>
+                           </div>
+                        </TooltipContent>
+                      </TooltipPortal>
+                    </Tooltip>
+                  </div>
+
+                  <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[220px]">
                     
-                    {/* Sequence Node */}
-                    <div className="absolute bottom-3 left-5 z-20">
-                      <span className="text-3xl font-black text-white/30 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors">
-                        {sequenceNumber}
-                      </span>
+                    {/* Visual Node */}
+                    <div className="relative w-full sm:w-[35%] h-44 sm:h-auto overflow-hidden bg-secondary/10 shrink-0">
+                      <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-105">
+                        {displayImage ? (
+                          <Image 
+                            src={displayImage} 
+                            alt={node.title} 
+                            fill 
+                            className="object-cover"
+                            unoptimized
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 opacity-20 bg-primary/5">
+                              <Briefcase className="w-10 h-10" />
+                              <span className="text-[7px] font-black uppercase tracking-widest">Visual Node Pending</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
+                      
+                      {/* Sequence Node */}
+                      <div className="absolute bottom-3 left-5 z-20">
+                        <span className="text-3xl font-black text-white/30 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors">
+                          {sequenceNumber}
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Information Mesh */}
-                  <div className="flex-1 p-5 md:p-6 flex flex-col justify-between bg-card">
-                    <div className="space-y-4">
-                      <div className="flex justify-start">
-                        <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 text-[7px] font-black uppercase tracking-[0.2em] px-3 py-1 rounded-full h-auto leading-none">
-                           {meta.portfolioCategory || 'TECHNICAL PROTOCOL'}
-                        </Badge>
-                      </div>
+                    {/* Information Mesh */}
+                    <div className="flex-1 p-5 md:p-6 flex flex-col justify-between bg-card">
+                      <div className="space-y-4">
+                        <div className="flex justify-start">
+                          <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 text-[7px] font-black uppercase tracking-[0.2em] px-3 py-1 rounded-full h-auto leading-none">
+                            {meta.portfolioCategory || 'TECHNICAL PROTOCOL'}
+                          </Badge>
+                        </div>
 
-                      <div className="space-y-1">
-                        <h3 className="text-xl font-black tracking-tight group-hover:text-primary transition-colors leading-none font-headline uppercase truncate">
-                          {node.title}
-                        </h3>
-                        <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-1 opacity-80">
-                          {node.description}
-                        </p>
-                      </div>
-
-                      {/* --- PROJECT DETAILS MESH --- */}
-                      <div className="space-y-2 pt-2 border-t border-border/10">
                         <div className="space-y-1">
-                           {meta.projectType && (
-                             <div className="flex items-center gap-4">
-                                <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Type</span>
-                                <span className="text-[10px] font-bold text-foreground/80 truncate">{meta.projectType}</span>
-                             </div>
-                           )}
-                           {meta.projectFocus && (
-                             <div className="flex items-center gap-4">
-                                <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Focus</span>
-                                <span className="text-[10px] font-bold text-foreground/80 truncate">{meta.projectFocus}</span>
-                             </div>
-                           )}
+                          <h3 className="text-xl font-black tracking-tight group-hover:text-primary transition-colors leading-none font-headline uppercase truncate">
+                            {node.title}
+                          </h3>
+                          <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-1 opacity-80">
+                            {node.description}
+                          </p>
                         </div>
 
-                        {/* Bolt Tag Ribbon */}
-                        <div className="flex flex-wrap gap-2 pt-2">
-                           {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 3).map((tag: string) => (
-                             <div key={tag} className="flex items-center gap-2.5 px-3 py-1 bg-secondary/30 rounded-full border border-transparent group-hover:border-primary/20 transition-all">
-                                <Zap className="w-3 h-3 text-[#0dafbe] fill-[#0dafbe]" />
-                                <span className="text-[9px] font-black uppercase tracking-widest text-foreground">{tag}</span>
-                             </div>
-                           ))}
+                        <div className="space-y-2 pt-2 border-t border-border/10">
+                          <div className="space-y-1">
+                            {meta.projectType && (
+                              <div className="flex items-center gap-4">
+                                  <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Type</span>
+                                  <span className="text-[10px] font-bold text-foreground/80 truncate">{meta.projectType}</span>
+                              </div>
+                            )}
+                            {meta.projectFocus && (
+                              <div className="flex items-center gap-4">
+                                  <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Focus</span>
+                                  <span className="text-[10px] font-bold text-foreground/80 truncate">{meta.projectFocus}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap gap-2 pt-2">
+                            {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 3).map((tag: string) => (
+                              <div key={tag} className="flex items-center gap-2.5 px-3 py-1 bg-secondary/30 rounded-full border border-transparent group-hover:border-primary/20 transition-all">
+                                  <Zap className="w-3 h-3 text-[#0dafbe] fill-[#0dafbe]" />
+                                  <span className="text-[9px] font-black uppercase tracking-widest text-foreground">{tag}</span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="pt-4 border-t border-border/10 flex items-center justify-between">
-                       <Link 
-                         href={`/portfolio/${node.slug}`}
-                         className="inline-flex items-center gap-1.5 text-primary text-[8px] font-black uppercase tracking-widest hover:gap-2 transition-all group/btn"
-                       >
-                          View Mission <ArrowUpRight className="w-3 h-3 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
-                       </Link>
+                      <div className="pt-4 border-t border-border/10 flex items-center justify-between">
+                        <Link 
+                          href={`/portfolio/${node.slug}`}
+                          className="inline-flex items-center gap-1.5 text-primary text-[8px] font-black uppercase tracking-widest hover:gap-2 transition-all group/btn"
+                        >
+                            View Mission <ArrowUpRight className="w-3 h-3 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                        </Link>
+                      </div>
                     </div>
-                  </div>
-                </Card>
-              </motion.div>
-            );
-          })}
-        </div>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </div>
+        </TooltipProvider>
 
         {/* View All Gateway */}
         <div className="flex justify-center pt-6">

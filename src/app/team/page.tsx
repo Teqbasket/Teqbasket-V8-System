@@ -59,13 +59,14 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
+  TooltipPortal,
 } from "@/components/ui/tooltip";
 
 /**
  * APN Team Registry - DYNAMIC v14.1
  * 
  * Synchronized with filtered leadership data and Team Story Video mesh.
- * UPDATED: Injected Tooltip interaction for Core Team discovery on desktop.
+ * UPDATED: Optimized popover styling for Light Mode and added Portal support.
  */
 export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -75,12 +76,10 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
   const [isVideoOpen, setIsVideoOpen] = useState(false);
   const [videoError, setVideoError] = useState(false);
   
-  // --- STAGED PLAYBACK MESH ---
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
   const [isBufferingNewNode, setIsBufferingNewNode] = useState(false);
   const pendingVideoRef = useRef<HTMLVideoElement>(null);
 
-  // --- REGISTRY SYNC MESH ---
   const { data: configNodes, loading: loadingConfig } = useQueryMesh<any>(
     'managed_content',
     [
@@ -106,7 +105,6 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
   const node = configNodes[0];
   const config = dataOverride || node?.metadata || {};
 
-  // Lifecycle Mesh: Handle incoming registry updates without interrupting current playback
   useEffect(() => {
     const newUrl = normalizeStorageUrl(config.teamStoryVideo);
     if (!newUrl) {
@@ -118,14 +116,12 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
       if (!activeVideoUrl) {
         setActiveVideoUrl(newUrl);
       } else {
-        // A new technical node is available. Start background buffering.
         setIsBufferingNewNode(true);
       }
     }
   }, [config.teamStoryVideo, activeVideoUrl]);
 
   const handlePendingVideoCanPlay = () => {
-    // New binary node is verified and ready for zero-latency switch
     const newUrl = normalizeStorageUrl(config.teamStoryVideo);
     setActiveVideoUrl(newUrl);
     setIsBufferingNewNode(false);
@@ -253,7 +249,7 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
               </button>
             </div>
           </div>
-          <div className="lg:col-span-5 relative hidden lg:flex flex-col items-center justify-center">
+          <div className="lg:col-span-5 relative hidden lg:flex flex-col items-center justify-center h-full">
              <div className="relative transform rotate-[-12deg] mb-12">
                 <p className="font-headline italic text-4xl text-foreground/80 dark:text-white/80 opacity-60 leading-none whitespace-nowrap" style={{ fontFamily: "'Brush Script MT', cursive" }}>
                   {hero.handwritten}
@@ -338,36 +334,41 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
                       </div>
                     </TooltipTrigger>
                     
-                    <TooltipContent 
-                      side="top" 
-                      sideOffset={10} 
-                      className="hidden md:block w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 z-[200] backdrop-blur-xl"
-                    >
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between border-b border-border/50 pb-3">
-                            <div className="space-y-1">
-                              <p className="text-[10px] font-black uppercase tracking-tight text-foreground">{member.name}</p>
-                              <p className="text-[8px] font-bold text-apn-cyan uppercase tracking-widest">{member.designation}</p>
-                            </div>
-                            <Zap className="w-4 h-4 text-apn-lime fill-current" />
-                        </div>
-                        
-                        <div className="space-y-2">
-                            <div className="flex items-center gap-2">
-                              <Quote className="w-3 h-3 text-apn-cyan opacity-40" />
-                              <span className="text-[8px] font-black uppercase tracking-widest text-apn-cyan">Identity Brief</span>
-                            </div>
-                            <p className="text-[11px] font-medium leading-relaxed text-muted-foreground italic">
-                              {member.shortIntro || "A vital orchestrator within the APN core mesh, focused on high-fidelity technical delivery."}
-                            </p>
-                        </div>
+                    <TooltipPortal>
+                      <TooltipContent 
+                        side="top" 
+                        sideOffset={15} 
+                        className="z-[250] w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                      >
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                              <div className="space-y-1">
+                                <p className="text-[10px] font-black uppercase tracking-tight">{member.name}</p>
+                                <p className="text-[8px] font-bold text-apn-cyan uppercase tracking-widest">{member.designation}</p>
+                              </div>
+                              <Zap className="w-4 h-4 text-apn-lime fill-current" />
+                          </div>
+                          
+                          <div className="space-y-2">
+                              <div className="flex items-center gap-2">
+                                <Quote className="w-3 h-3 text-apn-cyan opacity-40" />
+                                <span className="text-[8px] font-black uppercase tracking-widest text-apn-cyan">Identity Brief</span>
+                              </div>
+                              <p className="text-[11px] font-medium leading-relaxed italic">
+                                {member.shortIntro || "A vital orchestrator within the APN core mesh, focused on high-fidelity technical delivery."}
+                              </p>
+                          </div>
 
-                        <div className="pt-2 flex items-center gap-2 border-t border-border/10">
-                            <ShieldCheck className="w-3 h-3 text-apn-lime" />
-                            <span className="text-[7px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">Verified Registry Node</span>
+                          <div className="pt-2 flex items-center justify-between border-t border-border/10">
+                              <div className="flex items-center gap-2">
+                                <ShieldCheck className="w-3 h-3 text-apn-lime" />
+                                <span className="text-[7px] font-black uppercase tracking-[0.2em] opacity-60">Verified Node</span>
+                              </div>
+                              <button className="p-1 rounded-lg hover:bg-secondary/20 transition-all text-[7px] font-black uppercase text-muted-foreground">Tap to Close</button>
+                          </div>
                         </div>
-                      </div>
-                    </TooltipContent>
+                      </TooltipContent>
+                    </TooltipPortal>
                   </Tooltip>
                 </motion.div>
               ))}
@@ -438,7 +439,6 @@ export default function TeamPage({ dataOverride }: { dataOverride?: any }) {
         </div>
       </section>
 
-      {/* --- CINEMA MESH OVERLAY --- */}
       <AnimatePresence>
         {isVideoOpen && activeVideoUrl && (
           <motion.div

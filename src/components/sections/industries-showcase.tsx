@@ -25,7 +25,10 @@ import {
   AlertCircle,
   Terminal,
   ExternalLink,
-  Copy
+  Copy,
+  Info,
+  ShieldCheck,
+  CheckCircle2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassCard } from '@/components/shared/glass';
@@ -34,6 +37,13 @@ import { where, orderBy } from 'firebase/firestore';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  TooltipPortal,
+} from "@/components/ui/tooltip";
 import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
@@ -41,7 +51,7 @@ import Link from 'next/link';
  * APN Industries Mesh - REAL-TIME REGISTRY SYNCHRONIZED v3.0
  * 
  * High-fidelity grid derived from the CMS Industries registry.
- * Recalibrated for direct public URL propagation mesh.
+ * UPDATED: Injected portal-based discovery popovers for all sector nodes.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -97,7 +107,7 @@ export function IndustriesShowcase() {
            <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.5em]">
               INDUSTRIES WE EMPOWER
            </div>
-           <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
+           <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground dark:text-white uppercase leading-none font-headline text-gradient">
               POWERING GROWTH FOR BUSINESSES
            </h2>
         </div>
@@ -121,39 +131,85 @@ export function IndustriesShowcase() {
              <p className="text-xs font-black uppercase tracking-widest">Verticals Registry Quiescent</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 md:gap-6">
-            {industries.map((item, idx) => {
-              const IconComp = ICON_MAP[item.icon || 'Briefcase'] || Briefcase;
-              return (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.05, duration: 0.6 }}
-                  viewport={{ once: true }}
-                >
-                  <Link href={`/industries/${item.slug}`}>
-                    <GlassCard className="group p-6 h-full flex flex-col items-center text-center gap-6 rounded-[2.5rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl cursor-pointer">
-                      <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-primary/5 border border-primary/10 group-hover:scale-110 transition-all duration-500 shadow-inner">
-                        <IconComp className="w-5 h-5 text-primary" />
-                      </div>
-                      <div className="space-y-2 flex-1">
-                        <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground leading-tight">
-                          {item.title}
-                        </h3>
-                        <p className="text-[9px] font-medium text-muted-foreground leading-relaxed max-w-[140px] mx-auto line-clamp-2">
-                          {item.description}
-                        </p>
-                      </div>
-                      <div className="w-10 h-10 rounded-full bg-secondary/30 border border-border/50 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all duration-500 shadow-lg">
-                        <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary-foreground transition-colors" />
-                      </div>
-                    </GlassCard>
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </div>
+          <TooltipProvider delayDuration={200}>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 md:gap-6">
+              {industries.map((item, idx) => {
+                const IconComp = ICON_MAP[item.icon || 'Briefcase'] || Briefcase;
+                return (
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    transition={{ delay: idx * 0.05, duration: 0.6 }}
+                    viewport={{ once: true }}
+                    className="relative"
+                  >
+                    {/* Discovery Trigger Mesh */}
+                    <div className="absolute top-4 right-4 z-40">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                           <button 
+                             className="w-7 h-7 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-lg opacity-0 group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none focus:opacity-100"
+                             onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                             aria-label="View sector details"
+                           >
+                             <Info className="w-3.5 h-3.5" />
+                           </button>
+                        </TooltipTrigger>
+                        <TooltipPortal>
+                          <TooltipContent 
+                            side="top" 
+                            sideOffset={15} 
+                            className="z-[250] w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                          >
+                             <div className="space-y-4">
+                                <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                                   <div className="flex items-center gap-3">
+                                      <Briefcase className="w-3.5 h-3.5 text-primary" />
+                                      <span className="text-[9px] font-black uppercase tracking-widest text-primary">Sector Node</span>
+                                   </div>
+                                </div>
+                                <div className="space-y-1">
+                                   <p className="text-[10px] font-black uppercase text-foreground">{item.title}</p>
+                                   <p className="text-[11px] font-medium leading-relaxed text-muted-foreground">
+                                      {item.description}
+                                   </p>
+                                </div>
+                                <div className="pt-3 border-t border-border/10 flex items-center justify-between">
+                                   <div className="flex items-center gap-2">
+                                      <ShieldCheck className="w-3 h-3 text-primary opacity-40" />
+                                      <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Registry Verified</span>
+                                   </div>
+                                </div>
+                             </div>
+                          </TooltipContent>
+                        </TooltipPortal>
+                      </Tooltip>
+                    </div>
+
+                    <Link href={`/industries/${item.slug}`}>
+                      <GlassCard className="group p-6 h-full flex flex-col items-center text-center gap-6 rounded-[2.5rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl cursor-pointer">
+                        <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-primary/5 border border-primary/10 group-hover:scale-110 transition-all duration-500 shadow-inner">
+                          <IconComp className="w-5 h-5 text-primary" />
+                        </div>
+                        <div className="space-y-2 flex-1">
+                          <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground leading-tight">
+                            {item.title}
+                          </h3>
+                          <p className="text-[9px] font-medium text-muted-foreground leading-relaxed max-w-[140px] mx-auto line-clamp-2">
+                            {item.description}
+                          </p>
+                        </div>
+                        <div className="w-10 h-10 rounded-full bg-secondary/30 border border-border/50 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all duration-500 shadow-lg">
+                          <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary-foreground transition-colors" />
+                        </div>
+                      </GlassCard>
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </TooltipProvider>
         )}
       </div>
     </section>

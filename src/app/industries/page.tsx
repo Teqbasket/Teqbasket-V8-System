@@ -37,7 +37,9 @@ import {
   Building2,
   Stethoscope,
   Hammer,
-  ChevronRight
+  ChevronRight,
+  Info,
+  CheckCircle2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -47,6 +49,13 @@ import { GlassCard } from '@/components/shared/glass';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  TooltipPortal,
+} from "@/components/ui/tooltip";
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import type { ManagedContentNode } from '@/types/domain';
@@ -56,8 +65,7 @@ import { PageBackground } from '@/components/shared/page-background';
  * APN Industries Directory - REGISTRY SYNCHRONIZED v27.4
  * 
  * High-fidelity viewport for sector-specific solutions. 
- * HARDENED: Resolved ReferenceError by adding missing Firestore imports.
- * MOBILE CUSTOMIZED: Optimized padding and 2-column mobile grid.
+ * UPDATED: Injected portal-based discovery popovers for all sector nodes.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -92,7 +100,6 @@ export default function IndustriesPage() {
 
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'industries-configuration');
 
-  // REGISTRY HANDSHAKE: Resilient discovery query
   const { data: industries, loading: loadingIndustries, error: queryError } = useQueryMesh<ManagedContentNode>(
     'managed_content',
     [
@@ -192,7 +199,6 @@ export default function IndustriesPage() {
     <PublicLayoutShell>
       <main className="flex flex-col bg-background">
         
-        {/* PHASE 1: DYNAMIC HERO - DYNAMIC BACKGROUND */}
         <section className="relative h-[380px] md:h-[450px] flex items-center overflow-hidden">
           <PageBackground config={config?.backgroundConfig} />
           
@@ -207,7 +213,7 @@ export default function IndustriesPage() {
                   </React.Fragment>
                 ))}
               </h1>
-              <p className="text-sm md:text-base text-muted-foreground dark:text-white/70 font-medium leading-relaxed max-xl mx-auto lg:mx-0">
+              <p className="text-sm font-medium text-muted-foreground dark:text-white/70 font-medium leading-relaxed max-xl mx-auto lg:mx-0">
                 {hero.subtitle}
               </p>
 
@@ -239,7 +245,6 @@ export default function IndustriesPage() {
           </div>
         </section>
 
-        {/* BREADCRUMBS */}
         <div className="bg-background border-b border-border/40 sticky top-20 z-40">
            <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
               <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
@@ -325,87 +330,120 @@ export default function IndustriesPage() {
                        <p className="text-sm font-black uppercase tracking-widest">No verticals resolved</p>
                     </div>
                  ) : (
-                    <div className={cn(
-                      "grid gap-6 md:gap-8 items-start",
-                      viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1 lg:grid-cols-2"
-                    )}>
-                      {filteredIndustries.map((node: any, idx: number) => {
-                        const sequenceNumber = (idx + 1).toString().padStart(2, '0');
-                        const IconComp = ICON_MAP[node.title] || ICON_MAP[node.icon] || Briefcase;
-                        
-                        return (
-                          <motion.div 
-                            key={node.id} 
-                            initial={{ opacity: 0, y: 15 }} 
-                            whileInView={{ opacity: 1, y: 0 }} 
-                            transition={{ delay: idx * 0.05, duration: 0.6 }} 
-                            viewport={{ once: true }}
-                            className="w-full"
-                          >
-                            <Link href={`/industries/${node.slug}`} className="block">
-                              <GlassCard className="p-0 md:p-0 overflow-hidden group h-auto flex flex-col items-stretch bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] shadow-xl w-full">
-                                
-                                {/* Image Port: Edge-to-Edge Visual Mesh */}
-                                <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10">
-                                    {node.image ? (
-                                      <Image 
-                                        src={node.image} 
-                                        alt={node.title} 
-                                        fill 
-                                        className="object-cover transition-transform duration-1000 group-hover:scale-105" 
-                                        unoptimized 
-                                      />
-                                    ) : (
-                                      <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
-                                         <IconComp className="w-10 h-10" />
-                                      </div>
-                                    )}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
-                                    
-                                    {/* Sequential Node ID Overlay */}
-                                    <div className="absolute top-3 left-4 md:top-4 md:left-6 z-20">
-                                       <span className="text-2xl md:text-3xl font-black text-white/40 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors leading-none">
-                                          {sequenceNumber}
-                                       </span>
-                                    </div>
-                                </div>
-                                
-                                {/* Content Mesh */}
-                                <div className="p-4 md:p-6 flex flex-col flex-1 space-y-4 md:space-y-6 items-stretch">
-                                    <div className="flex items-start gap-3 md:gap-4">
-                                       {/* Icon Square Node */}
-                                       <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/20 transition-all">
-                                          <IconComp className="w-4 h-4 md:w-5 md:h-5 text-primary" />
+                    <TooltipProvider delayDuration={200}>
+                      <div className={cn(
+                        "grid gap-6 md:gap-8 items-start",
+                        viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-1 lg:grid-cols-2"
+                      )}>
+                        {filteredIndustries.map((node: any, idx: number) => {
+                          const sequenceNumber = (idx + 1).toString().padStart(2, '0');
+                          const IconComp = ICON_MAP[node.title] || ICON_MAP[node.icon] || Briefcase;
+                          
+                          return (
+                            <motion.div 
+                              key={node.id} 
+                              initial={{ opacity: 0, y: 15 }} 
+                              whileInView={{ opacity: 1, y: 0 }} 
+                              transition={{ delay: idx * 0.05, duration: 0.6 }} 
+                              viewport={{ once: true }}
+                              className="w-full relative"
+                            >
+                              {/* Discovery Trigger Node */}
+                              <div className="absolute top-4 right-4 z-40">
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                     <button 
+                                       className="w-8 h-8 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-0 group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none focus:opacity-100"
+                                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                                       aria-label="View sector details"
+                                     >
+                                       <Info className="w-4 h-4" />
+                                     </button>
+                                  </TooltipTrigger>
+                                  <TooltipPortal>
+                                    <TooltipContent 
+                                      side="top" 
+                                      sideOffset={15} 
+                                      className="z-[250] w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                                    >
+                                       <div className="space-y-4">
+                                          <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                                             <div className="flex items-center gap-3">
+                                                <Briefcase className="w-3.5 h-3.5 text-primary" />
+                                                <span className="text-[9px] font-black uppercase tracking-widest text-primary">Sector Discovery</span>
+                                             </div>
+                                          </div>
+                                          <div className="space-y-1">
+                                             <p className="text-[10px] font-black uppercase text-foreground">{node.title}</p>
+                                             <p className="text-[11px] font-medium leading-relaxed text-muted-foreground">
+                                                {node.description}
+                                             </p>
+                                          </div>
+                                          <div className="pt-3 border-t border-border/10 flex items-center justify-between">
+                                             <div className="flex items-center gap-2">
+                                                <ShieldCheck className="w-3 h-3 text-primary opacity-40" />
+                                                <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Verified Registry</span>
+                                             </div>
+                                             <span className="text-[7px] font-black uppercase text-muted-foreground opacity-40">Tap to close</span>
+                                          </div>
                                        </div>
-                                       <h3 className="text-sm md:text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
-                                         {node.title}
-                                       </h3>
-                                    </div>
-                                    
-                                    <p className="text-[10px] md:text-xs font-medium text-muted-foreground leading-relaxed">
-                                      {node.description}
-                                    </p>
+                                    </TooltipContent>
+                                  </TooltipPortal>
+                                </Tooltip>
+                              </div>
 
-                                    {/* Registry Divider */}
-                                    <div className="h-px w-full bg-border/20" />
-                                    
-                                    {/* Footer Registry Mesh */}
-                                    <div className="flex items-center justify-between gap-2 md:gap-4 mt-auto">
-                                      <Badge variant="outline" className="text-[6px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-0.5 px-2 rounded-full shrink-0">
-                                        {node.displayId}
-                                      </Badge>
-
-                                      <div className="flex items-center justify-center gap-1 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-[8px] font-black uppercase tracking-widest shadow-lg group-hover:bg-apn-cyan transition-all whitespace-nowrap shrink-0">
-                                        EXPLORE <ArrowRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
+                              <Link href={`/industries/${node.slug}`} className="block">
+                                <GlassCard className="p-0 md:p-0 overflow-hidden group h-auto flex flex-col items-stretch bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] shadow-xl w-full">
+                                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10">
+                                      {node.image ? (
+                                        <Image 
+                                          src={node.image} 
+                                          alt={node.title} 
+                                          fill 
+                                          className="object-cover transition-transform duration-1000 group-hover:scale-105" 
+                                          unoptimized 
+                                        />
+                                      ) : (
+                                        <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
+                                           <IconComp className="w-10 h-10" />
+                                        </div>
+                                      )}
+                                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                                      <div className="absolute top-3 left-4 md:top-4 md:left-6 z-20">
+                                         <span className="text-2xl md:text-3xl font-black text-white/40 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors leading-none">
+                                            {sequenceNumber}
+                                         </span>
                                       </div>
-                                    </div>
-                                </div>
-                              </GlassCard>
-                            </Link>
-                          </motion.div>
-                        );
-                      })}
-                    </div>
+                                  </div>
+                                  <div className="p-4 md:p-6 flex flex-col flex-1 space-y-4 md:space-y-6 items-stretch">
+                                      <div className="flex items-start gap-3 md:gap-4">
+                                         <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/20 transition-all">
+                                            <IconComp className="w-4 h-4 md:w-5 md:h-5 text-primary" />
+                                         </div>
+                                         <h3 className="text-sm md:text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
+                                           {node.title}
+                                         </h3>
+                                      </div>
+                                      <p className="text-[10px] md:text-xs font-medium text-muted-foreground leading-relaxed">
+                                        {node.description}
+                                      </p>
+                                      <div className="h-px w-full bg-border/20" />
+                                      <div className="flex items-center justify-between gap-2 md:gap-4 mt-auto">
+                                        <Badge variant="outline" className="text-[6px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-0.5 px-2 rounded-full shrink-0">
+                                          {node.displayId}
+                                        </Badge>
+                                        <div className="flex items-center justify-center gap-1 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-[8px] font-black uppercase tracking-widest shadow-lg group-hover:bg-apn-cyan transition-all whitespace-nowrap shrink-0">
+                                          EXPLORE <ArrowRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
+                                        </div>
+                                      </div>
+                                  </div>
+                                </GlassCard>
+                              </Link>
+                            </motion.div>
+                          );
+                        })}
+                      </div>
+                    </TooltipProvider>
                  )}
               </div>
            </div>
@@ -416,6 +454,10 @@ export default function IndustriesPage() {
            <p className="text-[9px] font-black uppercase tracking-[0.6em] text-foreground">APN-INDUSTRIAL-REGISTRY • GLOBAL VERTICALS MESH</p>
         </div>
       </main>
+      <style jsx global>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
     </PublicLayoutShell>
   );
 }
