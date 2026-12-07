@@ -336,8 +336,14 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
       setIsRecording(true);
       setRecordingTime(0);
       timerRef.current = setInterval(() => setRecordingTime(prev => prev + 1), 1000);
-    } catch (err) {
-      toast({ variant: 'destructive', title: 'Mic Access Refused' });
+      toast({ title: "Recording Active", description: "Audio ingestion node initialized." });
+    } catch (err: any) {
+      console.error('[CHAT KERNEL] Mic Anomaly:', err);
+      let msg = "Could not stabilize audio node.";
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        msg = "Microphone access denied. Please verify your browser permission mesh.";
+      }
+      toast({ variant: 'destructive', title: 'Mic Access Refused', description: msg });
     }
   };
 
@@ -504,10 +510,56 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
 
                   {!isClosed && (
                     <footer className="p-4 md:p-6 border-t border-border/30 bg-secondary/5">
-                      <div className="flex gap-4 items-center">
-                        <Input placeholder="Enter message..." className="h-12 md:h-14 rounded-2xl bg-background border-border/50" value={newMessage} onChange={e => { setNewMessage(e.target.value); handleTyping(); }} onKeyDown={e => e.key === 'Enter' && handleSend()} disabled={isRecording} />
-                        <Button onClick={handleSend} disabled={isSending || !newMessage.trim()} className="h-12 md:h-14 w-12 md:w-14 rounded-2xl shadow-xl bg-primary text-white"><SendHorizontal className="w-5 h-5" /></Button>
-                        <Button onClick={isRecording ? stopRecording : startRecording} variant={isRecording ? "destructive" : "outline"} className="h-12 md:h-14 w-12 md:w-14 rounded-2xl shadow-xl">{isRecording ? <Square className="w-5 h-5 fill-current" /> : <Mic className="w-5 h-5" />}</Button>
+                      <div className="flex gap-3 md:gap-4 items-end max-w-7xl mx-auto">
+                        <div className="flex-1 relative">
+                          <Textarea 
+                            placeholder={isRecording ? "Recording protocol active..." : "Enter message..."} 
+                            className={cn(
+                              "min-h-[56px] max-h-[160px] rounded-2xl bg-background border-border/50 transition-all resize-none py-4 px-6 pr-12 focus-visible:ring-primary/20",
+                              isRecording && "opacity-50 grayscale select-none"
+                            )}
+                            value={newMessage} 
+                            onChange={e => { setNewMessage(e.target.value); handleTyping(); }} 
+                            onKeyDown={e => {
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                handleSend();
+                              }
+                            }} 
+                            disabled={isRecording || isSending} 
+                            rows={1}
+                          />
+                          {isRecording && (
+                            <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                              <div className="w-2.5 h-2.5 rounded-full bg-destructive animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.5)]" />
+                              <span className="text-[10px] font-black text-destructive uppercase tracking-widest">{recordingTime}s</span>
+                            </div>
+                          )}
+                        </div>
+                        
+                        <div className="flex gap-2 shrink-0 pb-1">
+                          <Button 
+                            onClick={handleSend} 
+                            disabled={isSending || isRecording || !newMessage.trim()} 
+                            className="h-12 w-12 md:h-14 md:w-14 rounded-2xl shadow-xl bg-primary text-white hover:bg-primary/90 hover:scale-105 active:scale-95 transition-all focus:ring-4 focus:ring-primary/20"
+                            title="Send Message"
+                          >
+                            {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <SendHorizontal className="w-6 h-6" />}
+                          </Button>
+
+                          <Button 
+                            onClick={isRecording ? stopRecording : startRecording} 
+                            variant={isRecording ? "destructive" : "outline"} 
+                            disabled={isSending}
+                            className={cn(
+                              "h-12 w-12 md:h-14 md:w-14 rounded-2xl shadow-xl transition-all hover:scale-105 active:scale-95 focus:ring-4",
+                              isRecording ? "animate-pulse" : "bg-background border-border/50 hover:bg-primary/5 hover:text-primary focus:ring-primary/10"
+                            )}
+                            title={isRecording ? "Stop Recording" : "Voice Message"}
+                          >
+                            {isRecording ? <Square className="w-5 h-5 fill-current" /> : <Mic className="w-6 h-6" />}
+                          </Button>
+                        </div>
                       </div>
                     </footer>
                   )}
