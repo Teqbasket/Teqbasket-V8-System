@@ -25,7 +25,8 @@ import {
   PlusCircle,
   Cpu,
   FileText,
-  Target
+  Target,
+  Sparkles
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -51,13 +52,13 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { ToolsSection } from '@/components/sections/tools-section';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
+import { generateToolSpecs } from '@/ai/flows/generate-tool-specs-flow';
 
 /**
- * APN Tools Architect - STABILIZED v4.1
+ * APN Tools Architect - STABILIZED v4.5
  * 
  * Orchestrates the technical settings for the Tools Orbit mesh.
- * Extended with Narrative and Feature Point management.
- * FIXED: Missing Tabs component imports.
+ * Integrated with GenAI discovery for automated metadata generation.
  */
 export default function ToolsArchitectPage() {
   const router = useRouter();
@@ -99,6 +100,20 @@ export default function ToolsArchitectPage() {
   });
 
   const [selectedToolId, setSelectedToolId] = useState<string | null>(null);
+  const [nodeForm, setNodeForm] = useState<any>({
+    title: '',
+    description: '',
+    image: '',
+    websiteUrl: '',
+    displayOrder: 0,
+    status: 'published',
+    metadata: {
+      apnUsage: ''
+    }
+  });
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
     if (config) {
@@ -159,6 +174,9 @@ export default function ToolsArchitectPage() {
             const { updatedAt, createdAt, ...cleanTool } = tool;
             await stabilizeManagedNode({ ...cleanTool, image: result.url });
             toast({ title: "Tool Visual Stabilized" });
+          } else {
+             // Handle case where we are in the dialog
+             setNodeForm((prev: any) => ({ ...prev, image: result.url }));
           }
         } else {
           const updatedForm = { ...form, [field]: result.url };
@@ -188,20 +206,85 @@ export default function ToolsArchitectPage() {
     }
   };
 
-  const handleAddTool = async () => {
-    if (!user || !canManage) return;
+  const handleGenerateSpecs = async () => {
+    if (!nodeForm.title.trim()) {
+      toast({ variant: 'destructive', title: 'Context Missing', description: 'Enter tool name to initialize discovery.' });
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const specs = await generateToolSpecs({ toolName: nodeForm.title });
+      setNodeForm((prev: any) => ({
+        ...prev,
+        description: prev.description || specs.description,
+        metadata: {
+          ...prev.metadata,
+          apnUsage: prev.metadata.apnUsage || specs.apnUsage
+        }
+      }));
+      toast({ title: "Intelligence Resolved", description: "Technical narratives synthesized." });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Discovery Failed", description: e.message });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const openNodeDialog = (tool: any = null) => {
+    if (tool) {
+      setSelectedToolId(tool.id);
+      setNodeForm({
+        title: tool.title || '',
+        description: tool.description || '',
+        image: tool.image || '',
+        websiteUrl: tool.websiteUrl || '',
+        displayOrder: tool.displayOrder || 0,
+        status: tool.status || 'published',
+        metadata: {
+          apnUsage: tool.metadata?.apnUsage || ''
+        }
+      });
+    } else {
+      setSelectedToolId(null);
+      setNodeForm({
+        title: '',
+        description: '',
+        image: '',
+        websiteUrl: '',
+        displayOrder: technologies.length,
+        status: 'published',
+        metadata: {
+          apnUsage: ''
+        }
+      });
+    }
+    setIsDialogOpen(true);
+  };
+
+  const handleSaveNode = async () => {
+    if (!user || !canManage || !nodeForm.title) return;
+    setIsProcessing('save_node');
     try {
       const result = await stabilizeManagedNode({
-        title: 'New Tool Node',
-        slug: `tool-${Date.now()}`,
+        id: selectedToolId || undefined,
+        title: nodeForm.title,
+        slug: selectedToolId ? undefined : `tool-${Date.now()}`,
+        description: nodeForm.description,
         category: 'TECHNOLOGY',
-        status: 'published',
-        displayOrder: technologies.length + 1,
-        image: ''
+        status: nodeForm.status,
+        displayOrder: nodeForm.displayOrder,
+        image: nodeForm.image,
+        websiteUrl: nodeForm.websiteUrl,
+        metadata: { ...nodeForm.metadata }
       });
-      if (result.success) toast({ title: "Registry Node Initialized" });
+      if (result.success) {
+        toast({ title: "Registry Node Stabilized" });
+        setIsDialogOpen(false);
+      }
     } catch (e: any) {
       toast({ variant: "destructive", title: "Action Failed", description: e.message });
+    } finally {
+      setIsProcessing(null);
     }
   };
 
@@ -242,7 +325,7 @@ export default function ToolsArchitectPage() {
               <ArrowLeft className="w-5 h-5 text-muted-foreground group-hover:text-primary" />
            </button>
            <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9] uppercase">Tools Architect</h1>
-           <p className="text-muted-foreground text-lg font-medium max-xl">Orchestrate the kinetic technical mesh and discovery narrative.</p>
+           <p className="text-muted-foreground text-lg font-medium max-xl">Orchestrate the kinetic technical mesh and discovery narratives.</p>
         </div>
         <Button onClick={handleSaveConfig} disabled={isSaving} className="h-14 px-16 rounded-[2rem] gap-3 shadow-2xl bg-primary text-white">
           {isSaving ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Save className="w-5 h-5 mr-2" />}
@@ -308,7 +391,7 @@ export default function ToolsArchitectPage() {
                                       <img src={localPreviewMesh['centerLogoUrl'] || normalizeStorageUrl(form.centerLogoUrl)} alt="" className="w-full h-full object-contain p-2" />
                                    ) : <Cpu className="w-10 h-10 opacity-20" />}
                                 </div>
-                                <button onClick={() => centerLogoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 transition-all"><Upload className="w-4 h-4" /></button>
+                                <button onClick={() => centerLogoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2.5 bg-primary text-white rounded-xl shadow-xl hover:scale-110 active:scale-95 transition-all"><Upload className="w-4 h-4" /></button>
                                 <input ref={centerLogoInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'centerLogoUrl')} />
                              </div>
                              <p className="text-[10px] font-black uppercase opacity-60">Center Identity Node</p>
@@ -330,7 +413,7 @@ export default function ToolsArchitectPage() {
                     <Card className="border-none glass-card p-10 space-y-10">
                        <div className="flex justify-between items-center">
                           <h3 className="text-xl font-black uppercase tracking-tight">Technical Nodes</h3>
-                          <Button onClick={handleAddTool} variant="outline" size="sm" className="rounded-xl h-10 px-6 gap-2 font-black uppercase text-[10px] border-primary/20 text-primary">
+                          <Button onClick={() => openNodeDialog()} variant="outline" size="sm" className="rounded-xl h-10 px-6 gap-2 font-black uppercase text-[10px] border-primary/20 text-primary">
                              <Plus className="w-4 h-4" /> Add Tool
                           </Button>
                        </div>
@@ -347,13 +430,12 @@ export default function ToolsArchitectPage() {
                                    </div>
                                 </div>
                                 <div className="flex gap-2">
-                                   <Button variant="ghost" size="icon" onClick={() => { setSelectedToolId(tool.id); toolLogoInputRef.current?.click(); }} className="h-9 w-9 rounded-xl"><ImageIcon className="w-4 h-4" /></Button>
+                                   <Button variant="ghost" size="icon" onClick={() => openNodeDialog(tool)} className="h-9 w-9 rounded-xl"><Edit3 className="w-4 h-4" /></Button>
                                    <Button variant="ghost" size="icon" onClick={() => handlePurgeTool(tool.id)} className="text-destructive h-9 w-9 rounded-xl"><Trash2 className="w-4 h-4" /></Button>
                                 </div>
                              </div>
                           ))}
                        </div>
-                       <input ref={toolLogoInputRef} type="file" className="hidden" accept="image/*" onChange={e => selectedToolId && handleAssetUpload(e, 'tool_image', selectedToolId)} />
                     </Card>
                  </TabsContent>
               </div>
@@ -386,6 +468,86 @@ export default function ToolsArchitectPage() {
            </div>
         </div>
       </div>
+
+      {/* Node Ingestion Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 shadow-3xl">
+           <DialogHeader className="space-y-4 text-center">
+              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
+                 <Binary className="w-10 h-10 text-primary" />
+              </div>
+              <DialogTitle className="text-3xl font-black uppercase tracking-tight">{selectedToolId ? 'Edit Tool Node' : 'Initialize Node'}</DialogTitle>
+              <DialogDescription className="text-lg font-medium">Define technical narratives and discovery metadata.</DialogDescription>
+           </DialogHeader>
+
+           <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase text-primary ml-1">Tool Identifier (Name)</Label>
+                    <div className="flex gap-2">
+                      <Input placeholder="e.g. AWS" value={nodeForm.title} onChange={e => setNodeForm({...nodeForm, title: e.target.value})} className="h-12 rounded-xl font-bold" />
+                      <Button onClick={handleGenerateSpecs} disabled={isGenerating || !nodeForm.title} variant="outline" className="h-12 rounded-xl px-4 border-primary/20 text-primary hover:bg-primary/5">
+                        {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                      </Button>
+                    </div>
+                 </div>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Official Website</Label>
+                    <Input placeholder="https://..." value={nodeForm.websiteUrl} onChange={e => setNodeForm({...nodeForm, websiteUrl: e.target.value})} className="h-12 rounded-xl" />
+                 </div>
+              </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">General Description (What it does)</Label>
+                 <Textarea value={nodeForm.description} onChange={e => setNodeForm({...nodeForm, description: e.target.value})} className="min-h-[100px]" placeholder="Short explanation of technical capabilities..." />
+              </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">APN Usage (How we use it)</Label>
+                 <Textarea value={nodeForm.metadata.apnUsage} onChange={e => setNodeForm({...nodeForm, metadata: {...nodeForm.metadata, apnUsage: e.target.value}})} className="min-h-[100px]" placeholder="Specific application within our ecosystem..." />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-border/10">
+                 <div className="space-y-4">
+                    <Label className="text-[10px] font-black uppercase text-primary ml-1">Tool Logo</Label>
+                    <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-2xl border border-border/50">
+                       <div className="relative shrink-0">
+                          <div className="w-20 h-20 bg-background rounded-xl border border-border/50 overflow-hidden flex items-center justify-center">
+                             {localPreviewMesh[selectedToolId || 'node'] || nodeForm.image ? (
+                                <img src={localPreviewMesh[selectedToolId || 'node'] || normalizeStorageUrl(nodeForm.image)} className="w-full h-full object-contain p-2" />
+                             ) : <ImageIcon className="w-8 h-8 opacity-20" />}
+                          </div>
+                          <Button variant="outline" size="icon" onClick={() => toolLogoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110"><Upload className="w-3.5 h-3.5" /></Button>
+                          <input ref={toolLogoInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'node_image', selectedToolId || 'node')} />
+                       </div>
+                       <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed tracking-wider opacity-60">High-fidelity binary node for the orbit mesh. Optimized to WebP.</p>
+                    </div>
+                 </div>
+                 <div className="space-y-6">
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Display Order</Label><Input type="number" value={nodeForm.displayOrder} onChange={e => setNodeForm({...nodeForm, displayOrder: parseInt(e.target.value) || 0})} className="h-11" /></div>
+                    <div className="space-y-2">
+                       <Label className="text-[10px] font-black uppercase opacity-60">Registry Status</Label>
+                       <Select value={nodeForm.status} onValueChange={v => setNodeForm({...nodeForm, status: v})}>
+                          <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                             <SelectItem value="published">PUBLISHED</SelectItem>
+                             <SelectItem value="draft">DRAFT NODE</SelectItem>
+                          </SelectContent>
+                       </Select>
+                    </div>
+                 </div>
+              </div>
+           </div>
+
+           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
+              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} disabled={isProcessing !== null} className="rounded-xl h-12 px-8">Abort</Button>
+              <Button onClick={handleSaveNode} disabled={isProcessing !== null || !nodeForm.title} className="px-12 shadow-3xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white">
+                 {isProcessing === 'save_node' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />} 
+                 Stabilize Node
+              </Button>
+           </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

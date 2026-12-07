@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion, AnimatePresence } from 'framer-motion';
 import { 
   Zap, 
   ShieldCheck, 
@@ -12,7 +12,12 @@ import {
   Play,
   CheckCircle2,
   Layers,
-  ArrowRight
+  ArrowRight,
+  ExternalLink,
+  Shield,
+  Target,
+  Info,
+  X
 } from 'lucide-react';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -21,12 +26,18 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  TooltipPortal,
+} from "@/components/ui/tooltip";
 
 /**
- * APN Tools Section - ARCHITECTURAL ORBIT v6.0
+ * APN Tools Section - ARCHITECTURAL ORBIT v6.5
  * 
- * Orchestrates a high-fidelity discovery mesh where the kinetic orbit 
- * resides on the left and the strategic narrative on the right.
+ * Orchestrates a high-fidelity discovery mesh with portal-based interactive tool popups.
  */
 
 interface ToolsSectionProps {
@@ -140,51 +151,114 @@ export function ToolsSection({ configOverride, techOverride }: ToolsSectionProps
            <div className="absolute border-2 border-dashed border-primary/10 rounded-full" style={{ width: radius * 2, height: radius * 2 }} />
 
            {/* Orbiting Tech Nodes */}
-           <motion.div 
-             className="absolute inset-0 flex items-center justify-center"
-             animate={{ rotate: isPaused ? 0 : 360 }}
-             transition={{ duration: orbitSpeed, repeat: Infinity, ease: "linear" }}
-           >
-             {displayItems.map((item: any, idx: number) => {
-               const angle = (idx / displayItems.length) * Math.PI * 2;
-               const x = Math.cos(angle) * radius;
-               const y = Math.sin(angle) * radius;
-               const itemImg = normalizeStorageUrl(item.image);
-               
-               return (
-                 <div 
-                   key={`${item.id}-${idx}`}
-                   className="absolute pointer-events-none select-none"
-                   style={{ 
-                     left: `calc(50% + ${x}px)`, 
-                     top: `calc(50% + ${y}px)`,
-                     transform: 'translate(-50%, -50%)'
-                   }}
-                 >
-                    <motion.div 
-                      className="flex flex-col items-center text-center gap-3"
-                      animate={{ rotate: isPaused ? 0 : -360 }}
-                      transition={{ duration: orbitSpeed, repeat: Infinity, ease: "linear" }}
-                    >
-                       <div className="w-14 h-14 md:w-16 md:h-16 p-3 bg-card rounded-2xl md:rounded-3xl shadow-2xl flex items-center justify-center border border-border/50 hover:border-primary/40 transition-all duration-500 hover:scale-110 pointer-events-auto cursor-help">
-                          {itemImg ? (
-                            <div className="relative w-full h-full">
-                               <Image src={itemImg} alt={item.title} fill className="object-contain" unoptimized />
-                            </div>
-                          ) : (
-                            <div className="h-full w-full bg-primary/5 rounded-xl border border-primary/10 flex items-center justify-center">
-                               <Box className="w-6 h-6 text-primary/40" />
-                            </div>
-                          )}
-                       </div>
-                       <Badge variant="secondary" className="bg-background/80 backdrop-blur-md px-3 py-1 rounded-full border border-border/40 text-[9px] font-black uppercase tracking-widest shadow-xl text-foreground">
-                          {item.title}
-                       </Badge>
-                    </motion.div>
-                 </div>
-               );
-             })}
-           </motion.div>
+           <TooltipProvider delayDuration={200}>
+             <motion.div 
+               className="absolute inset-0 flex items-center justify-center"
+               animate={{ rotate: isPaused ? 0 : 360 }}
+               transition={{ duration: orbitSpeed, repeat: Infinity, ease: "linear" }}
+             >
+               {displayItems.map((item: any, idx: number) => {
+                 const angle = (idx / displayItems.length) * Math.PI * 2;
+                 const x = Math.cos(angle) * radius;
+                 const y = Math.sin(angle) * radius;
+                 const itemImg = normalizeStorageUrl(item.image);
+                 
+                 return (
+                   <div 
+                     key={`${item.id}-${idx}`}
+                     className="absolute pointer-events-none select-none"
+                     style={{ 
+                       left: `calc(50% + ${x}px)`, 
+                       top: `calc(50% + ${y}px)`,
+                       transform: 'translate(-50%, -50%)'
+                     }}
+                   >
+                      <motion.div 
+                        className="flex flex-col items-center text-center gap-3"
+                        animate={{ rotate: isPaused ? 0 : -360 }}
+                        transition={{ duration: orbitSpeed, repeat: Infinity, ease: "linear" }}
+                      >
+                         <Tooltip>
+                           <TooltipTrigger asChild>
+                             <div 
+                               className="w-14 h-14 md:w-16 md:h-16 p-3 bg-card rounded-2xl md:rounded-3xl shadow-2xl flex items-center justify-center border border-border/50 hover:border-primary/40 transition-all duration-500 hover:scale-110 pointer-events-auto cursor-help focus:ring-2 focus:ring-primary outline-none"
+                               onClick={(e) => {
+                                 // Toggle pause on tap to allow reading the tooltip
+                                 if (windowWidth < 1024) setIsPaused(!isPaused);
+                               }}
+                             >
+                                {itemImg ? (
+                                  <div className="relative w-full h-full">
+                                     <Image src={itemImg} alt={item.title} fill className="object-contain" unoptimized />
+                                  </div>
+                                ) : (
+                                  <div className="h-full w-full bg-primary/5 rounded-xl border border-primary/10 flex items-center justify-center">
+                                     <Box className="w-6 h-6 text-primary/40" />
+                                  </div>
+                                )}
+                             </div>
+                           </TooltipTrigger>
+                           
+                           <TooltipPortal>
+                              <TooltipContent 
+                                side="top" 
+                                sideOffset={10} 
+                                className="z-[250] w-72 p-6 glass-card bg-popover text-popover-foreground rounded-[2rem] border-primary/20 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300"
+                              >
+                                 <div className="space-y-5">
+                                    <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                                       <div className="flex items-center gap-3">
+                                          <div className="w-8 h-8 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-center p-1.5">
+                                             {itemImg ? <img src={itemImg} className="w-full h-full object-contain" /> : <Box className="w-4 h-4 text-primary" />}
+                                          </div>
+                                          <p className="text-xs font-black uppercase tracking-tight">{item.title}</p>
+                                       </div>
+                                       {item.websiteUrl && (
+                                         <a href={item.websiteUrl} target="_blank" className="p-1.5 rounded-lg hover:bg-secondary/80 transition-all">
+                                            <ExternalLink className="w-3.5 h-3.5 text-primary opacity-40" />
+                                         </a>
+                                       )}
+                                    </div>
+
+                                    <div className="space-y-4">
+                                       <div className="space-y-2">
+                                          <div className="flex items-center gap-2">
+                                             <Info className="w-3 h-3 text-primary opacity-40" />
+                                             <span className="text-[8px] font-black uppercase tracking-widest text-primary/60">Node Capabilities</span>
+                                          </div>
+                                          <p className="text-[11px] font-medium leading-relaxed opacity-80">
+                                             {item.description || "A professional-grade technical resource utilized within the APN global mesh."}
+                                          </p>
+                                       </div>
+
+                                       <div className="space-y-2 bg-primary/5 p-4 rounded-2xl border border-primary/10">
+                                          <div className="flex items-center gap-2">
+                                             <Zap className="w-3 h-3 text-primary" />
+                                             <span className="text-[8px] font-black uppercase tracking-widest text-primary">APN Orchestration</span>
+                                          </div>
+                                          <p className="text-[10px] font-bold leading-relaxed italic opacity-90">
+                                             {item.metadata?.apnUsage || "This tool is forensicially integrated into our production lifecycle to ensure zero-latency delivery."}
+                                          </p>
+                                       </div>
+                                    </div>
+
+                                    <div className="pt-2 flex items-center justify-between">
+                                       <Badge variant="outline" className="text-[7px] h-4 px-1.5 border-primary/10 bg-primary/5 text-primary font-black uppercase">{item.displayId}</Badge>
+                                       <div className="flex items-center gap-1 opacity-20">
+                                          <ShieldCheck className="w-2.5 h-2.5" />
+                                          <span className="text-[6px] font-black uppercase tracking-widest">Mesh Verified</span>
+                                       </div>
+                                    </div>
+                                 </div>
+                              </TooltipContent>
+                           </TooltipPortal>
+                         </Tooltip>
+                      </motion.div>
+                   </div>
+                 );
+               })}
+             </motion.div>
+           </TooltipProvider>
 
            {/* Control Node: Pause/Resume */}
            <div className="absolute -bottom-16 left-1/2 -translate-x-1/2 z-40 lg:hidden">
@@ -210,7 +284,7 @@ export function ToolsSection({ configOverride, techOverride }: ToolsSectionProps
               </p>
            </div>
 
-           <p className="text-base md:text-lg text-muted-foreground leading-relaxed font-medium max-w-xl mx-auto lg:mx-0">
+           <p className="text-base md:text-lg text-muted-foreground leading-relaxed font-medium max-xl mx-auto lg:mx-0">
               {activeConfig?.description || 'We choose reliable tools for every stage of delivery. From frontend and backend development to cloud hosting, databases, security, and deployment, our technology stack helps us build responsive, scalable, and maintainable websites and business systems.'}
            </p>
 
