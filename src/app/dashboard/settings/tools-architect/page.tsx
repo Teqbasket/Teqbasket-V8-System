@@ -41,6 +41,15 @@ import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -59,11 +68,11 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { generateToolSpecs } from '@/ai/flows/generate-tool-specs-flow';
 
 /**
- * APN Tools Architect - STABILIZED v4.6
+ * APN Tools Architect - STABILIZED v4.7
  * 
  * Orchestrates the technical settings for the Tools Orbit mesh.
  * Integrated with GenAI discovery for automated metadata generation.
- * FIXED: Resolved ReferenceError for Edit3, Terminal, ExternalLink, and Copy.
+ * FIXED: Resolved ReferenceError for Dialog component family.
  */
 export default function ToolsArchitectPage() {
   const router = useRouter();
@@ -518,7 +527,7 @@ export default function ToolsArchitectPage() {
                  <Binary className="w-10 h-10 text-primary" />
               </div>
               <DialogTitle className="text-3xl font-black uppercase tracking-tight">{selectedToolId ? 'Edit Tool Node' : 'Initialize Node'}</DialogTitle>
-              <DialogDescription className="text-lg font-medium">Define technical narratives and discovery metadata.</DialogDescription>
+              <DialogDescription className="text-lg font-medium text-center">Define technical narratives and discovery metadata.</DialogDescription>
            </DialogHeader>
 
            <div className="py-6 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
@@ -551,7 +560,7 @@ export default function ToolsArchitectPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-border/10">
                  <div className="space-y-4">
                     <Label className="text-[10px] font-black uppercase text-primary ml-1">Tool Logo</Label>
-                    <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-2xl border border-border/50">
+                    <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
                        <div className="relative shrink-0">
                           <div className="w-20 h-20 bg-background rounded-xl border border-border/50 overflow-hidden shrink-0 flex items-center justify-center shadow-inner">
                              {localPreviewMesh[selectedToolId || 'node'] || nodeForm.image ? (
