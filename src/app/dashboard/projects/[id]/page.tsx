@@ -7,14 +7,14 @@ import {
   Activity, 
   AlertCircle, 
   Archive, 
-  ArrowLeft, 
-  ArrowUpRight, 
+  ArrowLeft as LucideArrowLeft, 
+  ArrowUpRight as LucideArrowUpRight, 
   BadgeCheck, 
   BarChart3, 
   Bell, 
   Binary as LucideBinary, 
   Box, 
-  Briefcase, 
+  Briefcase as LucideBriefcase, 
   Building2, 
   Calculator as LucideCalculator, 
   Calendar as LucideCalendar, 
@@ -28,7 +28,7 @@ import {
   Database, 
   DollarSign, 
   Download, 
-  Edit3, 
+  Edit3 as LucideEdit3, 
   ExternalLink, 
   Eye, 
   File as FileIcon, 
@@ -42,7 +42,7 @@ import {
   LayoutGrid as LucideLayoutGrid, 
   Link as LucideLinkIcon, 
   Layers,
-  ListTodo, 
+  ListTodo as LucideListTodo, 
   Lock, 
   Loader2 as LucideLoader2, 
   MessageSquare, 
@@ -52,12 +52,12 @@ import {
   Mountain, 
   Palette, 
   Paperclip, 
-  Plus, 
+  Plus as LucidePlus, 
   PlusCircle as LucidePlusCircle, 
   Printer, 
   Rocket as LucideRocket, 
   RotateCcw, 
-  Save, 
+  Save as LucideSave, 
   ShieldCheck as LucideShieldCheck, 
   ShieldAlert as LucideShieldAlert,
   Shield,
@@ -85,7 +85,11 @@ import {
   Info as LucideInfo,
   Move,
   Workflow,
-  ImageIcon
+  ImageIcon,
+  ClipboardList as LucideClipboardList,
+  UserCircle as LucideUserCircle,
+  Settings2 as LucideSettings2,
+  Search as LucideSearch
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -153,11 +157,13 @@ const PROJECT_STATUSES = [
   'PORTFOLIO_DRAFT', 'REVIEW_REQUEST', 'MONITORING', 'MAINTENANCE'
 ];
 
+const TASK_STATUS_OPTIONS = ['TODO', 'READY', 'IN_PROGRESS', 'BLOCKED', 'SUBMITTED', 'CHANGES_REQUESTED', 'APPROVED', 'DONE'];
+
 const ICON_MAP: Record<string, any> = {
   Code: LucideCode, 
   Binary: LucideBinary, 
   Zap: LucideZap, 
-  Briefcase, 
+  Briefcase: LucideBriefcase, 
   Layout, 
   Layers, 
   FileText, 
@@ -189,12 +195,10 @@ export default function ProjectDetailNode() {
   const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
 
   const [localPreview, setLocalPreview] = useState<string | null>(null);
-  const [mobilePreview, setMobilePreview] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadState, setUploadState] = useState<'desktop' | 'mobile' | 'completion' | null>(null);
   
   const imageInputRef = useRef<HTMLInputElement>(null);
-  const mobileImageInputRef = useRef<HTMLInputElement>(null);
   const completionImageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setHasMounted(true); }, []);
@@ -292,7 +296,7 @@ export default function ProjectDetailNode() {
   const tabList = useMemo(() => [
     { id: 'overview', label: 'Overview', icon: LucideLayoutGrid },
     { id: 'timeline', label: 'Timeline', icon: LucideCalendar },
-    { id: 'tasks', label: 'Tasks', icon: ListTodo },
+    { id: 'tasks', label: 'Tasks', icon: LucideListTodo },
     { id: 'cases', label: 'Cases', icon: LucideShieldAlert },
     { id: 'team', label: 'Team', icon: LucideUsers },
     { id: 'files', label: 'Files', icon: Database },
@@ -306,28 +310,6 @@ export default function ProjectDetailNode() {
     { id: 'activity', label: 'Activity', icon: Activity },
     { id: 'completion', label: 'Completion', icon: LucideRocket },
   ], [hasPermission]);
-
-  const previewContent = useMemo(() => {
-    const finalHtml = project?.liveHtml || '';
-    if (!finalHtml) return '';
-
-    return `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { margin: 0; padding: 40px; font-family: sans-serif; }
-          </style>
-        </head>
-        <body>
-          <div id="apn-node-container">
-            ${finalHtml}
-          </div>
-        </body>
-      </html>
-    `;
-  }, [project?.liveHtml]);
 
   const calculatedProgress = useMemo(() => {
     if (!tasks || tasks.length === 0) return project?.progress || 0;
@@ -420,7 +402,9 @@ export default function ProjectDetailNode() {
         clientId: project?.clientId,
         projectTitle: project?.title,
         clientName: project?.clientName,
-        estimatedHours: parseFloat(form.estimatedHours) || 0
+        estimatedHours: parseFloat(form.estimatedHours) || 0,
+        assignees: form.assignees || [],
+        checklist: form.checklist || []
       };
 
       const result = selectedTask 
@@ -521,7 +505,7 @@ export default function ProjectDetailNode() {
            </div>
            <div className="flex items-center gap-3">
               <Button variant="outline" onClick={() => setIsEditProjectDialogOpen(true)} className="rounded-xl h-11 border-border/50 gap-2 font-black uppercase text-[10px]">
-                <Edit3 className="w-4 h-4" /> Edit Mesh
+                <LucideEdit3 className="w-4 h-4" /> Edit Mesh
               </Button>
               <Button onClick={() => { 
                 setSelectedTask(null); 
@@ -533,7 +517,7 @@ export default function ProjectDetailNode() {
                 }));
                 setIsTaskDialogOpen(true); 
               }} className="rounded-xl h-11 bg-primary text-white shadow-xl gap-2 font-black uppercase text-[10px]">
-                <Plus className="w-4 h-4" /> Add Task
+                <LucidePlus className="w-4 h-4" /> Add Task
               </Button>
            </div>
         </div>
@@ -678,7 +662,7 @@ export default function ProjectDetailNode() {
                  </TableHeader>
                  <TableBody>
                     {tasks.length === 0 ? (
-                       <TableRow><TableCell colSpan={6} className="p-24 text-center"><EmptyState icon={ListTodo} title="No tasks found" description="Initialize the technical registry to add tasks." className="border-none" /></TableCell></TableRow>
+                       <TableRow><TableCell colSpan={6} className="p-24 text-center"><EmptyState icon={LucideListTodo} title="No tasks found" description="Initialize the technical registry to add tasks." className="border-none" /></TableCell></TableRow>
                     ) : tasks.map(t => (
                        <TableRow key={t.id} className="group hover:bg-primary/[0.02]">
                           <TableCell className="pl-10 font-bold text-sm transition-colors group-hover:text-primary">
@@ -729,7 +713,7 @@ export default function ProjectDetailNode() {
                     <p className="text-sm font-medium text-muted-foreground">Track bugs, updates, and specialized mission nodes.</p>
                  </div>
                  <Button onClick={() => setIsCaseDialogOpen(true)} variant="outline" className="rounded-xl h-12 px-6 gap-2 border-primary/20 text-primary font-black uppercase text-[10px]">
-                    <Plus className="w-4 h-4" /> Initialize Case
+                    <LucidePlus className="w-4 h-4" /> Initialize Case
                  </Button>
               </div>
 
@@ -753,7 +737,7 @@ export default function ProjectDetailNode() {
                         </div>
                         <div className="flex items-center gap-6">
                            <StatusIndicator status={c.status} label={c.status} />
-                           <Button variant="ghost" size="icon" className="rounded-xl opacity-0 group-hover:opacity-100 transition-all"><ArrowUpRight className="w-5 h-5" /></Button>
+                           <Button variant="ghost" size="icon" className="rounded-xl opacity-0 group-hover:opacity-100 transition-all"><LucideArrowUpRight className="w-5 h-5" /></Button>
                         </div>
                      </div>
                    ))}
@@ -781,7 +765,7 @@ export default function ProjectDetailNode() {
                    </div>
                    <div className="pt-6 border-t border-border/10">
                       <Link href={`/dashboard/hr/${member.uid}`}>
-                         <Button variant="ghost" className="w-full rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest">View Profile <ArrowUpRight className="w-3.5 h-3.5" /></Button>
+                         <Button variant="ghost" className="w-full rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest">View Profile <LucideArrowUpRight className="w-3.5 h-3.5" /></Button>
                       </Link>
                    </div>
                 </Card>
@@ -792,10 +776,10 @@ export default function ProjectDetailNode() {
         <TabsContent value="files" className="animate-fade-in-up">
            <Card className="border-none glass-card overflow-hidden rounded-[3rem]">
               <Table>
-                 <TableHeader><TableRow className="bg-secondary/5"><TableHead className="pl-10">Artifact Name</TableHead><TableHead>Category</TableHead><TableHead>Added Date</TableHead><TableHead className="text-right pr-10">Action</TableHead></TableRow></TableHeader>
+                 <TableHeader><TableRow className="bg-secondary/5"><TableHead className="pl-10 text-[9px] font-black uppercase tracking-widest">Artifact Name</TableHead><TableHead className="text-[9px] font-black uppercase tracking-widest">Category</TableHead><TableHead className="text-[9px] font-black uppercase tracking-widest">Added Date</TableHead><TableHead className="text-right pr-10 text-[9px] font-black uppercase tracking-widest">Action</TableHead></TableRow></TableHeader>
                  <TableBody>
                     {documents.length === 0 ? (
-                      <TableRow><TableCell colSpan={4} className="p-24 text-center"><EmptyState icon={FileSearch} title="Registry Quiescent" description="No technical artifacts or reports found." className="border-none" /></TableCell></TableRow>
+                      <TableRow><TableCell colSpan={4} className="p-24 text-center"><EmptyState icon={LucideFileSearch} title="Registry Quiescent" description="No technical artifacts or reports found." className="border-none" /></TableCell></TableRow>
                     ) : documents.map((doc: any) => (
                       <TableRow key={doc.id}>
                         <TableCell className="pl-10 font-bold text-sm"><div className="flex items-center gap-3"><FileIcon className="w-4 h-4 text-primary opacity-40" />{doc.title}</div></TableCell>
@@ -872,11 +856,11 @@ export default function ProjectDetailNode() {
               <Table>
                  <TableHeader>
                     <TableRow className="bg-secondary/5">
-                       <TableHead className="pl-10">Registry ID</TableHead>
-                       <TableHead>Value</TableHead>
-                       <TableHead>Due Terminus</TableHead>
-                       <TableHead>Status</TableHead>
-                       <TableHead className="text-right pr-10">Action</TableHead>
+                       <TableHead className="pl-10 text-[9px] font-black uppercase tracking-widest">Registry ID</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Value</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Due Terminus</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Status</TableHead>
+                       <TableHead className="text-right pr-10 text-[9px] font-black uppercase tracking-widest">Action</TableHead>
                     </TableRow>
                  </TableHeader>
                  <TableBody>
@@ -888,7 +872,7 @@ export default function ProjectDetailNode() {
                           <TableCell className="font-black text-sm">{inv.currency} {inv.total.toLocaleString()}</TableCell>
                           <TableCell className="text-[10px] font-bold opacity-60 uppercase">{inv.dueDate}</TableCell>
                           <TableCell><StatusIndicator status={inv.status} label={inv.status} /></TableCell>
-                          <TableCell className="text-right pr-10"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button></Link></TableCell>
+                          <TableCell className="text-right pr-10"><Link href={`/dashboard/finances/invoices/${inv.id}`}><Button variant="ghost" size="icon" className="rounded-xl"><LucideArrowUpRight className="w-4 h-4" /></Button></Link></TableCell>
                        </TableRow>
                     ))}
                  </TableBody>
@@ -901,7 +885,7 @@ export default function ProjectDetailNode() {
               {agreements.length === 0 ? (
                 <div className="col-span-full"><EmptyState icon={FileSignature} title="No Strategic Instruments" description="No agreement nodes resolved for this production cycle." /></div>
               ) : agreements.map((agr: any) => (
-                <Card key={agr.id} className="border-none glass-card p-10 group hover:scale-[1.01] transition-all duration-500 rounded-[3rem] shadow-2xl relative overflow-hidden">
+                <Card key={agr.id} className="border-none glass-card p-10 group hover:scale-[1.01] transition-all duration-700 rounded-[3rem] shadow-2xl relative overflow-hidden">
                    <div className="absolute top-0 right-0 p-8 opacity-5"><LucideShieldCheck className="w-24 h-24" /></div>
                    <div className="space-y-6 relative z-10">
                       <div className="flex justify-between items-start">
@@ -952,7 +936,7 @@ export default function ProjectDetailNode() {
                           <div className="w-10 h-10 bg-primary/5 rounded-xl flex items-center justify-center border border-primary/20 shadow-inner"><Box className="w-5 h-5 text-primary" /></div>
                           <div><p className="font-bold text-sm">Version {v.versionNumber}</p><p className="text-[10px] font-mono opacity-40 uppercase">{format(resolveDate(v.capturedAt)!, 'PPpp')}</p></div>
                        </div>
-                       <Button variant="ghost" size="icon" className="rounded-xl"><ArrowUpRight className="w-4 h-4" /></Button>
+                       <Button variant="ghost" size="icon" className="rounded-xl"><LucideArrowUpRight className="w-4 h-4" /></Button>
                     </div>
                   ))}
                 </div>
@@ -1039,7 +1023,7 @@ export default function ProjectDetailNode() {
               <div className="flex flex-col sm:flex-row justify-center gap-4">
                 <Link href={`/dashboard/projects/${id}/report`}>
                   <Button variant="outline" className="px-12 h-14 rounded-[1.5rem] font-black uppercase text-xs tracking-widest gap-3">
-                    <FileSearch className="w-4 h-4" /> View Final Report
+                    <LucideFileSearch className="w-4 h-4" /> View Final Report
                   </Button>
                 </Link>
                 {project.status !== 'COMPLETED' && isStaffMember && (
@@ -1131,7 +1115,7 @@ export default function ProjectDetailNode() {
           <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0">
              <Button variant="outline" onClick={() => setIsTaskDialogOpen(false)} className="rounded-2xl h-14 px-10">CANCEL</Button>
              <Button onClick={handleSaveTask} disabled={isProcessing === 'save_task'} className="px-16 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-4">
-                {isProcessing === 'save_task' ? <LucideLoader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
+                {isProcessing === 'save_task' ? <LucideLoader2 className="w-4 h-4 animate-spin" /> : <LucideSave className="w-5 h-5" />}
                 {selectedTask ? 'UPDATE TASK' : 'STABILIZE TASK'}
              </Button>
           </DialogFooter>
@@ -1303,7 +1287,7 @@ export default function ProjectDetailNode() {
         </Dialog>
 
         <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-          <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
+          <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
              <DialogHeader className="text-center space-y-4">
                 <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
                    <LucideRocket className="w-10 h-10 text-primary animate-pulse" />
@@ -1362,4 +1346,3 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
-
