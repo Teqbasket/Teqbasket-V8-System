@@ -262,6 +262,7 @@ export default function ProjectDetailNode() {
 
   const [selectedTask, setSelectedTask] = useState<any>(null);
 
+  // --- HOOK ORDER STABILIZATION: Move logic nodes above the early return ---
   const isStaffMember = useMemo(() => permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT'), [permissionsLoaded, profile]);
 
   const tabList = useMemo(() => [
@@ -272,7 +273,7 @@ export default function ProjectDetailNode() {
     { id: 'team', label: 'Team', icon: LucideUsers },
     { id: 'files', label: 'Files', icon: Database },
     { id: 'blueprint', label: 'Blueprint', icon: FileText },
-    { id: 'finance', label: 'Finance', icon: Wallet, permission: APN_PERMISSIONS.FINANCE_READ },
+    { id: 'finance', label: 'Finance', icon: LucideWallet, permission: APN_PERMISSIONS.FINANCE_READ },
     { id: 'invoices', label: 'Invoices', icon: Receipt },
     { id: 'agreement', label: 'Agreement', icon: FileSignature },
     { id: 'communication', label: 'Communication', icon: MessageSquare },
@@ -334,7 +335,7 @@ export default function ProjectDetailNode() {
     return { budget, invoiced, paid, balance, paidPerc: budget > 0 ? (paid / budget) * 100 : 0 };
   }, [project, projectInvoices, projectIncome]);
 
-  const internalEstimatedCost = useMemo(() => {
+  const internalEstimatedCostCalc = useMemo(() => {
     return (form.internalBudgetItems || []).reduce((acc, curr) => acc + (parseFloat(curr.amount) || 0), 0);
   }, [form.internalBudgetItems]);
 
@@ -432,7 +433,7 @@ export default function ProjectDetailNode() {
         ...form,
         cost: parseFloat(form.cost) || 0,
         budget: parseFloat(form.budget) || 0,
-        internalEstimatedCost
+        internalEstimatedCost: internalEstimatedCostCalc
       });
       if (result.success) {
         toast({ title: "Registry Updated" });
@@ -835,11 +836,11 @@ export default function ProjectDetailNode() {
                  <div><p className="text-4xl font-black tracking-tighter">${finMetrics.budget.toLocaleString()}</p><p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-1">Total Mission Budget</p></div>
               </Card>
               <Card className="p-10 glass-card border-none rounded-[3rem] space-y-6">
-                 <TrendingUp className="w-8 h-8 text-green-500" />
+                 <LucideTrendingUp className="w-8 h-8 text-green-500" />
                  <div><p className="text-4xl font-black tracking-tighter">${finMetrics.paid.toLocaleString()}</p><p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-1">Capital Settled (Paid)</p></div>
               </Card>
               <Card className="p-10 glass-card border-none rounded-[3rem] space-y-6">
-                 <AlertCircle className={cn("w-8 h-8", finMetrics.balance > 0 ? "text-destructive" : "text-green-500")} />
+                 <LucideAlertCircle className={cn("w-8 h-8", finMetrics.balance > 0 ? "text-destructive" : "text-green-500")} />
                  <div><p className={cn("text-4xl font-black tracking-tighter", finMetrics.balance > 0 ? "text-destructive" : "")}>${finMetrics.balance.toLocaleString()}</p><p className="text-[10px] font-black uppercase tracking-widest opacity-60 mt-1">Outstanding Balance</p></div>
               </Card>
            </div>
@@ -1038,8 +1039,6 @@ export default function ProjectDetailNode() {
            </Card>
         </TabsContent>
       </Tabs>
-
-      {/* --- DIALOGS MESH --- */}
 
       <Dialog open={isTaskDialogOpen} onOpenChange={(open) => {
         setIsTaskDialogOpen(open);
