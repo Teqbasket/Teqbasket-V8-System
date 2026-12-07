@@ -115,8 +115,7 @@ import {
   Copy as LucideCopy, 
   SendHorizontal as LucideSendHorizontal, 
   EyeOff as LucideEyeOff, 
-  Share as LucideShare,
-  HelpCircle as LucideHelpCircle
+  Share as LucideShare
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -1274,7 +1273,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             </div>
           </Tabs>
 
-          <DialogFooter className="p-8 border-t border-border/20 shrink-0">
+          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0">
             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="rounded-xl px-8 h-12">Cancel</Button>
             <Button onClick={handleSaveNode} disabled={isProcessing === 'save_node'} className="px-16 rounded-[2rem] h-14 font-black uppercase text-xs tracking-widest shadow-2xl bg-primary text-white">
               {isProcessing === 'save_node' ? <LucideLoader2 className="animate-spin w-4 h-4 mr-2" /> : <LucideSave className="w-4 h-4 mr-2" />} Stabilize Node

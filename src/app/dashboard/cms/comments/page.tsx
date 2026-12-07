@@ -29,7 +29,6 @@ import {
   Undo2 as LucideUndo2,
   Filter as LucideFilter,
   ArrowRight as LucideArrowRight,
-  ExternalLink as LucideExternalLink,
   RotateCcw as LucideRotateCcw,
   ShieldAlert as LucideShieldAlert
 } from 'lucide-react';
@@ -49,7 +48,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useQueryMesh } from '@/hooks/use-db-client';
+import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -63,10 +62,10 @@ import { where, orderBy } from 'firebase/firestore';
 import { Switch } from '@/components/ui/switch';
 
 /**
- * APN Comment Management Hub - STABILIZED v23.1
+ * APN Comment Management Hub - STABILIZED v23.2
  * 
  * Clinical viewport for orchestrating the corporate community mesh.
- * FIXED: Resolved ReferenceError by removing undefined filter variables.
+ * FIXED: Removed duplicate LucideExternalLink import causing build failure.
  */
 export default function CommentManagementHub() {
   const { user } = useUser();
@@ -84,8 +83,8 @@ export default function CommentManagementHub() {
   const [technicalMetadata, setTechnicalMetadata] = useState<any>(null);
   const [replyText, setReplyText] = useState('');
 
-  const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
   // --- REGISTRY HANDSHAKE MESH ---
   const commentConstraints = useMemo(() => [
@@ -329,8 +328,7 @@ export default function CommentManagementHub() {
 
       <Card className={cn(
         "flex-1 border-none glass-card flex flex-col overflow-hidden relative transition-all",
-        !activePostId ? "hidden md:flex" : "flex"
-      )}>
+        !activePostId ? "hidden md:flex" : "flex")}>
         {!activeGroup ? (
           <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-40 p-12 text-center">
              <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center">
