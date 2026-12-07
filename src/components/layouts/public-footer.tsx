@@ -43,6 +43,7 @@ export function PublicFooter() {
       { label: 'Portfolio', href: '/portfolio' },
       { label: 'Blog', href: '/blog' },
       { label: 'FAQ', href: '/faq' },
+      { label: 'Careers', href: '/careers' },
     ],
     intelligence: [
       { label: 'Onboarding', href: '/#onboarding-mesh' },

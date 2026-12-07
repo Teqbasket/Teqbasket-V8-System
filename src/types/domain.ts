@@ -601,7 +601,7 @@ export interface FinancialEntry extends BaseEntity {
 // DYNAMIC CMS & CONTENT MESH
 // =========================================================================
 
-export type ManagedCategory = 'SERVICE' | 'SERVICE_CATEGORY' | 'ADDON' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO' | 'PORTFOLIO_PAGE' | 'TECHNOLOGY' | 'REQUIREMENT' | 'PACKAGES' | 'PACKAGE_CATEGORY' | 'FINANCE_CATEGORY' | 'EXPENSE_ITEM' | 'COURSE_CATEGORY' | 'BLOCK' | 'LAYOUT_TEMPLATE' | 'ABOUT' | 'TEAM' | 'SERVICES_PAGE' | 'INDUSTRIES_PAGE' | 'PRICING_PAGE' | 'FAQ' | 'FAQ_CATEGORY' | 'CLIENT_LOGOS' | 'CLIENT_LOGOS_PAGE';
+export type ManagedCategory = 'SERVICE' | 'SERVICE_CATEGORY' | 'ADDON' | 'SOLUTION' | 'INDUSTRY' | 'SYSTEM' | 'BLOG' | 'LEGAL' | 'PAYMENT' | 'CUSTOM' | 'PORTFOLIO' | 'PORTFOLIO_PAGE' | 'TECHNOLOGY' | 'REQUIREMENT' | 'PACKAGES' | 'PACKAGE_CATEGORY' | 'FINANCE_CATEGORY' | 'EXPENSE_ITEM' | 'COURSE_CATEGORY' | 'BLOCK' | 'LAYOUT_TEMPLATE' | 'ABOUT' | 'TEAM' | 'SERVICES_PAGE' | 'INDUSTRIES_PAGE' | 'PRICING_PAGE' | 'FAQ' | 'FAQ_CATEGORY' | 'CLIENT_LOGOS' | 'CLIENT_LOGOS_PAGE' | 'VACANCY';
 export type ManagedStatus = 'draft' | 'pending_review' | 'approved' | 'published' | 'archived';
 export type ToolCategory = 'Frontend' | 'Backend' | 'Database' | 'Cloud' | 'DevOps' | 'Payments' | 'Design' | 'Analytics' | 'Communication' | 'AI';
 export type PricingMode = 'AUTO_CONVERSION' | 'MANUAL_COUNTRY';
@@ -677,6 +677,14 @@ export interface RequirementMetadata {
   dataType: 'TEXT' | 'FILE' | 'LINK' | 'CREDENTIAL' | 'CHECKBOX';
 }
 
+export interface VacancyMetadata {
+  team?: string;
+  workMode?: 'REMOTE' | 'IN_PERSON' | 'HYBRID';
+  location?: string;
+  employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'INTERN';
+  shortIntro?: string;
+}
+
 export interface ManagedContentNode extends BaseEntity {
   title: string;
   slug: string;
@@ -696,7 +704,7 @@ export interface ManagedContentNode extends BaseEntity {
   approvedBy?: string;
   approvedByEmail?: string;
   approvedAt?: any;
-  metadata: PackageMetadata & RequirementMetadata & PortfolioMetadata & Record<string, any>;
+  metadata: PackageMetadata & RequirementMetadata & PortfolioMetadata & VacancyMetadata & Record<string, any>;
 }
 
 export interface ContentVersion extends BaseEntity {

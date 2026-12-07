@@ -45,6 +45,7 @@ export const CMS_REGISTRY: CMSCategoryConfig[] = [
   { id: 'CLIENT_LOGOS_PAGE', label: 'Clients Architect', icon: Layout, desc: 'High-fidelity Clients section narrative and orbit configuration.', group: 'CONTENT' },
   { id: 'FAQ', label: 'FAQs', icon: HelpCircle, desc: 'Frequently asked questions for the support hub.', group: 'CONTENT' },
   { id: 'FAQ_CATEGORY', label: 'FAQ Categories', icon: ListTodo, desc: 'Categories for grouping frequently asked questions.', group: 'CONTENT' },
+  { id: 'VACANCY', label: 'Careers', icon: Briefcase, desc: 'Public job openings and vacancies registry.', group: 'CONTENT' },
   
   { id: 'PACKAGES', label: 'Packages', icon: Box, desc: 'Strategic investment tiers and service bundles.', group: 'BUSINESS' },
   { id: 'PACKAGE_CATEGORY', label: 'Package Categories', icon: ListTodo, desc: 'Manual categorization mesh for investment tiers.', group: 'BUSINESS' },
