@@ -30,7 +30,8 @@ import {
   Settings2,
   Database,
   ArrowRight,
-  Info
+  Info,
+  CheckCircle2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
@@ -50,10 +51,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
 /**
- * APN Core Capabilities Mesh - RECALIBRATED v7.2
+ * APN Core Capabilities Mesh - RECALIBRATED v8.0
  * 
- * Redesigned for compact high-fidelity discovery.
- * FIXED: Info node now visible on mobile to allow tap-to-open discovery.
+ * Orchestrates a high-fidelity discovery mesh for service nodes.
+ * Implementation: Full-card Tooltip trigger with Portal-stabilized content.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -170,79 +171,88 @@ export function CoreCapabilities() {
                 const IconComp = ICON_MAP[item.icon || 'Zap'] || Zap;
                 const borderColorClass = idx % 2 === 0 ? "border-t-[hsl(var(--apn-lime))]" : "border-t-[hsl(var(--apn-yellow))]";
                 
+                // SYNTHESIZE APN ORCHESTRATION NARRATIVE
+                const apnUsageDraft = item.metadata?.apnUsage || "We deliver dependable technical solutions focused on your specific operational scale and long-term growth.";
+
                 return (
                   <motion.div
                     key={item.id}
                     variants={cardVariants}
                     className="h-full relative"
                   >
-                    {/* Discovery Trigger Mesh */}
-                    <div className="absolute top-4 right-4 z-40">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                           <button 
-                             className="w-8 h-8 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none"
-                             onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                             aria-label="View technical brief"
-                           >
-                             <Info className="w-4 h-4" />
-                           </button>
-                        </TooltipTrigger>
-                        <TooltipPortal>
-                          <TooltipContent 
-                            side="top" 
-                            sideOffset={15} 
-                            className="w-64 p-5 bg-popover/95 text-popover-foreground rounded-[2rem] border border-border/50 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
-                          >
-                             <div className="space-y-4">
-                                <div className="flex items-center justify-between border-b border-border/50 pb-3">
-                                   <div className="flex items-center gap-3">
-                                      <Zap className="w-3.5 h-3.5 text-primary" />
-                                      <span className="text-[9px] font-black uppercase tracking-widest text-primary">Technical Brief</span>
-                                   </div>
-                                </div>
-                                <p className="text-[11px] font-medium leading-relaxed text-foreground/90">
-                                   {item.description}
-                                </p>
-                                <div className="pt-3 border-t border-border/10 flex items-center justify-between">
-                                   <div className="flex items-center gap-2">
-                                      <ShieldCheck className="w-3 h-3 text-primary opacity-40" />
-                                      <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Verified Node</span>
-                                   </div>
-                                   <span className="text-[7px] font-black uppercase text-muted-foreground opacity-40">Tap to close</span>
-                                </div>
-                             </div>
-                          </TooltipContent>
-                        </TooltipPortal>
-                      </Tooltip>
-                    </div>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Link href={`/services/${item.slug}`} className="block h-full group outline-none">
+                          <div className={cn(
+                            "relative h-full p-5 bg-card border border-border/40 border-t-4 rounded-[16px] flex flex-col items-start text-left gap-4 transition-all duration-500",
+                            borderColorClass,
+                            "hover:shadow-2xl hover:-translate-y-1 shadow-lg dark:shadow-none"
+                          )}>
+                            <div className="p-3 bg-secondary/10 rounded-[12px] group-hover:bg-primary/5 transition-colors shrink-0">
+                              <IconComp className="w-7 h-7 text-primary stroke-[1.5]" />
+                            </div>
 
-                    <Link href={`/services/${item.slug}`} className="block h-full group">
-                      <div className={cn(
-                        "relative h-full p-5 bg-card border border-border/40 border-t-4 rounded-[16px] flex flex-col items-start text-left gap-4 transition-all duration-500",
-                        borderColorClass,
-                        "hover:shadow-2xl hover:-translate-y-1 shadow-lg dark:shadow-none"
-                      )}>
-                        <div className="p-3 bg-secondary/10 rounded-[12px] group-hover:bg-primary/5 transition-colors shrink-0">
-                          <IconComp className="w-7 h-7 text-primary stroke-[1.5]" />
-                        </div>
+                            <div className="space-y-2 flex-1 overflow-hidden">
+                              <div className="flex justify-between items-start">
+                                <h3 className="text-xs md:text-sm font-black uppercase tracking-tight text-foreground leading-tight font-headline group-hover:text-primary transition-colors">
+                                  {item.title}
+                                </h3>
+                                <Info className="w-3.5 h-3.5 text-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-0.5" />
+                              </div>
+                              <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-80">
+                                {item.description}
+                              </p>
+                            </div>
 
-                        <div className="space-y-2 flex-1 overflow-hidden">
-                          <h3 className="text-xs md:text-sm font-black uppercase tracking-tight text-foreground leading-tight font-headline group-hover:text-primary transition-colors">
-                            {item.title}
-                          </h3>
-                          <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-80">
-                            {item.description}
-                          </p>
-                        </div>
-
-                        <div className="mt-auto w-full pt-3 border-t border-border/10">
-                          <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-primary">
-                            DISCOVER <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
+                            <div className="mt-auto w-full pt-3 border-t border-border/10">
+                              <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-primary">
+                                DISCOVER <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                    </Link>
+                        </Link>
+                      </TooltipTrigger>
+                      
+                      <TooltipPortal>
+                        <TooltipContent 
+                          side="top" 
+                          sideOffset={15} 
+                          className="z-[250] w-72 p-6 bg-popover/95 text-popover-foreground rounded-[2rem] border border-primary/20 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                        >
+                           <div className="space-y-5">
+                              <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                                 <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-center">
+                                       <IconComp className="w-4 h-4 text-primary" />
+                                    </div>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-primary">{item.title}</span>
+                                 </div>
+                              </div>
+                              <div className="space-y-4">
+                                 <div className="space-y-2">
+                                    <p className="text-[9px] font-black uppercase tracking-widest text-primary/60">Technical Summary</p>
+                                    <p className="text-[11px] font-medium leading-relaxed">
+                                       {item.description}
+                                    </p>
+                                 </div>
+                                 <div className="space-y-2 bg-primary/5 p-4 rounded-2xl border border-primary/10">
+                                    <p className="text-[9px] font-black uppercase tracking-widest text-primary">APN Orchestration</p>
+                                    <p className="text-[10px] font-bold leading-relaxed italic opacity-90">
+                                       {apnUsageDraft}
+                                    </p>
+                                 </div>
+                              </div>
+                              <div className="pt-3 border-t border-border/10 flex items-center justify-between">
+                                 <div className="flex items-center gap-2">
+                                    <ShieldCheck className="w-3.5 h-3.5 text-primary opacity-40" />
+                                    <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Verified Node</span>
+                                 </div>
+                                 <span className="text-[7px] font-black uppercase text-muted-foreground opacity-40">Tap to close</span>
+                              </div>
+                           </div>
+                        </TooltipContent>
+                      </TooltipPortal>
+                    </Tooltip>
                   </motion.div>
                 );
               })}
