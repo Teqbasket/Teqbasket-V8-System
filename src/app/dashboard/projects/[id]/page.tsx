@@ -89,7 +89,6 @@ import {
   Workflow,
   ImageIcon
 } from 'lucide-react';
-import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -310,7 +309,7 @@ export default function ProjectDetailNode() {
   ], [hasPermission]);
 
   const previewContent = useMemo(() => {
-    let finalHtml = project?.liveHtml || '';
+    const finalHtml = project?.liveHtml || '';
     if (!finalHtml) return '';
 
     return `
@@ -412,6 +411,7 @@ export default function ProjectDetailNode() {
     if (!user) return;
     setIsProcessing('save_task');
     try {
+      const projectNode = projects.find(p => p.id === id);
       const payload = {
         ...form,
         projectId: id,
@@ -1184,7 +1184,7 @@ export default function ProjectDetailNode() {
 
       <Dialog open={isEditProjectDialogOpen} onOpenChange={setIsEditProjectDialogOpen}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 h-[90vh] flex flex-col">
-          <DialogHeader className="space-y-4 shrink-0"><DialogTitle className="text-3xl font-black uppercase tracking-tight">Modify Mission</DialogTitle></header>
+          <DialogHeader className="space-y-4 shrink-0"><DialogTitle className="text-3xl font-black uppercase tracking-tight">Modify Mission</DialogTitle></DialogHeader>
           <div className="flex-1 py-6 space-y-10 overflow-y-auto custom-scrollbar pr-4">
              <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                 <div className="space-y-6">
@@ -1286,7 +1286,7 @@ export default function ProjectDetailNode() {
                   </div>
                </div>
             </div>
-            <DialogFooter className="pt-8 border-t border-border/20 shrink-0"><Button variant="ghost" onClick={() => setIsEditProjectDialogOpen(false)} className="rounded-xl">Cancel</Button><Button onClick={handleUpdateProject} disabled={isProcessing === 'save_project' || uploadProgress > 0} className="px-16 shadow-2xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs">Save Changes</Button></DialogFooter>
+            <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0"><Button variant="ghost" onClick={() => setIsEditProjectDialogOpen(false)} className="rounded-xl h-12 px-8">Cancel</Button><Button onClick={handleUpdateProject} disabled={isProcessing === 'save_project' || uploadProgress > 0} className="px-16 shadow-2xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs">Save Changes</Button></DialogFooter>
           </DialogContent>
         </Dialog>
 
@@ -1340,6 +1340,14 @@ export default function ProjectDetailNode() {
              </DialogFooter>
           </DialogContent>
         </Dialog>
+
+      {/* TERMINUS NODE */}
+      <div className="pt-20 text-center space-y-6 opacity-30 select-none border-t border-border/20">
+         <LucideShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
+         <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4">
+            APN-MISSION-HUB-STABILIZED • PRODUCTION-V8 • PROTECTED IDENTITY MESH
+         </p>
+      </div>
     </div>
   );
 }
