@@ -3,9 +3,10 @@ import { adminDb } from '@/core/firebase/admin';
 import { getSEOConfiguration } from '@/app/actions/seo-management';
 
 /**
- * APN Dynamic Sitemap Architecture - REGISTRY SYNCHRONIZED v16.1
+ * APN Dynamic Sitemap Architecture - REGISTRY SYNCHRONIZED v16.2
  * Forensicially resolves all public discovery nodes from the registry.
  * Hardened to enforce high-fidelity absolute URLs with protocol.
+ * UPDATED: Injected VACANCY category for SEO discovery.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const res = await getSEOConfiguration();
@@ -26,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/blog',
     '/solutions',
     '/systems',
+    '/careers',
   ].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
@@ -42,7 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const snap = await contentRef
       .where('status', '==', 'published')
       .where('isDeleted', '==', false)
-      .where('category', 'in', ['BLOG', 'SERVICE', 'INDUSTRY', 'SYSTEM', 'TECHNOLOGY', 'SOLUTION', 'CUSTOM', 'PORTFOLIO'])
+      .where('category', 'in', ['BLOG', 'SERVICE', 'INDUSTRY', 'SYSTEM', 'TECHNOLOGY', 'SOLUTION', 'CUSTOM', 'PORTFOLIO', 'VACANCY'])
       .get();
 
     const dynamicNodes: MetadataRoute.Sitemap = snap.docs.map(doc => {
@@ -57,7 +59,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         'TECHNOLOGY': 'tech-stack',
         'SOLUTION': 'solutions',
         'CUSTOM': 'custom',
-        'PORTFOLIO': 'portfolio'
+        'PORTFOLIO': 'portfolio',
+        'VACANCY': 'careers'
       };
       
       const prefix = routePrefixMap[category] || 'custom';
@@ -65,7 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return {
         url: `${baseUrl}/${prefix}/${data.slug}`,
         lastModified: data.updatedAt?.toDate() || new Date(),
-        priority: ['SERVICE', 'SOLUTION', 'SYSTEM'].includes(category) ? 0.7 : 0.6,
+        priority: ['SERVICE', 'SOLUTION', 'SYSTEM', 'VACANCY'].includes(category) ? 0.7 : 0.6,
       };
     });
 

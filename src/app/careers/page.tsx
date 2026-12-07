@@ -29,12 +29,13 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
 import { PageBackground } from '@/components/shared/page-background';
 import type { ManagedContentNode } from '@/types/domain';
+import Link from 'next/link';
 
 /**
- * APN Careers Discovery Hub - STABILIZED v1.0
+ * APN Careers Discovery Hub - STABILIZED v1.1
  * 
  * Orchestrates technical vacancy discovery with real-time registry sync.
- * Features: Identity mapping, category filtration, and high-fidelity vacancy cards.
+ * UPDATED: Injected links to high-fidelity detail viewports.
  */
 
 const WORK_MODES = [
@@ -168,7 +169,7 @@ export default function CareersPage() {
                        viewport={{ once: true }}
                        transition={{ delay: idx * 0.1, duration: 0.6 }}
                      >
-                       <Card className="border-none glass-card hover:scale-[1.02] transition-all duration-500 group overflow-hidden h-full flex flex-col border-border/40 hover:border-primary/30 shadow-xl">
+                       <Card className="border-none glass-card hover:scale-[1.02] transition-all duration-500 group overflow-hidden h-full flex flex-col border-border/40 hover:border-primary/30 shadow-xl relative">
                           <CardContent className="p-8 md:p-10 space-y-8 flex-1 flex flex-col">
                              <div className="flex justify-between items-start">
                                 <div className="p-3 rounded-2xl bg-primary/5 border border-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-inner">
@@ -181,9 +182,11 @@ export default function CareersPage() {
 
                              <div className="space-y-4 flex-1">
                                 <div className="space-y-2">
-                                   <h3 className="text-2xl font-black tracking-tight leading-tight group-hover:text-primary transition-colors uppercase font-headline">
-                                     {node.title}
-                                   </h3>
+                                   <Link href={`/careers/${node.slug}`}>
+                                      <h3 className="text-2xl font-black tracking-tight leading-tight hover:text-primary transition-colors uppercase font-headline">
+                                        {node.title}
+                                      </h3>
+                                   </Link>
                                    <p className="text-[10px] font-black uppercase text-primary tracking-[0.2em] opacity-60">
                                       {meta.team || 'General Operations'}
                                    </p>
@@ -210,11 +213,18 @@ export default function CareersPage() {
                                    </div>
                                 </div>
 
-                                <Link href={`mailto:careers@apnwebworks.ca?subject=Application: ${node.title}`} className="block">
-                                   <button className="w-full h-12 bg-secondary/30 hover:bg-primary hover:text-white border border-border/50 hover:border-primary transition-all rounded-xl font-black uppercase text-[10px] tracking-widest flex items-center justify-center gap-3 group/btn">
-                                      Initialize Application <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-                                   </button>
-                                </Link>
+                                <div className="grid grid-cols-1 gap-2 pt-2">
+                                  <Link href={`/careers/${node.slug}`} className="block">
+                                     <button className="w-full h-11 bg-primary text-white border border-primary transition-all rounded-xl font-black uppercase text-[9px] tracking-widest flex items-center justify-center gap-2 group/btn shadow-lg shadow-primary/10">
+                                        View Details <ChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
+                                     </button>
+                                  </Link>
+                                  <Link href={`mailto:careers@apnwebworks.ca?subject=Application: ${node.title}`} className="block">
+                                     <button className="w-full h-11 bg-secondary/30 hover:bg-secondary/50 border border-border/50 transition-all rounded-xl font-black uppercase text-[9px] tracking-widest flex items-center justify-center gap-2 group/btn">
+                                        Apply Now <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform opacity-40" />
+                                     </button>
+                                  </Link>
+                                </div>
                              </div>
                           </CardContent>
                        </Card>
@@ -239,6 +249,11 @@ export default function CareersPage() {
            </div>
         </section>
       </div>
+      
+      <style jsx global>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
     </PublicLayoutShell>
   );
 }
