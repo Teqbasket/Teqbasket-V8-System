@@ -63,9 +63,10 @@ import { where, orderBy } from 'firebase/firestore';
 import { Switch } from '@/components/ui/switch';
 
 /**
- * APN Comment Management Hub - STABILIZED v22.2
+ * APN Comment Management Hub - STABILIZED v22.3
  * 
  * Clinical viewport for orchestrating the corporate community mesh.
+ * FIXED: Sidebar visibility and error diagnostics for missing indexes.
  */
 export default function CommentManagementHub() {
   const { user } = useUser();
@@ -86,16 +87,28 @@ export default function CommentManagementHub() {
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
   // --- REGISTRY HANDSHAKE MESH ---
+  const commentConstraints = useMemo(() => [
+    where('isDeleted', '==', showDeleted), 
+    orderBy('createdAt', 'desc')
+  ], [showDeleted]);
+
+  const postConstraints = useMemo(() => [
+    where('category', '==', 'BLOG'), 
+    where('isDeleted', '==', false),
+    where('status', '==', 'published'),
+    orderBy('createdAt', 'desc')
+  ], []);
+
   const { data: allComments, loading: loadingComments, error: queryError } = useQueryMesh<any>(
     'blog_comments',
-    [where('isDeleted', '==', showDeleted), orderBy('createdAt', 'desc')],
+    commentConstraints,
     1000,
     permissionsLoaded && canManage
   );
 
-  const { data: posts, loading: loadingPosts } = useQueryMesh<any>(
+  const { data: posts, loading: loadingPosts, error: postsError } = useQueryMesh<any>(
     'managed_content', 
-    [where('category', '==', 'BLOG'), where('isDeleted', '==', false)], 
+    postConstraints, 
     500,
     permissionsLoaded && canManage
   );
@@ -234,11 +247,13 @@ export default function CommentManagementHub() {
     );
   };
 
-  if (!permissionsLoaded) return <div className="flex justify-center p-24"><Loader2 className="animate-spin text-primary w-10 h-10" /></div>;
+  if (!permissionsLoaded) return <div className="flex justify-center p-24"><LucideLoader2 className="animate-spin text-primary w-10 h-10" /></div>;
 
   if (!canManage) {
     return <EmptyState icon={ShieldAlert} title="Access Denied" description="Your identity node lacks permission for community moderation." />;
   }
+
+  const anyError = queryError || postsError;
 
   return (
     <div className="h-[calc(100vh-10rem)] md:h-[calc(100vh-12rem)] flex gap-4 md:gap-8 animate-fade-in-up">
@@ -269,6 +284,12 @@ export default function CommentManagementHub() {
                <Loader2 className="w-6 h-6 animate-spin text-primary" />
                <p className="text-[8px] font-black uppercase tracking-widest">Syncing Nodes</p>
              </div>
+           ) : anyError ? (
+              <div className="p-4 text-center space-y-4">
+                 <AlertCircle className="w-8 h-8 mx-auto text-destructive" />
+                 <p className="text-[10px] font-black uppercase text-destructive tracking-widest">Registry Sync Interrupted</p>
+                 {renderDiagnosticPanel(anyError)}
+              </div>
            ) : postGroups.length === 0 ? (
              <div className="p-8 text-center space-y-4 opacity-40">
                 <MessageSquare className="w-8 h-8 mx-auto" />
@@ -292,7 +313,7 @@ export default function CommentManagementHub() {
                       <FileText className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-bold text-sm truncate leading-tight">{group.post.title}</p>
+                      <p className="font-bold text-sm truncate leading-tight uppercase">{group.post.title}</p>
                       <p className={cn("text-[9px] font-black uppercase tracking-widest opacity-60 mt-0.5", activePostId === group.post.id ? "text-white" : "text-primary")}>
                          {group.count} Interaction Nodes
                       </p>
@@ -323,7 +344,7 @@ export default function CommentManagementHub() {
           <>
             <CardHeader className="p-6 md:p-8 border-b border-border/30 bg-secondary/5 flex flex-col lg:flex-row items-center justify-between gap-6">
               <div className="flex items-center gap-4 min-w-0 flex-1">
-                 <button onClick={() => setActivePostId(null)} className="md:hidden p-2 rounded-xl hover:bg-secondary/10 transition-all">
+                 <button onClick={() => setActivePostId(null)} className="p-2 rounded-xl hover:bg-secondary/10 transition-all">
                     <ArrowLeft className="w-6 h-6" />
                  </button>
                  <div className="space-y-1 min-w-0">
@@ -364,7 +385,7 @@ export default function CommentManagementHub() {
             </CardHeader>
 
             <CardContent className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar space-y-6">
-               {queryError ? (
+               {anyError ? (
                  <div className="py-12 text-center space-y-8 animate-fade-in-up">
                     <div className="w-16 h-16 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto">
                        <AlertCircle className="w-8 h-8 text-destructive" />
@@ -372,7 +393,7 @@ export default function CommentManagementHub() {
                     <div className="space-y-2">
                        <h4 className="text-base font-black uppercase tracking-tight text-destructive">Discovery Mesh Failed</h4>
                     </div>
-                    {renderDiagnosticPanel(queryError)}
+                    {renderDiagnosticPanel(anyError)}
                  </div>
                ) : filteredComments.length === 0 ? (
                  <div className="py-20 text-center space-y-4 opacity-30">
@@ -395,7 +416,7 @@ export default function CommentManagementHub() {
                                 <div className="flex items-center justify-between">
                                    <div className="flex items-center gap-4">
                                       <Avatar className="h-10 w-10 border-2 border-primary/20">
-                                         <AvatarFallback className="font-black bg-primary/5 text-primary">{comment.authorName?.charAt(0)}</AvatarFallback>
+                                         <AvatarFallback className="font-black bg-primary/5 text-primary uppercase">{comment.authorName?.charAt(0)}</AvatarFallback>
                                       </Avatar>
                                       <div>
                                          <p className="font-black text-sm uppercase tracking-tight leading-none">{comment.authorName}</p>
@@ -522,7 +543,7 @@ export default function CommentManagementHub() {
                 </div>
                 <div className="p-6 bg-primary/5 rounded-3xl border border-primary/20 flex gap-4">
                    <Shield className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                   <p className="text-[10px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
+                   <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                      Strictly server-side metadata. Retention protocol: 90 days.
                    </p>
                 </div>
@@ -579,7 +600,7 @@ export default function CommentManagementHub() {
                 disabled={isProcessing !== null || !replyText.trim()}
                 className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white"
               >
-                 {isProcessing === 'reply' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <SendHorizontal className="w-4 h-4 mr-2" />}
+                 {isProcessing === 'reply' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <LucideSendHorizontal className="w-4 h-4 mr-2" />}
                  Dispatch Reply
               </Button>
            </DialogFooter>
