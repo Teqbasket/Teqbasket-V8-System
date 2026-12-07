@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { 
   Star, 
   Search, 
@@ -10,17 +11,17 @@ import {
   User, 
   ArrowRight,
   MoreVertical,
-  CheckCircle2,
-  XCircle,
-  History,
-  Trash2,
-  RefreshCcw,
-  Loader2,
-  RotateCcw,
-  AlertCircle,
-  Terminal,
-  ExternalLink,
-  Copy
+  CheckCircle2, 
+  XCircle, 
+  History, 
+  Trash2, 
+  RefreshCcw, 
+  Loader2, 
+  RotateCcw, 
+  AlertCircle, 
+  Terminal, 
+  ExternalLink, 
+  Copy 
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -37,10 +38,10 @@ import { where, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Visitor Feedback Hub - STABILIZED v2.0
+ * APN Visitor Feedback Hub - STABILIZED v2.2
  * 
  * Orchestrates technical discovery reputation nodes from the Visitor Chat Mesh.
- * HARDENED: Integrated Diagnostic Sentinel to resolve missing index anomalies.
+ * FIXED: Resolved ReferenceError by importing Link from next/link.
  */
 export default function VisitorFeedbackHub() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -92,7 +93,7 @@ export default function VisitorFeedbackHub() {
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
            
-           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+           <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
               <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{msg}</p>
            </div>
@@ -138,7 +139,7 @@ export default function VisitorFeedbackHub() {
           <h1 className="text-5xl font-black tracking-tighter text-gradient leading-[0.9]">
             Visitor Feedback
           </h1>
-          <p className="text-muted-foreground text-lg font-medium max-w-xl">
+          <p className="text-muted-foreground text-lg font-medium max-xl">
             Reputation nodes captured from the technical discovery mesh.
           </p>
         </div>
