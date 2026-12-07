@@ -10,7 +10,7 @@ import type { ManagedContentNode, Project } from '@/types/domain';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Real-time Partner Marquee - AUTO-SYNC v11.1
+ * APN Real-time Partner Marquee - COLOUR OPTIMIZED v11.2
  * 
  * High-fidelity infinite scroll mesh for corporate reputation nodes.
  * Forensicially synchronizes with both the PORTFOLIO registry and PUBLISHED projects.
@@ -98,7 +98,7 @@ export function PartnerMarquee() {
                   src={node.url}
                   alt={node.name}
                   fill
-                  className="object-contain grayscale group-hover:grayscale-0 opacity-40 group-hover:opacity-100 transition-all duration-500"
+                  className="object-contain transition-all duration-500"
                 />
               </div>
               

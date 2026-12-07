@@ -36,7 +36,7 @@ const ICON_MAP: Record<string, any> = {
 };
 
 /**
- * APN Real-time Technical Stack Marquee - RECALIBRATED v10.0
+ * APN Real-time Technical Stack Marquee - COLOUR OPTIMIZED v10.1
  * 
  * Matches high-fidelity reference image with:
  * 1. Dual-directional movement (Left/Right)
@@ -104,6 +104,7 @@ export function ToolsMarquee() {
                       alt="" 
                       fill 
                       className="object-contain"
+                      unoptimized
                     />
                   </div>
                 ) : (
@@ -140,7 +141,8 @@ export function ToolsMarquee() {
                       src={tool.image} 
                       alt="" 
                       fill 
-                      className="object-contain" 
+                      className="object-contain"
+                      unoptimized
                     />
                   </div>
                 ) : (
