@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -38,11 +39,11 @@ import {
   FileEdit, 
   FileSearch, 
   FileText, 
-  Globe, 
+  Globe as LucideGlobe, 
   History, 
   Layout, 
   LayoutGrid as LucideLayoutGrid, 
-  Link as LinkIcon, 
+  Link as LucideLinkIcon, 
   Layers,
   ListTodo, 
   Lock, 
@@ -57,7 +58,7 @@ import {
   Plus, 
   PlusCircle as LucidePlusCircle, 
   Printer, 
-  Rocket, 
+  Rocket as LucideRocket, 
   RotateCcw, 
   Save, 
   ShieldCheck as LucideShieldCheck, 
@@ -85,7 +86,7 @@ import {
   Receipt, 
   Share2, 
   Inbox, 
-  Info,
+  Info as LucideInfo,
   Move,
   Workflow,
   ImageIcon
@@ -164,7 +165,7 @@ const ICON_MAP: Record<string, any> = {
   Layout, 
   Layers, 
   FileText, 
-  Globe, 
+  Globe: LucideGlobe, 
   Monitor: LucideMonitor, 
   Smartphone: LucideSmartphone, 
   ShieldCheck: LucideShieldCheck, 
@@ -470,10 +471,32 @@ export default function ProjectDetailNode() {
     { id: 'agreement', label: 'Agreement', icon: FileSignature },
     { id: 'communication', label: 'Communication', icon: MessageSquare },
     { id: 'changes', label: 'Changes', icon: History },
-    { id: 'devops', label: 'DevOps', icon: Globe },
+    { id: 'devops', label: 'DevOps', icon: LucideGlobe },
     { id: 'activity', label: 'Activity', icon: Activity },
-    { id: 'completion', label: 'Completion', icon: Rocket },
+    { id: 'completion', label: 'Completion', icon: LucideRocket },
   ];
+
+  const previewContent = useMemo(() => {
+    let finalHtml = project?.liveHtml || '';
+    if (!finalHtml) return '';
+
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { margin: 0; padding: 40px; font-family: sans-serif; }
+          </style>
+        </head>
+        <body>
+          <div id="apn-node-container">
+            ${finalHtml}
+          </div>
+        </body>
+      </html>
+    `;
+  }, [project?.liveHtml]);
 
   return (
     <div className="space-y-8 pb-32 animate-fade-in-up">
@@ -516,7 +539,7 @@ export default function ProjectDetailNode() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="bg-secondary/30 p-1.5 rounded-[2rem] border border-border/40 backdrop-blur-sm h-auto inline-flex flex-wrap overflow-x-auto no-scrollbar mb-8">
-           {tabList.filter(t => !t.permission || hasPermission(t.permission as any)).map(tab => (
+           {tabList.filter(tab => !tab.permission || hasPermission(tab.permission as any)).map(tab => (
              <TabsTrigger key={tab.id} value={tab.id} className="px-6 py-2.5 rounded-[1.5rem] font-bold transition-all text-[11px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary gap-2">
                 <tab.icon className="w-3.5 h-3.5" /> {tab.label}
              </TabsTrigger>
@@ -542,7 +565,7 @@ export default function ProjectDetailNode() {
               <Card className="p-10 glass-card border-none lg:col-span-2 rounded-[3rem] shadow-2xl space-y-8">
                  <div className="space-y-4">
                     <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3 font-headline text-primary">
-                       <Target className="w-5 h-5" /> Strategic Discovery Brief
+                       <LucideTarget className="w-5 h-5" /> Strategic Discovery Brief
                     </h3>
                     <p className="text-sm font-medium text-muted-foreground leading-relaxed italic border-l-4 border-primary/20 pl-8 py-2">
                        {project?.description || 'No technical brief stabilized.'}
@@ -703,7 +726,7 @@ export default function ProjectDetailNode() {
                      <div key={c.id} className="p-6 bg-secondary/10 rounded-[2rem] border border-transparent hover:border-primary/20 transition-all group flex items-center justify-between">
                         <div className="flex items-center gap-6">
                            <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center border", c.type === 'BUG' ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/10 text-primary shadow-inner")}>
-                              {c.type === 'BUG' ? <LucideZap className="w-6 h-6" /> : <Info className="w-6 h-6" />}
+                              {c.type === 'BUG' ? <LucideZap className="w-6 h-6" /> : <LucideInfo className="w-6 h-6" />}
                            </div>
                            <div>
                               <div className="flex items-center gap-3">
@@ -734,7 +757,7 @@ export default function ProjectDetailNode() {
                          <AvatarFallback className="font-black text-2xl bg-primary/5 text-primary">{member.name?.charAt(0)}</AvatarFallback>
                       </Avatar>
                       <div className="absolute -bottom-2 -right-2 p-2 bg-green-500 rounded-xl border-4 border-background shadow-xl">
-                         <ShieldCheck className="w-4 h-4 text-white" />
+                         <LucideShieldCheck className="w-4 h-4 text-white" />
                       </div>
                    </div>
                    <div className="space-y-1">
@@ -793,7 +816,7 @@ export default function ProjectDetailNode() {
                     </div>
                  </div>
                  <div className="space-y-6">
-                    <h4 className="text-sm font-black uppercase tracking-widest text-accent flex items-center gap-2"><Monitor className="w-4 h-4" /> Infrastructure</h4>
+                    <h4 className="text-sm font-black uppercase tracking-widest text-accent flex items-center gap-2"><LucideMonitor className="w-4 h-4" /> Infrastructure</h4>
                     <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50">
                        <p className="text-[8px] font-black uppercase opacity-40 mb-1">Production URL</p>
                        <p className="font-mono text-xs font-bold truncate text-primary">{project.productionUrl || 'NOT INITIALIZED'}</p>
@@ -820,7 +843,7 @@ export default function ProjectDetailNode() {
            </div>
            
            <Card className="border-none glass-card p-10 rounded-[3rem] space-y-10">
-              <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><Zap className="w-6 h-6 text-primary" /> Stabilization Mesh</h3>
+              <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><LucideZap className="w-6 h-6 text-primary" /> Stabilization Mesh</h3>
               <div className="space-y-4">
                  <div className="flex justify-between items-end"><span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Settlement Ratio</span><span className="text-xl font-black">{Math.round(finMetrics.paidPerc)}%</span></div>
                  <Progress value={finMetrics.paidPerc} className="h-2 shadow-inner" />
@@ -856,7 +879,7 @@ export default function ProjectDetailNode() {
                 <div className="col-span-full"><EmptyState icon={FileSignature} title="No Strategic Instruments" description="No agreement nodes resolved for this production cycle." /></div>
               ) : agreements.map((agr: any) => (
                 <Card key={agr.id} className="border-none glass-card p-10 group hover:scale-[1.01] transition-all duration-500 rounded-[3rem] shadow-2xl relative overflow-hidden">
-                   <div className="absolute top-0 right-0 p-8 opacity-5"><ShieldCheck className="w-24 h-24" /></div>
+                   <div className="absolute top-0 right-0 p-8 opacity-5"><LucideShieldCheck className="w-24 h-24" /></div>
                    <div className="space-y-6 relative z-10">
                       <div className="flex justify-between items-start">
                          <div className="space-y-1">
@@ -921,12 +944,12 @@ export default function ProjectDetailNode() {
                     <h3 className="text-2xl font-black uppercase tracking-tight">Infrastructure Mesh</h3>
                     <p className="text-sm font-medium text-muted-foreground">Digital asset monitoring and endpoint health.</p>
                  </div>
-                 <Badge variant="success" className="px-4 py-1.5 font-black text-[9px] uppercase tracking-widest"><ShieldCheck className="w-3 h-3 mr-2" /> MONITORING ACTIVE</Badge>
+                 <Badge variant="success" className="px-4 py-1.5 font-black text-[9px] uppercase tracking-widest"><LucideShieldCheck className="w-3 h-3 mr-2" /> MONITORING ACTIVE</Badge>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                  <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/40 space-y-4 shadow-inner">
-                    <div className="flex items-center gap-3"><Globe className="w-5 h-5 text-primary" /><p className="text-[10px] font-black uppercase tracking-widest">Production Domain</p></div>
+                    <div className="flex items-center gap-3"><LucideGlobe className="w-5 h-5 text-primary" /><p className="text-[10px] font-black uppercase tracking-widest">Production Domain</p></div>
                     <p className="font-mono text-xs font-bold truncate text-primary">{project.productionUrl || 'NOT INITIALIZED'}</p>
                  </div>
                  <div className="p-8 bg-secondary/5 rounded-[2rem] border border-border/40 space-y-4 shadow-inner">
@@ -977,7 +1000,7 @@ export default function ProjectDetailNode() {
                 "w-20 h-20 rounded-[2rem] flex items-center justify-center border mx-auto shadow-inner",
                 project.status === 'COMPLETED' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/10 border-primary/20 text-primary"
               )}>
-                {project.status === 'COMPLETED' ? <CheckCircle2 className="w-10 h-10" /> : <Rocket className="w-10 h-10 animate-pulse" />}
+                {project.status === 'COMPLETED' ? <LucideCheckCircle2 className="w-10 h-10" /> : <LucideRocket className="w-10 h-10 animate-pulse" />}
               </div>
               <div className="space-y-2">
                  <h3 className="text-3xl font-black tracking-tight font-headline uppercase">
@@ -998,7 +1021,7 @@ export default function ProjectDetailNode() {
                 </Link>
                 {project.status !== 'COMPLETED' && isStaffMember && (
                   <Button onClick={() => setIsCompletionDialogOpen(true)} className="px-12 h-14 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3">
-                    <Rocket className="w-4 h-4" /> Finalize Mission
+                    <LucideRocket className="w-4 h-4" /> Finalize Mission
                   </Button>
                 )}
               </div>
@@ -1098,7 +1121,7 @@ export default function ProjectDetailNode() {
           <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0">
              <Button variant="outline" onClick={() => setIsTaskDialogOpen(false)} className="rounded-2xl h-14 px-10">CANCEL</Button>
              <Button onClick={handleSaveTask} disabled={isProcessing === 'save_task'} className="px-16 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-4">
-                {isProcessing === 'save_task' ? <LucideLoader2 className="w-4 h-4 animate-spin" /> : <LucideSave className="w-5 h-5" />}
+                {isProcessing === 'save_task' ? <LucideLoader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
                 {selectedTask ? 'UPDATE TASK' : 'STABILIZE TASK'}
              </Button>
           </DialogFooter>
@@ -1255,7 +1278,7 @@ export default function ProjectDetailNode() {
                                  {uploadProgress > 0 && uploadState === 'desktop' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><LucideLoader2 className="w-4 h-4 animate-spin text-primary" /></div>}
                               </div>
                               <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
-                                 <LucideUpload className="w-3.5 h-3.5" /> Desktop Port
+                                 <Upload className="w-3.5 h-3.5" /> Desktop Port
                               </Button>
                               <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'DESKTOP')} />
                            </div>
@@ -1296,7 +1319,7 @@ export default function ProjectDetailNode() {
                        {uploadProgress > 0 && uploadState === 'completion' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><LucideLoader2 className="w-4 h-4 animate-spin text-primary" /></div>}
                     </div>
                     <Button variant="outline" size="sm" onClick={() => completionImageInputRef.current?.click()} className="h-10 px-6 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
-                       <LucideUpload className="w-3.5 h-3.5" /> Upload Final
+                       <Upload className="w-3.5 h-3.5" /> Upload Final
                     </Button>
                     <input type="file" ref={completionImageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'COMPLETION')} />
                  </div>
