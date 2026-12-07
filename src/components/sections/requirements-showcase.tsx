@@ -33,10 +33,10 @@ import {
 } from "@/components/ui/tooltip";
 
 /**
- * APN Project Workflow Mesh - SERPENTINE ARCHITECTURE v5.0
+ * APN Project Workflow Mesh - SERPENTINE ARCHITECTURE v5.1
  * 
  * Orchestrates a 13-node technical discovery and production cycle.
- * UPDATED: Injected high-fidelity discovery popovers with node-specific narratives.
+ * RECALIBRATED: Reduced inner card rounding for professional rectangular profile.
  */
 
 const WORKFLOW_STAGES = [
@@ -226,7 +226,7 @@ export function RequirementsShowcase() {
                                        {cell.item.definition}
                                     </p>
                                  </div>
-                                 <div className="space-y-2 bg-primary/5 p-4 rounded-xl border border-primary/10">
+                                 <div className="space-y-2 bg-primary/5 p-4 rounded-lg border border-primary/10">
                                     <p className="text-[9px] font-black uppercase tracking-widest text-primary">APN Orchestration</p>
                                     <p className="text-[10px] font-bold leading-relaxed italic opacity-90">
                                        {cell.item.apnAction}
@@ -381,7 +381,7 @@ export function RequirementsShowcase() {
                                           {item.definition}
                                        </p>
                                     </div>
-                                    <div className="space-y-2 bg-primary/5 p-4 rounded-xl border border-primary/10">
+                                    <div className="space-y-2 bg-primary/5 p-4 rounded-lg border border-primary/10">
                                        <p className="text-[9px] font-black uppercase tracking-widest text-primary">APN Orchestration</p>
                                        <p className="text-[10px] font-bold leading-relaxed italic opacity-90">
                                           {item.apnAction}
