@@ -17,7 +17,10 @@ import {
   RefreshCcw,
   Loader2,
   RotateCcw,
-  AlertCircle
+  AlertCircle,
+  Terminal,
+  ExternalLink,
+  Copy
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -31,15 +34,18 @@ import { cn } from '@/lib/utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { EmptyState } from '@/components/shared/empty-state';
 import { where, orderBy } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Visitor Feedback Hub - STABILIZED v1.0
+ * APN Visitor Feedback Hub - STABILIZED v2.0
  * 
  * Orchestrates technical discovery reputation nodes from the Visitor Chat Mesh.
+ * HARDENED: Integrated Diagnostic Sentinel to resolve missing index anomalies.
  */
 export default function VisitorFeedbackHub() {
   const [searchQuery, setSearchQuery] = useState('');
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { toast } = useToast();
 
   const isStaff = profile?.roles?.some((r: string) => r !== 'CLIENT');
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
@@ -65,6 +71,56 @@ export default function VisitorFeedbackHub() {
       r.displayId?.toLowerCase().includes(q)
     );
   }, [reviews, searchQuery]);
+
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaff) return null;
+    
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           
+           <div className="p-4 bg-background/50 rounded-xl border border-destructive/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-medium text-destructive leading-relaxed font-mono whitespace-pre-wrap">{msg}</p>
+           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button 
+               onClick={() => window.open(indexUrl, '_blank')} 
+               className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2"
+             >
+                <ExternalLink className="w-4 h-4" /> Create Firestore Index
+             </Button>
+           )}
+           <Button 
+             variant="outline" 
+             onClick={() => { 
+               navigator.clipboard.writeText(msg); 
+               toast({ title: "Diagnostics Copied" }); 
+             }} 
+             className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest"
+           >
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
 
   if (loading && reviews.length === 0) {
     return (
@@ -105,9 +161,12 @@ export default function VisitorFeedbackHub() {
           <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
           <div className="space-y-2">
             <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Sync Interrupted</p>
-            <p className="text-xs font-medium text-muted-foreground">Unable to resolve the feedback mesh. Please verify composite indexes.</p>
+            <p className="text-xs font-medium text-muted-foreground">The technical discovery mesh for feedback could not be established. Please verify the required composite index.</p>
           </div>
-          <Button variant="outline" onClick={() => window.location.reload()} className="rounded-full h-12 px-10 gap-2 font-black uppercase text-xs border-border/50">
+          
+          {renderDiagnosticPanel(error)}
+
+          <Button variant="outline" onClick={() => window.location.reload()} className="rounded-full h-12 px-10 gap-2 font-black uppercase text-xs border-border/50 shadow-xl mt-6">
              <RotateCcw className="w-4 h-4" /> Retry Handshake
           </Button>
         </div>
@@ -135,7 +194,7 @@ export default function VisitorFeedbackHub() {
                    </div>
                    <div className="text-right shrink-0">
                       <p className="text-[9px] font-black uppercase text-muted-foreground opacity-60 flex items-center justify-end gap-1.5">
-                         <Clock className="w-3 h-3" /> {node.updatedAt ? format(node.updatedAt.toDate(), 'MMM dd') : 'LIVE'}
+                         <Clock className="w-3.5 h-3.5" /> {node.updatedAt ? format(node.updatedAt.toDate(), 'MMM dd') : 'LIVE'}
                       </p>
                    </div>
                 </CardHeader>
@@ -157,7 +216,7 @@ export default function VisitorFeedbackHub() {
                       </div>
                       <Link href={`/dashboard/chat?roomId=${node.token.replace('chat-', '')}`}>
                          <Button variant="ghost" size="sm" className="rounded-xl h-9 gap-2 font-black uppercase text-[9px] tracking-widest text-primary hover:bg-primary hover:text-white">
-                            View Session <ArrowRight className="w-3 h-3" />
+                            View Session <ArrowRight className="w-3.5 h-3.5" />
                          </Button>
                       </Link>
                    </div>
