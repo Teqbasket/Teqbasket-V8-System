@@ -21,10 +21,10 @@ import { useTheme } from 'next-themes';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Global Public Footer - BRAND HARDENED v12.4
+ * APN Global Public Footer - BRAND HARDENED v12.5
  * 
  * Recalibrated to use direct public URL propagation mesh.
- * Integrated Cookie Preference trigger node.
+ * Integrated explicit Privacy Policy and Terms of Service nodes in Compliance.
  */
 export function PublicFooter() {
   const { theme } = useTheme();
@@ -119,6 +119,14 @@ export function PublicFooter() {
           <div className="lg:col-span-2 space-y-6">
             <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary dark:text-apn-cyan">Compliance</h4>
             <div className="flex flex-col space-y-3">
+               <Link href="/legal/privacy-policy" className="text-xs font-bold text-muted-foreground hover:text-primary transition-all flex items-center gap-2 group/link">
+                  Privacy Policy
+                  <ChevronRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover/link:opacity-100 group-hover/link:translate-x-0 transition-all" />
+               </Link>
+               <Link href="/legal/terms-of-service" className="text-xs font-bold text-muted-foreground hover:text-primary transition-all flex items-center gap-2 group/link">
+                  Terms of Service
+                  <ChevronRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover/link:opacity-100 group-hover/link:translate-x-0 transition-all" />
+               </Link>
                <LegalLinks variant="vertical" />
                <button 
                 onClick={handleOpenCookieSettings}
