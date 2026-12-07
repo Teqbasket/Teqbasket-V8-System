@@ -218,6 +218,8 @@ export default function ProjectDetailNode() {
     dependencies: [] as string[]
   });
 
+  const [selectedTask, setSelectedTask] = useState<any>(null);
+
   const resolveDate = (val: any) => {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
@@ -254,6 +256,27 @@ export default function ProjectDetailNode() {
     });
   };
 
+  const handleEditTaskNode = (task: any) => {
+    setSelectedTask(task);
+    setForm({
+      title: task.title || '',
+      description: task.description || '',
+      projectId: task.projectId || id,
+      clientId: task.clientId || project?.clientId,
+      systemId: task.systemId || 'CORE',
+      priority: task.priority || 'NORMAL',
+      status: task.status || 'TODO',
+      assignees: task.assignees || [],
+      estimatedHours: task.estimatedHours?.toString() || '',
+      startDate: task.startDate || '',
+      dueDate: task.dueDate || '',
+      checklist: task.checklist || [],
+      attachments: task.attachments || [],
+      dependencies: task.dependencies || []
+    });
+    setIsTaskDialogOpen(true);
+  };
+
   const handleSaveTask = async () => {
     if (!user) return;
     setIsProcessing('save_task');
@@ -267,10 +290,15 @@ export default function ProjectDetailNode() {
         estimatedHours: parseFloat(form.estimatedHours) || 0
       };
 
-      const result = await createTaskNode(payload);
+      const result = selectedTask 
+        ? await updateTaskNode(selectedTask.id, payload)
+        : await createTaskNode(payload);
+
       if (result.success) {
-        toast({ title: "Task Initialized" });
+        toast({ title: selectedTask ? "Task Node Updated" : "Task Initialized" });
         setIsTaskDialogOpen(false);
+      } else {
+        toast({ variant: "destructive", title: "Sync Failed", description: result.error });
       }
     } finally { setIsProcessing(null); }
   };
@@ -323,7 +351,7 @@ export default function ProjectDetailNode() {
               <Button variant="outline" className="rounded-xl h-11 border-border/50 gap-2 font-black uppercase text-[10px]">
                 <Edit3 className="w-4 h-4" /> Edit Mesh
               </Button>
-              <Button onClick={() => setIsTaskDialogOpen(true)} className="rounded-xl h-11 bg-primary text-white shadow-xl gap-2 font-black uppercase text-[10px]">
+              <Button onClick={() => { setSelectedTask(null); setIsTaskDialogOpen(true); }} className="rounded-xl h-11 bg-primary text-white shadow-xl gap-2 font-black uppercase text-[10px]">
                 <Plus className="w-4 h-4" /> Add Task
               </Button>
            </div>
@@ -459,19 +487,25 @@ export default function ProjectDetailNode() {
               <Table>
                  <TableHeader>
                     <TableRow className="bg-secondary/5">
-                       <TableHead className="pl-10">Task Node / ID</TableHead>
-                       <TableHead>Assignees</TableHead>
-                       <TableHead className="text-center">Intensity (h)</TableHead>
-                       <TableHead>Status</TableHead>
-                       <TableHead className="text-right pr-10">Terminus</TableHead>
+                       <TableHead className="pl-10 text-[9px] font-black uppercase tracking-widest">Task Node / ID</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Assignees</TableHead>
+                       <TableHead className="text-center text-[9px] font-black uppercase tracking-widest">Intensity (h)</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase tracking-widest">Status</TableHead>
+                       <TableHead className="text-[9px] font-black uppercase tracking-widest text-center">Terminus</TableHead>
+                       <TableHead className="text-right pr-10 text-[9px] font-black uppercase tracking-widest">Action</TableHead>
                     </TableRow>
                  </TableHeader>
                  <TableBody>
                     {tasks.length === 0 ? (
-                       <TableRow><TableCell colSpan={5} className="p-24 text-center"><EmptyState icon={ListTodo} title="No tasks found" description="Initialize the technical registry to add tasks." className="border-none" /></TableCell></TableRow>
+                       <TableRow><TableCell colSpan={6} className="p-24 text-center"><EmptyState icon={ListTodo} title="No tasks found" description="Initialize the technical registry to add tasks." className="border-none" /></TableCell></TableRow>
                     ) : tasks.map(t => (
                        <TableRow key={t.id} className="group hover:bg-primary/[0.02]">
-                          <TableCell className="pl-10 font-bold text-sm transition-colors group-hover:text-primary">{t.title}</TableCell>
+                          <TableCell className="pl-10 font-bold text-sm transition-colors group-hover:text-primary">
+                             <div>
+                                <p className="font-black text-sm">{t.title}</p>
+                                <p className="text-[9px] font-mono opacity-60 uppercase">{t.displayId}</p>
+                             </div>
+                          </TableCell>
                           <TableCell>
                              <div className="flex -space-x-2">
                                 {t.assignees?.map((uid: string) => {
@@ -486,7 +520,19 @@ export default function ProjectDetailNode() {
                           </TableCell>
                           <TableCell className="text-center font-black text-xs opacity-60">{t.trackedHours?.toFixed(1) || '0.0'}h</TableCell>
                           <TableCell><StatusIndicator status={t.status} label={t.status} /></TableCell>
-                          <TableCell className="text-right pr-10 text-xs font-bold opacity-60">{t.dueDate ? format(new Date(t.dueDate), 'MMM dd') : 'TBD'}</TableCell>
+                          <TableCell className="text-center text-[10px] font-bold opacity-60 uppercase">{t.dueDate ? format(new Date(t.dueDate), 'MMM dd') : 'TBD'}</TableCell>
+                          <TableCell className="text-right pr-10">
+                             <div className="flex justify-end gap-2">
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  onClick={() => handleEditTaskNode(t)} 
+                                  className="h-8 w-8 rounded-lg text-primary hover:bg-primary/10"
+                                >
+                                   <Eye className="w-4 h-4" />
+                                </Button>
+                             </div>
+                          </TableCell>
                        </TableRow>
                     ))}
                  </TableBody>
@@ -805,7 +851,10 @@ export default function ProjectDetailNode() {
          </div>
       </div>
 
-      <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
+      <Dialog open={isTaskDialogOpen} onOpenChange={(open) => {
+        setIsTaskDialogOpen(open);
+        if (!open) setSelectedTask(null);
+      }}>
         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
           <header className="p-8 md:p-12 border-b bg-background flex justify-between items-center shrink-0">
              <div className="flex items-center gap-4">
@@ -813,7 +862,9 @@ export default function ProjectDetailNode() {
                    <ClipboardList className="w-7 h-7 text-foreground" />
                 </div>
                 <div>
-                   <DialogTitle className="text-2xl font-black uppercase tracking-tight font-headline">Task Ingestion Hub</DialogTitle>
+                   <DialogTitle className="text-2xl font-black uppercase tracking-tight font-headline">
+                      {selectedTask ? 'Modify Task Node' : 'Task Ingestion Hub'}
+                   </DialogTitle>
                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Stabilize technical node for {project?.title || 'Registry'}.</p>
                 </div>
              </div>
@@ -827,7 +878,7 @@ export default function ProjectDetailNode() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase opacity-60">Task ID Preview</Label>
-                      <Input value={project?.displayId ? `${project.displayId}-TSK-${tasks.length + 1}` : 'INITIALIZING'} disabled className="h-11 bg-secondary/10 border-border/50 font-mono text-[10px] font-black uppercase text-primary/60" />
+                      <Input value={selectedTask?.displayId || (project?.displayId ? `${project.displayId}-TSK-${tasks.length + 1}` : 'INITIALIZING')} disabled className="h-11 bg-secondary/10 border-border/50 font-mono text-[10px] font-black uppercase text-primary/60" />
                    </div>
                    <div className="space-y-2">
                       <Label className="text-[10px] font-black uppercase text-primary">Task Title <span className="text-destructive">*</span></Label>
@@ -879,7 +930,7 @@ export default function ProjectDetailNode() {
              <Button variant="outline" onClick={() => setIsTaskDialogOpen(false)} className="rounded-2xl h-14 px-10">CANCEL</Button>
              <Button onClick={handleSaveTask} disabled={isProcessing === 'save_task'} className="px-16 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-4">
                 {isProcessing === 'save_task' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
-                STABILIZE TASK
+                {selectedTask ? 'UPDATE TASK' : 'STABILIZE TASK'}
              </Button>
           </DialogFooter>
         </DialogContent>
