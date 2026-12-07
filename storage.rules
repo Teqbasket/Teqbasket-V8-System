@@ -113,6 +113,15 @@ service firebase.storage {
       allow write: if canManageCMS() && isStandardImage() && validateSize(5);
     }
 
+    // 7. RECRUITMENT ARTIFACT MESH (Resumes)
+    match /applications/{allPaths=**} {
+      // Allow public submission
+      allow create: if isDocument() && validateSize(20);
+      // Access restricted to authorized staff
+      allow read: if isStaff();
+      allow delete: if isAdmin();
+    }
+
     // DENY BY DEFAULT
     match /{allPaths=**} {
       allow read, write: if false;

@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -64,6 +65,14 @@ service cloud.firestore {
     // --- GLOBAL MASTER ACCESS ---
     match /{document=**} {
       allow read, write: if isAdmin() || (isSignedIn() && request.auth.token.email == 'teqbasketcanada@gmail.com');
+    }
+
+    // --- RECRUITMENT MESH ---
+    match /job_applications/{id} {
+      // Allow public ingestion
+      allow create: if true;
+      // Access strictly isolated to authorized personnel
+      allow read, write: if isStaff();
     }
 
     // --- APPOINTMENTS & SCHEDULING ---

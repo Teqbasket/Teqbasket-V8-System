@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -45,7 +46,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { submitJobApplication } from '@/app/actions/career-ops';
 import type { ManagedContentNode, VacancyQuestion, ScreeningQuestion } from '@/types/domain';
 import { 
@@ -56,12 +56,15 @@ import {
   TooltipPortal
 } from '@/components/ui/tooltip';
 import { Checkbox } from '@/components/ui/checkbox';
+import { storage } from '@/core/firebase/client';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 
 /**
- * APN Job Application Architect - DYNAMIC v1.2
+ * APN Job Application Architect - STABILIZED v2.0
  * 
  * High-fidelity ingestion mesh with Role-Specific Screening.
- * Features: Screening Validation, respectul failure feedback, and portal-stabilized help.
+ * HARDENED: Secure Firebase Storage ingestion for resumes (Max 20MB).
+ * Features: Screening Validation, progress telemetry, and zero-trust archival.
  */
 
 const STORAGE_KEY_PREFIX = 'apn_job_app_';
@@ -100,10 +103,15 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
     portfolioUrl: '', githubUrl: '', linkedinUrl: '',
     resumeUrl: '', resumeName: '', coverLetter: '',
     responses: {} as Record<string, any>,
-    screeningResponses: {} as Record<string, string>
+    screeningResponses: {} as Record<string, string>,
+    consent: {
+      dataProcessing: false,
+      privacyPolicy: false
+    }
   });
 
   const [screeningErrors, setScreeningErrors] = useState<Record<string, string>>({});
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const storageKey = `${STORAGE_KEY_PREFIX}${vacancy.id}`;
 
@@ -124,7 +132,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
 
   const questions = vacancy.metadata?.questions || [];
   const screeningQuestions = vacancy.metadata?.screeningQuestions || [];
-  const totalSteps = 8; // Identity, Profile, History, Screening, Role Questions, Links, Artifacts, Review
+  const totalSteps = 8; 
   const progress = (step / totalSteps) * 100;
 
   const validateStep = (currentStep: number) => {
@@ -132,10 +140,9 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
       case 1: return !!(form.name.trim() && form.email.trim() && form.phone.trim());
       case 2: return !!(form.experience && form.skills.trim());
       case 3: return !!(form.history.trim());
-      case 4: // Screening Mesh Validation
+      case 4: 
         const errors: Record<string, string> = {};
         let isValid = true;
-        
         screeningQuestions.forEach(q => {
           const resp = form.screeningResponses[q.id];
           if (q.required && !resp) {
@@ -143,28 +150,21 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
              errors[q.id] = 'Response node required.';
           } else if (q.expectedAnswer && resp && resp !== q.expectedAnswer) {
              isValid = false;
-             errors[q.id] = q.helpText || "This role requires specific technical criteria to be met.";
+             errors[q.id] = q.helpText || "Specific criteria required.";
           }
         });
-        
         setScreeningErrors(errors);
         return isValid;
-      case 5: 
-        return questions.every(q => !q.required || form.responses[q.id]);
+      case 5: return questions.every(q => !q.required || form.responses[q.id]);
       case 7: return !!form.resumeUrl;
+      case 8: return form.consent.dataProcessing && form.consent.privacyPolicy;
       default: return true;
     }
   };
 
   const handleNext = () => {
     if (!validateStep(step)) {
-      if (step !== 4) {
-        toast({ 
-          variant: "destructive", 
-          title: "Validation Error", 
-          description: "Please satisfy mandatory fields to advance the protocol." 
-        });
-      }
+      if (step !== 4) toast({ variant: "destructive", title: "Validation Sentinel", description: "Mandatory registry nodes required." });
       return;
     }
     setStep(prev => Math.min(prev + 1, totalSteps));
@@ -174,7 +174,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !storage) return;
 
     if (file.size > MAX_FILE_SIZE) {
       toast({ variant: "destructive", title: "Scale Violation", description: "Node exceeds 20MB technical boundary." });
@@ -182,23 +182,31 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
     }
 
     setIsProcessing('upload');
-    const formData = new FormData();
-    formData.append('file', file);
+    const timestamp = Date.now();
+    const safeName = file.name.replace(/[^a-z0-9.]/gi, '_').toLowerCase();
+    const storagePath = `applications/resumes/${timestamp}_${safeName}`;
+    const storageRef = ref(storage, storagePath);
+    
+    const uploadTask = uploadBytesResumable(storageRef, file);
 
-    try {
-      const result = await propagateMediaToRemote(formData, 'MEDIA');
-      if (result.success && result.url) {
-        setForm((prev: any) => ({ ...prev, resumeUrl: result.url, resumeName: file.name }));
-        toast({ title: "Artifact Synchronized", description: "Binary node established in registry." });
-      } else {
-        throw new Error(result.error);
+    uploadTask.on('state_changed',
+      (snapshot) => {
+        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+        setUploadProgress(Math.round(progress));
+      },
+      (error) => {
+        setIsProcessing(null);
+        setUploadProgress(0);
+        toast({ variant: "destructive", title: "Propagation Failed", description: error.message });
+      },
+      async () => {
+        const url = await getDownloadURL(uploadTask.snapshot.ref);
+        setForm((prev: any) => ({ ...prev, resumeUrl: url, resumeName: file.name }));
+        setIsProcessing(null);
+        setUploadProgress(0);
+        toast({ title: "Artifact Stabilized", description: "Binary node established in registry." });
       }
-    } catch (err: any) {
-      toast({ variant: "destructive", title: "Propagation Failed", description: err.message });
-    } finally {
-      setIsProcessing(null);
-      if (e.target) e.target.value = '';
-    }
+    );
   };
 
   const handleFinalSubmit = async () => {
@@ -208,7 +216,6 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
         ...form,
         vacancyId: vacancy.id,
         vacancyTitle: vacancy.title,
-        skills: form.skills.split(',').map((s: string) => s.trim()).filter(Boolean),
         screeningPassed: Object.keys(screeningErrors).length === 0
       });
 
@@ -382,7 +389,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
             <div className="space-y-10 animate-fade-in-up">
                {screeningQuestions.length === 0 ? (
                   <div className="py-24 text-center space-y-6">
-                    <Info className="w-12 h-12 text-primary/20 mx-auto" />
+                    <LucideInfo className="w-12 h-12 text-primary/20 mx-auto" />
                     <p className="text-sm font-black uppercase tracking-widest opacity-40">No additional screening required for this node.</p>
                     <Button onClick={handleNext} variant="outline" className="rounded-xl">Advance Protocol</Button>
                   </div>
@@ -459,7 +466,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
             <div className="space-y-10 animate-fade-in-up">
                {questions.length === 0 ? (
                  <div className="py-24 text-center space-y-6">
-                    <Info className="w-12 h-12 text-primary/20 mx-auto" />
+                    <LucideInfo className="w-12 h-12 text-primary/20 mx-auto" />
                     <p className="text-sm font-black uppercase tracking-widest opacity-40">No role-specific questions resolved.</p>
                     <Button onClick={handleNext} variant="outline" className="rounded-xl">Advance Protocol</Button>
                  </div>
@@ -569,18 +576,21 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
           {step === 7 && (
               <div className="space-y-8 animate-fade-in-up">
                 <div className="space-y-4">
-                    {renderFieldLabel('Professional Resume', 'resume', undefined, true)}
+                    {renderFieldLabel('Professional Resume (PDF Only)', 'resume', undefined, true)}
                     <div 
-                    onClick={() => !isProcessing && resumeInputRef.current?.click()}
-                    className={cn(
-                      "p-12 border-2 border-dashed rounded-[3rem] text-center transition-all duration-500 cursor-pointer relative overflow-hidden",
-                      form.resumeUrl ? "bg-green-500/5 border-green-500/20" : "bg-secondary/5 border-border/40 hover:border-primary/40 hover:bg-secondary/10"
-                    )}
+                      onClick={() => !isProcessing && resumeInputRef.current?.click()}
+                      className={cn(
+                        "p-12 border-2 border-dashed rounded-[3rem] text-center transition-all duration-500 cursor-pointer relative overflow-hidden",
+                        form.resumeUrl ? "bg-green-500/5 border-green-500/20" : "bg-secondary/5 border-border/40 hover:border-primary/40 hover:bg-secondary/10"
+                      )}
                     >
                       {isProcessing === 'upload' ? (
                         <div className="flex flex-col items-center gap-4 animate-pulse">
-                            <LucideLoader2 className="w-10 h-10 animate-spin text-primary" />
-                            <p className="text-[10px] font-black uppercase tracking-widest">Propagating Node...</p>
+                            <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                            <div className="w-64 space-y-2">
+                               <Progress value={uploadProgress} className="h-1" />
+                               <p className="text-[10px] font-black uppercase tracking-widest">Propagating Node: {uploadProgress}%</p>
+                            </div>
                         </div>
                       ) : form.resumeUrl ? (
                         <div className="flex flex-col items-center gap-4 animate-scale-in">
@@ -590,8 +600,8 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
                               <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">Verified Artifact</p>
                             </div>
                             <button 
-                            onClick={(e) => { e.stopPropagation(); setForm({...form, resumeUrl: '', resumeName: ''}); }}
-                            className="text-[9px] font-black uppercase text-destructive hover:underline mt-2"
+                              onClick={(e) => { e.stopPropagation(); setForm({...form, resumeUrl: '', resumeName: ''}); }}
+                              className="text-[9px] font-black uppercase text-destructive hover:underline mt-2"
                             >
                               Remove Node
                             </button>
@@ -612,10 +622,10 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
                 <div className="space-y-1">
                     {renderFieldLabel('Cover Narrative', 'coverLetter')}
                     <Textarea 
-                    placeholder="Introduce yourself to our orchestrators..." 
-                    value={form.coverLetter} 
-                    onChange={e => setForm({...form, coverLetter: e.target.value})}
-                    className="min-h-[150px] rounded-[2.5rem] p-8 text-sm leading-relaxed bg-secondary/5"
+                      placeholder="Introduce yourself to our orchestrators..." 
+                      value={form.coverLetter} 
+                      onChange={e => setForm({...form, coverLetter: e.target.value})}
+                      className="min-h-[150px] rounded-[2.5rem] p-8 text-sm leading-relaxed bg-secondary/5"
                     />
                 </div>
               </div>
@@ -625,7 +635,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
               <div className="space-y-10 animate-fade-in-up">
                 <Card className="border-none bg-primary/5 border-2 border-primary/20 rounded-[3rem] p-10 space-y-8">
                     <div className="flex items-center gap-4 border-b border-primary/10 pb-6">
-                      <Target className="w-8 h-8 text-primary" />
+                      <TargetIcon className="w-8 h-8 text-primary" />
                       <div className="space-y-1">
                           <h3 className="text-2xl font-black uppercase tracking-tight">Final Registry Audit</h3>
                           <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Verify mission parameters before launch.</p>
@@ -641,7 +651,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
                           </div>
                           <div className="space-y-1">
                             <p className="text-[9px] font-black uppercase text-primary tracking-widest">Experience Mesh</p>
-                            <p className="text-sm font-black uppercase">{form.experience.replace('_', ' ')} • {form.workMode}</p>
+                            <p className="text-sm font-black uppercase">{form.experience?.replace('_', ' ')} • {form.workMode}</p>
                           </div>
                       </div>
                       <div className="space-y-6">
@@ -652,7 +662,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
                           <div className="space-y-1">
                             <p className="text-[9px] font-black uppercase text-primary tracking-widest">Binary Artifact</p>
                             <div className="flex items-center gap-2">
-                                <FileText className="w-4 h-4 text-green-500" />
+                                <FileIcon className="w-4 h-4 text-green-500" />
                                 <span className="text-xs font-bold uppercase truncate">{form.resumeName}</span>
                             </div>
                           </div>
@@ -661,11 +671,11 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
 
                     <div className="space-y-4 pt-6 border-t border-primary/10">
                       <div className="flex items-start gap-4">
-                          <Checkbox id="consent-1" checked={form.agreement} onCheckedChange={c => setForm({...form, agreement: !!c})} />
+                          <Checkbox id="consent-1" checked={form.consent.dataProcessing} onCheckedChange={c => setForm({...form, consent: { ...form.consent, dataProcessing: !!c }})} />
                           <Label htmlFor="consent-1" className="text-[9px] font-black uppercase leading-tight cursor-pointer">I authorize APN WebWorks to clinically process my identity node for recruitment.</Label>
                       </div>
                       <div className="flex items-start gap-4">
-                          <Checkbox id="consent-2" checked={form.consentVerified} onCheckedChange={c => setForm({...form, consentVerified: !!c})} />
+                          <Checkbox id="consent-2" checked={form.consent.privacyPolicy} onCheckedChange={c => setForm({...form, consent: { ...form.consent, privacyPolicy: !!c }})} />
                           <Label htmlFor="consent-2" className="text-[9px] font-black uppercase leading-tight cursor-pointer">I accept the Corporate Privacy Mesh and data retention protocols.</Label>
                       </div>
                     </div>
@@ -695,12 +705,8 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
                 Continue Protocol <ChevronRight className="w-5 h-5" />
               </Button>
             ) : (
-              <Button 
-                onClick={handleFinalSubmit} 
-                disabled={isProcessing === 'submit' || !form.agreement || !form.consentVerified} 
-                className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 rounded-[2rem] font-black uppercase text-sm tracking-widest shadow-[0_20px_50px_rgba(var(--primary),0.3)] bg-primary text-white group"
-              >
-                {isProcessing === 'submit' ? <Loader2 className="w-5 h-5 animate-spin" /> : <SendHorizontal className="w-5 h-5 group-hover:translate-x-1.5 transition-transform" />}
+              <Button onClick={handleFinalSubmit} disabled={isProcessing !== null || !form.consent.dataProcessing || !form.consent.privacyPolicy} className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 rounded-[2rem] font-black uppercase text-sm tracking-widest shadow-[0_20px_50px_rgba(var(--primary),0.3)] bg-primary text-white group">
+                {isProcessing === 'submit' ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <SendHorizontal className="w-5 h-5 group-hover:translate-x-1.5 transition-transform" />}
                 Stabilize Application
               </Button>
             )}
