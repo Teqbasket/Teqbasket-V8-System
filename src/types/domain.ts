@@ -683,6 +683,8 @@ export interface VacancyMetadata {
   location?: string;
   employmentType?: 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'INTERN';
   shortIntro?: string;
+  experienceLevel?: string;
+  deadline?: string;
 }
 
 export interface ManagedContentNode extends BaseEntity {
@@ -874,6 +876,11 @@ export type AutomationTrigger =
   | "TAG_ADDED";
 
 export type AutomationActionType = "CREATE_NOTIFICATION" | "SEND_EMAIL" | "SEND_SMS" | "CREATE_TASK" | "CREATE_DOCUMENT" | "UPDATE_STATUS";
+
+export interface AutomationAction {
+  type: AutomationActionType;
+  params: Record<string, any>;
+}
 
 export interface AutomationAction {
   type: AutomationActionType;

@@ -223,6 +223,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
             { label: 'FAQ Categories', href: '/dashboard/cms/faq-categories', icon: LucideListTodo },
             { label: 'Portfolio', href: '/dashboard/cms/portfolio-registry', icon: LucideBadgeCheck },
             { label: 'Requirements', href: '/dashboard/cms/requirement', icon: LucideClipboardCheck },
+            { label: 'Careers', href: '/dashboard/cms/careers', icon: LucideBriefcase },
           ]
         },
       ]

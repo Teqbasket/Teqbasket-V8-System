@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -158,6 +157,7 @@ import { stabilizeManagedNode, purgeManagedNode, restoreManagedNode } from '@/ap
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
+import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
 import type { ManagedContentNode, ManagedCategory, ManagedStatus } from '@/types/domain';
@@ -300,7 +300,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         badge: 'OUR PORTFOLIO',
         title: 'Finished Projects.<br/><span class="text-apn-cyan">Real Impact.</span>',
         subtitle: 'A gallery of successful projects and digital solutions built for our partners.'
-      }
+      },
+      team: '',
+      workMode: 'REMOTE',
+      location: 'Canada',
+      employmentType: 'FULL_TIME',
+      experienceLevel: '',
+      deadline: ''
     }
   });
 
@@ -498,7 +504,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             badge: 'OUR PORTFOLIO',
             title: 'Finished Projects.<br/><span class="text-apn-cyan">Real Impact.</span>',
             subtitle: 'A gallery of successful projects and digital solutions built for our partners.'
-          }
+          },
+          team: node.metadata?.team || '',
+          workMode: node.metadata?.workMode || 'REMOTE',
+          location: node.metadata?.location || 'Canada',
+          employmentType: node.metadata?.employmentType || 'FULL_TIME',
+          experienceLevel: node.metadata?.experienceLevel || '',
+          deadline: node.metadata?.deadline || ''
         }, 
         seo: {
           title: node.seo?.title || '',
@@ -540,7 +552,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             badge: 'OUR PORTFOLIO',
             title: 'Finished Projects.<br/><span class="text-apn-cyan">Real Impact.</span>',
             subtitle: 'A gallery of successful projects and digital solutions built for our partners.'
-          }
+          },
+          team: '',
+          workMode: 'REMOTE',
+          location: 'Canada',
+          employmentType: 'FULL_TIME',
+          experienceLevel: '',
+          deadline: ''
         }
       });
     }
@@ -717,7 +735,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col h-[90vh]">
+        <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col">
           <header className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex justify-between items-center shrink-0">
             <div className="space-y-1"><Badge variant="outline" className="uppercase font-black text-primary border-primary/20">{(form.category as string)}</Badge><DialogTitle className="text-3xl font-black uppercase">{form.title || 'New Node'}</DialogTitle></div>
             <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)}><LucideX className="w-6 h-6" /></Button>
@@ -726,6 +744,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           <Tabs value={activeFormTab} onValueChange={setActiveFormTab} className="flex-1 flex flex-col overflow-hidden">
             <TabsList className="bg-background/50 border-b border-border/10 rounded-none h-14 px-8 gap-8 shrink-0">
               <TabsTrigger value="general" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">General</TabsTrigger>
+              {form.category === 'VACANCY' && (
+                <TabsTrigger value="vacancy" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Career Parameters</TabsTrigger>
+              )}
               {form.category === 'PORTFOLIO' && (
                 <>
                   <TabsTrigger value="narrative" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Narrative</TabsTrigger>
@@ -752,60 +773,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Title</Label><Input value={form.title || ''} onChange={e => handleTitleChange(e.target.value)} /></div>
                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Slug</Label><Input value={form.slug || ''} onChange={e => setForm({...form, slug: e.target.value})} className="font-mono text-xs" /></div>
                 </div>
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Description</Label><Textarea value={form.description || ''} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[80px]" /></div>
+                <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Description / Summary</Label><Textarea value={form.description || ''} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[80px]" /></div>
                 
-                {(form.category === 'SERVICE' || form.category === 'PACKAGES' || form.category === 'ADDON' || form.category === 'SYSTEM') && (
-                  <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-8 animate-fade-in-up">
-                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><LucideZap className="w-6 h-6 text-primary" /> Technical Parameters</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Standard Investment (Base Price)</Label>
-                          <Input type="number" placeholder="e.g. 1500" value={form.metadata.basePrice || ''} onChange={e => setForm({...form, metadata: {...form.metadata, basePrice: e.target.value}})} className="h-12 rounded-xl font-bold" />
-                       </div>
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visual Icon Node</Label>
-                          <Select value={form.icon} onValueChange={v => setForm({...form, icon: v})}>
-                             <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue /></SelectTrigger>
-                             <SelectContent className="rounded-xl max-h-64">
-                                {Object.entries(ICON_MAP).map(([name, Icon]) => (
-                                  <SelectItem key={name} value={name} className="gap-2">
-                                     <div className="flex items-center gap-3">
-                                        <Icon className="w-4 h-4 text-primary" />
-                                        <span className="text-[10px] font-bold uppercase">{name}</span>
-                                     </div>
-                                  </SelectItem>
-                                ))}
-                             </SelectContent>
-                          </Select>
-                       </div>
-                    </div>
-                    {form.category === 'SERVICE' && (
-                      <div className="space-y-2">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Parent Category</Label>
-                         <Select value={form.metadata.serviceCategoryId} onValueChange={v => setForm({...form, metadata: {...form.metadata, serviceCategoryId: v}})}>
-                            <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue placeholder="Select Category" /></SelectTrigger>
-                            <SelectContent className="rounded-xl">{serviceCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.title.toUpperCase()}</SelectItem>)}</SelectContent>
-                         </Select>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {form.category === 'BLOG' && (
-                  <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-6 animate-fade-in-up">
-                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><LucideFileText className="w-6 h-6 text-primary" /> Blog Parameters</h3>
-                    <div className="space-y-2">
-                       <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Blog Category</Label>
-                       <Select value={form.metadata.blogCategory} onValueChange={v => setForm(prev => ({...prev, metadata: {...prev.metadata, blogCategory: v}}))}>
-                          <SelectTrigger className="h-12 rounded-xl bg-background"><SelectValue /></SelectTrigger>
-                          <SelectContent className="rounded-xl">
-                             {BLOG_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c.toUpperCase()}</SelectItem>)}
-                          </SelectContent>
-                       </Select>
-                    </div>
-                  </div>
-                )}
-
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-4">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Visual Node (Asset)</Label>
@@ -842,6 +811,61 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   </div>
                 </div>
               </TabsContent>
+
+              {form.category === 'VACANCY' && (
+                <TabsContent value="vacancy" className="space-y-10 mt-0 animate-fade-in-up">
+                  <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-10">
+                    <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><LucideBriefcase className="w-6 h-6 text-primary" /> Career Logistics</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Team / Department</Label>
+                          <Input placeholder="e.g. Engineering" value={form.metadata.team || ''} onChange={e => setForm({...form, metadata: {...form.metadata, team: e.target.value}})} />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Geographic Node (Location)</Label>
+                          <Input placeholder="e.g. Toronto, Canada" value={form.metadata.location || ''} onChange={e => setForm({...form, metadata: {...form.metadata, location: e.target.value}})} />
+                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Work Mesh (Mode)</Label>
+                          <Select value={form.metadata.workMode} onValueChange={v => setForm({...form, metadata: {...form.metadata, workMode: v}})}>
+                             <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
+                             <SelectContent className="rounded-xl">
+                                <SelectItem value="REMOTE">REMOTE NODE</SelectItem>
+                                <SelectItem value="HYBRID">HYBRID MESH</SelectItem>
+                                <SelectItem value="IN_PERSON">IN-PERSON PORTAL</SelectItem>
+                             </SelectContent>
+                          </Select>
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Employment Type</Label>
+                          <Select value={form.metadata.employmentType} onValueChange={v => setForm({...form, metadata: {...form.metadata, employmentType: v}})}>
+                             <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
+                             <SelectContent className="rounded-xl">
+                                <SelectItem value="FULL_TIME">FULL TIME</SelectItem>
+                                <SelectItem value="PART_TIME">PART TIME</SelectItem>
+                                <SelectItem value="CONTRACT">CONTRACT</SelectItem>
+                                <SelectItem value="INTERN">INTERNSHIP</SelectItem>
+                             </SelectContent>
+                          </Select>
+                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Experience Expectations</Label>
+                          <Input placeholder="e.g. 5+ Years Senior" value={form.metadata.experienceLevel || ''} onChange={e => setForm({...form, metadata: {...form.metadata, experienceLevel: e.target.value}})} />
+                       </div>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Application Terminus (Deadline)</Label>
+                          <Input type="date" value={form.metadata.deadline || ''} onChange={e => setForm({...form, metadata: {...form.metadata, deadline: e.target.value}})} />
+                       </div>
+                    </div>
+                  </div>
+                </TabsContent>
+              )}
 
               {form.category === 'PACKAGES' && (
                 <TabsContent value="pricing" className="space-y-10 mt-0 animate-fade-in-up">
@@ -947,7 +971,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
 
                     <div className="space-y-6 pt-6 border-t border-border/10">
-                       <div className="flex justify-between items-center"><h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">Monthly Feature Ledger</h4><Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase gap-1.5 h-8"><LucidePlusCircle className="w-3 h-3" /> Add Node</Button></div>
+                       <div className="flex justify-between items-center"><h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Monthly Feature Ledger</h4><Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase gap-1.5 h-8"><LucidePlusCircle className="w-3 h-3" /> Add Node</Button></div>
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           {(form.metadata.features || []).map((feat: string, idx: number) => (
                              <div key={idx} className="flex items-center gap-2 group animate-fade-in-up">
