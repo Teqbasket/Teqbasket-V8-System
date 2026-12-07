@@ -66,14 +66,14 @@ import {
   Shield,
   Smartphone as LucideSmartphone, 
   Star, 
-  Target, 
+  Target as LucideTarget, 
   Terminal, 
   Timer, 
   Trash2, 
   TrendingUp, 
   TrendingDown, 
   TriangleAlert, 
-  Upload, 
+  Upload as LucideUpload, 
   User, 
   UserCheck, 
   Users as LucideUsers, 
@@ -113,7 +113,7 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/tabs';
 import { 
   Select, 
   SelectContent, 
@@ -169,7 +169,7 @@ const ICON_MAP: Record<string, any> = {
   Monitor: LucideMonitor, 
   Smartphone: LucideSmartphone, 
   ShieldCheck: LucideShieldCheck, 
-  Target, 
+  Target: LucideTarget, 
   Box
 };
 
@@ -264,12 +264,31 @@ export default function ProjectDetailNode() {
 
   const [selectedTask, setSelectedTask] = useState<any>(null);
 
-  const resolveDate = (val: any) => {
-    if (!val) return null;
-    if (typeof val.toDate === 'function') return val.toDate();
-    if (val instanceof Date) return val;
-    return new Date(val);
-  };
+  useEffect(() => {
+    if (project) {
+      setForm({
+        title: project.title || '',
+        description: project.description || '',
+        clientId: project.clientId || '',
+        serviceId: project.serviceId || '',
+        image: project.image || '',
+        mobileImage: project.mobileImage || '',
+        liveApplicationUrl: project.liveApplicationUrl || '',
+        caseStudyUrl: project.caseStudyUrl || '',
+        cost: project.cost?.toString() || '0',
+        budget: project.budget?.toString() || '0',
+        startDate: project.startDate ? (project.startDate.toDate ? format(project.startDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.startDate), 'yyyy-MM-dd')) : '',
+        targetDate: project.targetDate ? (project.targetDate.toDate ? format(project.targetDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.targetDate), 'yyyy-MM-dd')) : '',
+        priority: project.priority || 'NORMAL',
+        status: project.status || 'PLANNING',
+        team: project.team || [],
+        technologies: project.technologies || [],
+        internalBudgetItems: project.internalBudgetItems || [],
+        internalEstimatedCost: project.internalEstimatedCost || 0,
+        categoryBudgets: project.categoryBudgets || {}
+      });
+    }
+  }, [project]);
 
   const calculatedProgress = useMemo(() => {
     if (!tasks || tasks.length === 0) return project?.progress || 0;
@@ -289,6 +308,48 @@ export default function ProjectDetailNode() {
     const balance = invoiced - paid;
     return { budget, invoiced, paid, balance, paidPerc: budget > 0 ? (paid / budget) * 100 : 0 };
   }, [project, projectInvoices, projectIncome]);
+
+  const isStaffMember = useMemo(() => permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT'), [permissionsLoaded, profile]);
+
+  const tabList = useMemo(() => [
+    { id: 'overview', label: 'Overview', icon: LucideLayoutGrid },
+    { id: 'timeline', label: 'Timeline', icon: LucideCalendar },
+    { id: 'tasks', label: 'Tasks', icon: ListTodo },
+    { id: 'cases', label: 'Cases', icon: LucideShieldAlert },
+    { id: 'team', label: 'Team', icon: LucideUsers },
+    { id: 'files', label: 'Files', icon: Database },
+    { id: 'blueprint', label: 'Blueprint', icon: FileText },
+    { id: 'finance', label: 'Finance', icon: Wallet, permission: APN_PERMISSIONS.FINANCE_READ },
+    { id: 'invoices', label: 'Invoices', icon: Receipt },
+    { id: 'agreement', label: 'Agreement', icon: FileSignature },
+    { id: 'communication', label: 'Communication', icon: MessageSquare },
+    { id: 'changes', label: 'Changes', icon: History },
+    { id: 'devops', label: 'DevOps', icon: LucideGlobe },
+    { id: 'activity', label: 'Activity', icon: Activity },
+    { id: 'completion', label: 'Completion', icon: LucideRocket },
+  ], []);
+
+  const previewContent = useMemo(() => {
+    let finalHtml = project?.liveHtml || '';
+    if (!finalHtml) return '';
+
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { margin: 0; padding: 40px; font-family: sans-serif; }
+          </style>
+        </head>
+        <body>
+          <div id="apn-node-container">
+            ${finalHtml}
+          </div>
+        </body>
+      </html>
+    `;
+  }, [project?.liveHtml]);
 
   const handleToggleStaff = (uid: string) => {
     setForm((prev: any) => {
@@ -363,32 +424,6 @@ export default function ProjectDetailNode() {
     } finally { setIsProcessing(null); }
   };
 
-  const handleOpenEditDialog = () => {
-    if (!project) return;
-    setForm({
-      title: project.title || '',
-      description: project.description || '',
-      clientId: project.clientId || '',
-      serviceId: project.serviceId || '',
-      image: project.image || '',
-      mobileImage: project.mobileImage || '',
-      liveApplicationUrl: project.liveApplicationUrl || '',
-      caseStudyUrl: project.caseStudyUrl || '',
-      cost: project.cost?.toString() || '0',
-      budget: project.budget?.toString() || '0',
-      startDate: project.startDate ? (project.startDate.toDate ? format(project.startDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.startDate), 'yyyy-MM-dd')) : '',
-      targetDate: project.targetDate ? (project.targetDate.toDate ? format(project.targetDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.targetDate), 'yyyy-MM-dd')) : '',
-      priority: project.priority || 'NORMAL',
-      status: project.status || 'PLANNING',
-      team: project.team || [],
-      technologies: project.technologies || [],
-      internalBudgetItems: project.internalBudgetItems || [],
-      internalEstimatedCost: project.internalEstimatedCost || 0,
-      categoryBudgets: project.categoryBudgets || {}
-    });
-    setIsEditProjectDialogOpen(true);
-  };
-
   const handleUpdateProject = async () => {
     if (!user || !id) return;
     setIsProcessing('save_project');
@@ -447,48 +482,26 @@ export default function ProjectDetailNode() {
     } finally { setIsProcessing(null); }
   };
 
-  // --- IDENTITY MESH & TABS (MOVING UP TO SATISFY HOOKS ORDER) ---
-  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
+  const handleAddBudgetItem = () => {
+    setForm(prev => ({
+      ...prev,
+      internalBudgetItems: [...prev.internalBudgetItems, { id: Math.random().toString(36).slice(2), label: '', amount: '0' }]
+    }));
+  };
 
-  const tabList = [
-    { id: 'overview', label: 'Overview', icon: LucideLayoutGrid },
-    { id: 'timeline', label: 'Timeline', icon: LucideCalendar },
-    { id: 'tasks', label: 'Tasks', icon: ListTodo },
-    { id: 'cases', label: 'Cases', icon: LucideShieldAlert },
-    { id: 'team', label: 'Team', icon: LucideUsers },
-    { id: 'files', label: 'Files', icon: Database },
-    { id: 'blueprint', label: 'Blueprint', icon: FileText },
-    { id: 'finance', label: 'Finance', icon: Wallet, permission: APN_PERMISSIONS.FINANCE_READ },
-    { id: 'invoices', label: 'Invoices', icon: Receipt },
-    { id: 'agreement', label: 'Agreement', icon: FileSignature },
-    { id: 'communication', label: 'Communication', icon: MessageSquare },
-    { id: 'changes', label: 'Changes', icon: History },
-    { id: 'devops', label: 'DevOps', icon: LucideGlobe },
-    { id: 'activity', label: 'Activity', icon: Activity },
-    { id: 'completion', label: 'Completion', icon: LucideRocket },
-  ];
+  const updateBudgetItem = (bid: string, field: string, value: string) => {
+    setForm(prev => ({
+      ...prev,
+      internalBudgetItems: prev.internalBudgetItems.map(item => item.id === bid ? { ...item, [field]: value } : item)
+    }));
+  };
 
-  const previewContent = useMemo(() => {
-    let finalHtml = project?.liveHtml || '';
-    if (!finalHtml) return '';
-
-    return `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { margin: 0; padding: 40px; font-family: sans-serif; }
-          </style>
-        </head>
-        <body>
-          <div id="apn-node-container">
-            ${finalHtml}
-          </div>
-        </body>
-      </html>
-    `;
-  }, [project?.liveHtml]);
+  const removeBudgetItem = (bid: string) => {
+    setForm(prev => ({
+      ...prev,
+      internalBudgetItems: prev.internalBudgetItems.filter(item => item.id !== bid)
+    }));
+  };
 
   if (projectLoading || !permissionsLoaded || !hasMounted) {
      return (
@@ -1036,321 +1049,308 @@ export default function ProjectDetailNode() {
               </div>
            </Card>
         </TabsContent>
-      </Tabs>
-      
-      <div className="pt-24 text-center space-y-8 opacity-30 select-none border-t border-border/20">
-         <LucideShieldCheck className="w-10 h-10 text-primary mx-auto" />
-         <div className="space-y-2">
-            <p className="text-[10px] font-black uppercase tracking-[0.6em] px-4 leading-loose">
-               APN BUSINESS OS • GLOBAL MISSION HUB • REGISTRY NODE 01 • SECURE IDENTITY MESH
-            </p>
-            <div className="flex justify-center gap-8 text-[8px] font-black uppercase tracking-[0.2em] opacity-60">
-               <span>PROTO: V8.5.1</span>
-               <span>AUTH: RBAC_ENFORCED</span>
-               <span>MESH: PRODUCTION_KERNEL</span>
-            </div>
-         </div>
-      </div>
 
-      <Dialog open={isTaskDialogOpen} onOpenChange={(open) => {
-        setIsTaskDialogOpen(open);
-        if (!open) setSelectedTask(null);
-      }}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
-          <header className="p-8 md:p-12 border-b bg-background flex justify-between items-center shrink-0">
-             <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-border/50">
-                   <LucideClipboardList className="w-7 h-7 text-foreground" />
-                </div>
-                <div>
-                   <DialogTitle className="text-2xl font-black uppercase tracking-tight font-headline">
-                      {selectedTask ? 'Modify Task Node' : 'Task Ingestion Hub'}
-                   </DialogTitle>
-                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Stabilize technical node for {project?.title || 'Registry'}.</p>
-                </div>
-             </div>
-             <Button variant="ghost" size="icon" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-10 w-10"><LucideX className="h-6 w-6" /></Button>
-          </header>
+        {/* DIALOGS MESH */}
+        <Dialog open={isTaskDialogOpen} onOpenChange={(open) => {
+          setIsTaskDialogOpen(open);
+          if (!open) setSelectedTask(null);
+        }}>
+          <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
+            <header className="p-8 md:p-12 border-b bg-background flex justify-between items-center shrink-0">
+               <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-border/50">
+                     <LucideClipboardList className="w-7 h-7 text-foreground" />
+                  </div>
+                  <div>
+                     <DialogTitle className="text-2xl font-black uppercase tracking-tight font-headline">
+                        {selectedTask ? 'Modify Task Node' : 'Task Ingestion Hub'}
+                     </DialogTitle>
+                     <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Stabilize technical node for {project?.title || 'Registry'}.</p>
+                  </div>
+               </div>
+               <Button variant="ghost" size="icon" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-10 w-10"><LucideX className="h-6 w-6" /></Button>
+            </header>
 
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-12">
-             <div className="space-y-8">
-                <div className="flex items-center gap-3"><LucideLayoutGrid className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Task Information</h3></div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase opacity-60">Task ID Preview</Label>
-                      <Input value={selectedTask?.displayId || (project?.displayId ? `${project.displayId}-TSK-${tasks.length + 1}` : 'INITIALIZING')} disabled className="h-11 bg-secondary/10 border-border/50 font-mono text-[10px] font-black uppercase text-primary/60" />
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase text-primary">Task Title <span className="text-destructive">*</span></Label>
-                      <Input placeholder="Enter task title" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-11 rounded-xl bg-background border-border shadow-inner" />
-                   </div>
-                </div>
-
-                <div className="space-y-3">
-                   <Label className="text-[10px] font-black uppercase text-primary">Description <span className="text-destructive">*</span></Label>
-                   <Textarea 
-                      placeholder="Provide detailed technical narrative..." 
-                      value={form.description}
-                      onChange={e => setForm({...form, description: e.target.value})}
-                      className="min-h-[120px] rounded-3xl"
-                   />
-                </div>
-             </div>
-
-             <div className="space-y-8 pt-8 border-t border-border/10">
-                <div className="flex items-center gap-3"><LucideZap className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Linkage & Scope</h3></div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-                   <div className="space-y-4">
-                      <Label className="text-[10px] font-black uppercase opacity-60">Personnel Assignees <span className="text-destructive">*</span></Label>
-                      <div className="p-4 rounded-2xl bg-secondary/10 border border-border/50 space-y-4">
-                         <div className="flex flex-wrap gap-2">
-                            {form.assignees.map(uid => (
-                              <Badge key={uid} variant="secondary" className="bg-background rounded-lg border border-border/50 px-2 py-1 gap-2 text-[9px] font-black">
-                                 {staffMembers.find(s => s.uid === uid || s.id === uid)?.name}
-                                 <LucideX className="w-3 h-3 cursor-pointer hover:text-destructive" onClick={() => handleToggleStaff(uid)} />
-                              </Badge>
-                            ))}
-                         </div>
-                         <Select onValueChange={handleToggleStaff}>
-                            <SelectTrigger className="h-10 bg-background rounded-xl"><div className="flex items-center gap-2"><LucideUsers className="w-3.5 h-3.5 opacity-40" /><span>Add Personnel...</span></div></SelectTrigger>
-                            <SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.id || s.uid} value={s.uid || s.id}>{s.name}</SelectItem>)}</SelectContent>
-                         </Select>
-                      </div>
-                   </div>
-                   <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Priority</Label><Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem></SelectContent></Select></div>
-                      <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Status</Label><Select value={form.status} onValueChange={v => setForm({...form, status: v})}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{['TODO', 'IN_PROGRESS', 'DONE'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
-                   </div>
-                </div>
-             </div>
-          </div>
-
-          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0">
-             <Button variant="outline" onClick={() => setIsTaskDialogOpen(false)} className="rounded-2xl h-14 px-10">CANCEL</Button>
-             <Button onClick={handleSaveTask} disabled={isProcessing === 'save_task'} className="px-16 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-4">
-                {isProcessing === 'save_task' ? <LucideLoader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
-                {selectedTask ? 'UPDATE TASK' : 'STABILIZE TASK'}
-             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
-         <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 shadow-3xl">
-           <DialogHeader className="space-y-4 text-center">
-              <div className="w-20 h-20 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto shadow-inner">
-                 <LucideShieldAlert className="w-10 h-10 text-destructive" />
-              </div>
-              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Discovery Incident</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Record a bug, update, or post-handover request.</DialogDescription>
-           </DialogHeader>
-
-           <div className="py-8 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Case Title</Label>
-                 <Input placeholder="e.g. Navigation Mesh Misalignment" className="h-12 rounded-xl font-bold" />
-              </div>
-              <div className="grid grid-cols-2 gap-8">
-                 <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Type</Label>
-                    <Select defaultValue="BUG">
-                       <SelectTrigger className="h-11 rounded-xl bg-secondary/10"><SelectValue /></SelectTrigger>
-                       <SelectContent className="rounded-xl">
-                          <SelectItem value="BUG">BUG (Anomaly)</SelectItem>
-                          <SelectItem value="SUPPORT">SUPPORT (Discovery)</SelectItem>
-                          <SelectItem value="UPDATE">UPDATE (Recalibration)</SelectItem>
-                          <SelectItem value="FEATURE_REQUEST">FEATURE REQUEST</SelectItem>
-                       </SelectContent>
-                    </Select>
-                 </div>
-                 <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Priority</Label>
-                    <Select defaultValue="NORMAL">
-                       <SelectTrigger className="h-11 rounded-xl bg-secondary/10"><SelectValue /></SelectTrigger>
-                       <SelectContent className="rounded-xl">
-                          <SelectItem value="LOW">LOW</SelectItem>
-                          <SelectItem value="NORMAL">NORMAL</SelectItem>
-                          <SelectItem value="HIGH">HIGH</SelectItem>
-                          <SelectItem value="CRITICAL">CRITICAL</SelectItem>
-                       </SelectContent>
-                    </Select>
-                 </div>
-              </div>
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label>
-                 <Textarea placeholder="Define the anomaly or requirement..." className="min-h-[120px] rounded-3xl bg-secondary/5" />
-              </div>
-           </div>
-
-           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
-              <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
-              <Button className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">
-                 Initialize Discovery Case
-              </Button>
-           </DialogFooter>
-         </DialogContent>
-      </Dialog>
-
-      <Dialog open={isEditProjectDialogOpen} onOpenChange={setIsEditProjectDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 h-[90vh] flex flex-col">
-          <DialogHeader className="space-y-4 shrink-0"><DialogTitle className="text-3xl font-black uppercase tracking-tight">Modify Mission</DialogTitle></DialogHeader>
-          <div className="flex-1 py-6 space-y-10 overflow-y-auto custom-scrollbar pr-4">
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                <div className="space-y-6">
-                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Title</Label><Input value={form.title || ''} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
-                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description</Label><Textarea value={form.description || ''} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
-                   <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Start Date</Label><Input type="date" value={form.startDate || ''} onChange={e => setForm({...form, startDate: e.target.value})} /></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Target Date</Label><Input type="date" value={form.targetDate || ''} onChange={e => setForm({...form, targetDate: e.target.value})} /></div></div>
-                   
-                   <div className="space-y-4 pt-6">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
-                       <LucideBinary className="w-4 h-4" /> Technical Stack Mesh
-                    </Label>
-                    <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
-                       {techStack.map(tech => {
-                         const isSelected = form.technologies.includes(tech.id);
-                         const IconComp = ICON_MAP[tech.icon || 'Code'] || LucideCode;
-                         return (
-                          <div 
-                            key={tech.id} 
-                            onClick={() => toggleTechnology(tech.id)} 
-                            className={cn(
-                              "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
-                              isSelected ? "bg-accent/5 border-accent/40" : "border-transparent hover:bg-background"
-                            )}
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                               <div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center shrink-0">
-                                  <IconComp className="w-4 h-4 text-primary/60" />
-                                </div>
-                               <span className="text-[10px] font-black uppercase truncate">{tech.title}</span>
-                            </div>
-                            <Checkbox checked={isSelected || false} onCheckedChange={() => toggleTechnology(tech.id)} />
-                          </div>
-                         );
-                       })}
-                    </div>
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-12">
+               <div className="space-y-8">
+                  <div className="flex items-center gap-3"><LucideLayoutGrid className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Task Information</h3></div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase opacity-60">Task ID Preview</Label>
+                        <Input value={selectedTask?.displayId || (project?.displayId ? `${project.displayId}-TSK-${tasks.length + 1}` : 'INITIALIZING')} disabled className="h-11 bg-secondary/10 border-border/50 font-mono text-[10px] font-black uppercase text-primary/60" />
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase text-primary">Task Title <span className="text-destructive">*</span></Label>
+                        <Input placeholder="Enter task title" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-11 rounded-xl bg-background border-border shadow-inner" />
+                     </div>
                   </div>
 
-                  <div className="space-y-4 pt-6">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
-                    <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
-                       {staffMembers.map(member => {
-                         const uid = member.uid || member.id;
-                         const isSelected = form.team.includes(uid);
-                         return (
-                          <div 
-                            key={uid} 
-                            onClick={() => toggleStaffMember(uid)} 
-                            className={cn(
-                              "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
-                              isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background"
-                            )}
-                          >
-                            <div className="flex items-center gap-3">
-                               <Avatar className="h-8 w-8 border border-border/50">
-                                  <AvatarImage src={member.photoURL} />
-                                  <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
-                               </Avatar>
-                               <div className="min-w-0">
-                                  <p className="text-[10px] font-black uppercase truncate">{member.name}</p>
-                                  <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.description}</p>
-                               </div>
-                            </div>
-                            <Checkbox checked={isSelected || false} onCheckedChange={() => toggleStaffMember(uid)} />
-                          </div>
-                         );
-                       })}
-                    </div>
+                  <div className="space-y-3">
+                     <Label className="text-[10px] font-black uppercase text-primary">Description <span className="text-destructive">*</span></Label>
+                     <Textarea 
+                        placeholder="Provide detailed technical narrative..." 
+                        value={form.description}
+                        onChange={e => setForm({...form, description: e.target.value})}
+                        className="min-h-[120px] rounded-3xl"
+                     />
                   </div>
-                </div>
-                <div className="space-y-8">
-                   <div className="space-y-4">
-                      <Label className="text-[10px] font-black uppercase text-primary ml-1">Live Metadata</Label>
-                      <div className="space-y-4 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
-                        <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Application URL</Label><Input value={form.liveApplicationUrl || ''} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} /></div>
-                        <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Case Study</Label><Input value={form.caseStudyUrl || ''} onChange={e => setForm({...form, caseStudyUrl: e.target.value})} /></div>
-                      </div>
-                   </div>
-                   <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Status Protocol</Label><Select value={form.status || 'PLANNING'} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{PROJECT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
-                   <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label><Select value={form.priority || 'NORMAL'} onValueChange={(v: any) => setForm({...form, priority: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem><SelectItem value="URGENT">URGENT</SelectItem></SelectContent></Select></div>
-                   
-                   <div className="space-y-6 pt-6 border-t border-border/20">
-                     <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><LucideMonitorCheck className="w-4 h-4" /> Visual Portals</h3>
+               </div>
+
+               <div className="space-y-8 pt-8 border-t border-border/10">
+                  <div className="flex items-center gap-3"><LucideZap className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Linkage & Scope</h3></div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
                      <div className="space-y-4">
-                        <div className="p-6 bg-secondary/5 rounded-[2rem] border border-border/50 space-y-4">
-                           <Label className="text-[9px] font-black uppercase opacity-60">Identity Visual (Logo)</Label>
-                           <div className="flex items-center gap-6">
-                              <div className="relative w-16 h-16 bg-background rounded-2xl border border-border/50 overflow-hidden flex items-center justify-center">
-                                 {((localPreview || form.image)) ? <img src={normalizeStorageUrl(localPreview || form.image)} alt="" className="w-full h-full object-cover" /> : <LucideMonitor className="w-6 h-6 opacity-20" />}
-                                 {uploadProgress > 0 && uploadState === 'desktop' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><LucideLoader2 className="w-4 h-4 animate-spin text-primary" /></div>}
-                              </div>
-                              <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
-                                 <LucideUpload className="w-3.5 h-3.5" /> Desktop Port
-                              </Button>
-                              <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'DESKTOP')} />
+                        <Label className="text-[10px] font-black uppercase opacity-60">Personnel Assignees <span className="text-destructive">*</span></Label>
+                        <div className="p-4 rounded-2xl bg-secondary/10 border border-border/50 space-y-4">
+                           <div className="flex flex-wrap gap-2">
+                              {form.assignees.map(uid => (
+                                <Badge key={uid} variant="secondary" className="bg-background rounded-lg border border-border/50 px-2 py-1 gap-2 text-[9px] font-black">
+                                   {staffMembers.find(s => s.uid === uid || s.id === uid)?.name}
+                                   <LucideX className="w-3 h-3 cursor-pointer hover:text-destructive" onClick={() => handleToggleStaff(uid)} />
+                                </Badge>
+                              ))}
                            </div>
+                           <Select onValueChange={handleToggleStaff}>
+                              <SelectTrigger className="h-10 bg-background rounded-xl"><div className="flex items-center gap-2"><LucideUsers className="w-3.5 h-3.5 opacity-40" /><span>Add Personnel...</span></div></SelectTrigger>
+                              <SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.id || s.uid} value={s.uid || s.id}>{s.name}</SelectItem>)}</SelectContent>
+                           </Select>
                         </div>
                      </div>
+                     <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Priority</Label><Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem></SelectContent></Select></div>
+                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Status</Label><Select value={form.status} onValueChange={v => setForm({...form, status: v})}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{['TODO', 'IN_PROGRESS', 'DONE'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
+                     </div>
+                </div>
+               </div>
+            </div>
+
+            <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0">
+               <Button variant="outline" onClick={() => setIsTaskDialogOpen(false)} className="rounded-2xl h-14 px-10">CANCEL</Button>
+               <Button onClick={handleSaveTask} disabled={isProcessing === 'save_task'} className="px-16 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-4">
+                  {isProcessing === 'save_task' ? <LucideLoader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
+                  {selectedTask ? 'UPDATE TASK' : 'STABILIZE TASK'}
+               </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={isCaseDialogOpen} onOpenChange={setIsCaseDialogOpen}>
+           <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 shadow-3xl">
+             <DialogHeader className="space-y-4 text-center">
+                <div className="w-20 h-20 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto shadow-inner">
+                   <LucideShieldAlert className="w-10 h-10 text-destructive" />
+                </div>
+                <DialogTitle className="text-3xl font-black uppercase tracking-tight">Discovery Incident</DialogTitle>
+                <DialogDescription className="text-lg font-medium text-center">Record a bug, update, or post-handover request.</DialogDescription>
+             </DialogHeader>
+
+             <div className="py-8 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase text-primary ml-1">Case Title</Label>
+                   <Input placeholder="e.g. Navigation Mesh Misalignment" className="h-12 rounded-xl font-bold" />
+                </div>
+                <div className="grid grid-cols-2 gap-8">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Type</Label>
+                      <Select defaultValue="BUG">
+                         <SelectTrigger className="h-11 rounded-xl bg-secondary/10"><SelectValue /></SelectTrigger>
+                         <SelectContent className="rounded-xl">
+                            <SelectItem value="BUG">BUG (Anomaly)</SelectItem>
+                            <SelectItem value="SUPPORT">SUPPORT (Discovery)</SelectItem>
+                            <SelectItem value="UPDATE">UPDATE (Recalibration)</SelectItem>
+                            <SelectItem value="FEATURE_REQUEST">FEATURE REQUEST</SelectItem>
+                         </SelectContent>
+                      </Select>
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60 ml-1">Priority</Label>
+                      <Select defaultValue="NORMAL">
+                         <SelectTrigger className="h-11 rounded-xl bg-secondary/10"><SelectValue /></SelectTrigger>
+                         <SelectContent className="rounded-xl">
+                            <SelectItem value="LOW">LOW</SelectItem>
+                            <SelectItem value="NORMAL">NORMAL</SelectItem>
+                            <SelectItem value="HIGH">HIGH</SelectItem>
+                            <SelectItem value="CRITICAL">CRITICAL</SelectItem>
+                         </SelectContent>
+                      </Select>
                    </div>
                 </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase text-primary ml-1">Narrative Description</Label>
+                   <Textarea placeholder="Define the anomaly or requirement..." className="min-h-[120px] rounded-3xl bg-secondary/5" />
+                </div>
              </div>
-          </div>
-          <DialogFooter className="pt-8 border-t border-border/20 shrink-0"><Button variant="ghost" onClick={() => setIsEditProjectDialogOpen(false)} className="rounded-xl">Cancel</Button><Button onClick={handleUpdateProject} disabled={isProcessing === 'save_project' || uploadProgress > 0} className="px-16 shadow-2xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs">Save Changes</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
 
-      <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-        <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
-           <DialogHeader className="text-center space-y-4">
-              <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
-                 <LucideRocket className="w-10 h-10 text-primary animate-pulse" />
-              </div>
-              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Finalize Mission</DialogTitle>
-              <DialogDescription className="text-lg font-medium text-center">Establish the terminal production parameters for the registry.</DialogDescription>
-           </DialogHeader>
+             <DialogFooter className="pt-8 border-t border-border/20 gap-3">
+                <Button variant="ghost" onClick={() => setIsCaseDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
+                <Button className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">
+                   Initialize Discovery Case
+                </Button>
+             </DialogFooter>
+           </DialogContent>
+        </Dialog>
 
-           <div className="py-8 space-y-8">
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Live Production URL <span className="text-destructive">*</span></Label>
-                 <div className="relative group">
-                    <LucideGlobe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40 group-focus-within:text-primary" />
-                    <Input placeholder="https://..." value={completionForm.productionUrl} onChange={e => setCompletionForm({...completionForm, productionUrl: e.target.value})} className="h-12 pl-12 rounded-xl font-mono text-xs" />
-                 </div>
-              </div>
-
-              <div className="space-y-4">
-                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Final Project Visual (Logo)</Label>
-                 <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
-                    <div className="relative w-20 h-20 bg-background rounded-2xl border border-border/50 overflow-hidden flex items-center justify-center">
-                       {(completionForm.image || project?.image) ? <img src={normalizeStorageUrl(completionForm.image || project?.image)} alt="" className="w-full h-full object-cover" /> : <ImageIcon className="w-6 h-6 opacity-20" />}
-                       {uploadProgress > 0 && uploadState === 'completion' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><LucideLoader2 className="w-4 h-4 animate-spin text-primary" /></div>}
+        <Dialog open={isEditProjectDialogOpen} onOpenChange={setIsEditProjectDialogOpen}>
+          <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 h-[90vh] flex flex-col">
+            <DialogHeader className="space-y-4 shrink-0"><DialogTitle className="text-3xl font-black uppercase tracking-tight">Modify Mission</DialogTitle></header>
+            <div className="flex-1 py-6 space-y-10 overflow-y-auto custom-scrollbar pr-4">
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                  <div className="space-y-6">
+                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Title</Label><Input value={form.title || ''} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
+                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description</Label><Textarea value={form.description || ''} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
+                     <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Start Date</Label><Input type="date" value={form.startDate || ''} onChange={e => setForm({...form, startDate: e.target.value})} /></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Target Date</Label><Input type="date" value={form.targetDate || ''} onChange={e => setForm({...form, targetDate: e.target.value})} /></div></div>
+                     
+                     <div className="space-y-4 pt-6">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
+                         <LucideBinary className="w-4 h-4" /> Technical Stack Mesh
+                      </Label>
+                      <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
+                         {techStack.map(tech => {
+                           const isSelected = form.technologies.includes(tech.id);
+                           const IconComp = ICON_MAP[tech.icon || 'Code'] || LucideCode;
+                           return (
+                            <div 
+                              key={tech.id} 
+                              onClick={() => toggleTechnology(tech.id)} 
+                              className={cn(
+                                "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
+                                isSelected ? "bg-accent/5 border-accent/40" : "border-transparent hover:bg-background"
+                              )}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                 <div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center shrink-0">
+                                    <IconComp className="w-4 h-4 text-primary/60" />
+                                  </div>
+                                 <span className="text-[10px] font-black uppercase truncate">{tech.title}</span>
+                              </div>
+                              <Checkbox checked={isSelected || false} onCheckedChange={() => toggleTechnology(tech.id)} />
+                            </div>
+                           );
+                         })}
+                      </div>
                     </div>
-                    <Button variant="outline" size="sm" onClick={() => completionImageInputRef.current?.click()} className="h-10 px-6 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
-                       <LucideUpload className="w-3.5 h-3.5" /> Upload Final
-                    </Button>
-                    <input type="file" ref={completionImageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'COMPLETION')} />
-                 </div>
-              </div>
 
-              <div className="p-6 bg-orange-500/5 rounded-[2rem] border border-orange-500/20 flex gap-4">
-                 <LucideInfo className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
-                 <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
-                    Terminus protocol active. This action will trigger final report generation and reputation capture requests. Registry status will be updated to COMPLETED.
-                 </p>
-              </div>
-           </div>
+                    <div className="space-y-4 pt-6">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
+                      <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
+                         {staffMembers.map(member => {
+                           const uid = member.uid || member.id;
+                           const isSelected = form.team.includes(uid);
+                           return (
+                            <div 
+                              key={uid} 
+                              onClick={() => toggleStaffMember(uid)} 
+                              className={cn(
+                                "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
+                                isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background"
+                              )}
+                            >
+                              <div className="flex items-center gap-3">
+                                 <Avatar className="h-8 w-8 border border-border/50">
+                                    <AvatarImage src={member.photoURL} />
+                                    <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                                 </Avatar>
+                                 <div className="min-w-0">
+                                    <p className="text-[10px] font-black uppercase truncate">{member.name}</p>
+                                    <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.description}</p>
+                                 </div>
+                              </div>
+                              <Checkbox checked={isSelected || false} onCheckedChange={() => toggleStaffMember(uid)} />
+                            </div>
+                           );
+                         })}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-8">
+                     <div className="space-y-4">
+                        <Label className="text-[10px] font-black uppercase text-primary ml-1">Live Metadata</Label>
+                        <div className="space-y-4 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                          <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Application URL</Label><Input value={form.liveApplicationUrl || ''} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} /></div>
+                          <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Case Study</Label><Input value={form.caseStudyUrl || ''} onChange={e => setForm({...form, caseStudyUrl: e.target.value})} /></div>
+                        </div>
+                     </div>
+                     <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Status Protocol</Label><Select value={form.status || 'PLANNING'} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{PROJECT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
+                     <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label><Select value={form.priority || 'NORMAL'} onValueChange={(v: any) => setForm({...form, priority: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem><SelectItem value="URGENT">URGENT</SelectItem></SelectContent></Select></div>
+                     
+                     <div className="space-y-6 pt-6 border-t border-border/20">
+                       <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><LucideMonitorCheck className="w-4 h-4" /> Visual Portals</h3>
+                       <div className="space-y-4">
+                          <div className="p-6 bg-secondary/5 rounded-[2rem] border border-border/50 space-y-4">
+                             <Label className="text-[9px] font-black uppercase opacity-60">Identity Visual (Logo)</Label>
+                             <div className="flex items-center gap-6">
+                                <div className="relative w-16 h-16 bg-background rounded-2xl border border-border/50 overflow-hidden flex items-center justify-center">
+                                   {((localPreview || form.image)) ? <img src={normalizeStorageUrl(localPreview || form.image)} alt="" className="w-full h-full object-cover" /> : <LucideMonitor className="w-6 h-6 opacity-20" />}
+                                   {uploadProgress > 0 && uploadState === 'desktop' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><LucideLoader2 className="w-4 h-4 animate-spin text-primary" /></div>}
+                                </div>
+                                <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
+                                   <LucideUpload className="w-3.5 h-3.5" /> Desktop Port
+                                </Button>
+                                <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'DESKTOP')} />
+                             </div>
+                          </div>
+                       </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+            <DialogFooter className="pt-8 border-t border-border/20 shrink-0"><Button variant="ghost" onClick={() => setIsEditProjectDialogOpen(false)} className="rounded-xl">Cancel</Button><Button onClick={handleUpdateProject} disabled={isProcessing === 'save_project' || uploadProgress > 0} className="px-16 shadow-2xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs">Save Changes</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
 
-           <DialogFooter className="gap-3">
-              <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} disabled={isProcessing === 'finalize'} className="rounded-xl h-12 px-8">Abort</Button>
-              <Button onClick={handleFinalizeProject} disabled={isProcessing === 'finalize' || !completionForm.productionUrl || uploadProgress > 0} className="flex-1 shadow-3xl h-12 rounded-xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3">
-                 {isProcessing === 'finalize' ? <LucideLoader2 className="w-4 h-4 animate-spin" /> : <LucideCheckCircle2 className="w-4 h-4" />}
-                 Execute Finalization
-              </Button>
-           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+        <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
+          <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
+             <DialogHeader className="text-center space-y-4">
+                <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
+                   <LucideRocket className="w-10 h-10 text-primary animate-pulse" />
+                </div>
+                <DialogTitle className="text-3xl font-black uppercase tracking-tight">Finalize Mission</DialogTitle>
+                <DialogDescription className="text-lg font-medium text-center">Establish the terminal production parameters for the registry.</DialogDescription>
+             </DialogHeader>
+
+             <div className="py-8 space-y-8">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase text-primary ml-1">Live Production URL <span className="text-destructive">*</span></Label>
+                   <div className="relative group">
+                      <LucideGlobe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40 group-focus-within:text-primary" />
+                      <Input placeholder="https://..." value={completionForm.productionUrl} onChange={e => setCompletionForm({...completionForm, productionUrl: e.target.value})} className="h-12 pl-12 rounded-xl font-mono text-xs" />
+                   </div>
+                </div>
+
+                <div className="space-y-4">
+                   <Label className="text-[10px] font-black uppercase text-primary ml-1">Final Project Visual (Logo)</Label>
+                   <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                      <div className="relative w-20 h-20 bg-background rounded-2xl border border-border/50 overflow-hidden flex items-center justify-center">
+                         {(completionForm.image || project?.image) ? <img src={normalizeStorageUrl(completionForm.image || project?.image)} alt="" className="w-full h-full object-cover" /> : <ImageIcon className="w-6 h-6 opacity-20" />}
+                         {uploadProgress > 0 && uploadState === 'completion' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><LucideLoader2 className="w-4 h-4 animate-spin text-primary" /></div>}
+                      </div>
+                      <Button variant="outline" size="sm" onClick={() => completionImageInputRef.current?.click()} className="h-10 px-6 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
+                         <LucideUpload className="w-3.5 h-3.5" /> Upload Final
+                      </Button>
+                      <input type="file" ref={completionImageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'COMPLETION')} />
+                   </div>
+                </div>
+
+                <div className="p-6 bg-orange-500/5 rounded-[2rem] border border-orange-500/20 flex gap-4">
+                   <LucideInfo className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
+                   <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
+                      Terminus protocol active. This action will trigger final report generation and reputation capture requests. Registry status will be updated to COMPLETED.
+                   </p>
+                </div>
+             </div>
+
+             <DialogFooter className="gap-3">
+                <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} disabled={isProcessing === 'finalize'} className="rounded-xl h-12 px-8">Abort</Button>
+                <Button onClick={handleFinalizeProject} disabled={isProcessing === 'finalize' || !completionForm.productionUrl || uploadProgress > 0} className="flex-1 shadow-3xl h-12 rounded-xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3">
+                   {isProcessing === 'finalize' ? <LucideLoader2 className="w-4 h-4 animate-spin" /> : <LucideCheckCircle2 className="w-4 h-4" />}
+                   Execute Finalization
+                </Button>
+             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
 }
+
