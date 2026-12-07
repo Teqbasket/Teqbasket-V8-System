@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -217,6 +216,9 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const [replyTo, setReplyTo] = useState<any>(null);
   const [isSearchingMessages, setIsSearchingMessages] = useState(false);
   
+  // NEW: Technical Orchestration Processing Node
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
+
   // New Chat Dialog State
   const [isNewChatDialogOpen, setIsNewChatDialogOpen] = useState(false);
   const [newChatForm, setNewChatForm] = useState({
