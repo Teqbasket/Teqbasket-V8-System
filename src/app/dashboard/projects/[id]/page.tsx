@@ -24,9 +24,7 @@ import {
   Clock, 
   Cloud, 
   Code as LucideCode, 
-  CreditCard, 
   Database, 
-  DollarSign, 
   Download, 
   Edit3 as LucideEdit3, 
   ExternalLink, 
@@ -34,14 +32,14 @@ import {
   File as FileIcon, 
   FileCheck, 
   FileEdit, 
-  FileSearch, 
+  FileSearch as LucideFileSearch, 
   FileText, 
   Globe as LucideGlobe, 
   History, 
   Layout, 
   LayoutGrid as LucideLayoutGrid, 
-  Link as LucideLinkIcon, 
   Layers,
+  Link as LucideLinkIcon, 
   ListTodo as LucideListTodo, 
   Lock, 
   Loader2 as LucideLoader2, 
@@ -181,8 +179,8 @@ export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
   const router = useRouter();
-  const { user } = useUser();
   const { toast } = useToast();
+  const { user } = useUser();
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
 
   const [activeTab, setActiveTab] = useState('overview');
@@ -310,6 +308,12 @@ export default function ProjectDetailNode() {
     { id: 'activity', label: 'Activity', icon: Activity },
     { id: 'completion', label: 'Completion', icon: LucideRocket },
   ], [hasPermission]);
+
+  const previewContent = useMemo(() => {
+    let finalHtml = project?.liveHtml || '';
+    if (!finalHtml) return '';
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:0;}</style></head><body>${finalHtml}</body></html>`;
+  }, [project?.liveHtml]);
 
   const calculatedProgress = useMemo(() => {
     if (!tasks || tasks.length === 0) return project?.progress || 0;
@@ -688,14 +692,13 @@ export default function ProjectDetailNode() {
                           <TableCell className="text-center text-[10px] font-bold opacity-60 uppercase">{t.dueDate ? format(new Date(t.dueDate), 'MMM dd') : 'TBD'}</TableCell>
                           <TableCell className="text-right pr-10">
                              <div className="flex justify-end gap-2">
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
+                                <button 
                                   onClick={() => handleEditTaskNode(t)} 
-                                  className="h-8 w-8 rounded-lg text-primary hover:bg-primary/10"
+                                  className="p-2 rounded-xl hover:bg-primary/10 text-primary transition-all"
+                                  title="View Task Node"
                                 >
-                                   <Eye className="w-4 h-4" />
-                                </Button>
+                                   <Eye className="w-5 h-5" />
+                                </button>
                              </div>
                           </TableCell>
                        </TableRow>
@@ -1308,7 +1311,7 @@ export default function ProjectDetailNode() {
                 <div className="space-y-4">
                    <Label className="text-[10px] font-black uppercase text-primary ml-1">Final Project Visual (Logo)</Label>
                    <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
-                      <div className="relative w-20 h-20 bg-background rounded-2xl border border-border/50 overflow-hidden flex items-center justify-center">
+                      <div className="relative w-20 h-20 bg-background rounded-2xl border border-border/50 overflow-hidden flex items-center justify-center shadow-inner">
                          {(completionForm.image || project?.image) ? <img src={normalizeStorageUrl(completionForm.image || project?.image)} alt="" className="w-full h-full object-cover" /> : <ImageIcon className="w-6 h-6 opacity-20" />}
                          {uploadProgress > 0 && uploadState === 'completion' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><LucideLoader2 className="w-4 h-4 animate-spin text-primary" /></div>}
                       </div>
