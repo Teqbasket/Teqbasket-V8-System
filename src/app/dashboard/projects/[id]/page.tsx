@@ -43,6 +43,7 @@ import {
   Layout, 
   LayoutGrid, 
   Link as LinkIcon, 
+  Layers,
   ListTodo, 
   Lock, 
   Loader2, 
@@ -604,7 +605,7 @@ export default function ProjectDetailNode() {
                  </div>
                  <div className="space-y-6">
                     <h4 className="text-sm font-black uppercase tracking-widest text-accent flex items-center gap-2"><Monitor className="w-4 h-4" /> Infrastructure</h4>
-                    <div className="p-6 bg-secondary/5 rounded-3xl border border-border/50">
+                    <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50">
                        <p className="text-[8px] font-black uppercase opacity-40 mb-1">Production URL</p>
                        <p className="font-mono text-xs font-bold truncate text-primary">{project.productionUrl || 'NOT INITIALIZED'}</p>
                     </div>
