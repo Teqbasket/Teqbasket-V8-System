@@ -205,6 +205,34 @@ export interface LeaveRequest extends BaseEntity {
 }
 
 // =========================================================================
+// RECRUITMENT MESH
+// =========================================================================
+
+export type ApplicationStatus = 'PENDING' | 'REVIEWED' | 'INTERVIEW' | 'REJECTED' | 'HIRED';
+
+export interface JobApplication extends BaseEntity {
+  vacancyId: string;
+  vacancyTitle: string;
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  workMode: 'REMOTE' | 'HYBRID' | 'IN_PERSON';
+  experience: string;
+  skills: string[];
+  history: string;
+  education: string;
+  links: {
+    portfolio?: string;
+    github?: string;
+    linkedin?: string;
+  };
+  resumeUrl: string;
+  coverLetter?: string;
+  status: ApplicationStatus;
+}
+
+// =========================================================================
 // SHIFT SCHEDULING MESH
 // =========================================================================
 

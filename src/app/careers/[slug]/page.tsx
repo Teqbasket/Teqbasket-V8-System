@@ -13,7 +13,8 @@ import {
   SendHorizontal,
   Info,
   MapPin,
-  Users
+  Users,
+  ArrowRight
 } from 'lucide-react';
 import { adminDb } from '@/core/firebase/admin';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +33,7 @@ import { PageBackground } from '@/components/shared/page-background';
  * 
  * Clinical public viewport for corporate vacancies.
  * Synchronized with the global VACANCY registry.
+ * UPDATED: Apply Now button linked to the Technical Application Protocol form.
  */
 
 interface PageProps {
@@ -104,7 +106,7 @@ export default async function VacancyDetailPage({ params }: PageProps) {
           <PageBackground config={{ type: 'gradient', showDots: true, overlayOpacity: 0.2 }} />
           
           <div className="max-w-7xl mx-auto px-6 w-full space-y-10 relative z-10 text-center md:text-left">
-             <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+             <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-4">
                 <Link 
                   href="/careers"
                   className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-white/60 hover:text-white transition-all group w-fit"
@@ -117,10 +119,10 @@ export default async function VacancyDetailPage({ params }: PageProps) {
                   <Badge variant="outline" className="bg-white/5 text-white border-white/20 font-mono text-[9px] px-4 h-9 flex items-center uppercase tracking-widest backdrop-blur-md">
                     REF-ID: {vacancy.displayId}
                   </Badge>
-                  <Link href={`mailto:careers@apnwebworks.ca?subject=Application: ${vacancy.title}`}>
+                  <Link href={`/careers/${slug}/apply`}>
                     <GlassButton className="px-10 h-12 bg-primary text-primary-foreground border-primary text-[10px] font-black uppercase tracking-[0.15em] shadow-2xl">
-                      Apply Now
-                      <SendHorizontal className="w-4 h-4 ml-2" />
+                      Apply for this role
+                      <ChevronRight className="w-4 h-4 ml-2" />
                     </GlassButton>
                   </Link>
                 </div>
@@ -213,7 +215,7 @@ export default async function VacancyDetailPage({ params }: PageProps) {
                   </div>
 
                   <div className="space-y-3 pt-6 border-t border-border/20">
-                     <Link href={`mailto:careers@apnwebworks.ca?subject=Application: ${vacancy.title}`} className="block">
+                     <Link href={`/careers/${slug}/apply`} className="block">
                         <button className="w-full h-14 bg-primary text-white rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] shadow-xl hover:-translate-y-1 transition-all group">
                            Initialize Application <ArrowRight className="w-4 h-4 ml-2 inline group-hover:translate-x-1" />
                         </button>

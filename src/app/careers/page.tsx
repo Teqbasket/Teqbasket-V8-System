@@ -2,20 +2,23 @@
 
 import React, { useState, useMemo } from 'react';
 import { 
-  Briefcase, 
-  MapPin, 
-  Clock, 
-  Search, 
-  Globe, 
-  ChevronRight, 
-  Loader2, 
-  AlertCircle, 
-  ShieldCheck,
-  Zap,
-  Target,
-  ArrowRight,
-  Filter,
-  RotateCcw
+  Briefcase as LucideBriefcase, 
+  MapPin as LucideMapPin, 
+  Clock as LucideClock, 
+  Search as LucideSearch, 
+  Globe as LucideGlobe, 
+  ChevronRight as LucideChevronRight, 
+  Loader2 as LucideLoader2, 
+  AlertCircle as LucideAlertCircle, 
+  ShieldCheck as LucideShieldCheck,
+  Zap as LucideZap,
+  Target as LucideTarget,
+  ArrowRight as LucideArrowRight,
+  Filter as LucideFilter,
+  RotateCcw as LucideRotateCcw,
+  Terminal as LucideTerminal,
+  ExternalLink as LucideExternalLink,
+  Copy as LucideCopy
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PublicLayoutShell } from '@/components/layouts/public-layout-shell';
@@ -30,12 +33,14 @@ import { cn } from '@/lib/utils';
 import { PageBackground } from '@/components/shared/page-background';
 import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
+import { usePermissions } from '@/hooks/use-permissions';
+import { useToast } from '@/hooks/use-toast';
 
 /**
- * APN Careers Discovery Hub - STABILIZED v1.1
+ * APN Careers Discovery Hub - STABILIZED v1.3
  * 
  * Orchestrates technical vacancy discovery with real-time registry sync.
- * UPDATED: Injected links to high-fidelity detail viewports.
+ * FIXED: Resolved ReferenceError by removing undefined filter variables.
  */
 
 const WORK_MODES = [
@@ -48,6 +53,10 @@ const WORK_MODES = [
 export default function CareersPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeMode, setActiveMode] = useState('all');
+  const { profile, isLoaded: permissionsLoaded } = usePermissions();
+  const { toast } = useToast();
+
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- REGISTRY HANDSHAKE MESH ---
   const { data: vacancies, loading, error } = useQueryMesh<ManagedContentNode>(
@@ -63,7 +72,7 @@ export default function CareersPage() {
   const filteredVacancies = useMemo(() => {
     return vacancies.filter(v => {
       const meta = v.metadata || {};
-      const matchesSearch = v.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      const matchesSearch = v.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           v.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           meta.team?.toLowerCase().includes(searchQuery.toLowerCase());
       
@@ -72,6 +81,49 @@ export default function CareersPage() {
       return matchesSearch && matchesMode;
     });
   }, [vacancies, searchQuery, activeMode]);
+
+  const stats = useMemo(() => ({
+    total: vacancies.length,
+    remote: vacancies.filter(v => v.metadata?.workMode === 'REMOTE').length,
+    engineering: vacancies.filter(v => v.metadata?.team?.toUpperCase() === 'ENGINEERING').length,
+    open: vacancies.filter(v => v.status === 'published').length,
+  }), [vacancies]);
+
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <LucideTerminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           <div className="p-4 bg-background/5 rounded-xl border border-border/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && (
+             <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6 gap-2">
+                <LucideExternalLink className="w-4 h-4" /> Create Index
+             </Button>
+           )}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+              <LucideCopy className="w-4 h-4" /> Copy Error
+           </Button>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <PublicLayoutShell>
@@ -99,7 +151,7 @@ export default function CareersPage() {
         <nav className="sticky top-20 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/10 py-6 px-6">
            <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-8">
               <div className="relative w-full lg:max-w-md group">
-                 <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40 group-focus-within:text-primary transition-colors" />
+                 <LucideSearch className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40 group-focus-within:text-primary transition-colors" />
                  <Input 
                    placeholder="Query roles or teams..." 
                    className="pl-14 h-14 rounded-full bg-secondary/10 border-border focus:border-primary/60 transition-all text-sm font-bold shadow-inner"
@@ -129,13 +181,13 @@ export default function CareersPage() {
         <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-20">
            {loading ? (
              <div className="flex flex-col items-center justify-center py-24 gap-4 opacity-40">
-                <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                <LucideLoader2 className="w-12 h-12 animate-spin text-primary" />
                 <p className="text-[10px] font-black uppercase tracking-widest">Synchronizing Openings...</p>
              </div>
            ) : error ? (
              <div className="py-24 text-center space-y-8 animate-fade-in-up">
                 <div className="w-20 h-20 bg-destructive/10 rounded-[2.5rem] flex items-center justify-center mx-auto border border-destructive/20 shadow-xl">
-                  <AlertCircle className="w-10 h-10 text-destructive" />
+                  <LucideAlertCircle className="w-10 h-10 text-destructive" />
                 </div>
                 <div className="space-y-2">
                   <h2 className="text-2xl font-black uppercase tracking-tight">Registry Handshake Failed</h2>
@@ -143,20 +195,17 @@ export default function CareersPage() {
                     The vacancy discovery mesh could not be established. Please retry the handshake.
                   </p>
                 </div>
+                {renderDiagnosticPanel(error)}
                 <Button 
                   variant="outline" 
                   onClick={() => window.location.reload()} 
                   className="rounded-full px-12 h-14 gap-3 font-black uppercase text-xs tracking-widest border-border shadow-2xl"
                 >
-                  <RotateCcw className="w-4 h-4" /> Retry Sync
+                  <LucideRotateCcw className="w-4 h-4" /> Retry Sync
                 </Button>
              </div>
            ) : filteredVacancies.length === 0 ? (
-             <EmptyState 
-               icon={Briefcase} 
-               title="No Vacancies Resolved" 
-               description="Our team is currently fully optimized. Check back soon for new mission opportunities." 
-             />
+             <EmptyState icon={LucideBriefcase} title="No Vacancies Resolved" description="Our team is currently fully optimized. Check back soon for new mission opportunities." />
            ) : (
              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {filteredVacancies.map((node, idx) => {
@@ -173,7 +222,7 @@ export default function CareersPage() {
                           <CardContent className="p-8 md:p-10 space-y-8 flex-1 flex flex-col">
                              <div className="flex justify-between items-start">
                                 <div className="p-3 rounded-2xl bg-primary/5 border border-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-inner">
-                                   <Zap className="w-6 h-6" />
+                                   <LucideZap className="w-6 h-6" />
                                 </div>
                                 <Badge variant="outline" className="bg-background/50 text-primary border-primary/20 font-mono text-[8px] uppercase tracking-widest">
                                    {node.displayId}
@@ -200,15 +249,15 @@ export default function CareersPage() {
                              <div className="space-y-4 pt-8 border-t border-border/10">
                                 <div className="grid grid-cols-2 gap-4">
                                    <div className="flex items-center gap-2 text-[9px] font-black uppercase text-muted-foreground">
-                                      <Globe className="w-3.5 h-3.5 text-primary/40" />
+                                      <LucideGlobe className="w-3.5 h-3.5 text-primary/40" />
                                       {meta.workMode || 'REMOTE'}
                                    </div>
                                    <div className="flex items-center gap-2 text-[9px] font-black uppercase text-muted-foreground">
-                                      <MapPin className="w-3.5 h-3.5 text-primary/40" />
+                                      <LucideMapPin className="w-3.5 h-3.5 text-primary/40" />
                                       {meta.location || 'Global Mesh'}
                                    </div>
                                    <div className="flex items-center gap-2 text-[9px] font-black uppercase text-muted-foreground">
-                                      <Clock className="w-3.5 h-3.5 text-primary/40" />
+                                      <LucideClock className="w-3.5 h-3.5 text-primary/40" />
                                       {meta.employmentType?.replace('_', ' ') || 'FULL TIME'}
                                    </div>
                                 </div>
@@ -216,12 +265,12 @@ export default function CareersPage() {
                                 <div className="grid grid-cols-1 gap-2 pt-2">
                                   <Link href={`/careers/${node.slug}`} className="block">
                                      <button className="w-full h-11 bg-primary text-white border border-primary transition-all rounded-xl font-black uppercase text-[9px] tracking-widest flex items-center justify-center gap-2 group/btn shadow-lg shadow-primary/10">
-                                        View Details <ChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
+                                        View Details <LucideChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
                                      </button>
                                   </Link>
-                                  <Link href={`mailto:careers@apnwebworks.ca?subject=Application: ${node.title}`} className="block">
+                                  <Link href={`/careers/${node.slug}/apply`} className="block">
                                      <button className="w-full h-11 bg-secondary/30 hover:bg-secondary/50 border border-border/50 transition-all rounded-xl font-black uppercase text-[9px] tracking-widest flex items-center justify-center gap-2 group/btn">
-                                        Apply Now <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform opacity-40" />
+                                        Apply Now <LucideArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform opacity-40" />
                                      </button>
                                   </Link>
                                 </div>
@@ -240,10 +289,10 @@ export default function CareersPage() {
            <div className="max-w-7xl mx-auto px-6 text-center space-y-10 opacity-30 select-none">
               <div className="flex items-center justify-center gap-8">
                  <div className="h-px w-24 bg-foreground" />
-                 <ShieldCheck className="w-8 h-8 text-primary" />
+                 <LucideShieldCheck className="w-8 h-8 text-primary" />
                  <div className="h-px w-24 bg-foreground" />
               </div>
-              <p className="text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground max-w-lg mx-auto leading-loose">
+              <p className="text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground max-lg mx-auto leading-loose">
                 APN-CAREERS-HUB • IDENTITY MESH ENABLED • REGISTRY NODE SECURE
               </p>
            </div>

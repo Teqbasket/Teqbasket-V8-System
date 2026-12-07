@@ -5,6 +5,7 @@
       "users": { "description": "System users with roles and permissions.", "schema": "UserProfile" },
       "staff_members": { "description": "Internal staff member profiles and departmental data.", "schema": "StaffProfile" },
       "hr_employees": { "description": "High-fidelity human resources profiles and lifecycle data.", "schema": "HREmployeeProfile" },
+      "job_applications": { "description": "High-fidelity career application nodes forensicially linked to vacancies.", "schema": "JobApplicationSchema" },
       "leave_requests": { "description": "Personnel absence requests and temporal orchestration nodes.", "schema": "LeaveRequestSchema" },
       "identityVerifications": { "description": "Secure identity assurance requests and metadata." },
       "notifications": { "description": "System-wide in-app notifications and alerts.", "schema": "NotificationSchema" },
@@ -38,7 +39,7 @@
       "bookings": { "description": "Operational service requests and scheduling nodes.", "schema": "BookingSchema" },
       "projects": { "description": "High-fidelity production nodes and delivery pipelines.", "schema": "ProjectSchema" },
       "tasks": { "description": "Granular mission items linked to production nodes.", "schema": "TaskSchema" },
-      "timeEntries": { "description": "Forensic time-tracking telemetry for personnel nodes.", "schema": "TimeEntrySchema" },
+      "timeEntries": { "description": "Forensic time-tracking telemetry for personnel personnel nodes.", "schema": "TimeEntrySchema" },
       "team_appointments": { "description": "Staff-only internal appointment registry.", "schema": "TeamAppointmentSchema" }
     },
     "Finance": {
@@ -64,6 +65,35 @@
     }
   },
   "entities": {
+    "JobApplicationSchema": {
+      "title": "JobApplication",
+      "description": "A candidate application node for a specific vacancy.",
+      "type": "object",
+      "properties": {
+        "vacancyId": { "type": "string" },
+        "vacancyTitle": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "location": { "type": "string" },
+        "workMode": { "type": "string", "enum": ["REMOTE", "HYBRID", "IN_PERSON"] },
+        "experience": { "type": "string" },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "history": { "type": "string" },
+        "education": { "type": "string" },
+        "links": {
+          "type": "object",
+          "properties": {
+            "portfolio": { "type": "string" },
+            "github": { "type": "string" },
+            "linkedin": { "type": "string" }
+          }
+        },
+        "resumeUrl": { "type": "string" },
+        "coverLetter": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "REVIEWED", "INTERVIEW", "REJECTED", "HIRED"] }
+      }
+    },
     "TeamAppointmentSchema": {
       "title": "TeamAppointment",
       "description": "Internal staff-only appointment node.",
@@ -158,6 +188,10 @@
     }
   },
   "firestore": {
+    "/job_applications/{applicationId}": {
+      "schema": { "$ref": "#/backend/entities/JobApplicationSchema" },
+      "description": "Career applications registry."
+    },
     "/purchase_entitlements/{entitlementId}": {
       "schema": { "$ref": "#/backend/entities/PurchaseEntitlement" },
       "description": "Clinical ledger for license purchase entitlements awaiting synchronization."

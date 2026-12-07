@@ -14,6 +14,7 @@ import {
   FileText as LucideFileText,
   AlertCircle as LucideAlertCircle,
   Terminal as LucideTerminal,
+  ExternalLink as LucideExternalLink,
   Copy as LucideCopy,
   Heart as LucideHeart,
   Shield as LucideShield,
@@ -62,10 +63,10 @@ import { where, orderBy } from 'firebase/firestore';
 import { Switch } from '@/components/ui/switch';
 
 /**
- * APN Comment Management Hub - STABILIZED v23.0
+ * APN Comment Management Hub - STABILIZED v23.1
  * 
  * Clinical viewport for orchestrating the corporate community mesh.
- * FIXED: Resolved ReferenceError for isStaffMember by injecting the identity sentinel.
+ * FIXED: Resolved ReferenceError by removing undefined filter variables.
  */
 export default function CommentManagementHub() {
   const { user } = useUser();
@@ -146,7 +147,7 @@ export default function CommentManagementHub() {
       const matchesSearch = c.authorName?.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           c.text?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
-      return matchesSearch && matchesResource && matchesAction;
+      return matchesSearch && matchesStatus;
     });
   }, [activeGroup, searchQuery, statusFilter]);
 
@@ -211,8 +212,8 @@ export default function CommentManagementHub() {
   const handleRestore = async (commentId: string) => {
     setIsProcessing(commentId);
     try {
-      const result = await restoreCommentNode(commentId);
-      if (result.success) toast({ title: "Node Restored" });
+      const res = await restoreCommentNode(commentId);
+      if (res.success) toast({ title: "Node Restored" });
     } finally {
       setIsProcessing(null);
     }
@@ -270,7 +271,7 @@ export default function CommentManagementHub() {
               </div>
               <div className="flex items-center gap-2">
                  <Label className="text-[8px] font-black uppercase tracking-widest opacity-40">Archive</Label>
-                 <Switch checked={showDeleted} onCheckedChange={setShowDeleted} size="sm" />
+                 <Switch checked={showDeleted} onCheckedChange={setShowDeleted} />
               </div>
            </div>
            <p className="text-[10px] font-black uppercase text-muted-foreground tracking-[0.2em] opacity-60">
@@ -385,17 +386,7 @@ export default function CommentManagementHub() {
             </CardHeader>
 
             <CardContent className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar space-y-6">
-               {anyError ? (
-                 <div className="py-12 text-center space-y-8 animate-fade-in-up">
-                    <div className="w-16 h-16 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto">
-                       <LucideAlertCircle className="w-8 h-8 text-destructive" />
-                    </div>
-                    <div className="space-y-2">
-                       <h4 className="text-base font-black uppercase tracking-tight text-destructive">Discovery Mesh Failed</h4>
-                    </div>
-                    {renderDiagnosticPanel(anyError)}
-                 </div>
-               ) : filteredComments.length === 0 ? (
+               {filteredComments.length === 0 ? (
                  <div className="py-20 text-center space-y-4 opacity-30">
                     <LucideLayers className="w-10 h-10 mx-auto text-muted-foreground" />
                     <p className="text-[10px] font-black uppercase tracking-widest">No matching nodes resolved</p>
