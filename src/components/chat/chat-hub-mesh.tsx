@@ -54,7 +54,8 @@ import {
   ArrowUpRight,
   LayoutGrid,
   Menu,
-  Move
+  Move,
+  Save
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -212,7 +213,15 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const [isSending, setIsSending] = useState(false);
   const [replyTo, setReplyTo] = useState<any>(null);
   const [isSearchingMessages, setIsSearchingMessages] = useState(false);
+  
+  // New Chat Dialog State
   const [isNewChatDialogOpen, setIsNewChatDialogOpen] = useState(false);
+  const [newChatForm, setNewChatForm] = useState({
+    title: '',
+    type: 'INTERNAL' as any,
+    participants: [] as string[]
+  });
+
   const [isTransferDialogOpen, setIsTransferDialogOpen] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
@@ -404,6 +413,40 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     } finally { setIsClosing(false); }
   };
 
+  const handleCreateNewChat = async () => {
+    if (!user || isProcessing === 'create_chat') return;
+    setIsProcessing('create_chat');
+    try {
+      const result = await initializeChatRoom({
+        title: newChatForm.title,
+        type: newChatForm.type,
+        participants: newChatForm.participants,
+        isInternalOnly: newChatForm.type === 'INTERNAL'
+      });
+
+      if (result.success && result.roomId) {
+        toast({ title: "Channel Initialized" });
+        setActiveRoomId(result.roomId);
+        setIsNewChatDialogOpen(false);
+        setNewChatForm({ title: '', type: 'INTERNAL', participants: [] });
+      } else {
+        toast({ variant: "destructive", title: "Creation Failed", description: result.error });
+      }
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
+  const toggleParticipantSelection = (uid: string) => {
+    setNewChatForm(prev => {
+      const current = prev.participants;
+      const updated = current.includes(uid) 
+        ? current.filter(id => id !== uid) 
+        : [...current, uid];
+      return { ...prev, participants: updated };
+    });
+  };
+
   const activeRoom = rooms.find(r => r.id === activeRoomId);
   const isPendingHandoff = activeRoom?.metadata?.handoffStatus === 'PENDING';
   const isClosed = activeRoom?.metadata?.handoffStatus === 'CLOSED';
@@ -429,7 +472,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           <CardContent className="flex-1 p-2 md:p-3 space-y-1 overflow-y-auto custom-scrollbar">
             {roomsLoading ? (
               <div className="flex justify-center p-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
-            ) : rooms.map((room) => (
+            ) : rooms.filter(r => !searchQuery || r.title?.toLowerCase().includes(searchQuery.toLowerCase())).map((room) => (
               <button
                 key={room.id}
                 onClick={() => { setActiveRoomId(room.id); setIsSearchingMessages(false); }}
@@ -440,7 +483,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", activeRoomId === room.id ? "bg-white/20" : "bg-primary/10 text-primary")}>
-                    {room.type === 'PROJECT' ? <Briefcase className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
+                    {room.type === 'PROJECT' ? <Briefcase className="w-5 h-5" /> : room.type === 'DM' ? <User className="w-5 h-5" /> : <Zap className="w-5 h-5" />}
                   </div>
                   <div className="min-w-0">
                     <p className="font-bold text-sm truncate">{room.title || 'Direct Message'}</p>
@@ -587,6 +630,85 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           </>
         )}
       </Card>
+
+      {/* --- NEW CHAT DIALOG --- */}
+      <Dialog open={isNewChatDialogOpen} onOpenChange={setIsNewChatDialogOpen}>
+        <DialogContent className="glass-card border-none rounded-[2.5rem] p-12 max-w-2xl shadow-3xl">
+           <DialogHeader className="text-center space-y-4">
+              <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
+                 <MessageSquare className="w-10 h-10 text-primary" />
+              </div>
+              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Initialize Channel</DialogTitle>
+              <DialogDescription className="text-lg font-medium text-center">Establish a new technical communication node.</DialogDescription>
+           </DialogHeader>
+
+           <div className="py-8 space-y-8 max-h-[50vh] overflow-y-auto custom-scrollbar pr-4">
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Channel Identifier (Title)</Label>
+                 <Input 
+                   placeholder="e.g. Project V8 - Backend Sync" 
+                   value={newChatForm.title} 
+                   onChange={e => setNewChatForm({...newChatForm, title: e.target.value})}
+                   className="h-12 rounded-xl font-bold"
+                 />
+              </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Communication Type</Label>
+                 <Select value={newChatForm.type} onValueChange={(v: any) => setNewChatForm({...newChatForm, type: v})}>
+                    <SelectTrigger className="h-12 rounded-xl bg-secondary/10 border-border/50">
+                       <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                       <SelectItem value="INTERNAL">Internal Organization</SelectItem>
+                       <SelectItem value="DM">Direct Message</SelectItem>
+                       <SelectItem value="GLOBAL">Global Mesh</SelectItem>
+                    </SelectContent>
+                 </Select>
+              </div>
+
+              <div className="space-y-4 pt-4 border-t border-border/10">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Personnel Mesh (Participants)</Label>
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {staffMembers.map(member => {
+                       const uid = member.uid || member.id;
+                       if (uid === user?.uid) return null;
+                       const isSelected = newChatForm.participants.includes(uid);
+                       return (
+                          <div 
+                            key={uid} 
+                            onClick={() => toggleParticipantSelection(uid)}
+                            className={cn(
+                               "p-3 rounded-xl border-2 transition-all cursor-pointer flex items-center gap-3",
+                               isSelected ? "bg-primary/10 border-primary" : "bg-secondary/5 border-transparent hover:border-border/30"
+                            )}
+                          >
+                             <Avatar className="h-8 w-8">
+                                <AvatarImage src={member.photoURL} />
+                                <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                             </Avatar>
+                             <span className="text-[10px] font-bold uppercase truncate">{member.name}</span>
+                             {isSelected && <Check className="w-4 h-4 ml-auto text-primary" />}
+                          </div>
+                       );
+                    })}
+                 </div>
+              </div>
+           </div>
+
+           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
+              <Button variant="ghost" onClick={() => setIsNewChatDialogOpen(false)} disabled={isProcessing === 'create_chat'}>Abort</Button>
+              <Button 
+                onClick={handleCreateNewChat} 
+                disabled={isProcessing === 'create_chat' || (newChatForm.type === 'DM' && newChatForm.participants.length !== 1) || (newChatForm.type !== 'DM' && !newChatForm.title)}
+                className="flex-1 shadow-3xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs tracking-widest"
+              >
+                 {isProcessing === 'create_chat' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                 Stabilize Channel
+              </Button>
+           </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isTransferDialogOpen} onOpenChange={setIsTransferDialogOpen}>
         <DialogContent className="glass-card border-none rounded-[2.5rem] p-12 shadow-3xl">
