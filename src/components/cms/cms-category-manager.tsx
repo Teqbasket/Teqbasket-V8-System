@@ -6,17 +6,117 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { 
-  FileText, Plus, Search, Edit3, Layout, Zap, Loader2, Globe, Briefcase, FileCode, Code, Cpu, Lightbulb, Binary, 
-  Link as LinkIcon, Eye, ImageIcon, Sparkles, Save, Rocket, BadgeCheck, X, RefreshCcw, Upload, Layers, Move, 
-  Package as PackageIcon, ChevronRight, SearchCode, ShieldAlert, ArrowRight, Terminal, Database, Smartphone, Trash2, 
-  CheckCircle2, PlusCircle, Star, DollarSign, Share2, Banknote, Box, LayoutTemplate, Monitor, 
-  LayoutDashboard, AtSign, AlertCircle, RotateCcw, Tags as TagsIcon, GraduationCap, Paintbrush, ArrowLeft, Heart, 
-  Target, Trophy, ShieldCheck, Play, Users, Scale, TrendingUp, Headset, Megaphone, Palette, History, 
-  Phone, ListTodo, ExternalLink, Info, CreditCard, Type, Bold, Italic, Underline, List, AlignLeft, 
-  AlignCenter, AlignRight, Heading1, Heading2, Heading3, Undo2, Redo2, Table as TableIcon, MousePointer2, ListPlus, 
-  HelpCircle, Check, BarChart3, Building2, Lock, BadgeAlert, ClipboardList, Mail, ShoppingCart, TriangleAlert, Cloud, 
-  LayoutGrid, Stethoscope, Home, Factory, Bed, Utensils, Truck, Landmark, Flower2, HeartPulse, MessageSquare,
-  Copy, SendHorizontal, EyeOff, Share
+  FileText as LucideFileText, 
+  Plus as LucidePlus, 
+  Search as LucideSearch, 
+  Edit3 as LucideEdit3, 
+  Layout as LucideLayout, 
+  Zap as LucideZap, 
+  Loader2 as LucideLoader2, 
+  Globe as LucideGlobe, 
+  Briefcase as LucideBriefcase, 
+  FileCode as LucideFileCode, 
+  Code as LucideCode, 
+  Cpu as LucideCpu, 
+  Lightbulb as LucideLightbulb, 
+  Binary as LucideBinary, 
+  Link as LucideLinkIcon, 
+  Eye as LucideEye, 
+  ImageIcon as LucideImageIcon, 
+  Sparkles as LucideSparkles, 
+  Save as LucideSave, 
+  Rocket as LucideRocket, 
+  BadgeCheck as LucideBadgeCheck, 
+  X as LucideX, 
+  RefreshCcw as LucideRefreshCcw, 
+  Upload as LucideUpload, 
+  Layers as LucideLayers, 
+  Move as LucideMove, 
+  Package as LucidePackageIcon, 
+  ChevronRight as LucideChevronRight, 
+  SearchCode as LucideSearchCode, 
+  ShieldAlert as LucideShieldAlert, 
+  ArrowRight as LucideArrowRight, 
+  Terminal as LucideTerminal, 
+  Database as LucideDatabase, 
+  Smartphone as LucideSmartphone, 
+  Trash2 as LucideTrash2, 
+  CheckCircle2 as LucideCheckCircle2, 
+  PlusCircle as LucidePlusCircle, 
+  Star as LucideStar, 
+  DollarSign as LucideDollarSign, 
+  Share2 as LucideShare2, 
+  Banknote as LucideBanknote, 
+  Box as LucideBox, 
+  LayoutTemplate as LucideLayoutTemplate, 
+  Monitor as LucideMonitor, 
+  LayoutDashboard as LucideLayoutDashboard, 
+  AtSign as LucideAtSign, 
+  AlertCircle as LucideAlertCircle, 
+  RotateCcw as LucideRotateCcw, 
+  Tags as LucideTagsIcon, 
+  GraduationCap as LucideGraduationCap, 
+  Paintbrush as LucidePaintbrush, 
+  ArrowLeft as LucideArrowLeft, 
+  Heart as LucideHeart, 
+  Target as LucideTarget, 
+  Trophy as LucideTrophy, 
+  ShieldCheck as LucideShieldCheck, 
+  Play as LucidePlay, 
+  Users as LucideUsers, 
+  Scale as LucideScale, 
+  TrendingUp as LucideTrendingUp, 
+  Headset as LucideHeadset, 
+  Megaphone as LucideMegaphone, 
+  Palette as LucidePalette, 
+  History as LucideHistory, 
+  Phone as LucidePhone, 
+  ListTodo as LucideListTodo, 
+  ExternalLink as LucideExternalLink, 
+  Info as LucideInfo, 
+  CreditCard as LucideCreditCard, 
+  Type as LucideType, 
+  Bold as LucideBold, 
+  Italic as LucideItalic, 
+  Underline as LucideUnderline, 
+  List as LucideList, 
+  AlignLeft as LucideAlignLeft, 
+  AlignCenter as LucideAlignCenter, 
+  AlignRight as LucideAlignRight, 
+  Heading1 as LucideHeading1, 
+  Heading2 as LucideHeading2, 
+  Heading3 as LucideHeading3, 
+  Undo2 as LucideUndo2, 
+  Redo2 as LucideRedo2, 
+  Table as LucideTableIcon, 
+  MousePointer2 as LucideMousePointer2, 
+  ListPlus as LucideListPlus, 
+  HelpCircle as LucideHelpCircle, 
+  Check as LucideCheck, 
+  BarChart3 as LucideBarChart3, 
+  Building2 as LucideBuilding2, 
+  Lock as LucideLock, 
+  BadgeAlert as LucideBadgeAlert, 
+  ClipboardList as LucideClipboardList, 
+  Mail as LucideMail, 
+  ShoppingCart as LucideShoppingCart, 
+  TriangleAlert as LucideTriangleAlert, 
+  Cloud as LucideCloud, 
+  LayoutGrid as LucideLayoutGrid, 
+  Stethoscope as LucideStethoscope, 
+  Home as LucideHome, 
+  Factory as LucideFactory, 
+  Bed as LucideBed, 
+  Utensils as LucideUtensils, 
+  Truck as LucideTruck, 
+  Landmark as LucideLandmark, 
+  Flower2 as LucideFlower2, 
+  HeartPulse as LucideHeartPulse, 
+  MessageSquare as LucideMessageSquare,
+  Copy as LucideCopy, 
+  SendHorizontal as LucideSendHorizontal, 
+  EyeOff as LucideEyeOff, 
+  Share as LucideShare
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -60,58 +160,79 @@ import { normalizeStorageUrl } from '@/lib/media-utils';
 import { StatusIndicator } from '@/components/shared/status-indicator';
 import { cn } from '@/lib/utils';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
-import type { ManagedContentNode, ManagedCategory, ManagedStatus, ToolCategory, BillingAvailability } from '@/types/domain';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus } from '@/types/domain';
 import { where, orderBy, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
-import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 
 const SERVICE_ICONS = [
-  { id: 'Globe', icon: Globe },
-  { id: 'Smartphone', icon: Smartphone },
-  { id: 'BarChart3', icon: BarChart3 },
-  { id: 'Monitor', icon: Monitor },
-  { id: 'LayoutGrid', icon: LayoutGrid },
-  { id: 'Cloud', icon: Cloud },
-  { id: 'ShoppingCart', icon: ShoppingCart },
-  { id: 'Palette', icon: Palette },
-  { id: 'Search', icon: Search },
-  { id: 'RefreshCcw', icon: RefreshCcw },
-  { id: 'ShieldCheck', icon: ShieldCheck },
-  { id: 'Megaphone', icon: Megaphone },
-  { id: 'Cpu', icon: Cpu },
-  { id: 'Layers', icon: Layers },
-  { id: 'MessageSquare', icon: MessageSquare },
-  { id: 'FileText', icon: FileText },
-  { id: 'Zap', icon: Zap },
-  { id: 'Target', icon: Target },
-  { id: 'Lightbulb', icon: Lightbulb }
+  { id: 'Globe', icon: LucideGlobe },
+  { id: 'Smartphone', icon: LucideSmartphone },
+  { id: 'BarChart3', icon: LucideBarChart3 },
+  { id: 'Monitor', icon: LucideMonitor },
+  { id: 'LayoutGrid', icon: LucideLayoutGrid },
+  { id: 'Cloud', icon: LucideCloud },
+  { id: 'ShoppingCart', icon: LucideShoppingCart },
+  { id: 'Palette', icon: LucidePalette },
+  { id: 'Search', icon: LucideSearch },
+  { id: 'RefreshCcw', icon: LucideRefreshCcw },
+  { id: 'ShieldCheck', icon: LucideShieldCheck },
+  { id: 'Megaphone', icon: LucideMegaphone },
+  { id: 'Cpu', icon: LucideCpu },
+  { id: 'Layers', icon: LucideLayers },
+  { id: 'MessageSquare', icon: LucideMessageSquare },
+  { id: 'FileText', icon: LucideFileText },
+  { id: 'Zap', icon: LucideZap },
+  { id: 'Target', icon: LucideTarget },
+  { id: 'Lightbulb', icon: LucideLightbulb }
 ];
 
 const INDUSTRY_ICONS = [
-  { id: 'Briefcase', icon: Briefcase },
-  { id: 'Building2', icon: Building2 },
-  { id: 'Stethoscope', icon: Stethoscope },
-  { id: 'Home', icon: Home },
-  { id: 'ShoppingCart', icon: ShoppingCart },
-  { id: 'Factory', icon: Factory },
-  { id: 'GraduationCap', icon: GraduationCap },
-  { id: 'Bed', icon: Bed },
-  { id: 'Utensils', icon: Utensils },
-  { id: 'Truck', icon: Truck },
-  { id: 'Cpu', icon: Cpu },
-  { id: 'Zap', icon: Zap },
-  { id: 'ShieldCheck', icon: ShieldCheck },
-  { id: 'HeartPulse', icon: HeartPulse },
-  { id: 'Scale', icon: Scale },
-  { id: 'Landmark', icon: Landmark },
-  { id: 'Flower2', icon: Flower2 }
+  { id: 'Briefcase', icon: LucideBriefcase },
+  { id: 'Building2', icon: LucideBuilding2 },
+  { id: 'Stethoscope', icon: LucideStethoscope },
+  { id: 'Home', icon: LucideHome },
+  { id: 'ShoppingCart', icon: LucideShoppingCart },
+  { id: 'Factory', icon: LucideFactory },
+  { id: 'GraduationCap', icon: LucideGraduationCap },
+  { id: 'Bed', icon: LucideBed },
+  { id: 'Utensils', icon: LucideUtensils },
+  { id: 'Truck', icon: LucideTruck },
+  { id: 'Cpu', icon: LucideCpu },
+  { id: 'Zap', icon: LucideZap },
+  { id: 'ShieldCheck', icon: LucideShieldCheck },
+  { id: 'HeartPulse', icon: LucideHeartPulse },
+  { id: 'Scale', icon: LucideScale },
+  { id: 'Landmark', icon: LucideLandmark },
+  { id: 'Flower2', icon: LucideFlower2 }
 ];
 
 const ICON_MAP: Record<string, any> = {
   ...Object.fromEntries(SERVICE_ICONS.map(i => [i.id, i.icon])),
   ...Object.fromEntries(INDUSTRY_ICONS.map(i => [i.id, i.icon])),
-  Cpu, Layers, Database, Briefcase, MessageSquare, Layout, FileText, Zap, ShieldCheck, Target, Lightbulb, Rocket, MousePointer2, Smartphone, List, Star, Box, ClipboardList, TargetIcon: Target, PlusCircle, Search, Headset, Lock
+  Cpu: LucideCpu, 
+  Layers: LucideLayers, 
+  Database: LucideDatabase, 
+  Briefcase: LucideBriefcase, 
+  MessageSquare: LucideMessageSquare, 
+  Layout: LucideLayout, 
+  FileText: LucideFileText, 
+  Zap: LucideZap, 
+  ShieldCheck: LucideShieldCheck, 
+  Target: LucideTarget, 
+  Lightbulb: LucideLightbulb, 
+  Rocket: LucideRocket, 
+  MousePointer2: LucideMousePointer2, 
+  Smartphone: LucideSmartphone, 
+  List: LucideList, 
+  Star: LucideStar, 
+  Box: LucideBox, 
+  ClipboardList: LucideClipboardList, 
+  TargetIcon: LucideTarget, 
+  PlusCircle: LucidePlusCircle, 
+  Search: LucideSearch, 
+  Headset: LucideHeadset, 
+  Lock: LucideLock
 };
 
 const BLOG_CATEGORIES = [
@@ -210,7 +331,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    // LOCAL PREVIEW HANDSHAKE
     const previewUrl = URL.createObjectURL(file);
     setBrokenImages(prev => ({ ...prev, [path]: false }));
     setLocalPreviewMesh(prev => ({ ...prev, [path]: previewUrl }));
@@ -232,7 +352,6 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
         else if (path === 'background.image') setForm((prev: any) => ({ ...prev, metadata: { ...prev.metadata, backgroundConfig: { ...prev.metadata.backgroundConfig, imageUrl: result.url } } }));
         else if (path.startsWith('seo.')) setForm((prev: any) => ({ ...prev, seo: { ...prev.seo, [path.split('.')[1]]: result.url } }));
         
-        // REAL-TIME DB SYNC: If editing existing node
         if (selectedNode?.id && db) {
            const docRef = doc(db, 'managed_content', selectedNode.id);
            const updatePayload: any = {};
@@ -521,7 +640,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     return catNodes.filter(n => n.title.toLowerCase().includes(searchQuery.toLowerCase()) || n.slug.toLowerCase().includes(searchQuery.toLowerCase()));
   }, [catNodes, searchQuery]);
 
-  const isPageCategory = ['ABOUT', 'TEAM', 'SERVICES_PAGE', 'INDUSTRIES_PAGE', 'PRICING_PAGE', 'PORTFOLIO_PAGE', 'CUSTOM', 'SYSTEM'].includes(activeTab === 'HERO' ? 'SYSTEM' : activeTab);
+  const isPageCategory = ['ABOUT', 'TEAM', 'SERVICES_PAGE', 'INDUSTRIES_PAGE', 'PRICING_PAGE', 'PORTFOLIO_PAGE', 'CUSTOM'].includes(activeTab === 'HERO' ? 'SYSTEM' : activeTab);
 
   return (
     <div className="space-y-12 pb-32">
@@ -538,22 +657,22 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
            </div>
            {!(activeTab as string).includes('_PAGE') && !showTrash && (
              <Button onClick={() => openNodeDialog()} className="h-14 px-10 rounded-[2rem] shadow-2xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-2">
-               <Plus className="w-5 h-5" /> Initialize Node
+               <LucidePlus className="w-5 h-5" /> Initialize Node
              </Button>
            )}
         </div>
       </div>
 
       <div className="relative w-full max-w-lg mb-8">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <LucideSearch className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input placeholder="Query registry..." className="pl-12 h-12 rounded-2xl" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
       </div>
 
       {queryError ? (
         <div className="p-12 text-center glass-card border-destructive/20 bg-destructive/5 rounded-[3rem] shadow-2xl space-y-4">
-           <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+           <LucideAlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
            <div className="space-y-2"><p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p></div>
-           <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}><RotateCcw className="w-4 h-4" /> Retry Handshake</Button>
+           <Button variant="outline" className="mt-10 rounded-2xl h-12 px-10 gap-2 font-black uppercase text-xs border-destructive/20 text-destructive hover:bg-destructive/5 shadow-xl transition-all" onClick={() => window.location.reload()}><LucideRotateCcw className="w-4 h-4" /> Retry Handshake</Button>
         </div>
       ) : (
         <Card className="border-none glass-card overflow-hidden shadow-2xl">
@@ -561,12 +680,12 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             <TableHeader><TableRow><TableHead>Identity Node</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
             <TableBody>
               {loadingNodes ? (
-                <TableRow><TableCell colSpan={3} className="text-center p-12"><Loader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={3} className="text-center p-12"><LucideLoader2 className="animate-spin text-primary mx-auto" /></TableCell></TableRow>
               ) : filteredNodes.length === 0 ? (
                 <TableRow><TableCell colSpan={3} className="text-center p-24 text-muted-foreground opacity-40 uppercase font-black text-xs">Registry Quiescent</TableCell></TableRow>
               ) : (
                 filteredNodes.map(n => {
-                  const IconComp = ICON_MAP[n.icon || 'Zap'] || Zap;
+                  const IconComp = ICON_MAP[n.icon || 'Zap'] || LucideZap;
                   return (
                     <TableRow key={n.id}>
                       <TableCell><div className="flex items-center gap-4"><div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10"><IconComp className="w-5 h-5 text-primary" /></div><div><p className="font-bold">{n.title}</p><p className="text-[10px] font-mono opacity-60 uppercase">{n.slug}</p></div></div></TableCell>
@@ -576,14 +695,14 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                            {!showTrash ? (
                              <>
                                 <Link href={`/dashboard/cms/editor/${n.id}`}>
-                                   <Button variant="ghost" size="icon" className="rounded-xl" title="Open Architect Editor"><Terminal className="w-4 h-4" /></Button>
+                                   <Button variant="ghost" size="icon" className="rounded-xl" title="Open Architect Editor"><LucideTerminal className="w-4 h-4" /></Button>
                                 </Link>
-                                <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><Edit3 className="w-4 h-4" /></Button>
-                                <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl" disabled={isProcessing === n.id}>{isProcessing === n.id ? <Loader2 className="animate-spin w-4 h-4" /> : <Trash2 className="w-4 h-4" />}</Button>
+                                <Button variant="ghost" size="icon" onClick={() => openNodeDialog(n)} className="rounded-xl"><LucideEdit3 className="w-4 h-4" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => handlePurge(n.id)} className="text-destructive rounded-xl" disabled={isProcessing === n.id}>{isProcessing === n.id ? <LucideLoader2 className="animate-spin w-4 h-4" /> : <LucideTrash2 className="w-4 h-4" />}</Button>
                              </>
                            ) : (
                              <Button variant="outline" size="sm" onClick={() => handleRestore(n.id)} disabled={isProcessing === n.id} className="rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest text-green-600 border-green-500/20 hover:bg-green-500/5">
-                                {isProcessing === n.id ? <Loader2 className="animate-spin w-3.5 h-3.5" /> : <Undo2 className="w-3.5 h-3.5" />} Restore
+                                {isProcessing === n.id ? <LucideLoader2 className="animate-spin w-3.5 h-3.5" /> : <LucideUndo2 className="w-3.5 h-3.5" />} Restore
                              </Button>
                            )}
                         </div>
@@ -599,9 +718,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="glass-card border-none max-w-6xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col h-[90vh]">
-          <header className="p-8 border-b border-border/30 bg-secondary/5 flex justify-between items-center shrink-0">
+          <header className="p-8 md:p-12 border-b border-border/30 bg-secondary/5 flex justify-between items-center shrink-0">
             <div className="space-y-1"><Badge variant="outline" className="uppercase font-black text-primary border-primary/20">{(form.category as string)}</Badge><DialogTitle className="text-3xl font-black uppercase">{form.title || 'New Node'}</DialogTitle></div>
-            <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)}><X className="w-6 h-6" /></Button>
+            <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)}><LucideX className="w-6 h-6" /></Button>
           </header>
           
           <Tabs value={activeFormTab} onValueChange={setActiveFormTab} className="flex-1 flex flex-col overflow-hidden">
@@ -635,9 +754,9 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 </div>
                 <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Short Description</Label><Textarea value={form.description || ''} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[80px]" /></div>
                 
-                {(form.category === 'SERVICE' || form.category === 'PACKAGES' || form.category === 'ADDON') && (
+                {(form.category === 'SERVICE' || form.category === 'PACKAGES' || form.category === 'ADDON' || form.category === 'SYSTEM') && (
                   <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-8 animate-fade-in-up">
-                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Zap className="w-6 h-6 text-primary" /> Technical Parameters</h3>
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><LucideZap className="w-6 h-6 text-primary" /> Technical Parameters</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                        <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Standard Investment (Base Price)</Label>
@@ -674,7 +793,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
                 {form.category === 'BLOG' && (
                   <div className="p-8 bg-primary/5 rounded-[2rem] border border-primary/10 space-y-6 animate-fade-in-up">
-                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><FileText className="w-6 h-6 text-primary" /> Blog Parameters</h3>
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><LucideFileText className="w-6 h-6 text-primary" /> Blog Parameters</h3>
                     <div className="space-y-2">
                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Blog Category</Label>
                        <Select value={form.metadata.blogCategory} onValueChange={v => setForm(prev => ({...prev, metadata: {...prev.metadata, blogCategory: v}}))}>
@@ -700,18 +819,18 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                               onError={() => handleImageError('image')}
                             />
                           ) : (
-                            <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                            <LucideImageIcon className="w-8 h-8 text-muted-foreground/20" />
                           )}
                           {uploadProgressMesh['image'] > 0 && (
                             <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
-                              <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                              <LucideLoader2 className="w-5 h-5 animate-spin text-primary" />
                               <span className="text-[8px] font-black">{Math.round(uploadProgressMesh['image'])}%</span>
                             </div>
                           )}
                         </div>
                         <div className="flex-1 space-y-4">
                           <Button variant="outline" size="sm" onClick={() => document.getElementById('asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2">
-                            <Upload className="w-3.5 h-3.5" /> Upload Asset
+                            <LucideUpload className="w-3.5 h-3.5" /> Upload Asset
                           </Button>
                           <input id="asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'image')} />
                         </div>
@@ -728,7 +847,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 <TabsContent value="pricing" className="space-y-10 mt-0 animate-fade-in-up">
                   <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-10">
                     <div className="flex justify-between items-center">
-                       <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><Banknote className="w-6 h-6 text-primary" /> Capital & Linkage</h3>
+                       <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><LucideBanknote className="w-6 h-6 text-primary" /> Capital & Linkage</h3>
                        <div className="flex items-center gap-3 bg-secondary/10 px-4 py-2 rounded-xl border border-border/50">
                           <Label htmlFor="popular-toggle" className="text-[10px] font-black uppercase">Most Popular</Label>
                           <Switch id="popular-toggle" checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: {...form.metadata, isPopular: c}})} />
@@ -747,16 +866,16 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
 
                     <div className="space-y-6 pt-6 border-t border-border/10">
-                       <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary flex items-center gap-2"><PlusCircle className="w-4 h-4" /> Compatible Add-Ons & Dedicated Prices</h4>
+                       <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary flex items-center gap-2"><LucidePlusCircle className="w-4 h-4" /> Compatible Add-Ons & Dedicated Prices</h4>
                        <div className="grid grid-cols-1 gap-4 p-4 bg-background/50 rounded-2xl border border-border/50 min-h-[100px] flex flex-col justify-center">
                           {loadingAddOns ? (
                              <div className="flex items-center justify-center p-8 gap-3">
-                                <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                <LucideLoader2 className="w-5 h-5 animate-spin text-primary" />
                                 <span className="text-[10px] font-black uppercase tracking-widest opacity-40">Syncing Add-On Registry...</span>
                              </div>
                           ) : addOns.length === 0 ? (
                              <div className="flex flex-col items-center justify-center p-8 text-center space-y-4">
-                                <AlertCircle className="w-8 h-8 text-muted-foreground opacity-20" />
+                                <LucideAlertCircle className="w-8 h-8 text-muted-foreground opacity-20" />
                                 <div className="space-y-1">
                                    <p className="text-[10px] font-black uppercase tracking-widest opacity-40">No Add-Ons Resolved</p>
                                    <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed max-w-[200px] mx-auto">
@@ -774,7 +893,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                 {addOns.map((addon: any) => {
                                    const isSelected = form.metadata.availableAddOnIds?.includes(addon.id);
                                    const overridePrice = form.metadata.addOnPriceOverrides?.[addon.id] || '';
-                                   const Icon = ICON_MAP[addon.icon] || PlusCircle;
+                                   const Icon = ICON_MAP[addon.icon] || LucidePlusCircle;
                                    
                                    return (
                                      <div 
@@ -804,7 +923,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                              <div className="flex flex-col items-end">
                                                 <Label className="text-[8px] font-black uppercase opacity-40 mb-1">Dedicated Price</Label>
                                                 <div className="relative w-28">
-                                                   <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                                                   <LucideDollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
                                                    <Input 
                                                      placeholder={addon.metadata?.basePrice?.toString()} 
                                                      value={overridePrice}
@@ -828,13 +947,13 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
 
                     <div className="space-y-6 pt-6 border-t border-border/10">
-                       <div className="flex justify-between items-center"><h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">Monthly Feature Ledger</h4><Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase gap-1.5 h-8"><PlusCircle className="w-3 h-3" /> Add Node</Button></div>
+                       <div className="flex justify-between items-center"><h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">Monthly Feature Ledger</h4><Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase gap-1.5 h-8"><LucidePlusCircle className="w-3 h-3" /> Add Node</Button></div>
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           {(form.metadata.features || []).map((feat: string, idx: number) => (
                              <div key={idx} className="flex items-center gap-2 group animate-fade-in-up">
-                                <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600 shrink-0"><Check className="w-4 h-4" /></div>
+                                <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600 shrink-0"><LucideCheck className="w-4 h-4" /></div>
                                 <Input value={feat} onChange={e => updateFeature(idx, e.target.value)} className="h-10 text-xs" />
-                                <Button variant="ghost" size="icon" onClick={() => removeFeature(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100"><X className="w-4 h-4" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => removeFeature(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100"><LucideX className="w-4 h-4" /></Button>
                              </div>
                           ))}
                        </div>
@@ -844,15 +963,15 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                        <div className="flex justify-between items-center">
                           <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-accent">Yearly Feature Ledger</h4>
                           <Button variant="ghost" size="sm" onClick={addYearlyFeature} className="text-[9px] font-black uppercase gap-1.5 h-8">
-                             <PlusCircle className="w-3 h-3" /> Add Yearly Node
+                             <LucidePlusCircle className="w-3 h-3" /> Add Yearly Node
                           </Button>
                        </div>
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           {(form.metadata.yearlyFeatures || []).map((feat: string, idx: number) => (
                              <div key={idx} className="flex items-center gap-2 group animate-fade-in-up">
-                                <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600 shrink-0"><Check className="w-4 h-4" /></div>
+                                <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600 shrink-0"><LucideCheck className="w-4 h-4" /></div>
                                 <Input value={feat} onChange={e => updateYearlyFeature(idx, e.target.value)} className="h-10 text-xs" />
-                                <Button variant="ghost" size="icon" onClick={() => removeYearlyFeature(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100"><X className="w-4 h-4" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => removeYearlyFeature(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100"><LucideX className="w-4 h-4" /></Button>
                              </div>
                           ))}
                        </div>
@@ -874,8 +993,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                     </div>
                   </TabsContent>
                   <TabsContent value="features" className="space-y-10 mt-0 animate-fade-in-up">
-                    <div className="flex justify-between items-center"><h3 className="text-2xl font-black uppercase tracking-tight">Key Features Registry</h3><Button variant="outline" size="sm" onClick={() => setForm({...form, metadata: {...form.metadata, keyFeatures: [...(form.metadata.keyFeatures || []), { title: '', desc: '', icon: 'Zap' }]}})} className="rounded-xl gap-2 font-black uppercase text-[10px] h-10 shadow-lg"><PlusCircle className="w-4 h-4" /> Add Feature Node</Button></div>
-                    <div className="grid grid-cols-1 gap-6">{(form.metadata.keyFeatures || []).map((feat: any, idx: number) => (<Card key={idx} className="p-8 bg-secondary/5 border-border/50 relative overflow-visible group"><div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start"><div className="md:col-span-1"><Label className="text-[8px] font-black uppercase opacity-40 block mb-2 text-center">Icon</Label><Select value={feat.icon || 'Zap'} onValueChange={v => updateKeyFeature(idx, 'icon', v)}><SelectTrigger className="h-12 w-12 rounded-xl p-0 flex items-center justify-center bg-background"><SelectValue /></SelectTrigger><SelectContent className="max-h-64">{Object.entries(ICON_MAP).map(([name, Icon]) => (<SelectItem key={name} value={name} className="p-2"><Icon className="w-4 h-4" /></SelectItem>))}</SelectContent></Select></div><div className="md:col-span-11 space-y-6"><div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Title</Label><Input value={feat.title || ''} onChange={e => updateKeyFeature(idx, 'title', e.target.value)} className="h-11 rounded-xl bg-background" /></div><div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Narrative Description</Label><Textarea value={feat.desc || ''} onChange={e => updateKeyFeature(idx, 'desc', e.target.value)} className="min-h-[80px] rounded-xl bg-background" /></div></div></div><Button variant="ghost" size="icon" onClick={() => removeKeyFeature(idx)} className="absolute -top-3 -right-3 h-8 w-8 rounded-full bg-background border border-border shadow-lg text-destructive opacity-0 group-hover:opacity-100 transition-all"><X className="w-4 h-4" /></Button></Card>))}</div>
+                    <div className="flex justify-between items-center"><h3 className="text-2xl font-black uppercase tracking-tight">Key Features Registry</h3><Button variant="outline" size="sm" onClick={() => setForm({...form, metadata: {...form.metadata, keyFeatures: [...(form.metadata.keyFeatures || []), { title: '', desc: '', icon: 'Zap' }]}})} className="rounded-xl gap-2 font-black uppercase text-[10px] h-10 shadow-lg"><LucidePlusCircle className="w-4 h-4" /> Add Feature Node</Button></div>
+                    <div className="grid grid-cols-1 gap-6">{(form.metadata.keyFeatures || []).map((feat: any, idx: number) => (<Card key={idx} className="p-8 bg-secondary/5 border-border/50 relative overflow-visible group"><div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start"><div className="md:col-span-1"><Label className="text-[8px] font-black uppercase opacity-40 block mb-2 text-center">Icon</Label><Select value={feat.icon || 'Zap'} onValueChange={v => updateKeyFeature(idx, 'icon', v)}><SelectTrigger className="h-12 w-12 rounded-xl p-0 flex items-center justify-center bg-background"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl max-h-64">{Object.entries(ICON_MAP).map(([name, Icon]) => (<SelectItem key={name} value={name} className="p-2"><Icon className="w-4 h-4" /></SelectItem>))}</SelectContent></Select></div><div className="md:col-span-11 space-y-6"><div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Title</Label><Input value={feat.title || ''} onChange={e => updateKeyFeature(idx, 'title', e.target.value)} className="h-11 rounded-xl bg-background" /></div><div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60">Narrative Description</Label><Textarea value={feat.desc || ''} onChange={e => updateKeyFeature(idx, 'desc', e.target.value)} className="min-h-[80px] rounded-xl bg-background" /></div></div></div><Button variant="ghost" size="icon" onClick={() => removeKeyFeature(idx)} className="absolute -top-3 -right-3 h-8 w-8 rounded-full bg-background border border-border shadow-lg text-destructive opacity-0 group-hover:opacity-100 transition-all"><LucideX className="w-4 h-4" /></Button></Card>))}</div>
                   </TabsContent>
                 </>
               )}
@@ -884,7 +1003,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                 <>
                   <TabsContent value="hero" className="space-y-8 mt-0 animate-fade-in-up">
                     <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-8">
-                      <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><LayoutDashboard className="w-6 h-6 text-primary" /> Hero Configuration</h3>
+                      <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><LucideLayoutDashboard className="w-6 h-6 text-primary" /> Hero Configuration</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div className="space-y-2">
                            <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Badge Text</Label>
@@ -904,8 +1023,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                   <TabsContent value="background" className="space-y-10 mt-0 animate-fade-in-up">
                     <div className="space-y-8">
                       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                        <div className="space-y-2"><h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><Monitor className="w-6 h-6 text-primary" /> Page Atmosphere</h3><p className="text-sm font-medium text-muted-foreground">Define the base visual protocol for this discovery node.</p></div>
-                        <div className="flex bg-secondary/10 p-1.5 rounded-2xl border border-border/50"><Button variant="ghost" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'gradient'}}})} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'gradient' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}><Zap className="w-3.5 h-3.5 mr-2" /> Gradient</Button><Button variant="ghost" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'image'}}})} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'image' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}><ImageIcon className="w-3.5 h-3.5 mr-2" /> Image</Button></div>
+                        <div className="space-y-2"><h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3"><LucideMonitor className="w-6 h-6 text-primary" /> Page Atmosphere</h3><p className="text-sm font-medium text-muted-foreground">Define the base visual protocol for this discovery node.</p></div>
+                        <div className="flex bg-secondary/10 p-1.5 rounded-2xl border border-border/50"><Button variant="ghost" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'gradient'}}})} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'gradient' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}><LucideZap className="w-3.5 h-3.5 mr-2" /> Gradient</Button><Button variant="ghost" onClick={() => setForm({...form, metadata: {...form.metadata, backgroundConfig: {...form.metadata.backgroundConfig, type: 'image'}}})} className={cn("rounded-xl h-10 px-6 font-black uppercase text-[10px]", form.metadata.backgroundConfig.type === 'image' ? "bg-background text-primary shadow-lg" : "text-muted-foreground")}><LucideImageIcon className="w-3.5 h-3.5 mr-2" /> Image</Button></div>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                         <div className="space-y-8">
@@ -922,17 +1041,17 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                       onError={() => handleImageError('background.image')}
                                     />
                                   ) : (
-                                    <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                                    <LucideImageIcon className="w-8 h-8 text-muted-foreground/20" />
                                   )}
                                   {uploadProgressMesh['background.image'] > 0 && (
                                     <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
-                                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                      <LucideLoader2 className="w-5 h-5 animate-spin text-primary" />
                                     </div>
                                   )}
                                 </div>
                                 <div className="flex-1 space-y-4">
                                   <Button variant="outline" size="sm" onClick={() => document.getElementById('bg-asset-upload')?.click()} className="rounded-xl h-10 px-4 text-[9px] font-black uppercase tracking-widest gap-2">
-                                    <Upload className="w-3.5 h-3.5" /> Select Image
+                                    <LucideUpload className="w-3.5 h-3.5" /> Select Image
                                   </Button>
                                   <input id="bg-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'background.image')} />
                                 </div>
@@ -947,14 +1066,29 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
               )}
 
               <TabsContent value="content" className="h-full mt-0 animate-fade-in-up">
-                <div className="flex flex-col h-full border-2 rounded-[2.5rem] overflow-hidden bg-gray-950"><header className="p-4 bg-white/5 border-b border-white/10 flex justify-between items-center shrink-0"><span className="text-[10px] font-black uppercase text-white/40">Technical Payload Mesh (Base)</span></header><div className="flex-1 overflow-y-auto p-8"><Editor value={form.body.html || ''} onValueChange={code => setForm({...form, body: {...form.body, html: code}})} highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')} padding={0} className="font-mono text-sm text-gray-300 h-full" textareaClassName="focus:outline-none" style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }} /></div></div>
+                <div className="flex flex-col h-full border-2 rounded-[2.5rem] overflow-hidden bg-gray-950">
+                  <header className="p-4 bg-white/5 border-b border-white/10 flex justify-between items-center shrink-0">
+                    <span className="text-[10px] font-black uppercase text-white/40">Technical Payload Mesh (Base)</span>
+                  </header>
+                  <div className="flex-1 overflow-y-auto p-8">
+                    <Editor 
+                      value={form.body.html || ''} 
+                      onValueChange={code => setForm({...form, body: {...form.body, html: code}})} 
+                      highlight={code => Prism.highlight(code, Prism.languages.markup, 'markup')} 
+                      padding={0} 
+                      className="font-mono text-sm text-gray-300 h-full" 
+                      textareaClassName="focus:outline-none" 
+                      style={{ fontFamily: '"Source Code Pro", "Fira code", "Fira Mono", monospace', minHeight: '100%' }} 
+                    />
+                  </div>
+                </div>
               </TabsContent>
 
               <TabsContent value="seo" className="space-y-12 mt-0 animate-fade-in-up">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                   <div className="space-y-6">
                     <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3">
-                       <SearchCode className="w-5 h-5 text-primary" /> Meta Registry
+                       <LucideSearchCode className="w-5 h-5 text-primary" /> Meta Registry
                     </h3>
                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Title</Label><Input value={form.seo.title || ''} onChange={e => setForm({...form, seo: {...form.seo, title: e.target.value}})} /></div>
                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Search Description</Label><Textarea value={form.seo.description || ''} onChange={e => setForm({...form, seo: {...form.seo, description: e.target.value}})} className="min-h-[120px]" /></div>
@@ -962,7 +1096,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
 
                   <div className="space-y-8">
                      <h3 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-3">
-                        <Share2 className="w-5 h-5 text-primary" /> Social Handshake
+                        <LucideShare2 className="w-5 h-5 text-primary" /> Social Handshake
                      </h3>
                      
                      <div className="space-y-4">
@@ -978,11 +1112,11 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                        onError={() => handleImageError('seo.ogImage')}
                                     />
                                  ) : (
-                                    <ImageIcon className="w-8 h-8 text-muted-foreground/20" />
+                                    <LucideImageIcon className="w-8 h-8 text-muted-foreground/20" />
                                  )}
                                  {uploadProgressMesh['seo.ogImage'] > 0 && (
                                     <div className="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-2">
-                                       <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                       <LucideLoader2 className="w-5 h-5 animate-spin text-primary" />
                                        <span className="text-[8px] font-black">{Math.round(uploadProgressMesh['seo.ogImage'])}%</span>
                                     </div>
                                  )}
@@ -997,7 +1131,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                                     onClick={() => document.getElementById('seo-asset-upload')?.click()} 
                                     className="rounded-xl h-10 px-6 text-[9px] font-black uppercase tracking-widest gap-2"
                                  >
-                                    <Upload className="w-3.5 h-3.5" /> Select Visual Node
+                                    <LucideUpload className="w-3.5 h-3.5" /> Select Visual Node
                                  </Button>
                                  <input id="seo-asset-upload" type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'seo.ogImage')} />
                               </div>
@@ -1006,7 +1140,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                            {form.seo.ogImage && (
                               <div className="pt-4 border-t border-border/10 flex items-center justify-between">
                                  <p className="text-[9px] font-mono text-primary truncate max-w-[200px]">{form.seo.ogImage}</p>
-                                 <Button variant="ghost" size="icon" onClick={() => setForm({...form, seo: {...form.seo, ogImage: ''}})} className="h-8 w-8 text-destructive rounded-lg hover:bg-destructive/5"><X className="w-4 h-4" /></Button>
+                                 <Button variant="ghost" size="icon" onClick={() => setForm({...form, seo: {...form.seo, ogImage: ''}})} className="h-8 w-8 text-destructive rounded-lg hover:bg-destructive/5"><LucideX className="w-4 h-4" /></Button>
                               </div>
                            )}
                         </div>
@@ -1016,7 +1150,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
               </TabsContent>
 
               <TabsContent value="preview" className="h-full mt-0 animate-fade-in-up">
-                 <div className="flex flex-col h-full bg-slate-100 rounded-[2.5rem] overflow-hidden border border-border/50"><header className="p-4 bg-white border-b flex justify-between items-center shrink-0 px-8"><div className="flex items-center gap-6"><h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><Eye className="w-4 h-4" /> Architectural Preview</h3><div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200"><button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-white shadow-sm" : "opacity-40")}><Monitor className="w-4 h-4" /></button><button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-white shadow-sm" : "opacity-40")}><Smartphone className="w-4 h-4" /></button></div></div><Badge variant="success" className="text-[8px] font-black px-3 py-1">REAL-TIME SYNC</Badge></header><div className="flex-1 bg-slate-200/50 p-12 overflow-y-auto custom-scrollbar flex justify-center items-start"><div className={cn("bg-white shadow-3xl overflow-hidden transition-all duration-700", previewDevice === 'desktop' ? "w-full min-h-[1000px] rounded-[3rem]" : "w-[375px] h-[667px] rounded-[3.5rem] border-[12px] border-gray-900 shadow-[0_40px_80px_rgba(0,0,0,0.4)]")}><iframe className="w-full h-full border-none" title="Live HTML Node Preview" srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:40px;font-family:sans-serif;color:#1a1a1a;}</style></head><body>${form.body.html || '<div style="padding:40px;text-align:center;color:#94a3b8;font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:0.2em;">Awaiting HTML Payload...</div>'}</body></html>`} /></div></div></div>
+                 <div className="flex flex-col h-full bg-slate-100 rounded-[2.5rem] overflow-hidden border border-border/50"><header className="p-4 bg-white border-b flex justify-between items-center shrink-0 px-8"><div className="flex items-center gap-6"><h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideEye className="w-4 h-4" /> Architectural Preview</h3><div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200"><button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-white shadow-sm" : "opacity-40")}><LucideMonitor className="w-4 h-4" /></button><button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-white shadow-sm" : "opacity-40")}><LucideSmartphone className="w-4 h-4" /></button></div></div><Badge variant="success" className="text-[8px] font-black px-3 py-1">REAL-TIME SYNC</Badge></header><div className="flex-1 bg-slate-200/50 p-12 overflow-y-auto custom-scrollbar flex justify-center items-start"><div className={cn("bg-white shadow-3xl overflow-hidden transition-all duration-700", previewDevice === 'desktop' ? "w-full min-h-[1000px] rounded-[3rem]" : "w-[375px] h-[667px] rounded-[3.5rem] border-[12px] border-gray-900 shadow-[0_40px_80px_rgba(0,0,0,0.4)]")}><iframe className="w-full h-full border-none" title="Live HTML Node Preview" srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:40px;font-family:sans-serif;color:#1a1a1a;}</style></head><body>${form.body.html || '<div style="padding:40px;text-align:center;color:#94a3b8;font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:0.2em;">Awaiting HTML Payload...</div>'}</body></html>`} /></div></div></div>
               </TabsContent>
             </div>
           </Tabs>
@@ -1024,7 +1158,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           <DialogFooter className="p-8 border-t border-border/20 shrink-0">
             <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="rounded-xl px-8 h-12">Cancel</Button>
             <Button onClick={handleSaveNode} disabled={isProcessing === 'save_node'} className="px-16 rounded-[2rem] h-14 font-black uppercase text-xs tracking-widest shadow-2xl bg-primary text-white">
-              {isProcessing === 'save_node' ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : <Save className="w-4 h-4 mr-2" />} Stabilize Node
+              {isProcessing === 'save_node' ? <LucideLoader2 className="animate-spin w-4 h-4 mr-2" /> : <LucideSave className="w-4 h-4 mr-2" />} Stabilize Node
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1032,11 +1166,3 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     </div>
   );
 }
-
-const CURRENCIES = [
-  { code: 'USD', label: 'US Dollar ($)' },
-  { code: 'CAD', label: 'CA Dollar ($)' },
-  { code: 'EUR', label: 'Euro (€)' },
-  { code: 'GBP', label: 'Pound Sterling (£)' },
-];
-
