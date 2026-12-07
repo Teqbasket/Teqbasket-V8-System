@@ -39,7 +39,8 @@ import {
   Hammer,
   ChevronRight,
   Info,
-  CheckCircle2
+  CheckCircle2,
+  X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
@@ -62,10 +63,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v27.5
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v27.6
  * 
  * High-fidelity viewport for sector-specific solutions. 
- * FIXED: Info trigger now accessible on mobile.
+ * FIXED: Integrated card-level tooltip triggers for enhanced discovery.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -348,97 +349,100 @@ export default function IndustriesPage() {
                               viewport={{ once: true }}
                               className="w-full relative"
                             >
-                              {/* Discovery Trigger Mesh */}
-                              <div className="absolute top-4 right-4 z-40">
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                     <button 
-                                       className="w-8 h-8 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none"
-                                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                                       aria-label="View sector details"
-                                     >
-                                       <Info className="w-4 h-4" />
-                                     </button>
-                                  </TooltipTrigger>
-                                  <TooltipPortal>
-                                    <TooltipContent 
-                                      side="top" 
-                                      sideOffset={15} 
-                                      className="w-64 p-5 bg-popover/95 text-popover-foreground rounded-[2rem] border border-border/50 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
-                                    >
-                                       <div className="space-y-4">
-                                          <div className="flex items-center justify-between border-b border-border/50 pb-3">
-                                             <div className="flex items-center gap-3">
-                                                <Briefcase className="w-3.5 h-3.5 text-primary" />
-                                                <span className="text-[9px] font-black uppercase tracking-widest text-primary">Sector Discovery</span>
-                                             </div>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                   <div className="relative group outline-none">
+                                      <Link href={`/industries/${node.slug}`} className="block">
+                                        <GlassCard className="p-0 md:p-0 overflow-hidden group h-auto flex flex-col items-stretch bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] shadow-xl w-full">
+                                          <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10">
+                                              {node.image ? (
+                                                <Image 
+                                                  src={node.image} 
+                                                  alt={node.title} 
+                                                  fill 
+                                                  className="object-cover transition-transform duration-1000 group-hover:scale-105" 
+                                                  unoptimized 
+                                                />
+                                              ) : (
+                                                <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
+                                                   <IconComp className="w-10 h-10" />
+                                                </div>
+                                              )}
+                                              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                                              <div className="absolute top-3 left-4 md:top-4 md:left-6 z-20">
+                                                 <span className="text-2xl md:text-3xl font-black text-white/40 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors leading-none">
+                                                    {sequenceNumber}
+                                                 </span>
+                                              </div>
                                           </div>
-                                          <div className="space-y-1">
-                                             <p className="text-[10px] font-black uppercase text-foreground">{node.title}</p>
-                                             <p className="text-[11px] font-medium leading-relaxed text-muted-foreground">
+                                          <div className="p-4 md:p-6 flex flex-col flex-1 space-y-4 md:space-y-6 items-stretch text-left">
+                                              <div className="flex items-start gap-3 md:gap-4">
+                                                 <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/20 transition-all">
+                                                    <IconComp className="w-4 h-4 md:w-5 md:h-5 text-primary" />
+                                                 </div>
+                                                 <h3 className="text-sm md:text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
+                                                   {node.title}
+                                                 </h3>
+                                              </div>
+                                              <p className="text-[10px] md:text-xs font-medium text-muted-foreground leading-relaxed line-clamp-2">
                                                 {node.description}
-                                             </p>
+                                              </p>
+                                              <div className="h-px w-full bg-border/20" />
+                                              <div className="flex items-center justify-between gap-2 md:gap-4 mt-auto">
+                                                <Badge variant="outline" className="text-[6px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-0.5 px-2 rounded-full shrink-0">
+                                                  {node.displayId}
+                                                </Badge>
+                                                <div className="flex items-center justify-center gap-1 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-[8px] font-black uppercase tracking-widest shadow-lg group-hover:bg-apn-cyan transition-all whitespace-nowrap shrink-0">
+                                                  EXPLORE <ArrowRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
+                                                </div>
+                                              </div>
                                           </div>
-                                          <div className="pt-3 border-t border-border/10 flex items-center justify-between">
-                                             <div className="flex items-center gap-2">
-                                                <ShieldCheck className="w-3 h-3 text-primary opacity-40" />
-                                                <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Verified Registry</span>
-                                             </div>
-                                             <span className="text-[7px] font-black uppercase text-muted-foreground opacity-40">Tap to close</span>
-                                          </div>
-                                       </div>
-                                    </TooltipContent>
-                                  </TooltipPortal>
-                                </Tooltip>
-                              </div>
+                                        </GlassCard>
+                                      </Link>
 
-                              <Link href={`/industries/${node.slug}`} className="block">
-                                <GlassCard className="p-0 md:p-0 overflow-hidden group h-auto flex flex-col items-stretch bg-card/60 border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[1.5rem] md:rounded-[2.5rem] shadow-xl w-full">
-                                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-secondary/10 shrink-0 border-r border-border/10">
-                                      {node.image ? (
-                                        <Image 
-                                          src={node.image} 
-                                          alt={node.title} 
-                                          fill 
-                                          className="object-cover transition-transform duration-1000 group-hover:scale-105" 
-                                          unoptimized 
-                                        />
-                                      ) : (
-                                        <div className="w-full h-full flex items-center justify-center opacity-10 bg-primary/5">
-                                           <IconComp className="w-10 h-10" />
-                                        </div>
-                                      )}
-                                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
-                                      <div className="absolute top-3 left-4 md:top-4 md:left-6 z-20">
-                                         <span className="text-2xl md:text-3xl font-black text-white/40 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors leading-none">
-                                            {sequenceNumber}
-                                         </span>
-                                      </div>
-                                  </div>
-                                  <div className="p-4 md:p-6 flex flex-col flex-1 space-y-4 md:space-y-6 items-stretch">
-                                      <div className="flex items-start gap-3 md:gap-4">
-                                         <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 shadow-inner group-hover:bg-primary/20 transition-all">
-                                            <IconComp className="w-4 h-4 md:w-5 md:h-5 text-primary" />
+                                      {/* Visual Discovery Node */}
+                                      <div className="absolute top-4 right-4 z-40 pointer-events-none">
+                                         <div className="w-8 h-8 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all duration-500">
+                                            <Info className="w-4 h-4" />
                                          </div>
-                                         <h3 className="text-sm md:text-base font-black uppercase tracking-tight leading-tight font-headline group-hover:text-primary transition-colors pt-1">
-                                           {node.title}
-                                         </h3>
                                       </div>
-                                      <p className="text-[10px] md:text-xs font-medium text-muted-foreground leading-relaxed">
-                                        {node.description}
-                                      </p>
-                                      <div className="h-px w-full bg-border/20" />
-                                      <div className="flex items-center justify-between gap-2 md:gap-4 mt-auto">
-                                        <Badge variant="outline" className="text-[6px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 text-primary py-0.5 px-2 rounded-full shrink-0">
-                                          {node.displayId}
-                                        </Badge>
-                                        <div className="flex items-center justify-center gap-1 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-[8px] font-black uppercase tracking-widest shadow-lg group-hover:bg-apn-cyan transition-all whitespace-nowrap shrink-0">
-                                          EXPLORE <ArrowRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
+                                   </div>
+                                </TooltipTrigger>
+                                
+                                <TooltipPortal>
+                                  <TooltipContent 
+                                    side="top" 
+                                    sideOffset={15} 
+                                    className="z-[250] w-72 p-6 bg-popover/95 text-popover-foreground rounded-[2.5rem] border border-primary/20 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                                  >
+                                     <div className="space-y-5">
+                                        <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                                           <div className="flex items-center gap-3">
+                                              <div className="w-8 h-8 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-center">
+                                                 <IconComp className="w-4 h-4 text-primary" />
+                                              </div>
+                                              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-primary">Sector Node</span>
+                                           </div>
                                         </div>
-                                      </div>
-                                  </div>
-                                </GlassCard>
-                              </Link>
+                                        <div className="space-y-2">
+                                           <p className="text-[11px] font-black uppercase text-foreground leading-tight">{node.title}</p>
+                                           <p className="text-[11px] font-medium leading-relaxed text-muted-foreground">
+                                              {node.description}
+                                           </p>
+                                        </div>
+                                        <div className="pt-3 border-t border-border/10 flex items-center justify-between">
+                                           <div className="flex items-center gap-2">
+                                              <ShieldCheck className="w-3.5 h-3.5 text-primary opacity-40" />
+                                              <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Registry Verified</span>
+                                           </div>
+                                           <div className="lg:hidden">
+                                              <X className="w-3 h-3 opacity-40" />
+                                           </div>
+                                        </div>
+                                     </div>
+                                  </TooltipContent>
+                                </TooltipPortal>
+                              </Tooltip>
                             </motion.div>
                           );
                         })}
