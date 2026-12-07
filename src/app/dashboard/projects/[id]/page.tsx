@@ -21,8 +21,6 @@ import {
   Check as LucideCheck, 
   CheckCircle2 as LucideCheckCircle2, 
   ChevronRight, 
-  ClipboardCheck, 
-  ClipboardList as LucideClipboardList, 
   Clock, 
   Cloud, 
   Code as LucideCode, 
@@ -264,7 +262,8 @@ export default function ProjectDetailNode() {
 
   useEffect(() => {
     if (project) {
-      setForm({
+      setForm(prev => ({
+        ...prev,
         title: project.title || '',
         description: project.description || '',
         clientId: project.clientId || '',
@@ -284,7 +283,7 @@ export default function ProjectDetailNode() {
         internalBudgetItems: project.internalBudgetItems || [],
         internalEstimatedCost: project.internalEstimatedCost || 0,
         categoryBudgets: project.categoryBudgets || {}
-      });
+      }));
     }
   }, [project]);
 
@@ -349,6 +348,10 @@ export default function ProjectDetailNode() {
     return { budget, invoiced, paid, balance, paidPerc: budget > 0 ? (paid / budget) * 100 : 0 };
   }, [project, projectInvoices, projectIncome]);
 
+  const internalEstimatedCost = useMemo(() => {
+    return (form.internalBudgetItems || []).reduce((acc, curr) => acc + (parseFloat(curr.amount) || 0), 0);
+  }, [form.internalBudgetItems]);
+
   const resolveDate = (val: any): Date | null => {
     if (!val) return null;
     if (typeof val.toDate === 'function') return val.toDate();
@@ -411,7 +414,6 @@ export default function ProjectDetailNode() {
     if (!user) return;
     setIsProcessing('save_task');
     try {
-      const projectNode = projects.find(p => p.id === id);
       const payload = {
         ...form,
         projectId: id,
@@ -441,7 +443,8 @@ export default function ProjectDetailNode() {
       const result = await updateProjectNode(id, {
         ...form,
         cost: parseFloat(form.cost) || 0,
-        budget: parseFloat(form.budget) || 0
+        budget: parseFloat(form.budget) || 0,
+        internalEstimatedCost
       });
       if (result.success) {
         toast({ title: "Registry Updated" });
@@ -520,7 +523,16 @@ export default function ProjectDetailNode() {
               <Button variant="outline" onClick={() => setIsEditProjectDialogOpen(true)} className="rounded-xl h-11 border-border/50 gap-2 font-black uppercase text-[10px]">
                 <Edit3 className="w-4 h-4" /> Edit Mesh
               </Button>
-              <Button onClick={() => { setSelectedTask(null); setIsTaskDialogOpen(true); }} className="rounded-xl h-11 bg-primary text-white shadow-xl gap-2 font-black uppercase text-[10px]">
+              <Button onClick={() => { 
+                setSelectedTask(null); 
+                setForm(prev => ({
+                  ...prev,
+                  title: '', description: '', projectId: id, clientId: project?.clientId || '', systemId: 'CORE',
+                  priority: 'NORMAL', status: 'TODO', assignees: [], estimatedHours: '',
+                  startDate: '', dueDate: '', checklist: [], attachments: [], dependencies: []
+                }));
+                setIsTaskDialogOpen(true); 
+              }} className="rounded-xl h-11 bg-primary text-white shadow-xl gap-2 font-black uppercase text-[10px]">
                 <Plus className="w-4 h-4" /> Add Task
               </Button>
            </div>
@@ -677,7 +689,7 @@ export default function ProjectDetailNode() {
                           </TableCell>
                           <TableCell>
                              <div className="flex -space-x-2">
-                                {t.assignees?.map((uid: string) => {
+                                {(t.assignees || []).map((uid: string) => {
                                    const s = staffMembers.find((m: any) => m.uid === uid || m.id === uid);
                                    return (
                                       <Avatar key={uid} className="h-7 w-7 border-2 border-background shadow-lg">
@@ -808,7 +820,7 @@ export default function ProjectDetailNode() {
                  <div className="space-y-6">
                     <h4 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2"><Layers className="w-4 h-4" /> Applied Stack</h4>
                     <div className="flex flex-wrap gap-2">
-                       {project.technologies?.map((techId: string) => {
+                       {(project.technologies || []).map((techId: string) => {
                           const tech = techStack.find((ts: any) => ts.id === techId);
                           return (
                              <Badge key={techId} variant="secondary" className="px-4 py-2 rounded-xl text-[9px] font-black uppercase bg-primary/5 text-primary border-primary/10">
@@ -1095,7 +1107,7 @@ export default function ProjectDetailNode() {
                       <Label className="text-[10px] font-black uppercase opacity-60">Personnel Assignees <span className="text-destructive">*</span></Label>
                       <div className="p-4 rounded-2xl bg-secondary/10 border border-border/50 space-y-4">
                          <div className="flex flex-wrap gap-2">
-                            {form.assignees.map(uid => (
+                            {(form.assignees || []).map(uid => (
                               <Badge key={uid} variant="secondary" className="bg-background rounded-lg border border-border/50 px-2 py-1 gap-2 text-[9px] font-black">
                                  {staffMembers.find(s => s.uid === uid || s.id === uid)?.name}
                                  <LucideX className="w-3 h-3 cursor-pointer hover:text-destructive" onClick={() => handleToggleStaff(uid)} />
@@ -1110,7 +1122,7 @@ export default function ProjectDetailNode() {
                    </div>
                    <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Priority</Label><Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem></SelectContent></Select></div>
-                      <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Status</Label><Select value={form.status} onValueChange={v => setForm({...form, status: v})}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{['TODO', 'IN_PROGRESS', 'DONE'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
+                      <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60">Status</Label><Select value={form.status} onValueChange={v => setForm({...form, status: v})}><SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
                    </div>
               </div>
              </div>
@@ -1198,7 +1210,7 @@ export default function ProjectDetailNode() {
                     </Label>
                     <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
                        {techStack.map(tech => {
-                         const isSelected = form.technologies.includes(tech.id);
+                         const isSelected = (form.technologies || []).includes(tech.id);
                          const IconComp = ICON_MAP[tech.icon || 'Code'] || LucideCode;
                          return (
                           <div 
@@ -1227,7 +1239,7 @@ export default function ProjectDetailNode() {
                     <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
                        {staffMembers.map(member => {
                          const uid = member.uid || member.id;
-                         const isSelected = form.team.includes(uid);
+                         const isSelected = (form.team || []).includes(uid);
                          return (
                           <div 
                             key={uid} 
@@ -1341,7 +1353,6 @@ export default function ProjectDetailNode() {
           </DialogContent>
         </Dialog>
 
-      {/* TERMINUS NODE */}
       <div className="pt-20 text-center space-y-6 opacity-30 select-none border-t border-border/20">
          <LucideShieldCheck className="w-6 h-6 text-primary mx-auto mb-4" />
          <p className="text-[9px] font-black uppercase tracking-[0.5em] px-4">
@@ -1351,3 +1362,4 @@ export default function ProjectDetailNode() {
     </div>
   );
 }
+
