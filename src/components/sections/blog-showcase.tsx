@@ -37,10 +37,10 @@ import {
 } from "@/components/ui/tooltip";
 
 /**
- * APN Blog Showcase Section - STABILIZED v1.6
+ * APN Blog Showcase Section - STABILIZED v1.7
  * 
  * Clinical 4-column discovery mesh projecting real published blog nodes.
- * UPDATED: Injected portal-based discovery popovers for technical production nodes.
+ * FIXED: Info trigger now accessible on mobile.
  */
 
 const CATEGORY_ICONS: Record<string, any> = {
@@ -127,22 +127,21 @@ export function BlogShowcase() {
                           <Tooltip>
                              <TooltipTrigger asChild>
                                 <button 
-                                  className="w-9 h-9 rounded-xl bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-0 group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none focus:opacity-100"
+                                  className="w-9 h-9 rounded-xl bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none focus:opacity-100"
                                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
                                   aria-label="View article preview"
                                 >
                                    <Info className="w-4 h-4" />
                                 </button>
                              </TooltipTrigger>
-                             <TooltipPortal>
-                              <TooltipContent 
+                             <TooltipContent 
                                 side="right" 
                                 align="start" 
                                 sideOffset={15} 
-                                className="z-[250] w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                                className="w-64 p-5 bg-popover/95 text-popover-foreground rounded-[2rem] border border-border/50 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
                               >
                                   <div className="space-y-4">
-                                    <div className="flex items-center gap-3 border-b border-border/50 pb-3">
+                                    <div className="flex items-center justify-between border-b border-border/50 pb-3">
                                         <Zap className="w-3.5 h-3.5 text-primary" />
                                         <span className="text-[9px] font-black uppercase tracking-widest text-primary">Technical Preview</span>
                                     </div>
@@ -158,7 +157,6 @@ export function BlogShowcase() {
                                     </div>
                                   </div>
                               </TooltipContent>
-                             </TooltipPortal>
                           </Tooltip>
                        </div>
 

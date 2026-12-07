@@ -50,10 +50,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import Link from 'next/link';
 
 /**
- * APN Core Capabilities Mesh - RECALIBRATED v7.1
+ * APN Core Capabilities Mesh - RECALIBRATED v7.2
  * 
  * Redesigned for compact high-fidelity discovery.
- * UPDATED: Injected Info node for portal-based discovery popovers.
+ * FIXED: Info node now visible on mobile to allow tap-to-open discovery.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -121,7 +121,7 @@ export function CoreCapabilities() {
                 <ExternalLink className="w-4 h-4" /> Create Required Index
              </Button>
            )}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
               <Copy className="w-4 h-4" /> Copy Error
            </Button>
         </div>
@@ -181,39 +181,37 @@ export function CoreCapabilities() {
                       <Tooltip>
                         <TooltipTrigger asChild>
                            <button 
-                             className="w-8 h-8 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-0 group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none"
+                             className="w-8 h-8 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none"
                              onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
                              aria-label="View technical brief"
                            >
                              <Info className="w-4 h-4" />
                            </button>
                         </TooltipTrigger>
-                        <TooltipPortal>
-                          <TooltipContent 
-                            side="top" 
-                            sideOffset={15} 
-                            className="z-[250] w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
-                          >
-                             <div className="space-y-4">
-                                <div className="flex items-center justify-between border-b border-border/50 pb-3">
-                                   <div className="flex items-center gap-3">
-                                      <Zap className="w-3.5 h-3.5 text-primary" />
-                                      <span className="text-[9px] font-black uppercase tracking-widest text-primary">Technical Brief</span>
-                                   </div>
-                                </div>
-                                <p className="text-[11px] font-medium leading-relaxed text-foreground/90">
-                                   {item.description}
-                                </p>
-                                <div className="pt-3 border-t border-border/10 flex items-center justify-between">
-                                   <div className="flex items-center gap-2">
-                                      <ShieldCheck className="w-3 h-3 text-primary opacity-40" />
-                                      <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Verified Node</span>
-                                   </div>
-                                   <span className="text-[7px] font-black uppercase text-muted-foreground opacity-40">Tap to close</span>
-                                </div>
-                             </div>
-                          </TooltipContent>
-                        </TooltipPortal>
+                        <TooltipContent 
+                          side="top" 
+                          sideOffset={15} 
+                          className="w-64 p-5 bg-popover/95 text-popover-foreground rounded-[2rem] border border-border/50 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                        >
+                           <div className="space-y-4">
+                              <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                                 <div className="flex items-center gap-3">
+                                    <Zap className="w-3.5 h-3.5 text-primary" />
+                                    <span className="text-[9px] font-black uppercase tracking-widest text-primary">Technical Brief</span>
+                                 </div>
+                              </div>
+                              <p className="text-[11px] font-medium leading-relaxed text-foreground/90">
+                                 {item.description}
+                              </p>
+                              <div className="pt-3 border-t border-border/10 flex items-center justify-between">
+                                 <div className="flex items-center gap-2">
+                                    <ShieldCheck className="w-3 h-3 text-primary opacity-40" />
+                                    <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Verified Node</span>
+                                 </div>
+                                 <span className="text-[7px] font-black uppercase text-muted-foreground opacity-40">Tap to close</span>
+                              </div>
+                           </div>
+                        </TooltipContent>
                       </Tooltip>
                     </div>
 

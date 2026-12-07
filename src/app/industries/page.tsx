@@ -62,10 +62,10 @@ import type { ManagedContentNode } from '@/types/domain';
 import { PageBackground } from '@/components/shared/page-background';
 
 /**
- * APN Industries Directory - REGISTRY SYNCHRONIZED v27.4
+ * APN Industries Directory - REGISTRY SYNCHRONIZED v27.5
  * 
  * High-fidelity viewport for sector-specific solutions. 
- * UPDATED: Injected portal-based discovery popovers for all sector nodes.
+ * FIXED: Info trigger now accessible on mobile.
  */
 
 const ICON_MAP: Record<string, any> = {
@@ -213,7 +213,7 @@ export default function IndustriesPage() {
                   </React.Fragment>
                 ))}
               </h1>
-              <p className="text-sm font-medium text-muted-foreground dark:text-white/70 font-medium leading-relaxed max-xl mx-auto lg:mx-0">
+              <p className="text-sm font-medium text-muted-foreground dark:text-white/70 font-medium leading-relaxed max-xl leading-relaxed opacity-90 px-2 md:px-0">
                 {hero.subtitle}
               </p>
 
@@ -348,47 +348,45 @@ export default function IndustriesPage() {
                               viewport={{ once: true }}
                               className="w-full relative"
                             >
-                              {/* Discovery Trigger Node */}
+                              {/* Discovery Trigger Mesh */}
                               <div className="absolute top-4 right-4 z-40">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                      <button 
-                                       className="w-8 h-8 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-0 group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none focus:opacity-100"
+                                       className="w-8 h-8 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none focus:opacity-100"
                                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
                                        aria-label="View sector details"
                                      >
                                        <Info className="w-4 h-4" />
                                      </button>
                                   </TooltipTrigger>
-                                  <TooltipPortal>
-                                    <TooltipContent 
-                                      side="top" 
-                                      sideOffset={15} 
-                                      className="z-[250] w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
-                                    >
-                                       <div className="space-y-4">
-                                          <div className="flex items-center justify-between border-b border-border/50 pb-3">
-                                             <div className="flex items-center gap-3">
-                                                <Briefcase className="w-3.5 h-3.5 text-primary" />
-                                                <span className="text-[9px] font-black uppercase tracking-widest text-primary">Sector Discovery</span>
-                                             </div>
-                                          </div>
-                                          <div className="space-y-1">
-                                             <p className="text-[10px] font-black uppercase text-foreground">{node.title}</p>
-                                             <p className="text-[11px] font-medium leading-relaxed text-muted-foreground">
-                                                {node.description}
-                                             </p>
-                                          </div>
-                                          <div className="pt-3 border-t border-border/10 flex items-center justify-between">
-                                             <div className="flex items-center gap-2">
-                                                <ShieldCheck className="w-3 h-3 text-primary opacity-40" />
-                                                <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Verified Registry</span>
-                                             </div>
-                                             <span className="text-[7px] font-black uppercase text-muted-foreground opacity-40">Tap to close</span>
-                                          </div>
-                                       </div>
-                                    </TooltipContent>
-                                  </TooltipPortal>
+                                  <TooltipContent 
+                                    side="top" 
+                                    sideOffset={15} 
+                                    className="w-64 p-5 bg-popover/95 text-popover-foreground rounded-[2rem] border border-border/50 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                                  >
+                                     <div className="space-y-4">
+                                        <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                                           <div className="flex items-center gap-3">
+                                              <Briefcase className="w-3.5 h-3.5 text-primary" />
+                                              <span className="text-[9px] font-black uppercase tracking-widest text-primary">Sector Discovery</span>
+                                           </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                           <p className="text-[10px] font-black uppercase text-foreground">{node.title}</p>
+                                           <p className="text-[11px] font-medium leading-relaxed text-muted-foreground">
+                                              {node.description}
+                                           </p>
+                                        </div>
+                                        <div className="pt-3 border-t border-border/10 flex items-center justify-between">
+                                           <div className="flex items-center gap-2">
+                                              <ShieldCheck className="w-3 h-3 text-primary opacity-40" />
+                                              <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Verified Registry</span>
+                                           </div>
+                                           <span className="text-[7px] font-black uppercase text-muted-foreground opacity-40">Tap to close</span>
+                                        </div>
+                                     </div>
+                                  </TooltipContent>
                                 </Tooltip>
                               </div>
 
