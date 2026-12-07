@@ -231,6 +231,11 @@ export interface JobApplication extends BaseEntity {
   coverLetter?: string;
   status: ApplicationStatus;
   responses?: Record<string, any>; // Role-specific question answers
+  screeningResponses?: Record<string, string>;
+  screeningResult?: {
+    passed: boolean;
+    timestamp: any;
+  };
 }
 
 // =========================================================================
@@ -715,6 +720,15 @@ export interface VacancyQuestion {
   required: boolean;
 }
 
+export interface ScreeningQuestion {
+  id: string;
+  label: string;
+  type: 'YES_NO' | 'SHORT_TEXT';
+  expectedAnswer?: string;
+  required: boolean;
+  helpText?: string;
+}
+
 export interface VacancyMetadata {
   team?: string;
   workMode?: 'REMOTE' | 'IN_PERSON' | 'HYBRID';
@@ -724,6 +738,7 @@ export interface VacancyMetadata {
   experienceLevel?: string;
   deadline?: string;
   questions?: VacancyQuestion[];
+  screeningQuestions?: ScreeningQuestion[];
 }
 
 export interface ManagedContentNode extends BaseEntity {

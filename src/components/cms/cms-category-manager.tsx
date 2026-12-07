@@ -115,7 +115,9 @@ import {
   Copy as LucideCopy, 
   SendHorizontal as LucideSendHorizontal, 
   EyeOff as LucideEyeOff, 
-  Share as LucideShare
+  Share as LucideShare,
+  ClipboardCheck as LucideClipboardCheckIcon,
+  Shield as LucideShieldIcon
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -160,7 +162,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
-import type { ManagedContentNode, ManagedCategory, ManagedStatus, VacancyQuestion } from '@/types/domain';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus, VacancyQuestion, ScreeningQuestion } from '@/types/domain';
 import { where, orderBy, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -307,7 +309,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       employmentType: 'FULL_TIME',
       experienceLevel: '',
       deadline: '',
-      questions: [] as VacancyQuestion[]
+      questions: [] as VacancyQuestion[],
+      screeningQuestions: [] as ScreeningQuestion[]
     }
   });
 
@@ -512,7 +515,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           employmentType: node.metadata?.employmentType || 'FULL_TIME',
           experienceLevel: node.metadata?.experienceLevel || '',
           deadline: node.metadata?.deadline || '',
-          questions: node.metadata?.questions || []
+          questions: node.metadata?.questions || [],
+          screeningQuestions: node.metadata?.screeningQuestions || []
         }, 
         seo: {
           title: node.seo?.title || '',
@@ -561,7 +565,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           employmentType: 'FULL_TIME',
           experienceLevel: '',
           deadline: '',
-          questions: []
+          questions: [],
+          screeningQuestions: []
         }
       });
     }
@@ -601,6 +606,46 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
     setForm((prev: any) => ({
       ...prev,
       metadata: { ...prev.metadata, questions: qs }
+    }));
+  };
+
+  const handleAddScreeningQuestion = () => {
+    const current = form.metadata.screeningQuestions || [];
+    if (current.length >= 5) {
+      toast({ variant: 'warning', title: 'Limit Reached', description: 'Maximum 5 screening questions allowed.' });
+      return;
+    }
+    const newQuestion: ScreeningQuestion = {
+      id: Math.random().toString(36).substring(2, 9),
+      label: '',
+      type: 'YES_NO',
+      required: true,
+      helpText: ''
+    };
+    setForm((prev: any) => ({
+      ...prev,
+      metadata: {
+        ...prev.metadata,
+        screeningQuestions: [...current, newQuestion]
+      }
+    }));
+  };
+
+  const updateScreeningQuestion = (idx: number, field: keyof ScreeningQuestion, val: any) => {
+    const qs = [...(form.metadata.screeningQuestions || [])];
+    qs[idx] = { ...qs[idx], [field]: val };
+    setForm((prev: any) => ({
+      ...prev,
+      metadata: { ...prev.metadata, screeningQuestions: qs }
+    }));
+  };
+
+  const removeScreeningQuestion = (idx: number) => {
+    const qs = [...(form.metadata.screeningQuestions || [])];
+    qs.splice(idx, 1);
+    setForm((prev: any) => ({
+      ...prev,
+      metadata: { ...prev.metadata, screeningQuestions: qs }
     }));
   };
 
@@ -784,7 +829,10 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
             <TabsList className="bg-background/50 border-b border-border/10 rounded-none h-14 px-8 gap-8 shrink-0">
               <TabsTrigger value="general" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">General</TabsTrigger>
               {form.category === 'VACANCY' && (
-                <TabsTrigger value="vacancy" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Career Parameters</TabsTrigger>
+                <>
+                  <TabsTrigger value="vacancy" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Career Parameters</TabsTrigger>
+                  <TabsTrigger value="screening" className="font-black uppercase text-[10px] h-full rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Screening Mesh</TabsTrigger>
+                </>
               )}
               {form.category === 'PORTFOLIO' && (
                 <>
@@ -852,250 +900,200 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
               </TabsContent>
 
               {form.category === 'VACANCY' && (
-                <TabsContent value="vacancy" className="space-y-10 mt-0 animate-fade-in-up">
-                  <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-10">
-                    <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><LucideBriefcase className="w-6 h-6 text-primary" /> Career Logistics</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Team / Department</Label>
-                          <Input placeholder="e.g. Engineering" value={form.metadata.team || ''} onChange={e => setForm({...form, metadata: {...form.metadata, team: e.target.value}})} />
-                       </div>
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Geographic Node (Location)</Label>
-                          <Input placeholder="e.g. Toronto, Canada" value={form.metadata.location || ''} onChange={e => setForm({...form, metadata: {...form.metadata, location: e.target.value}})} />
-                       </div>
-                    </div>
+                <>
+                  <TabsContent value="vacancy" className="space-y-10 mt-0 animate-fade-in-up">
+                    <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-10">
+                      <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><LucideBriefcase className="w-6 h-6 text-primary" /> Career Logistics</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Team / Department</Label>
+                            <Input placeholder="e.g. Engineering" value={form.metadata.team || ''} onChange={e => setForm({...form, metadata: {...form.metadata, team: e.target.value}})} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Geographic Node (Location)</Label>
+                            <Input placeholder="e.g. Toronto, Canada" value={form.metadata.location || ''} onChange={e => setForm({...form, metadata: {...form.metadata, location: e.target.value}})} />
+                        </div>
+                      </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Work Mesh (Mode)</Label>
-                          <Select value={form.metadata.workMode} onValueChange={v => setForm({...form, metadata: {...form.metadata, workMode: v}})}>
-                             <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
-                             <SelectContent className="rounded-xl">
-                                <SelectItem value="REMOTE">REMOTE NODE</SelectItem>
-                                <SelectItem value="HYBRID">HYBRID MESH</SelectItem>
-                                <SelectItem value="IN_PERSON">IN-PERSON PORTAL</SelectItem>
-                             </SelectContent>
-                          </Select>
-                       </div>
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Employment Type</Label>
-                          <Select value={form.metadata.employmentType} onValueChange={v => setForm({...form, metadata: {...form.metadata, employmentType: v}})}>
-                             <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
-                             <SelectContent className="rounded-xl">
-                                <SelectItem value="FULL_TIME">FULL TIME</SelectItem>
-                                <SelectItem value="PART_TIME">PART TIME</SelectItem>
-                                <SelectItem value="CONTRACT">CONTRACT</SelectItem>
-                                <SelectItem value="INTERN">INTERNSHIP</SelectItem>
-                             </SelectContent>
-                          </Select>
-                       </div>
-                    </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Work Mesh (Mode)</Label>
+                            <Select value={form.metadata.workMode} onValueChange={v => setForm({...form, metadata: {...form.metadata, workMode: v}})}>
+                              <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
+                              <SelectContent className="rounded-xl">
+                                  <SelectItem value="REMOTE">REMOTE NODE</SelectItem>
+                                  <SelectItem value="HYBRID">HYBRID MESH</SelectItem>
+                                  <SelectItem value="IN_PERSON">IN-PERSON PORTAL</SelectItem>
+                              </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Employment Type</Label>
+                            <Select value={form.metadata.employmentType} onValueChange={v => setForm({...form, metadata: {...form.metadata, employmentType: v}})}>
+                              <SelectTrigger className="h-11 rounded-xl bg-background"><SelectValue /></SelectTrigger>
+                              <SelectContent className="rounded-xl">
+                                  <SelectItem value="FULL_TIME">FULL TIME</SelectItem>
+                                  <SelectItem value="PART_TIME">PART TIME</SelectItem>
+                                  <SelectItem value="CONTRACT">CONTRACT</SelectItem>
+                                  <SelectItem value="INTERN">INTERNSHIP</SelectItem>
+                              </SelectContent>
+                            </Select>
+                        </div>
+                      </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Experience Expectations</Label>
-                          <Input placeholder="e.g. 5+ Years Senior" value={form.metadata.experienceLevel || ''} onChange={e => setForm({...form, metadata: {...form.metadata, experienceLevel: e.target.value}})} />
-                       </div>
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Application Terminus (Deadline)</Label>
-                          <Input type="date" value={form.metadata.deadline || ''} onChange={e => setForm({...form, metadata: {...form.metadata, deadline: e.target.value}})} />
-                       </div>
-                    </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Experience Expectations</Label>
+                            <Input placeholder="e.g. 5+ Years Senior" value={form.metadata.experienceLevel || ''} onChange={e => setForm({...form, metadata: {...form.metadata, experienceLevel: e.target.value}})} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest opacity-60 ml-1">Application Terminus (Deadline)</Label>
+                            <Input type="date" value={form.metadata.deadline || ''} onChange={e => setForm({...form, metadata: {...form.metadata, deadline: e.target.value}})} />
+                        </div>
+                      </div>
 
-                    <div className="space-y-6 pt-6 border-t border-border/10">
+                      <div className="space-y-6 pt-6 border-t border-border/10">
+                        <div className="flex justify-between items-center">
+                            <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><LucidePlusCircle className="w-4 h-4" /> Custom Role Questions</h4>
+                            <Button variant="ghost" size="sm" onClick={handleAddQuestion} className="text-[9px] font-black uppercase tracking-widest gap-2">
+                              <LucidePlusCircle className="w-4 h-4" /> Add Question
+                            </Button>
+                        </div>
+                        <div className="grid grid-cols-1 gap-4">
+                            {(form.metadata.questions || []).map((q: VacancyQuestion, idx: number) => (
+                              <Card key={q.id} className="p-6 bg-secondary/5 border-border/50 relative group">
+                                  <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                                    <div className="md:col-span-11 space-y-4">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                          <div className="space-y-1">
+                                              <Label className="text-[8px] font-black uppercase opacity-40">Label / Prompt</Label>
+                                              <Input value={q.label} onChange={e => updateQuestion(idx, 'label', e.target.value)} className="h-10 text-xs bg-background" />
+                                          </div>
+                                          <div className="space-y-1">
+                                              <Label className="text-[8px] font-black uppercase opacity-40">Response Protocol (Type)</Label>
+                                              <Select value={q.type} onValueChange={v => updateQuestion(idx, 'type', v)}>
+                                                <SelectTrigger className="h-10 rounded-lg bg-background text-[10px] font-bold"><SelectValue /></SelectTrigger>
+                                                <SelectContent className="rounded-xl">
+                                                    <SelectItem value="SHORT_TEXT">Short Text</SelectItem>
+                                                    <SelectItem value="LONG_TEXT">Long Text</SelectItem>
+                                                    <SelectItem value="SINGLE_CHOICE">Single Choice</SelectItem>
+                                                    <SelectItem value="MULTIPLE_CHOICE">Multiple Choice</SelectItem>
+                                                    <SelectItem value="FILE_LINK">File / Link Node</SelectItem>
+                                                </SelectContent>
+                                              </Select>
+                                          </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                          <Label className="text-[8px] font-black uppercase opacity-40">Help Narrative (Explanation)</Label>
+                                          <Input value={q.helpText || ''} onChange={e => updateQuestion(idx, 'helpText', e.target.value)} className="h-10 text-xs bg-background" placeholder="Describe requirements for this field..." />
+                                        </div>
+                                        {(q.type === 'SINGLE_CHOICE' || q.type === 'MULTIPLE_CHOICE') && (
+                                          <div className="space-y-1">
+                                              <Label className="text-[8px] font-black uppercase opacity-40">Options (Comma separated)</Label>
+                                              <Input value={q.options?.join(', ') || ''} onChange={e => updateQuestion(idx, 'options', e.target.value.split(',').map(s => s.trim()))} className="h-10 text-xs bg-background" />
+                                          </div>
+                                        )}
+                                        <div className="flex items-center gap-2 pt-2">
+                                          <Checkbox id={`req-${q.id}`} checked={q.required} onCheckedChange={c => updateQuestion(idx, 'required', !!c)} />
+                                          <Label htmlFor={`req-${q.id}`} className="text-[8px] font-black uppercase cursor-pointer">Mandatory Response</Label>
+                                        </div>
+                                    </div>
+                                    <div className="md:col-span-1 flex justify-end">
+                                        <Button variant="ghost" size="icon" onClick={() => removeQuestion(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-all"><LucideX className="w-4 h-4" /></Button>
+                                    </div>
+                                  </div>
+                              </Card>
+                            ))}
+                        </div>
+                      </div>
+                    </div>
+                  </TabsContent>
+                  <TabsContent value="screening" className="space-y-10 mt-0 animate-fade-in-up">
+                    <div className="p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 space-y-10">
                        <div className="flex justify-between items-center">
-                          <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><LucidePlusCircle className="w-4 h-4" /> Custom Role Questions</h4>
-                          <Button variant="ghost" size="sm" onClick={handleAddQuestion} className="text-[9px] font-black uppercase tracking-widest gap-2">
-                             <LucidePlusCircle className="w-4 h-4" /> Add Question
+                          <div className="space-y-1">
+                             <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><LucideShieldIcon className="w-6 h-6 text-primary" /> Screening Mesh</h3>
+                             <p className="text-sm font-medium text-muted-foreground">Configure up to 5 critical validation nodes for candidate ingestion.</p>
+                          </div>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={handleAddScreeningQuestion} 
+                            disabled={(form.metadata.screeningQuestions || []).length >= 5}
+                            className="rounded-xl h-10 px-6 gap-2 font-black uppercase text-[10px] border-primary/20 text-primary"
+                          >
+                             <LucidePlusCircle className="w-4 h-4" /> Add Screening Node
                           </Button>
                        </div>
-                       <div className="grid grid-cols-1 gap-4">
-                          {(form.metadata.questions || []).map((q: VacancyQuestion, idx: number) => (
-                             <Card key={q.id} className="p-6 bg-secondary/5 border-border/50 relative group">
-                                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-                                   <div className="md:col-span-11 space-y-4">
-                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                         <div className="space-y-1">
-                                            <Label className="text-[8px] font-black uppercase opacity-40">Label / Prompt</Label>
-                                            <Input value={q.label} onChange={e => updateQuestion(idx, 'label', e.target.value)} className="h-10 text-xs bg-background" />
+
+                       <div className="grid grid-cols-1 gap-6">
+                          {(form.metadata.screeningQuestions || []).map((q: ScreeningQuestion, idx: number) => (
+                             <Card key={q.id} className="p-8 bg-background border-border/50 relative group shadow-sm">
+                                <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+                                   <div className="md:col-span-11 space-y-8">
+                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                         <div className="space-y-2">
+                                            <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Question Label</Label>
+                                            <Input value={q.label} onChange={e => updateScreeningQuestion(idx, 'label', e.target.value)} className="h-11 rounded-xl bg-secondary/5" placeholder="e.g. Authorized to work in Canada?" />
                                          </div>
-                                         <div className="space-y-1">
-                                            <Label className="text-[8px] font-black uppercase opacity-40">Response Protocol (Type)</Label>
-                                            <Select value={q.type} onValueChange={v => updateQuestion(idx, 'type', v)}>
-                                               <SelectTrigger className="h-10 rounded-lg bg-background text-[10px] font-bold"><SelectValue /></SelectTrigger>
+                                         <div className="space-y-2">
+                                            <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Response Mesh</Label>
+                                            <Select value={q.type} onValueChange={v => updateScreeningQuestion(idx, 'type', v)}>
+                                               <SelectTrigger className="h-11 rounded-xl bg-secondary/5"><SelectValue /></SelectTrigger>
                                                <SelectContent className="rounded-xl">
-                                                  <SelectItem value="SHORT_TEXT">Short Text</SelectItem>
-                                                  <SelectItem value="LONG_TEXT">Long Text</SelectItem>
-                                                  <SelectItem value="SINGLE_CHOICE">Single Choice</SelectItem>
-                                                  <SelectItem value="MULTIPLE_CHOICE">Multiple Choice</SelectItem>
-                                                  <SelectItem value="FILE_LINK">File / Link Node</SelectItem>
+                                                  <SelectItem value="YES_NO">YES/NO Toggle</SelectItem>
+                                                  <SelectItem value="SHORT_TEXT">Short Narrative</SelectItem>
                                                </SelectContent>
                                             </Select>
                                          </div>
                                       </div>
-                                      <div className="space-y-1">
-                                         <Label className="text-[8px] font-black uppercase opacity-40">Help Narrative (Explanation)</Label>
-                                         <Input value={q.helpText || ''} onChange={e => updateQuestion(idx, 'helpText', e.target.value)} className="h-10 text-xs bg-background" placeholder="Describe requirements for this field..." />
-                                      </div>
-                                      {(q.type === 'SINGLE_CHOICE' || q.type === 'MULTIPLE_CHOICE') && (
-                                         <div className="space-y-1">
-                                            <Label className="text-[8px] font-black uppercase opacity-40">Options (Comma separated)</Label>
-                                            <Input value={q.options?.join(', ') || ''} onChange={e => updateQuestion(idx, 'options', e.target.value.split(',').map(s => s.trim()))} className="h-10 text-xs bg-background" />
+
+                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                         <div className="space-y-2">
+                                            <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Expected Answer (Validation)</Label>
+                                            {q.type === 'YES_NO' ? (
+                                               <Select value={q.expectedAnswer} onValueChange={v => updateScreeningQuestion(idx, 'expectedAnswer', v)}>
+                                                  <SelectTrigger className="h-11 rounded-xl bg-primary/5 border-primary/20"><SelectValue placeholder="Must be..." /></SelectTrigger>
+                                                  <SelectContent className="rounded-xl">
+                                                     <SelectItem value="YES">MUST BE YES</SelectItem>
+                                                     <SelectItem value="NO">MUST BE NO</SelectItem>
+                                                  </SelectContent>
+                                               </Select>
+                                            ) : (
+                                               <Input value={q.expectedAnswer || ''} onChange={e => updateScreeningQuestion(idx, 'expectedAnswer', e.target.value)} className="h-11 rounded-xl bg-primary/5 border-primary/20" placeholder="Verification string..." />
+                                            )}
                                          </div>
-                                      )}
-                                      <div className="flex items-center gap-2 pt-2">
-                                         <Checkbox id={`req-${q.id}`} checked={q.required} onCheckedChange={c => updateQuestion(idx, 'required', !!c)} />
-                                         <Label htmlFor={`req-${q.id}`} className="text-[8px] font-black uppercase cursor-pointer">Mandatory Response</Label>
+                                         <div className="flex items-center gap-3 pt-8">
+                                            <Switch checked={q.required} onCheckedChange={c => updateScreeningQuestion(idx, 'required', c)} />
+                                            <Label className="text-[10px] font-black uppercase tracking-widest">Enforce Rule</Label>
+                                         </div>
+                                      </div>
+
+                                      <div className="space-y-2">
+                                         <Label className="text-[9px] font-black uppercase opacity-60 ml-1">Help Narrative (Respectful Feedback)</Label>
+                                         <Input value={q.helpText || ''} onChange={e => updateScreeningQuestion(idx, 'helpText', e.target.value)} className="h-11 rounded-xl" placeholder="e.g. This role requires immediate availability in Toronto..." />
                                       </div>
                                    </div>
                                    <div className="md:col-span-1 flex justify-end">
-                                      <Button variant="ghost" size="icon" onClick={() => removeQuestion(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-all"><LucideX className="w-4 h-4" /></Button>
+                                      <Button variant="ghost" size="icon" onClick={() => removeScreeningQuestion(idx)} className="h-9 w-9 text-destructive opacity-0 group-hover:opacity-100 transition-all"><LucideTrash2 className="w-4 h-4" /></Button>
                                    </div>
                                 </div>
                              </Card>
                           ))}
                        </div>
-                    </div>
-                  </div>
-                </TabsContent>
-              )}
 
-              {form.category === 'PACKAGES' && (
-                <TabsContent value="pricing" className="space-y-10 mt-0 animate-fade-in-up">
-                  <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 space-y-10">
-                    <div className="flex justify-between items-center">
-                       <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3"><LucideBanknote className="w-6 h-6 text-primary" /> Capital & Linkage</h3>
-                       <div className="flex items-center gap-3 bg-secondary/10 px-4 py-2 rounded-xl border border-border/50">
-                          <Label htmlFor="popular-toggle" className="text-[10px] font-black uppercase">Most Popular</Label>
-                          <Switch id="popular-toggle" checked={form.metadata.isPopular} onCheckedChange={c => setForm({...form, metadata: {...form.metadata, isPopular: c}})} />
+                       <div className="p-8 bg-primary/5 rounded-[2.5rem] border border-primary/10 flex gap-6 shadow-inner items-center">
+                          <LucideShieldCheck className="w-10 h-10 text-primary shrink-0 opacity-40" />
+                          <div className="space-y-1">
+                             <p className="text-[11px] font-black uppercase text-primary">Technical Integrity Protocol</p>
+                             <p className="text-[10px] font-medium text-muted-foreground leading-relaxed uppercase tracking-wider">
+                                Screening questions evaluate baseline eligibility. All results are forensicially archived for manual executive review.
+                             </p>
+                          </div>
                        </div>
                     </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Monthly Price</Label>
-                          <Input type="number" placeholder="0.00" value={form.metadata.monthlyPrice || ''} onChange={e => setForm({...form, metadata: {...form.metadata, monthlyPrice: e.target.value}})} className="h-12 rounded-xl font-bold" />
-                       </div>
-                       <div className="space-y-2">
-                          <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Yearly Price</Label>
-                          <Input type="number" placeholder="0.00" value={form.metadata.yearlyPrice || ''} onChange={e => setForm({...form, metadata: {...form.metadata, yearlyPrice: e.target.value}})} className="h-12 rounded-xl font-bold" />
-                       </div>
-                    </div>
-
-                    <div className="space-y-6 pt-6 border-t border-border/10">
-                       <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-primary flex items-center gap-2"><LucidePlusCircle className="w-4 h-4" /> Compatible Add-Ons & Dedicated Prices</h4>
-                       <div className="grid grid-cols-1 gap-4 p-4 bg-background/50 rounded-2xl border border-border/50 min-h-[100px] flex flex-col justify-center">
-                          {loadingAddOns ? (
-                             <div className="flex items-center justify-center p-8 gap-3">
-                                <LucideLoader2 className="w-5 h-5 animate-spin text-primary" />
-                                <span className="text-[10px] font-black uppercase tracking-widest opacity-40">Syncing Add-On Registry...</span>
-                             </div>
-                          ) : addOns.length === 0 ? (
-                             <div className="flex flex-col items-center justify-center p-8 text-center space-y-4">
-                                <LucideAlertCircle className="w-8 h-8 text-muted-foreground opacity-20" />
-                                <div className="space-y-1">
-                                   <p className="text-[10px] font-black uppercase tracking-widest opacity-40">No Add-Ons Resolved</p>
-                                   <p className="text-[9px] font-medium text-muted-foreground uppercase leading-relaxed max-w-[200px] mx-auto">
-                                      Initialize nodes in the Technical Add-Ons registry to link them here.
-                                   </p>
-                                </div>
-                                <Link href="/dashboard/cms/add-ons">
-                                   <Button variant="outline" size="sm" className="h-9 px-6 rounded-xl text-[9px] font-black uppercase border-primary/20 text-primary">
-                                      Manage Add-On Registry
-                                   </Button>
-                                </Link>
-                             </div>
-                          ) : (
-                             <div className="space-y-3">
-                                {addOns.map((addon: any) => {
-                                   const isSelected = form.metadata.availableAddOnIds?.includes(addon.id);
-                                   const overridePrice = form.metadata.addOnPriceOverrides?.[addon.id] || '';
-                                   const Icon = ICON_MAP[addon.icon] || LucidePlusCircle;
-                                   
-                                   return (
-                                     <div 
-                                       key={addon.id} 
-                                       className={cn(
-                                         "p-4 rounded-xl border transition-all flex items-center justify-between gap-6 group",
-                                         isSelected ? "bg-primary/5 border-primary shadow-sm" : "bg-transparent border-transparent opacity-60 grayscale hover:opacity-100 hover:border-border/50"
-                                       )}
-                                     >
-                                        <div 
-                                         className="flex items-center gap-4 cursor-pointer flex-1 min-w-0"
-                                         onClick={() => toggleAddOnLink(addon.id)}
-                                        >
-                                           <Checkbox checked={isSelected} onCheckedChange={() => toggleAddOnLink(addon.id)} />
-                                           <div className="w-9 h-9 rounded-lg bg-background border border-border/50 flex items-center justify-center shrink-0">
-                                              <Icon className="w-4 h-4 text-primary/60" />
-                                           </div>
-                                           <div className="min-w-0">
-                                              <p className="text-xs font-black uppercase truncate group-hover:text-primary transition-colors">{addon.title}</p>
-                                              <p className="text-[9px] font-bold text-muted-foreground uppercase">Base: ${addon.metadata?.basePrice || '0'}</p>
-                                           </div>
-                                        </div>
-
-                                        {isSelected ? (
-                                          <div className="flex items-center gap-3 animate-fade-in-up">
-                                             <div className="h-8 w-px bg-border/40 mx-2" />
-                                             <div className="flex flex-col items-end">
-                                                <Label className="text-[8px] font-black uppercase opacity-40 mb-1">Dedicated Price</Label>
-                                                <div className="relative w-28">
-                                                   <LucideDollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                                                   <Input 
-                                                     placeholder={addon.metadata?.basePrice?.toString()} 
-                                                     value={overridePrice}
-                                                     onChange={e => updateAddOnOverridePrice(addon.id, e.target.value)}
-                                                     className="h-9 pl-7 text-[10px] font-bold rounded-lg bg-background border-primary/20 focus:border-primary"
-                                                   />
-                                                </div>
-                                             </div>
-                                          </div>
-                                        ) : (
-                                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); toggleAddOnLink(addon.id); }} className="h-8 px-4 rounded-lg text-[9px] font-black uppercase tracking-tighter opacity-0 group-hover:opacity-100">
-                                             Link Node
-                                          </Button>
-                                        )}
-                                     </div>
-                                   );
-                                })}
-                             </div>
-                          )}
-                       </div>
-                    </div>
-
-                    <div className="space-y-6 pt-6 border-t border-border/10">
-                       <div className="flex justify-between items-center"><h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Monthly Feature Ledger</h4><Button variant="ghost" size="sm" onClick={addFeature} className="text-[9px] font-black uppercase gap-1.5 h-8"><LucidePlusCircle className="w-3 h-3" /> Add Node</Button></div>
-                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {(form.metadata.features || []).map((feat: string, idx: number) => (
-                             <div key={idx} className="flex items-center gap-2 group animate-fade-in-up">
-                                <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600 shrink-0"><LucideCheck className="w-4 h-4" /></div>
-                                <Input value={feat} onChange={e => updateFeature(idx, e.target.value)} className="h-10 text-xs" />
-                                <Button variant="ghost" size="icon" onClick={() => removeFeature(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100"><LucideX className="w-4 h-4" /></Button>
-                             </div>
-                          ))}
-                       </div>
-                    </div>
-
-                    <div className="space-y-6 pt-10 border-t border-border/10">
-                       <div className="flex justify-between items-center">
-                          <h4 className="text-[11px] font-black uppercase tracking-[0.25em] text-accent">Yearly Feature Ledger</h4>
-                          <Button variant="ghost" size="sm" onClick={addYearlyFeature} className="text-[9px] font-black uppercase gap-1.5 h-8">
-                             <LucidePlusCircle className="w-3 h-3" /> Add Yearly Node
-                          </Button>
-                       </div>
-                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {(form.metadata.yearlyFeatures || []).map((feat: string, idx: number) => (
-                             <div key={idx} className="flex items-center gap-2 group animate-fade-in-up">
-                                <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-600 shrink-0"><LucideCheck className="w-4 h-4" /></div>
-                                <Input value={feat} onChange={e => updateYearlyFeature(idx, e.target.value)} className="h-10 text-xs" />
-                                <Button variant="ghost" size="icon" onClick={() => removeYearlyFeature(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100"><LucideX className="w-4 h-4" /></Button>
-                             </div>
-                          ))}
-                       </div>
-                    </div>
-                  </div>
-                </TabsContent>
+                  </TabsContent>
+                </>
               )}
 
               {form.category === 'PORTFOLIO' && (

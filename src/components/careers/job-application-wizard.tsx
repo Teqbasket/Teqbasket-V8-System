@@ -28,7 +28,12 @@ import {
   BookOpen,
   ClipboardCheck,
   SendHorizontal,
-  HelpCircle
+  HelpCircle,
+  ShieldAlert,
+  Search,
+  Settings2,
+  Lock,
+  Target as TargetIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,7 +47,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { submitJobApplication } from '@/app/actions/career-ops';
-import type { ManagedContentNode, VacancyQuestion } from '@/types/domain';
+import type { ManagedContentNode, VacancyQuestion, ScreeningQuestion } from '@/types/domain';
 import { 
   Tooltip, 
   TooltipContent, 
@@ -53,10 +58,10 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 
 /**
- * APN Job Application Architect - DYNAMIC v1.1
+ * APN Job Application Architect - DYNAMIC v1.2
  * 
- * High-fidelity ingestion mesh for candidate nodes.
- * Features: Role-Specific Questions, Help Tooltips, and Draft Persistence.
+ * High-fidelity ingestion mesh with Role-Specific Screening.
+ * Features: Screening Validation, respectul failure feedback, and portal-stabilized help.
  */
 
 const STORAGE_KEY_PREFIX = 'apn_job_app_';
@@ -79,7 +84,8 @@ const FIELD_HINTS: Record<string, string> = {
   education: "Relevant degrees or technical certifications.",
   linkedin: "Your professional reputation mesh profile.",
   github: "Public code repository for technical discovery.",
-  resume: "High-fidelity PDF artifact for clinical profile review."
+  resume: "High-fidelity PDF artifact for clinical profile review.",
+  screening: "Mandatory technical criteria for this specific role."
 };
 
 export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizardProps) {
@@ -93,8 +99,11 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
     experience: '', skills: '', history: '', education: '',
     portfolioUrl: '', githubUrl: '', linkedinUrl: '',
     resumeUrl: '', resumeName: '', coverLetter: '',
-    responses: {} as Record<string, any>
+    responses: {} as Record<string, any>,
+    screeningResponses: {} as Record<string, string>
   });
+
+  const [screeningErrors, setScreeningErrors] = useState<Record<string, string>>({});
 
   const storageKey = `${STORAGE_KEY_PREFIX}${vacancy.id}`;
 
@@ -114,7 +123,8 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
   }, [form, storageKey]);
 
   const questions = vacancy.metadata?.questions || [];
-  const totalSteps = 7; // Identity, Profile, History, Role Questions, Links, Artifacts, Review
+  const screeningQuestions = vacancy.metadata?.screeningQuestions || [];
+  const totalSteps = 8; // Identity, Profile, History, Screening, Role Questions, Links, Artifacts, Review
   const progress = (step / totalSteps) * 100;
 
   const validateStep = (currentStep: number) => {
@@ -122,21 +132,39 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
       case 1: return !!(form.name.trim() && form.email.trim() && form.phone.trim());
       case 2: return !!(form.experience && form.skills.trim());
       case 3: return !!(form.history.trim());
-      case 4: 
-        // Validate role questions
+      case 4: // Screening Mesh Validation
+        const errors: Record<string, string> = {};
+        let isValid = true;
+        
+        screeningQuestions.forEach(q => {
+          const resp = form.screeningResponses[q.id];
+          if (q.required && !resp) {
+             isValid = false;
+             errors[q.id] = 'Response node required.';
+          } else if (q.expectedAnswer && resp && resp !== q.expectedAnswer) {
+             isValid = false;
+             errors[q.id] = q.helpText || "This role requires specific technical criteria to be met.";
+          }
+        });
+        
+        setScreeningErrors(errors);
+        return isValid;
+      case 5: 
         return questions.every(q => !q.required || form.responses[q.id]);
-      case 6: return !!form.resumeUrl;
+      case 7: return !!form.resumeUrl;
       default: return true;
     }
   };
 
   const handleNext = () => {
     if (!validateStep(step)) {
-      toast({ 
-        variant: "destructive", 
-        title: "Validation Error", 
-        description: "Please satisfy mandatory fields to advance the protocol." 
-      });
+      if (step !== 4) {
+        toast({ 
+          variant: "destructive", 
+          title: "Validation Error", 
+          description: "Please satisfy mandatory fields to advance the protocol." 
+        });
+      }
       return;
     }
     setStep(prev => Math.min(prev + 1, totalSteps));
@@ -180,7 +208,8 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
         ...form,
         vacancyId: vacancy.id,
         vacancyTitle: vacancy.title,
-        skills: form.skills.split(',').map((s: string) => s.trim()).filter(Boolean)
+        skills: form.skills.split(',').map((s: string) => s.trim()).filter(Boolean),
+        screeningPassed: Object.keys(screeningErrors).length === 0
       });
 
       if (result.success) {
@@ -201,6 +230,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
     { label: 'Identity', icon: User },
     { label: 'Profile', icon: Award },
     { label: 'History', icon: History },
+    { label: 'Screening', icon: ShieldCheck },
     { label: 'Questions', icon: ClipboardCheck },
     { label: 'Links', icon: LinkIcon },
     { label: 'Artifacts', icon: FileText },
@@ -350,6 +380,83 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
 
           {step === 4 && (
             <div className="space-y-10 animate-fade-in-up">
+               {screeningQuestions.length === 0 ? (
+                  <div className="py-24 text-center space-y-6">
+                    <Info className="w-12 h-12 text-primary/20 mx-auto" />
+                    <p className="text-sm font-black uppercase tracking-widest opacity-40">No additional screening required for this node.</p>
+                    <Button onClick={handleNext} variant="outline" className="rounded-xl">Advance Protocol</Button>
+                  </div>
+               ) : (
+                 <div className="grid grid-cols-1 gap-8">
+                    <div className="p-6 bg-primary/5 rounded-[2.5rem] border border-primary/20 flex gap-4">
+                       <ShieldCheck className="w-6 h-6 text-primary shrink-0" />
+                       <p className="text-xs font-bold text-primary uppercase tracking-widest leading-relaxed">
+                          The following technical screening nodes are mandatory for this role. Accuracy is paramount for identity verification.
+                       </p>
+                    </div>
+
+                    {screeningQuestions.map((q, idx) => (
+                      <div key={q.id} className="space-y-4 animate-fade-in-up" style={{ animationDelay: `${idx * 100}ms` }}>
+                         <div className="flex items-center gap-3">
+                            {renderFieldLabel(q.label, `screening-${q.id}`, q.helpText, q.required)}
+                         </div>
+
+                         {q.type === 'YES_NO' ? (
+                            <div className="flex bg-secondary/30 p-1.5 rounded-2xl border border-border/40 w-fit">
+                               <button 
+                                 type="button"
+                                 onClick={() => setForm({ ...form, screeningResponses: { ...form.screeningResponses, [q.id]: 'YES' } })}
+                                 className={cn(
+                                   "px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
+                                   form.screeningResponses[q.id] === 'YES' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/50"
+                                 )}
+                               >
+                                  Yes
+                               </button>
+                               <button 
+                                 type="button"
+                                 onClick={() => setForm({ ...form, screeningResponses: { ...form.screeningResponses, [q.id]: 'NO' } })}
+                                 className={cn(
+                                   "px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
+                                   form.screeningResponses[q.id] === 'NO' ? "bg-primary text-white shadow-lg" : "text-muted-foreground hover:bg-secondary/50"
+                                 )}
+                               >
+                                  No
+                               </button>
+                            </div>
+                         ) : (
+                            <Input 
+                              value={form.screeningResponses[q.id] || ''} 
+                              onChange={e => setForm({ ...form, screeningResponses: { ...form.screeningResponses, [q.id]: e.target.value } })}
+                              className="h-14 rounded-2xl bg-secondary/10"
+                              placeholder="Type response..."
+                            />
+                         )}
+
+                         <AnimatePresence>
+                           {screeningErrors[q.id] && (
+                             <motion.div 
+                               initial={{ height: 0, opacity: 0 }}
+                               animate={{ height: 'auto', opacity: 1 }}
+                               exit={{ height: 0, opacity: 0 }}
+                               className="p-4 bg-destructive/10 border border-destructive/30 rounded-xl flex items-center gap-3"
+                             >
+                                <ShieldAlert className="w-4 h-4 text-destructive" />
+                                <p className="text-[10px] font-bold text-destructive uppercase tracking-widest leading-relaxed">
+                                   {screeningErrors[q.id]}
+                                </p>
+                             </motion.div>
+                           )}
+                         </AnimatePresence>
+                      </div>
+                    ))}
+                 </div>
+               )}
+            </div>
+          )}
+
+          {step === 5 && (
+            <div className="space-y-10 animate-fade-in-up">
                {questions.length === 0 ? (
                  <div className="py-24 text-center space-y-6">
                     <Info className="w-12 h-12 text-primary/20 mx-auto" />
@@ -431,7 +538,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
             </div>
           )}
 
-          {step === 5 && (
+          {step === 6 && (
               <div className="space-y-8 animate-fade-in-up">
                 <div className="grid grid-cols-1 gap-6">
                     <div className="space-y-1">
@@ -459,7 +566,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
               </div>
           )}
 
-          {step === 6 && (
+          {step === 7 && (
               <div className="space-y-8 animate-fade-in-up">
                 <div className="space-y-4">
                     {renderFieldLabel('Professional Resume', 'resume', undefined, true)}
@@ -514,7 +621,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
               </div>
           )}
 
-          {step === 7 && (
+          {step === 8 && (
               <div className="space-y-10 animate-fade-in-up">
                 <Card className="border-none bg-primary/5 border-2 border-primary/20 rounded-[3rem] p-10 space-y-8">
                     <div className="flex items-center gap-4 border-b border-primary/10 pb-6">
@@ -581,7 +688,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
               <Button 
                 onClick={handleNext} 
                 className={cn(
-                  "w-full sm:w-auto gap-4 px-16 md:px-24 h-16 rounded-2xl font-black uppercase text-xs tracking-widest shadow-2xl",
+                  "w-full sm:w-auto gap-4 px-16 md:px-24 h-16 rounded-2xl font-black uppercase text-xs tracking-widest shadow-2xl transition-all",
                   !validateStep(step) && "opacity-50 grayscale cursor-not-allowed"
                 )}
               >
@@ -591,7 +698,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
               <Button 
                 onClick={handleFinalSubmit} 
                 disabled={isProcessing === 'submit' || !form.agreement || !form.consentVerified} 
-                className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 rounded-[2rem] font-black uppercase text-sm tracking-widest shadow-2xl bg-primary text-white group"
+                className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 rounded-[2rem] font-black uppercase text-sm tracking-widest shadow-[0_20px_50px_rgba(var(--primary),0.3)] bg-primary text-white group"
               >
                 {isProcessing === 'submit' ? <Loader2 className="w-5 h-5 animate-spin" /> : <SendHorizontal className="w-5 h-5 group-hover:translate-x-1.5 transition-transform" />}
                 Stabilize Application
