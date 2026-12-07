@@ -115,7 +115,8 @@ import {
   Copy as LucideCopy, 
   SendHorizontal as LucideSendHorizontal, 
   EyeOff as LucideEyeOff, 
-  Share as LucideShare
+  Share as LucideShare,
+  HelpCircle as LucideHelpCircle
 } from 'lucide-react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -160,7 +161,7 @@ import { StatusIndicator } from '@/components/shared/status-indicator';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { optimizeImageToWebP } from '@/lib/image-optimization';
-import type { ManagedContentNode, ManagedCategory, ManagedStatus } from '@/types/domain';
+import type { ManagedContentNode, ManagedCategory, ManagedStatus, VacancyQuestion } from '@/types/domain';
 import { where, orderBy, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/core/firebase/client';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -306,7 +307,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
       location: 'Canada',
       employmentType: 'FULL_TIME',
       experienceLevel: '',
-      deadline: ''
+      deadline: '',
+      questions: [] as VacancyQuestion[]
     }
   });
 
@@ -510,7 +512,8 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           location: node.metadata?.location || 'Canada',
           employmentType: node.metadata?.employmentType || 'FULL_TIME',
           experienceLevel: node.metadata?.experienceLevel || '',
-          deadline: node.metadata?.deadline || ''
+          deadline: node.metadata?.deadline || '',
+          questions: node.metadata?.questions || []
         }, 
         seo: {
           title: node.seo?.title || '',
@@ -558,11 +561,48 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
           location: 'Canada',
           employmentType: 'FULL_TIME',
           experienceLevel: '',
-          deadline: ''
+          deadline: '',
+          questions: []
         }
       });
     }
     setIsDialogOpen(true);
+  };
+
+  const handleAddQuestion = () => {
+    const newQuestion: VacancyQuestion = {
+      id: Math.random().toString(36).substring(2, 9),
+      label: '',
+      type: 'SHORT_TEXT',
+      required: true,
+      helpText: '',
+      options: []
+    };
+    setForm((prev: any) => ({
+      ...prev,
+      metadata: {
+        ...prev.metadata,
+        questions: [...(prev.metadata.questions || []), newQuestion]
+      }
+    }));
+  };
+
+  const updateQuestion = (idx: number, field: keyof VacancyQuestion, val: any) => {
+    const qs = [...(form.metadata.questions || [])];
+    qs[idx] = { ...qs[idx], [field]: val };
+    setForm((prev: any) => ({
+      ...prev,
+      metadata: { ...prev.metadata, questions: qs }
+    }));
+  };
+
+  const removeQuestion = (idx: number) => {
+    const qs = [...(form.metadata.questions || [])];
+    qs.splice(idx, 1);
+    setForm((prev: any) => ({
+      ...prev,
+      metadata: { ...prev.metadata, questions: qs }
+    }));
   };
 
   const updateFeature = (idx: number, val: string) => {
@@ -863,6 +903,61 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                           <Input type="date" value={form.metadata.deadline || ''} onChange={e => setForm({...form, metadata: {...form.metadata, deadline: e.target.value}})} />
                        </div>
                     </div>
+
+                    <div className="space-y-6 pt-6 border-t border-border/10">
+                       <div className="flex justify-between items-center">
+                          <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2"><LucidePlusCircle className="w-4 h-4" /> Custom Role Questions</h4>
+                          <Button variant="ghost" size="sm" onClick={handleAddQuestion} className="text-[9px] font-black uppercase tracking-widest gap-2">
+                             <LucidePlusCircle className="w-4 h-4" /> Add Question
+                          </Button>
+                       </div>
+                       <div className="grid grid-cols-1 gap-4">
+                          {(form.metadata.questions || []).map((q: VacancyQuestion, idx: number) => (
+                             <Card key={q.id} className="p-6 bg-secondary/5 border-border/50 relative group">
+                                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                                   <div className="md:col-span-11 space-y-4">
+                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                         <div className="space-y-1">
+                                            <Label className="text-[8px] font-black uppercase opacity-40">Label / Prompt</Label>
+                                            <Input value={q.label} onChange={e => updateQuestion(idx, 'label', e.target.value)} className="h-10 text-xs bg-background" />
+                                         </div>
+                                         <div className="space-y-1">
+                                            <Label className="text-[8px] font-black uppercase opacity-40">Response Protocol (Type)</Label>
+                                            <Select value={q.type} onValueChange={v => updateQuestion(idx, 'type', v)}>
+                                               <SelectTrigger className="h-10 rounded-lg bg-background text-[10px] font-bold"><SelectValue /></SelectTrigger>
+                                               <SelectContent className="rounded-xl">
+                                                  <SelectItem value="SHORT_TEXT">Short Text</SelectItem>
+                                                  <SelectItem value="LONG_TEXT">Long Text</SelectItem>
+                                                  <SelectItem value="SINGLE_CHOICE">Single Choice</SelectItem>
+                                                  <SelectItem value="MULTIPLE_CHOICE">Multiple Choice</SelectItem>
+                                                  <SelectItem value="FILE_LINK">File / Link Node</SelectItem>
+                                               </SelectContent>
+                                            </Select>
+                                         </div>
+                                      </div>
+                                      <div className="space-y-1">
+                                         <Label className="text-[8px] font-black uppercase opacity-40">Help Narrative (Explanation)</Label>
+                                         <Input value={q.helpText || ''} onChange={e => updateQuestion(idx, 'helpText', e.target.value)} className="h-10 text-xs bg-background" placeholder="Describe requirements for this field..." />
+                                      </div>
+                                      {(q.type === 'SINGLE_CHOICE' || q.type === 'MULTIPLE_CHOICE') && (
+                                         <div className="space-y-1">
+                                            <Label className="text-[8px] font-black uppercase opacity-40">Options (Comma separated)</Label>
+                                            <Input value={q.options?.join(', ') || ''} onChange={e => updateQuestion(idx, 'options', e.target.value.split(',').map(s => s.trim()))} className="h-10 text-xs bg-background" />
+                                         </div>
+                                      )}
+                                      <div className="flex items-center gap-2 pt-2">
+                                         <Checkbox id={`req-${q.id}`} checked={q.required} onCheckedChange={c => updateQuestion(idx, 'required', !!c)} />
+                                         <Label htmlFor={`req-${q.id}`} className="text-[8px] font-black uppercase cursor-pointer">Mandatory Response</Label>
+                                      </div>
+                                   </div>
+                                   <div className="md:col-span-1 flex justify-end">
+                                      <Button variant="ghost" size="icon" onClick={() => removeQuestion(idx)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-all"><LucideX className="w-4 h-4" /></Button>
+                                   </div>
+                                </div>
+                             </Card>
+                          ))}
+                       </div>
+                    </div>
                   </div>
                 </TabsContent>
               )}
@@ -1126,7 +1221,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
                      <div className="space-y-4">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Social Preview Visual (ogImage)</Label>
                         <div className="flex flex-col gap-6 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50 group hover:border-primary/20 transition-all">
-                           <div className="flex flex-col sm:flex-row items-center gap-8">
+                           <div className="flex flex-col sm:flex-row items-center gap-10">
                               <div className="relative w-40 h-24 bg-background rounded-2xl border-2 border-border/50 overflow-hidden shadow-inner flex items-center justify-center shrink-0">
                                  {((localPreviewMesh['seo.ogImage'] || form.seo.ogImage) && !brokenImages['seo.ogImage']) ? (
                                     <img 
@@ -1174,7 +1269,7 @@ export function CMSCategoryManager({ category: activeTab }: CMSCategoryManagerPr
               </TabsContent>
 
               <TabsContent value="preview" className="h-full mt-0 animate-fade-in-up">
-                 <div className="flex flex-col h-full bg-slate-100 rounded-[2.5rem] overflow-hidden border border-border/50"><header className="p-4 bg-white border-b flex justify-between items-center shrink-0 px-8"><div className="flex items-center gap-6"><h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideEye className="w-4 h-4" /> Architectural Preview</h3><div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200"><button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-white shadow-sm" : "opacity-40")}><LucideMonitor className="w-4 h-4" /></button><button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-white shadow-sm" : "opacity-40")}><LucideSmartphone className="w-4 h-4" /></button></div></div><Badge variant="success" className="text-[8px] font-black px-3 py-1">REAL-TIME SYNC</Badge></header><div className="flex-1 bg-slate-200/50 p-12 overflow-y-auto custom-scrollbar flex justify-center items-start"><div className={cn("bg-white shadow-3xl overflow-hidden transition-all duration-700", previewDevice === 'desktop' ? "w-full min-h-[1000px] rounded-[3rem]" : "w-[375px] h-[667px] rounded-[3.5rem] border-[12px] border-gray-900 shadow-[0_40px_80px_rgba(0,0,0,0.4)]")}><iframe className="w-full h-full border-none" title="Live HTML Node Preview" srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:40px;font-family:sans-serif;color:#1a1a1a;}</style></head><body>${form.body.html || '<div style="padding:40px;text-align:center;color:#94a3b8;font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:0.2em;">Awaiting HTML Payload...</div>'}</body></html>`} /></div></div></div>
+                 <div className="flex flex-col h-full bg-slate-100 rounded-[2.5rem] overflow-hidden border border-border/50"><header className="p-4 bg-white border-b flex justify-between items-center shrink-0 px-8"><div className="flex items-center gap-6"><h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><LucideEye className="w-4 h-4" /> Architectural Preview</h3><div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200"><button onClick={() => setPreviewDevice('desktop')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'desktop' ? "bg-white shadow-sm" : "opacity-40")}><LucideMonitor className="w-3.5 h-3.5" /></button><button onClick={() => setPreviewDevice('mobile')} className={cn("p-1.5 rounded-lg transition-all", previewDevice === 'mobile' ? "bg-white shadow-sm" : "opacity-40")}><LucideSmartphone className="w-3.5 h-3.5" /></button></div></div><Badge variant="success" className="text-[8px] font-black px-3 py-1">REAL-TIME SYNC</Badge></header><div className="flex-1 bg-slate-200/50 p-12 overflow-y-auto custom-scrollbar flex justify-center items-start"><div className={cn("bg-white shadow-3xl overflow-hidden transition-all duration-700", previewDevice === 'desktop' ? "w-full min-h-[1000px] rounded-[3rem]" : "w-[375px] h-[667px] rounded-[3.5rem] border-[12px] border-gray-900 shadow-[0_40px_80px_rgba(0,0,0,0.4)]")}><iframe className="w-full h-full border-none" title="Live HTML Node Preview" srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:40px;font-family:sans-serif;color:#1a1a1a;}</style></head><body>${form.body.html || '<div style="padding:40px;text-align:center;color:#94a3b8;font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:0.2em;">Awaiting HTML Payload...</div>'}</body></html>`} /></div></div></div>
               </TabsContent>
             </div>
           </Tabs>

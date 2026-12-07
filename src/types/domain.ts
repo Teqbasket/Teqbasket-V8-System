@@ -230,6 +230,7 @@ export interface JobApplication extends BaseEntity {
   resumeUrl: string;
   coverLetter?: string;
   status: ApplicationStatus;
+  responses?: Record<string, any>; // Role-specific question answers
 }
 
 // =========================================================================
@@ -705,6 +706,15 @@ export interface RequirementMetadata {
   dataType: 'TEXT' | 'FILE' | 'LINK' | 'CREDENTIAL' | 'CHECKBOX';
 }
 
+export interface VacancyQuestion {
+  id: string;
+  label: string;
+  type: 'SHORT_TEXT' | 'LONG_TEXT' | 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'FILE_LINK';
+  options?: string[]; // for choices
+  helpText?: string;
+  required: boolean;
+}
+
 export interface VacancyMetadata {
   team?: string;
   workMode?: 'REMOTE' | 'IN_PERSON' | 'HYBRID';
@@ -713,6 +723,7 @@ export interface VacancyMetadata {
   shortIntro?: string;
   experienceLevel?: string;
   deadline?: string;
+  questions?: VacancyQuestion[];
 }
 
 export interface ManagedContentNode extends BaseEntity {
