@@ -14,13 +14,6 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '50mb',
     },
   },
-  webpack: (config) => {
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      '@radix-ui/primitive/is-development': '@radix-ui/primitive',
-    };
-    return config;
-  },
   images: {
     unoptimized: true,
     remotePatterns: [
