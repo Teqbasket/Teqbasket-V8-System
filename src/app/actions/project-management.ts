@@ -15,8 +15,9 @@ import crypto from 'crypto';
 import type { ProjectShowcaseMetadata, OnboardingChecklistStatus } from '@/types/domain';
 
 /**
- * APN Project Management Kernel - COMPLIANCE HARDENED v14.0
+ * APN Project Management Kernel - COMPLIANCE HARDENED v14.1
  * Orchestrates project lifecycles with authoritative partner linking and legal gates.
+ * UPDATED: completeProjectNode now forensicially stabilizes the final image/logo node.
  */
 
 export async function createProjectNode(data: any) {
@@ -271,7 +272,7 @@ export async function activateProjectNode(projectId: string) {
   }
 }
 
-export async function completeProjectNode(projectId: string, productionUrl: string) {
+export async function completeProjectNode(projectId: string, productionUrl: string, imageUrl?: string) {
   try {
     const adminUid = await getVerifiedUid();
     if (!adminUid) throw new Error('Unauthenticated');
@@ -288,13 +289,19 @@ export async function completeProjectNode(projectId: string, productionUrl: stri
     if (!projectDoc.exists) throw new Error('Project not found');
     const projectData = projectDoc.data()!;
 
-    await projectRef.update({
+    const updatePayload: any = {
       status: 'COMPLETED',
       progress: 100,
       actualCompletionDate: timestamp,
       productionUrl,
       updatedAt: timestamp
-    });
+    };
+
+    if (imageUrl) {
+      updatePayload.image = imageUrl;
+    }
+
+    await projectRef.update(updatePayload);
 
     if (projectData.requiresLicense === true) {
       await promoteEntitlementToReady(projectId);

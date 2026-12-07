@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { 
@@ -87,7 +87,8 @@ import {
   Inbox, 
   Info,
   Move,
-  Workflow
+  Workflow,
+  ImageIcon
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -143,6 +144,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { stabilizeProjectCase } from '@/app/actions/project-history-ops';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { ProjectHealthIndicator } from '@/components/shared/project-health-indicator';
+import { propagateMediaToRemote } from '@/app/actions/media-ops';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 import { where, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -158,6 +160,8 @@ const ICON_MAP: Record<string, any> = {
   Code, Binary, Zap, Briefcase, Layout, Layers, FileText, Globe, Monitor, Smartphone, ShieldCheck, Target, Box
 };
 
+const MAX_IMAGE_SIZE = 20 * 1024 * 1024;
+
 export default function ProjectDetailNode() {
   const params = useParams();
   const id = params?.id as string;
@@ -172,6 +176,17 @@ export default function ProjectDetailNode() {
   
   const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
   const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
+  const [isEditProjectDialogOpen, setIsEditProjectDialogOpen] = useState(false);
+  const [isCompletionDialogOpen, setIsCompletionDialogOpen] = useState(false);
+
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
+  const [mobilePreview, setMobilePreview] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadState, setUploadState] = useState<'desktop' | 'mobile' | null>(null);
+  
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const mobileImageInputRef = useRef<HTMLInputElement>(null);
+  const completionImageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setHasMounted(true); }, []);
 
@@ -206,16 +221,32 @@ export default function ProjectDetailNode() {
     description: '',
     projectId: id,
     clientId: '',
-    systemId: 'CORE',
+    serviceId: '',
     priority: 'NORMAL',
     status: 'TODO',
     assignees: [] as string[],
     estimatedHours: '',
     startDate: '',
-    dueDate: '',
+    targetDate: '',
+    image: '',
+    mobileImage: '',
+    productionUrl: '',
+    liveApplicationUrl: '',
+    caseStudyUrl: '',
+    team: [] as string[],
+    technologies: [] as string[],
+    internalBudgetItems: [] as any[],
+    internalEstimatedCost: 0,
+    cost: '',
+    budget: '',
     checklist: [] as { id: string; label: string; completed: boolean }[],
     attachments: [] as any[],
     dependencies: [] as string[]
+  });
+
+  const [completionForm, setCompletionForm] = useState({
+    productionUrl: '',
+    image: ''
   });
 
   const [selectedTask, setSelectedTask] = useState<any>(null);
@@ -256,23 +287,39 @@ export default function ProjectDetailNode() {
     });
   };
 
+  const toggleStaffMember = (uid: string) => {
+    setForm(prev => {
+      const current = prev.team || [];
+      const updated = current.includes(uid) 
+        ? current.filter(id => id !== uid) 
+        : [...current, uid];
+      return { ...prev, team: updated };
+    });
+  };
+
+  const toggleTechnology = (techId: string) => {
+    setForm(prev => {
+      const current = prev.technologies || [];
+      const updated = current.includes(techId) 
+        ? current.filter(id => id !== techId) 
+        : [...current, techId];
+      return { ...prev, technologies: updated };
+    });
+  };
+
   const handleEditTaskNode = (task: any) => {
     setSelectedTask(task);
     setForm({
+      ...form,
       title: task.title || '',
       description: task.description || '',
-      projectId: task.projectId || id,
-      clientId: task.clientId || project?.clientId,
-      systemId: task.systemId || 'CORE',
       priority: task.priority || 'NORMAL',
       status: task.status || 'TODO',
       assignees: task.assignees || [],
       estimatedHours: task.estimatedHours?.toString() || '',
       startDate: task.startDate || '',
       dueDate: task.dueDate || '',
-      checklist: task.checklist || [],
-      attachments: task.attachments || [],
-      dependencies: task.dependencies || []
+      checklist: task.checklist || []
     });
     setIsTaskDialogOpen(true);
   };
@@ -299,6 +346,90 @@ export default function ProjectDetailNode() {
         setIsTaskDialogOpen(false);
       } else {
         toast({ variant: "destructive", title: "Sync Failed", description: result.error });
+      }
+    } finally { setIsProcessing(null); }
+  };
+
+  const handleOpenEditDialog = () => {
+    if (!project) return;
+    setForm({
+      title: project.title || '',
+      description: project.description || '',
+      clientId: project.clientId || '',
+      serviceId: project.serviceId || '',
+      image: project.image || '',
+      mobileImage: project.mobileImage || '',
+      liveApplicationUrl: project.liveApplicationUrl || '',
+      caseStudyUrl: project.caseStudyUrl || '',
+      cost: project.cost?.toString() || '0',
+      budget: project.budget?.toString() || '0',
+      startDate: project.startDate ? (project.startDate.toDate ? format(project.startDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.startDate), 'yyyy-MM-dd')) : '',
+      targetDate: project.targetDate ? (project.targetDate.toDate ? format(project.targetDate.toDate(), 'yyyy-MM-dd') : format(new Date(project.targetDate), 'yyyy-MM-dd')) : '',
+      priority: project.priority || 'NORMAL',
+      status: project.status || 'PLANNING',
+      team: project.team || [],
+      technologies: project.technologies || [],
+      internalBudgetItems: project.internalBudgetItems || [],
+      internalEstimatedCost: project.internalEstimatedCost || 0,
+      categoryBudgets: project.categoryBudgets || {}
+    });
+    setIsEditProjectDialogOpen(true);
+  };
+
+  const handleUpdateProject = async () => {
+    if (!user || !id) return;
+    setIsProcessing('save_project');
+    try {
+      const result = await updateProjectNode(id, {
+        ...form,
+        cost: parseFloat(form.cost) || 0,
+        budget: parseFloat(form.budget) || 0
+      });
+      if (result.success) {
+        toast({ title: "Registry Updated" });
+        setIsEditProjectDialogOpen(false);
+      }
+    } finally { setIsProcessing(null); }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'DESKTOP' | 'MOBILE' | 'COMPLETION') => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast({ variant: "destructive", title: "Scale Violation", description: "Project visual must be under 20MB." });
+      return;
+    }
+    
+    setUploadProgress(1);
+    setUploadState(type.toLowerCase() as any);
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const result = await propagateMediaToRemote(formData);
+      if (result.success && result.url) {
+        if (type === 'COMPLETION') {
+          setCompletionForm(prev => ({ ...prev, image: result.url! }));
+        } else {
+          setForm(prev => ({ ...prev, [type === 'DESKTOP' ? 'image' : 'mobileImage']: result.url! }));
+        }
+        toast({ title: 'Visual Stabilized' });
+      }
+    } finally {
+      setUploadProgress(0);
+      setUploadState(null);
+    }
+  };
+
+  const handleFinalizeProject = async () => {
+    if (!user || !id) return;
+    setIsProcessing('finalize');
+    try {
+      const result = await completeProjectNode(id, completionForm.productionUrl, completionForm.image);
+      if (result.success) {
+        toast({ title: "Mission Completed", description: "Registry node established as COMPLETED." });
+        setIsCompletionDialogOpen(false);
       }
     } finally { setIsProcessing(null); }
   };
@@ -348,7 +479,7 @@ export default function ProjectDetailNode() {
               <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest opacity-60">Mission Hub • {client?.company}</p>
            </div>
            <div className="flex items-center gap-3">
-              <Button variant="outline" className="rounded-xl h-11 border-border/50 gap-2 font-black uppercase text-[10px]">
+              <Button variant="outline" onClick={handleOpenEditDialog} className="rounded-xl h-11 border-border/50 gap-2 font-black uppercase text-[10px]">
                 <Edit3 className="w-4 h-4" /> Edit Mesh
               </Button>
               <Button onClick={() => { setSelectedTask(null); setIsTaskDialogOpen(true); }} className="rounded-xl h-11 bg-primary text-white shadow-xl gap-2 font-black uppercase text-[10px]">
@@ -826,13 +957,39 @@ export default function ProjectDetailNode() {
         </TabsContent>
 
         <TabsContent value="completion" className="animate-fade-in-up">
-           <Card className="border-none glass-card p-12 rounded-[3rem] text-center space-y-8 shadow-3xl bg-primary/5">
-              <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner"><Rocket className="w-10 h-10 text-primary animate-pulse" /></div>
-              <div className="space-y-2">
-                 <h3 className="text-3xl font-black tracking-tight font-headline">Completion Protocol</h3>
-                 <p className="text-muted-foreground font-medium max-sm mx-auto leading-relaxed">This node reaches its terminus once all deliverables are verified and stabilized.</p>
+           <Card className={cn(
+             "border-none glass-card p-12 rounded-[3rem] text-center space-y-8 shadow-3xl",
+             project.status === 'COMPLETED' ? "bg-green-500/5" : "bg-primary/5"
+           )}>
+              <div className={cn(
+                "w-20 h-20 rounded-[2rem] flex items-center justify-center border mx-auto shadow-inner",
+                project.status === 'COMPLETED' ? "bg-green-500/10 border-green-500/20 text-green-600" : "bg-primary/10 border-primary/20 text-primary"
+              )}>
+                {project.status === 'COMPLETED' ? <CheckCircle2 className="w-10 h-10" /> : <Rocket className="w-10 h-10 animate-pulse" />}
               </div>
-              <Link href={`/dashboard/projects/${id}/report`}><Button className="px-12 h-14 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3"><ShieldCheck className="w-4 h-4" /> Final Report</Button></Link>
+              <div className="space-y-2">
+                 <h3 className="text-3xl font-black tracking-tight font-headline uppercase">
+                   {project.status === 'COMPLETED' ? 'Mission Terminus Reached' : 'Completion Protocol'}
+                 </h3>
+                 <p className="text-muted-foreground font-medium max-sm mx-auto leading-relaxed">
+                   {project.status === 'COMPLETED' 
+                    ? `This mission reached its terminus on ${format(resolveDate(project.actualCompletionDate)!, 'PPP')}.`
+                    : 'This node reaches its terminus once all deliverables are verified and stabilized.'}
+                 </p>
+              </div>
+              
+              <div className="flex flex-col sm:flex-row justify-center gap-4">
+                <Link href={`/dashboard/projects/${id}/report`}>
+                  <Button variant="outline" className="px-12 h-14 rounded-[1.5rem] font-black uppercase text-xs tracking-widest gap-3">
+                    <FileSearch className="w-4 h-4" /> View Final Report
+                  </Button>
+                </Link>
+                {project.status !== 'COMPLETED' && isStaffMember && (
+                  <Button onClick={() => setIsCompletionDialogOpen(true)} className="px-12 h-14 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3">
+                    <Rocket className="w-4 h-4" /> Finalize Mission
+                  </Button>
+                )}
+              </div>
            </Card>
         </TabsContent>
       </Tabs>
@@ -859,7 +1016,7 @@ export default function ProjectDetailNode() {
           <header className="p-8 md:p-12 border-b bg-background flex justify-between items-center shrink-0">
              <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-border/50">
-                   <ClipboardList className="w-7 h-7 text-foreground" />
+                   <LucideClipboardList className="w-7 h-7 text-foreground" />
                 </div>
                 <div>
                    <DialogTitle className="text-2xl font-black uppercase tracking-tight font-headline">
@@ -868,7 +1025,7 @@ export default function ProjectDetailNode() {
                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Stabilize technical node for {project?.title || 'Registry'}.</p>
                 </div>
              </div>
-             <Button variant="ghost" size="icon" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-10 w-10"><X className="h-6 w-6" /></Button>
+             <Button variant="ghost" size="icon" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-10 w-10"><LucideX className="h-6 w-6" /></Button>
           </header>
 
           <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-12">
@@ -908,12 +1065,12 @@ export default function ProjectDetailNode() {
                             {form.assignees.map(uid => (
                               <Badge key={uid} variant="secondary" className="bg-background rounded-lg border border-border/50 px-2 py-1 gap-2 text-[9px] font-black">
                                  {staffMembers.find(s => s.uid === uid || s.id === uid)?.name}
-                                 <X className="w-3 h-3 cursor-pointer hover:text-destructive" onClick={() => handleToggleStaff(uid)} />
+                                 <LucideX className="w-3 h-3 cursor-pointer hover:text-destructive" onClick={() => handleToggleStaff(uid)} />
                               </Badge>
                             ))}
                          </div>
                          <Select onValueChange={handleToggleStaff}>
-                            <SelectTrigger className="h-10 bg-background rounded-xl"><div className="flex items-center gap-2"><Users className="w-3.5 h-3.5 opacity-40" /><span>Add Personnel...</span></div></SelectTrigger>
+                            <SelectTrigger className="h-10 bg-background rounded-xl"><div className="flex items-center gap-2"><LucideUsers className="w-3.5 h-3.5 opacity-40" /><span>Add Personnel...</span></div></SelectTrigger>
                             <SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.id || s.uid} value={s.uid || s.id}>{s.name}</SelectItem>)}</SelectContent>
                          </Select>
                       </div>
@@ -990,6 +1147,167 @@ export default function ProjectDetailNode() {
               </Button>
            </DialogFooter>
          </DialogContent>
+      </Dialog>
+
+      {/* Edit Project Dialog */}
+      <Dialog open={isEditProjectDialogOpen} onOpenChange={setIsEditProjectDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 h-[90vh] flex flex-col">
+          <DialogHeader className="space-y-4 shrink-0"><DialogTitle className="text-3xl font-black uppercase tracking-tight">Modify Mission</DialogTitle></DialogHeader>
+          <div className="flex-1 py-6 space-y-10 overflow-y-auto custom-scrollbar pr-4">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                <div className="space-y-6">
+                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Title</Label><Input value={form.title || ''} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" /></div>
+                   <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-primary ml-1">Description</Label><Textarea value={form.description || ''} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-2xl" /></div>
+                   <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Start Date</Label><Input type="date" value={form.startDate || ''} onChange={e => setForm({...form, startDate: e.target.value})} /></div><div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-60 ml-1">Target Date</Label><Input type="date" value={form.targetDate || ''} onChange={e => setForm({...form, targetDate: e.target.value})} /></div></div>
+                   
+                   <div className="space-y-4 pt-6">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1 flex items-center gap-2">
+                       <LucideBinary className="w-4 h-4" /> Technical Stack Mesh
+                    </Label>
+                    <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
+                       {techStack.map(tech => {
+                         const isSelected = form.technologies.includes(tech.id);
+                         const IconComp = ICON_MAP[tech.icon || 'Code'] || LucideCode;
+                         return (
+                          <div 
+                            key={tech.id} 
+                            onClick={() => toggleTechnology(tech.id)} 
+                            className={cn(
+                              "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
+                              isSelected ? "bg-accent/5 border-accent/40" : "border-transparent hover:bg-background"
+                            )}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                               <div className="w-8 h-8 rounded-lg bg-background border border-border/50 flex items-center justify-center shrink-0">
+                                  <IconComp className="w-4 h-4 text-primary/60" />
+                                </div>
+                               <span className="text-[10px] font-black uppercase truncate">{tech.title}</span>
+                            </div>
+                            <Checkbox checked={isSelected || false} onCheckedChange={() => toggleTechnology(tech.id)} />
+                          </div>
+                         );
+                       })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 pt-6">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
+                    <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
+                       {staffMembers.map(member => {
+                         const uid = member.uid || member.id;
+                         const isSelected = form.team.includes(uid);
+                         return (
+                          <div 
+                            key={uid} 
+                            onClick={() => toggleStaffMember(uid)} 
+                            className={cn(
+                              "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
+                              isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background"
+                            )}
+                          >
+                            <div className="flex items-center gap-3">
+                               <Avatar className="h-8 w-8 border border-border/50">
+                                  <AvatarImage src={member.photoURL} />
+                                  <AvatarFallback className="text-[8px] font-black">{member.name?.charAt(0)}</AvatarFallback>
+                               </Avatar>
+                               <div className="min-w-0">
+                                  <p className="text-[10px] font-black uppercase truncate">{member.name}</p>
+                                  <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.description}</p>
+                               </div>
+                            </div>
+                            <Checkbox checked={isSelected || false} onCheckedChange={() => toggleStaffMember(uid)} />
+                          </div>
+                         );
+                       })}
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-8">
+                   <div className="space-y-4">
+                      <Label className="text-[10px] font-black uppercase text-primary ml-1">Live Metadata</Label>
+                      <div className="space-y-4 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                        <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Application URL</Label><Input value={form.liveApplicationUrl || ''} onChange={e => setForm({...form, liveApplicationUrl: e.target.value})} /></div>
+                        <div className="space-y-2"><Label className="text-[9px] font-black uppercase opacity-60 ml-1">Case Study</Label><Input value={form.caseStudyUrl || ''} onChange={e => setForm({...form, caseStudyUrl: e.target.value})} /></div>
+                      </div>
+                   </div>
+                   <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Status Protocol</Label><Select value={form.status || 'PLANNING'} onValueChange={(v: any) => setForm({...form, status: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl">{PROJECT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
+                   <div className="space-y-4"><Label className="text-[10px] font-black uppercase text-primary ml-1">Priority</Label><Select value={form.priority || 'NORMAL'} onValueChange={(v: any) => setForm({...form, priority: v})}><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl"><SelectItem value="LOW">LOW</SelectItem><SelectItem value="NORMAL">NORMAL</SelectItem><SelectItem value="HIGH">HIGH</SelectItem><SelectItem value="CRITICAL">CRITICAL</SelectItem><SelectItem value="URGENT">URGENT</SelectItem></SelectContent></Select></div>
+                   
+                   <div className="space-y-6 pt-6 border-t border-border/20">
+                     <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3"><MonitorCheck className="w-4 h-4" /> Visual Portals</h3>
+                     <div className="space-y-4">
+                        <div className="p-6 bg-secondary/5 rounded-[2rem] border border-border/50 space-y-4">
+                           <Label className="text-[9px] font-black uppercase opacity-60">Identity Visual (Logo)</Label>
+                           <div className="flex items-center gap-6">
+                              <div className="relative w-16 h-16 bg-background rounded-2xl border border-border/50 overflow-hidden flex items-center justify-center">
+                                 {((localPreview || form.image)) ? <img src={normalizeStorageUrl(localPreview || form.image)} alt="" className="w-full h-full object-cover" /> : <ImageIcon className="w-6 h-6 opacity-20" />}
+                                 {uploadProgress > 0 && uploadState === 'desktop' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>}
+                              </div>
+                              <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
+                                 <Upload className="w-3.5 h-3.5" /> Desktop Port
+                              </Button>
+                              <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'DESKTOP')} />
+                           </div>
+                        </div>
+                     </div>
+                   </div>
+                </div>
+             </div>
+          </div>
+          <DialogFooter className="pt-8 border-t border-border/20 shrink-0"><Button variant="ghost" onClick={() => setIsEditProjectDialogOpen(false)} className="rounded-xl">Cancel</Button><Button onClick={handleUpdateProject} disabled={isProcessing === 'save_project' || uploadProgress > 0} className="px-16 shadow-2xl h-14 rounded-2xl bg-primary text-white font-black uppercase text-xs">Save Changes</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Completion Dialog */}
+      <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
+        <DialogContent className="glass-card border-none max-w-xl rounded-[3rem] p-12 shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
+           <DialogHeader className="text-center space-y-4">
+              <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
+                 <Rocket className="w-10 h-10 text-primary" />
+              </div>
+              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Finalize Mission</DialogTitle>
+              <DialogDescription className="text-lg font-medium text-center">Establish the terminal production parameters for the registry.</DialogDescription>
+           </DialogHeader>
+
+           <div className="py-8 space-y-8">
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Live Production URL <span className="text-destructive">*</span></Label>
+                 <div className="relative group">
+                    <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40 group-focus-within:text-primary" />
+                    <Input placeholder="https://..." value={completionForm.productionUrl} onChange={e => setCompletionForm({...completionForm, productionUrl: e.target.value})} className="h-12 pl-12 rounded-xl font-mono text-xs" />
+                 </div>
+              </div>
+
+              <div className="space-y-4">
+                 <Label className="text-[10px] font-black uppercase text-primary ml-1">Final Project Visual (Logo)</Label>
+                 <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
+                    <div className="relative w-20 h-20 bg-background rounded-2xl border border-border/50 overflow-hidden flex items-center justify-center">
+                       {(completionForm.image || project?.image) ? <img src={normalizeStorageUrl(completionForm.image || project?.image)} alt="" className="w-full h-full object-cover" /> : <ImageIcon className="w-6 h-6 opacity-20" />}
+                       {uploadProgress > 0 && uploadState === 'completion' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>}
+                    </div>
+                    <Button variant="outline" size="sm" onClick={() => completionImageInputRef.current?.click()} className="h-10 px-6 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
+                       <Upload className="w-3.5 h-3.5" /> Upload Final
+                    </Button>
+                    <input type="file" ref={completionImageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'COMPLETION')} />
+                 </div>
+              </div>
+
+              <div className="p-6 bg-orange-500/5 rounded-[2rem] border border-orange-500/20 flex gap-4">
+                 <Info className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
+                 <p className="text-[10px] font-bold text-orange-800 dark:text-orange-200 uppercase tracking-widest leading-relaxed">
+                    Terminus protocol active. This action will trigger final report generation and reputation capture requests. Registry status will be updated to COMPLETED.
+                 </p>
+              </div>
+           </div>
+
+           <DialogFooter className="gap-3">
+              <Button variant="ghost" onClick={() => setIsCompletionDialogOpen(false)} disabled={isProcessing === 'finalize'} className="rounded-xl h-12 px-8">Abort</Button>
+              <Button onClick={handleFinalizeProject} disabled={isProcessing === 'finalize' || !completionForm.productionUrl || uploadProgress > 0} className="flex-1 shadow-3xl h-12 rounded-xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3">
+                 {isProcessing === 'finalize' ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                 Execute Finalization
+              </Button>
+           </DialogFooter>
+        </DialogContent>
       </Dialog>
     </div>
   );
