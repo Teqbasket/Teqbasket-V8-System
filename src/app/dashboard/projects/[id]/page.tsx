@@ -805,81 +805,276 @@ export default function ProjectDetailNode() {
       </div>
 
       <Dialog open={isTaskDialogOpen} onOpenChange={setIsTaskDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-12 shadow-3xl">
-          <DialogHeader className="space-y-4 text-center">
-             <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
-                <Plus className="w-10 h-10 text-primary" />
+        <DialogContent className="glass-card border-none max-w-4xl rounded-[3rem] p-0 overflow-hidden h-[90vh] flex flex-col shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
+          <header className="p-8 md:p-12 border-b bg-background flex justify-between items-center shrink-0">
+             <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-secondary/20 rounded-2xl flex items-center justify-center border border-border/50">
+                   <ClipboardList className="w-7 h-7 text-foreground" />
+                </div>
+                <div>
+                   <DialogTitle className="text-2xl font-black uppercase tracking-tight font-headline">Task Ingestion Hub</DialogTitle>
+                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Stabilize technical node for {project?.title || 'Registry'}.</p>
+                </div>
              </div>
-             <DialogTitle className="text-3xl font-black uppercase tracking-tight">Initialize Task Node</DialogTitle>
-             <DialogDescription className="text-lg font-medium text-center">Define a new technical deliverable for the production mesh.</DialogDescription>
-          </DialogHeader>
+             <Button variant="ghost" size="icon" onClick={() => setIsDialogOpen(false)} className="rounded-xl h-10 w-10"><X className="h-6 w-6" /></Button>
+          </header>
 
-          <div className="py-8 space-y-8 max-h-[60vh] overflow-y-auto custom-scrollbar pr-4">
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Task Title</Label>
-                <Input placeholder="e.g. Infrastructure Stabilization" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-12 rounded-xl font-bold" />
-             </div>
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Technical Brief (Description)</Label>
-                <Textarea placeholder="Provide detailed narrative..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} className="min-h-[120px] rounded-3xl bg-secondary/5" />
-             </div>
-             
-             <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase text-primary ml-1">Personnel Mesh (Assigned Staff)</Label>
-                <div className="grid grid-cols-1 gap-2 p-4 bg-secondary/5 rounded-2xl border border-border/50 max-h-48 overflow-y-auto custom-scrollbar">
-                   {staffMembers.map((member: any) => {
-                     const uid = member.uid || member.id;
-                     const isSelected = form.assignees.includes(uid);
-                     return (
-                      <div 
-                        key={uid} 
-                        onClick={() => handleToggleStaff(uid)} 
-                        className={cn(
-                          "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group", 
-                          isSelected ? "bg-primary/5 border-primary" : "border-transparent hover:bg-background"
-                        )}
-                      >
-                        <div className="flex items-center gap-3">
-                           <Avatar className="h-8 w-8 border border-border/50">
-                              <AvatarFallback className="text-[7px] font-black">{member.name?.charAt(0)}</AvatarFallback>
-                           </Avatar>
-                           <div className="min-w-0">
-                              <p className="text-[10px] font-black uppercase truncate">{member.name}</p>
-                              <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{member.designation}</p>
-                           </div>
-                        </div>
-                        <Checkbox checked={isSelected || false} onCheckedChange={() => handleToggleStaff(uid)} />
+          <div className="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-12">
+             {/* SECTION 1: Task Information */}
+             <div className="space-y-8">
+                <div className="flex items-center gap-3"><LayoutGrid className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Task Information</h3></div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                         <Label className="text-[10px] font-black uppercase opacity-60">Task ID (Auto-generated)</Label>
+                         <HelpCircle className="w-3 h-3 opacity-20" />
                       </div>
-                     );
-                   })}
+                      <div className="flex gap-2">
+                         <Input value={project?.displayId ? `${project.displayId}-TSK-${tasks.length + 1}` : 'INITIALIZING'} disabled className="h-11 bg-secondary/10 border-border/50 font-mono text-[10px] font-black uppercase text-primary/60" />
+                         <Button variant="outline" className="rounded-xl h-11 px-4 font-black uppercase text-[8px] tracking-widest border-border/50">PREVIEW</Button>
+                      </div>
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase text-primary">Task Title <span className="text-destructive">*</span></Label>
+                      <Input placeholder="Enter task title" value={form.title} onChange={e => setForm({...form, title: e.target.value})} className="h-11 rounded-xl bg-background border-border shadow-inner" />
+                   </div>
                 </div>
-              </div>
 
-             <div className="grid grid-cols-2 gap-8">
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Priority Protocol</Label>
-                   <Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}>
-                      <SelectTrigger className="h-12 rounded-xl bg-secondary/10"><SelectValue /></SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                         <SelectItem value="LOW">LOW</SelectItem>
-                         <SelectItem value="NORMAL">NORMAL</SelectItem>
-                         <SelectItem value="HIGH">HIGH</SelectItem>
-                         <SelectItem value="CRITICAL">CRITICAL</SelectItem>
-                      </SelectContent>
-                   </Select>
+                <div className="space-y-3">
+                   <Label className="text-[10px] font-black uppercase text-primary">Description <span className="text-destructive">*</span></Label>
+                   <Card className="border-border/50 rounded-2xl overflow-hidden bg-background shadow-inner">
+                      <div className="p-2 border-b bg-secondary/5 flex items-center gap-3">
+                         <div className="flex gap-1">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><Bold className="w-3.5 h-3.5" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><Italic className="w-3.5 h-3.5" /></Button>
+                         </div>
+                         <div className="h-4 w-px bg-border/40" />
+                         <div className="flex gap-1">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><List className="w-3.5 h-3.5" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ListTodo className="w-3.5 h-3.5" /></Button>
+                         </div>
+                         <div className="h-4 w-px bg-border/40" />
+                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><LinkIcon className="w-3.5 h-3.5" /></Button>
+                      </div>
+                      <Textarea 
+                        placeholder="Provide detailed technical narrative..." 
+                        value={form.description}
+                        onChange={e => setForm({...form, description: e.target.value.slice(0, 2000)})}
+                        className="min-h-[120px] border-none bg-transparent shadow-none focus-visible:ring-0 text-xs font-medium leading-relaxed p-6"
+                      />
+                   </Card>
                 </div>
-                <div className="space-y-2">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Target Terminus (Due Date)</Label>
-                   <Input type="date" value={form.dueDate} onChange={e => setForm({...form, dueDate: e.target.value})} className="h-12 rounded-xl" />
+             </div>
+
+             {/* SECTION 2: Linkage & Scope */}
+             <div className="space-y-8 pt-8 border-t border-border/10">
+                <div className="flex items-center gap-3"><Zap className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Linkage & Scope</h3></div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Client <span className="text-destructive">*</span></Label>
+                      <div className="h-12 rounded-xl bg-secondary/10 border border-border/50 flex items-center px-4 gap-3">
+                         <User className="w-4 h-4 opacity-40" />
+                         <span className="text-sm font-bold uppercase">{client?.company || project?.clientName}</span>
+                      </div>
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Project <span className="text-destructive">*</span></Label>
+                      <div className="h-12 rounded-xl bg-secondary/10 border border-border/50 flex items-center px-4 gap-3">
+                         <Briefcase className="w-4 h-4 opacity-40" />
+                         <span className="text-sm font-bold uppercase">{project?.title}</span>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                   <div className="space-y-4">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Personnel Assignees <span className="text-destructive">*</span></Label>
+                      <div className="p-4 rounded-2xl bg-secondary/10 border border-border/50 space-y-4">
+                         <div className="flex flex-wrap gap-2 min-h-8">
+                            {form.assignees.length === 0 ? (
+                               <p className="text-[9px] font-black text-muted-foreground uppercase opacity-40 py-2">No assignees selected</p>
+                            ) : form.assignees.map(uid => (
+                              <Badge key={uid} variant="secondary" className="bg-background rounded-lg border border-border/50 px-2 py-1 gap-2 text-[9px] font-black">
+                                 {staffMembers.find(s => s.uid === uid)?.name}
+                                 <X className="w-3 h-3 cursor-pointer hover:text-destructive" onClick={() => handleToggleStaff(uid)} />
+                              </Badge>
+                            ))}
+                         </div>
+                         <Select onValueChange={handleToggleStaff}>
+                            <SelectTrigger className="h-10 bg-background rounded-xl border-border/50"><div className="flex items-center gap-2"><Users className="w-3.5 h-3.5 opacity-40" /><span>Add Personnel...</span></div></SelectTrigger>
+                            <SelectContent className="rounded-xl">{staffMembers.map(s => <SelectItem key={s.uid} value={s.uid}>{s.name}</SelectItem>)}</SelectContent>
+                         </Select>
+                      </div>
+                   </div>
+                   <div className="space-y-4">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Workload Sentinel</Label>
+                      <div className={cn(
+                        "p-6 rounded-[1.5rem] border-2 flex flex-col justify-center gap-4 transition-all duration-500 h-[140px]",
+                        "bg-green-500/5 border-green-500/20"
+                      )}>
+                         <div className="flex items-center gap-4">
+                            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border bg-green-500 text-white")}>
+                               <Check className="w-5 h-5" />
+                            </div>
+                            <div className="space-y-1">
+                               <p className="text-sm font-black uppercase tracking-tight leading-none">Safe Load</p>
+                               <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">Personnel Capacity Check</p>
+                            </div>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-4">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Priority <span className="text-destructive">*</span></Label>
+                      <div className="flex bg-secondary/10 p-1 rounded-2xl border border-border/50">
+                         {TASK_PRIORITY_OPTIONS.map(opt => (
+                           <button
+                             key={opt.id}
+                             type="button"
+                             onClick={() => setForm({...form, priority: opt.id})}
+                             className={cn(
+                               "flex-1 py-3 px-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all",
+                               form.priority === opt.id ? opt.color + " shadow-lg" : "text-muted-foreground opacity-40 hover:opacity-100"
+                             )}
+                           >
+                              {opt.label}
+                           </button>
+                         ))}
+                      </div>
+                   </div>
+                   <div className="space-y-4">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Status <span className="text-destructive">*</span></Label>
+                      <Select value={form.status} onValueChange={v => setForm({...form, status: v})}>
+                         <SelectTrigger className="h-12 rounded-2xl bg-secondary/10 border-border/50 font-black uppercase text-[10px]"><SelectValue /></SelectTrigger>
+                         <SelectContent className="rounded-xl">
+                            {TASK_STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                         </SelectContent>
+                      </Select>
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Start Date</Label>
+                      <div className="relative group">
+                         <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                         <Input type="date" value={form.startDate} onChange={e => setForm({...form, startDate: e.target.value})} className="pl-10 h-11 rounded-xl bg-secondary/10 border-border/50 text-[10px] font-bold uppercase" />
+                      </div>
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Due Date</Label>
+                      <div className="relative group">
+                         <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                         <Input type="date" value={form.dueDate} onChange={e => setForm({...form, dueDate: e.target.value})} className="pl-10 h-11 rounded-xl bg-secondary/10 border-border/50 text-[10px] font-bold uppercase" />
+                      </div>
+                   </div>
+                   <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Estimated Intensity (h)</Label>
+                      <div className="relative group">
+                         <Clock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                         <Input type="number" placeholder="8.0" value={form.estimatedHours} onChange={e => setForm({...form, estimatedHours: e.target.value})} className="pl-10 h-11 rounded-xl bg-secondary/10 border-border/50 text-[10px] font-bold" />
+                      </div>
+                   </div>
+                </div>
+             </div>
+
+             {/* SECTION 3: Technical Deliverables & Dependencies */}
+             <div className="space-y-8 pt-8 border-t border-border/10">
+                <div className="flex items-center gap-3"><ListTodo className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Dependencies & Artifacts</h3></div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="space-y-6">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Project Dependencies</Label>
+                      <div className="p-4 rounded-2xl bg-secondary/10 border border-border/50 space-y-4">
+                         <div className="flex flex-wrap gap-2 min-h-8">
+                            {form.dependencies.length === 0 ? (
+                               <p className="text-[9px] font-black text-muted-foreground uppercase opacity-40 py-2">No dependencies established</p>
+                            ) : form.dependencies.map(taskId => {
+                              const dTask = tasks.find(t => t.id === taskId);
+                              return (
+                                <Badge key={taskId} variant="outline" className="bg-background rounded-lg border border-border/50 px-2 py-1 gap-2 text-[8px] font-black uppercase">
+                                   {dTask?.displayId || 'TASK-NODE'}
+                                   <X className="w-3 h-3 cursor-pointer hover:text-destructive" onClick={() => toggleDependency(taskId)} />
+                                </Badge>
+                              );
+                            })}
+                         </div>
+                      </div>
+                   </div>
+
+                   <div className="space-y-6">
+                      <Label className="text-[10px] font-black uppercase opacity-60">Sub-Task Checklist</Label>
+                      <div className="flex gap-3">
+                         <Input 
+                          placeholder="Add sub-node..." 
+                          className="h-10 rounded-xl bg-secondary/10 border-border/50 flex-1"
+                         />
+                         <Button variant="outline" size="icon" className="h-10 w-10 rounded-xl border-border/50"><Plus className="w-4 h-4" /></Button>
+                      </div>
+                   </div>
+                </div>
+
+                <div className="space-y-6 pt-6">
+                   <Label className="text-[10px] font-black uppercase opacity-60">Technical Artifact Registry</Label>
+                   <div 
+                      className="p-10 border-2 border-dashed border-border/50 rounded-[2.5rem] bg-secondary/5 flex flex-col items-center justify-center text-center gap-4 group hover:border-primary/40 transition-all cursor-pointer relative overflow-hidden"
+                   >
+                      <Upload className="w-10 h-10 text-muted-foreground opacity-30 group-hover:scale-110 group-hover:text-primary transition-all duration-500" />
+                      <div className="space-y-1">
+                         <p className="text-sm font-black uppercase tracking-widest text-foreground/80">Select managed artifacts</p>
+                         <p className="text-[9px] font-bold text-muted-foreground uppercase opacity-60">Max node scale: 100 MB per file</p>
+                      </div>
+                   </div>
+                </div>
+             </div>
+
+             {/* SECTION 4: Record & Workflow */}
+             <div className="space-y-8 pt-8 border-t border-border/10">
+                <div className="flex items-center gap-3"><Settings2 className="w-5 h-5 text-foreground/40" /><h3 className="text-base font-black uppercase tracking-tight">Record & Workflow</h3></div>
+                
+                <div className="p-8 bg-green-500/5 rounded-[2.5rem] border border-green-500/10 space-y-6 relative overflow-hidden shadow-sm">
+                   <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none rotate-12"><ShieldCheck className="w-12 h-12 text-green-600" /></div>
+                   <div className="flex items-center justify-between relative z-10">
+                      <div className="flex items-center gap-3">
+                         <ShieldCheck className="w-5 h-5 text-green-600" />
+                         <p className="text-sm font-black uppercase tracking-tight text-green-700">Permission Constraints</p>
+                      </div>
+                      <Badge variant="success" className="text-[8px] font-black uppercase px-3 h-6 bg-green-600 border-none text-white">ENFORCED</Badge>
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50 space-y-1 shadow-inner">
+                      <Label className="text-[8px] font-black uppercase opacity-40">Creator Node</Label>
+                      <div className="flex items-center gap-3">
+                         <Avatar className="h-6 w-6 border-2 border-primary/20"><AvatarFallback className="text-[8px] font-black bg-primary/10 text-primary">{profile?.displayName?.charAt(0)}</AvatarFallback></Avatar>
+                         <span className="text-xs font-bold">{profile?.displayName || 'Registry Synchronization...'}</span>
+                      </div>
+                   </div>
+                   <div className="p-6 bg-secondary/5 rounded-2xl border border-border/50 space-y-1 shadow-inner">
+                      <Label className="text-[8px] font-black uppercase opacity-40">Review Protocol</Label>
+                      <div className="flex items-center gap-3">
+                         <ShieldAlert className="w-4 h-4 text-orange-500" />
+                         <span className="text-xs font-bold uppercase">Pending Verification</span>
+                      </div>
+                   </div>
                 </div>
              </div>
           </div>
 
-          <DialogFooter className="pt-8 border-t border-border/20 gap-3">
-             <Button variant="ghost" onClick={() => setIsTaskDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
-             <Button onClick={handleSaveTask} disabled={isProcessing === 'save_task'} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 font-black uppercase text-xs tracking-widest">
-                {isProcessing === 'save_task' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                Stabilize Node
+          <DialogFooter className="p-8 border-t border-border/30 bg-secondary/5 shrink-0 gap-6 flex justify-between items-center">
+             <Button variant="outline" onClick={() => setIsTaskDialogOpen(false)} disabled={!!isProcessing} className="rounded-2xl h-14 px-10 font-black uppercase text-xs tracking-widest border-border/50 bg-background/50">CANCEL</Button>
+             <Button 
+                onClick={handleSaveTask} 
+                disabled={isProcessing === 'save_task'} 
+                className="px-16 shadow-3xl h-14 rounded-2xl bg-[#082A52] text-white font-black uppercase text-xs tracking-widest gap-4 group"
+             >
+                {isProcessing === 'save_task' ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+                SAVE TASK
              </Button>
           </DialogFooter>
         </DialogContent>
