@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -107,7 +108,9 @@ import {
   closeMission,
   recordRoomView,
   stopRoomView,
-  initiateChatTransfer
+  initiateChatTransfer,
+  acceptChatTransfer,
+  declineChatTransfer
 } from '@/app/actions/chat-ops';
 import { usePermissions } from '@/hooks/use-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
@@ -398,18 +401,48 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
     try {
       const res = await initiateChatTransfer(activeRoomId, transferTarget, transferNote);
       if (res.success) {
-        toast({ title: "Transfer Initialized" });
+        toast({ title: "Transfer Initialized", description: "Identity node notified of mission handover." });
         setIsTransferDialogOpen(false);
+        setTransferTarget('');
+        setTransferNote('');
+      } else {
+        toast({ variant: "destructive", title: "Handshake Refused", description: res.error });
       }
     } finally { setIsTransferring(false); }
   };
 
+  const handleAcceptTransfer = async () => {
+    if (!activeRoomId) return;
+    setIsProcessing('accept_transfer');
+    try {
+      const res = await acceptChatTransfer(activeRoomId);
+      if (res.success) {
+        toast({ title: "Mission Handover Complete", description: "You are now the primary orchestrator." });
+      }
+    } finally { setIsProcessing(null); }
+  };
+
+  const handleDeclineTransfer = async () => {
+    if (!activeRoomId) return;
+    setIsProcessing('decline_transfer');
+    try {
+      const res = await declineChatTransfer(activeRoomId);
+      if (res.success) {
+        toast({ title: "Transfer Refused", description: "Origin identity node has been notified." });
+      }
+    } finally { setIsProcessing(null); }
+  };
+
   const handleCloseNode = async () => {
     if (!activeRoomId) return;
+    if (!confirm('EXECUTE MISSION TERMINUS? This will close the discovery session.')) return;
+    
     setIsClosing(true);
     try {
        const res = await closeMission(activeRoomId, true);
-       if (res.success) toast({ title: "Mission Closed" });
+       if (res.success) {
+          toast({ title: "Mission Terminus Reached", description: "Discovery session clinically closed." });
+       }
     } finally { setIsClosing(false); }
   };
 
@@ -450,6 +483,10 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
   const activeRoom = rooms.find(r => r.id === activeRoomId);
   const isPendingHandoff = activeRoom?.metadata?.handoffStatus === 'PENDING';
   const isClosed = activeRoom?.metadata?.handoffStatus === 'CLOSED';
+  
+  const transfer = activeRoom?.metadata?.transfer;
+  const isTransferPendingForMe = transfer?.status === 'PENDING' && transfer?.targetUid === user?.uid;
+
   const filteredMessages = useMemo(() => msgSearchQuery ? messages.filter(m => m.content?.toLowerCase().includes(msgSearchQuery.toLowerCase())) : messages, [messages, msgSearchQuery]);
 
   return (
@@ -508,14 +545,16 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
               <div className="flex items-center gap-4">
                  <Button variant="ghost" size="icon" className="lg:hidden h-10 w-10" onClick={() => setActiveRoomId(null)}><ChevronLeft className="w-6 h-6" /></Button>
                  <CardTitle className="text-lg font-black truncate">{activeRoom?.title || 'Active Channel'}</CardTitle>
+                 {isClosed && <Badge variant="secondary" className="text-[7px] font-black uppercase bg-destructive/10 text-destructive border-none h-5 px-2">CLOSED</Badge>}
               </div>
               <div className="flex gap-2">
                 <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => setShowContext(!showContext)}><Info className="w-5 h-5" /></Button>
                 {activeRoom?.metadata?.responderId === user?.uid && !isClosed && (
                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild><MoreVertical className="w-5 h-5 cursor-pointer opacity-60 hover:opacity-100 transition-opacity" /></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="rounded-xl"><MoreVertical className="w-5 h-5 cursor-pointer opacity-60 hover:opacity-100 transition-opacity" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-56 glass-card p-2 rounded-2xl">
                          <DropdownMenuItem onClick={() => setIsTransferDialogOpen(true)} className="rounded-xl font-bold text-xs"><Move className="w-4 h-4 mr-2" /> Transfer Mission</DropdownMenuItem>
+                         <DropdownMenuSeparator className="bg-border/30" />
                          <DropdownMenuItem onClick={handleCloseNode} className="rounded-xl font-bold text-xs text-destructive"><Archive className="w-4 h-4 mr-2" /> Close Mission</DropdownMenuItem>
                       </DropdownMenuContent>
                    </DropdownMenu>
@@ -523,10 +562,20 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
               </div>
             </header>
 
-            {isPendingHandoff && isStaff && (
-               <div className="p-6 bg-accent/10 border-b border-accent/20 flex flex-col md:flex-row items-center justify-between gap-6">
+            {isPendingHandoff && isStaff && !isClosed && (
+               <div className="p-6 bg-accent/10 border-b border-accent/20 flex flex-col md:flex-row items-center justify-between gap-6 animate-fade-in-up">
                   <div className="flex items-center gap-4"><Rocket className="w-6 h-6 text-accent" /><div><p className="text-sm font-black uppercase">Mission Pending</p><p className="text-[10px] font-medium opacity-60">Handover assistance requested.</p></div></div>
-                  <Button onClick={handleAcceptMissionNode} disabled={isAccepting} className="rounded-xl bg-accent text-white font-black uppercase text-[10px]">Accept Mission</Button>
+                  <Button onClick={handleAcceptMissionNode} disabled={isAccepting} className="rounded-xl bg-accent text-white font-black uppercase text-[10px] px-8 h-10 shadow-xl shadow-accent/20">Accept Mission</Button>
+               </div>
+            )}
+
+            {isTransferPendingForMe && !isClosed && (
+               <div className="p-6 bg-primary/10 border-b border-primary/20 flex flex-col md:flex-row items-center justify-between gap-6 animate-fade-in-up">
+                  <div className="flex items-center gap-4"><Move className="w-6 h-6 text-primary" /><div><p className="text-sm font-black uppercase">Transfer Requested</p><p className="text-[10px] font-medium opacity-60">Handover from another orchestrator node.</p></div></div>
+                  <div className="flex gap-3">
+                     <Button variant="ghost" onClick={handleDeclineTransfer} disabled={isProcessing === 'decline_transfer'} className="rounded-xl text-destructive font-black uppercase text-[10px] px-6 h-10">Decline</Button>
+                     <Button onClick={handleAcceptTransfer} disabled={isProcessing === 'accept_transfer'} className="rounded-xl bg-primary text-white font-black uppercase text-[10px] px-8 h-10 shadow-xl">Accept Handover</Button>
+                  </div>
                </div>
             )}
 
@@ -536,7 +585,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                     {filteredMessages.map((msg) => {
                       const isMe = msg.senderId === user?.uid;
                       const isSystem = msg.type === 'system';
-                      if (isSystem) return <div key={msg.id} className="flex justify-center py-4"><Badge variant="outline" className="bg-primary/5 text-primary uppercase font-black text-[9px]">{msg.content}</Badge></div>;
+                      if (isSystem) return <div key={msg.id} className="flex justify-center py-4"><Badge variant="outline" className="bg-primary/5 text-primary uppercase font-black text-[9px] border-primary/20 px-4">{msg.content}</Badge></div>;
                       return (
                         <div key={msg.id} className={cn("flex flex-col", isMe ? "items-end" : "items-start")}>
                           <div className={cn("max-w-[85%] md:max-w-[70%] space-y-1.5", isMe ? "items-end" : "items-start")}>
@@ -551,7 +600,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                     })}
                   </CardContent>
 
-                  {!isClosed && (
+                  {!isClosed ? (
                     <footer className="p-4 md:p-6 border-t border-border/30 bg-secondary/5">
                       <div className="flex gap-3 md:gap-4 items-end max-w-7xl mx-auto">
                         <div className="flex-1 relative">
@@ -605,6 +654,14 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                         </div>
                       </div>
                     </footer>
+                  ) : (
+                    <footer className="p-8 border-t border-border/10 bg-secondary/10 text-center space-y-2">
+                       <div className="flex items-center justify-center gap-3">
+                          <Archive className="w-5 h-5 text-muted-foreground opacity-40" />
+                          <p className="text-sm font-black uppercase tracking-tight text-muted-foreground">Session Terminus Reached</p>
+                       </div>
+                       <p className="text-[10px] font-medium text-muted-foreground opacity-60">This discovery mission is clinically closed. Message history is preserved in the registry.</p>
+                    </footer>
                   )}
                </div>
 
@@ -618,6 +675,18 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                           <div className="flex items-center gap-3">{activeRoom?.metadata?.context?.deviceCategory === 'MOBILE' ? <Smartphone className="w-4 h-4 text-primary" /> : <Monitor className="w-4 h-4 text-primary" />}<span className="text-[11px] font-bold uppercase">{activeRoom?.metadata?.context?.deviceCategory || 'Registry'}</span></div>
                        </div>
                     </div>
+                    {activeRoom?.metadata?.responderId && (
+                       <div className="p-5 bg-background/5 rounded-2xl border border-border/50 space-y-4">
+                          <p className="text-[9px] font-black uppercase opacity-40">Primary Orchestrator</p>
+                          <div className="flex items-center gap-3">
+                             <Avatar className="h-8 w-8 rounded-xl border border-border/50">
+                                <AvatarImage src={normalizeStorageUrl(staffMembers.find(s => s.uid === activeRoom.metadata.responderId)?.photoURL)} />
+                                <AvatarFallback className="text-[8px] font-black bg-primary/10 text-primary">?</AvatarFallback>
+                             </Avatar>
+                             <p className="text-[11px] font-bold uppercase">{staffMembers.find(s => s.uid === activeRoom.metadata.responderId)?.name || 'Resolving...'}</p>
+                          </div>
+                       </div>
+                    )}
                     <div className="p-5 bg-primary/5 rounded-2xl border border-primary/10 flex gap-4">
                        <Shield className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                        <p className="text-[9px] font-bold text-muted-foreground uppercase leading-relaxed tracking-widest">
@@ -727,7 +796,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
                       <SelectValue placeholder="Select Personnel" />
                    </SelectTrigger>
                    <SelectContent className="rounded-xl">
-                      {staffMembers.map((m: any) => (<SelectItem key={m.uid || m.id} value={m.uid || m.id}>{m.name}</SelectItem>))}
+                      {staffMembers.filter(m => m.uid !== user?.uid).map((m: any) => (<SelectItem key={m.uid || m.id} value={m.uid || m.id}>{m.name}</SelectItem>))}
                    </SelectContent>
                 </Select>
              </div>
@@ -738,7 +807,7 @@ export default function ChatHubMesh({ initialRoomId, showSidebar = true }: ChatH
           </div>
           <DialogFooter className="pt-8 border-t border-border/20 gap-3">
              <Button variant="ghost" onClick={() => setIsTransferDialogOpen(false)} className="rounded-xl h-12 px-8">Abort</Button>
-             <Button onClick={handleInitializeTransfer} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 uppercase font-black text-xs tracking-widest">
+             <Button onClick={handleInitializeTransfer} disabled={isTransferring || !transferTarget} className="flex-1 shadow-3xl bg-primary text-white rounded-xl h-14 uppercase font-black text-xs tracking-widest">
                 {isTransferring ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
                 Initialize Transfer
              </Button>

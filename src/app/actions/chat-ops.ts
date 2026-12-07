@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -230,7 +231,9 @@ export async function initiateChatTransfer(roomId: string, targetUid: string, co
     const roomRef = adminDb.collection('chatRooms').doc(roomId);
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
+    // STABILIZATION: Add target to participants so they can resolve the room node immediately
     await roomRef.update({
+      'participants': admin.firestore.FieldValue.arrayUnion(targetUid),
       'metadata.transfer': {
         targetUid,
         originUid: actorUid,
