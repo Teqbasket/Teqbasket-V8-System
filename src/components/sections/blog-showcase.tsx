@@ -40,7 +40,7 @@ import {
  * APN Blog Showcase Section - STABILIZED v1.6
  * 
  * Clinical 4-column discovery mesh projecting real published blog nodes.
- * UPDATED: Optimized popover styling for Light Mode and added Portal support.
+ * UPDATED: Injected portal-based discovery popovers for technical production nodes.
  */
 
 const CATEGORY_ICONS: Record<string, any> = {
