@@ -71,9 +71,7 @@ import {
   User, 
   UserCheck, 
   Users as LucideUsers, 
-  Wallet, 
-  X as LucideX, 
-  Zap as LucideZap, 
+  Wallet as LucideWallet,
   CheckSquare, 
   Settings, 
   FileSignature, 
@@ -87,8 +85,9 @@ import {
   ClipboardList as LucideClipboardList,
   UserCircle as LucideUserCircle,
   Settings2 as LucideSettings2,
-  Search as LucideSearch,
-  DollarSign as LucideDollarSign
+  Search as LucideSearch, 
+  DollarSign as LucideDollarSign,
+  X as LucideX
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -262,7 +261,6 @@ export default function ProjectDetailNode() {
 
   const [selectedTask, setSelectedTask] = useState<any>(null);
 
-  // --- HOOK ORDER STABILIZATION: Move logic nodes above the early return ---
   const isStaffMember = useMemo(() => permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT'), [permissionsLoaded, profile]);
 
   const tabList = useMemo(() => [
@@ -800,7 +798,7 @@ export default function ProjectDetailNode() {
         <TabsContent value="blueprint" className="animate-fade-in-up">
            <Card className="border-none glass-card p-12 rounded-[3rem] space-y-12">
               <div className="space-y-4">
-                 <h3 className="text-3xl font-black uppercase tracking-tight font-headline text-primary">Technical Narrative</h3>
+                 <h3 className="text-3xl font-black uppercase tracking-tight font-headline text-gradient">Technical Narrative</h3>
                  <p className="text-lg font-medium text-muted-foreground leading-relaxed max-w-4xl">{project?.description || 'No discovery narrative stabilized.'}</p>
               </div>
               
@@ -915,7 +913,7 @@ export default function ProjectDetailNode() {
            <Card className="border-none glass-card p-12 rounded-[3rem] text-center space-y-8 shadow-3xl">
               <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner"><MessageSquare className="w-10 h-10 text-primary" /></div>
               <div className="space-y-2">
-                 <h3 className="text-3xl font-black tracking-tight font-headline">Mission Communication Mesh</h3>
+                 <h3 className="text-3xl font-black tracking-tight font-headline uppercase">Mission Communication Mesh</h3>
                  <p className="text-muted-foreground font-medium max-sm mx-auto leading-relaxed">Initialize a real-time technical sync channel with the project team and client identities.</p>
               </div>
               <Link href={`/dashboard/chat?roomId=${id}`}><Button className="px-12 h-14 rounded-[1.5rem] shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest gap-3"><LucideZap className="w-4 h-4 fill-current" /> Initialize Channel</Button></Link>
@@ -1290,7 +1288,7 @@ export default function ProjectDetailNode() {
         </Dialog>
 
         <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-          <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
+          <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
              <DialogHeader className="text-center space-y-4">
                 <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
                    <LucideRocket className="w-10 h-10 text-primary animate-pulse" />
