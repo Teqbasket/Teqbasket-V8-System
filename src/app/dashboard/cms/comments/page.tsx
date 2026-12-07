@@ -1,37 +1,36 @@
-
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { 
-  MessageSquare, 
-  Search, 
-  Loader2, 
-  Reply, 
-  Trash2, 
-  Check,
-  EyeOff,
-  SendHorizontal,
-  ShieldCheck,
-  FileText,
-  AlertCircle,
-  Terminal,
-  Copy,
-  Heart,
-  Shield,
-  Zap,
-  ChevronRight,
-  LayoutGrid,
-  Layers,
-  Clock,
-  ArrowLeft,
-  X,
-  RefreshCcw,
-  Undo2,
-  Filter,
-  ArrowRight,
-  ExternalLink,
-  RotateCcw,
-  ShieldAlert
+  MessageSquare as LucideMessageSquare, 
+  Search as LucideSearch, 
+  Loader2 as LucideLoader2, 
+  Reply as LucideReply, 
+  Trash2 as LucideTrash2, 
+  Check as LucideCheck,
+  EyeOff as LucideEyeOff,
+  SendHorizontal as LucideSendHorizontal,
+  ShieldCheck as LucideShieldCheck,
+  FileText as LucideFileText,
+  AlertCircle as LucideAlertCircle,
+  Terminal as LucideTerminal,
+  Copy as LucideCopy,
+  Heart as LucideHeart,
+  Shield as LucideShield,
+  Zap as LucideZap,
+  ChevronRight as LucideChevronRight,
+  LayoutGrid as LucideLayoutGrid,
+  Layers as LucideLayers,
+  Clock as LucideClock,
+  ArrowLeft as LucideArrowLeft,
+  X as LucideX,
+  RefreshCcw as LucideRefreshCcw,
+  Undo2 as LucideUndo2,
+  Filter as LucideFilter,
+  ArrowRight as LucideArrowRight,
+  ExternalLink as LucideExternalLink,
+  RotateCcw as LucideRotateCcw,
+  ShieldAlert as LucideShieldAlert
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -63,10 +62,10 @@ import { where, orderBy } from 'firebase/firestore';
 import { Switch } from '@/components/ui/switch';
 
 /**
- * APN Comment Management Hub - STABILIZED v22.3
+ * APN Comment Management Hub - STABILIZED v22.4
  * 
  * Clinical viewport for orchestrating the corporate community mesh.
- * FIXED: Sidebar visibility and error diagnostics for missing indexes.
+ * FIXED: Resolved ReferenceError by aliasing Lucide icons consistently.
  */
 export default function CommentManagementHub() {
   const { user } = useUser();
@@ -227,7 +226,7 @@ export default function CommentManagementHub() {
     return (
       <div className="mt-6 p-6 bg-destructive/5 rounded-2xl border border-destructive/20 space-y-4 text-left max-w-md mx-auto animate-fade-in-up">
         <div className="flex items-center gap-3 border-b border-destructive/10 pb-3">
-           <Terminal className="w-4 h-4 text-destructive" />
+           <LucideTerminal className="w-4 h-4 text-destructive" />
            <h4 className="text-[10px] font-black uppercase tracking-widest text-destructive">Diagnostic Sentinel</h4>
         </div>
         <div className="p-3 bg-background/5 rounded-xl border border-destructive/10">
@@ -236,11 +235,11 @@ export default function CommentManagementHub() {
         <div className="flex flex-wrap gap-3">
            {indexUrl && (
              <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[9px] tracking-widest rounded-lg h-9 px-4 gap-2">
-                <ExternalLink className="w-3.5 h-3.5" /> Initialize Index
+                <LucideExternalLink className="w-3.5 h-3.5" /> Initialize Index
              </Button>
            )}
            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-lg border-destructive/20 text-destructive h-9 px-4 gap-2 text-[9px] font-black uppercase tracking-widest">
-              <Copy className="w-3.5 h-3.5" /> Copy Details
+              <LucideCopy className="w-3.5 h-3.5" /> Copy Details
            </Button>
         </div>
       </div>
@@ -250,7 +249,7 @@ export default function CommentManagementHub() {
   if (!permissionsLoaded) return <div className="flex justify-center p-24"><LucideLoader2 className="animate-spin text-primary w-10 h-10" /></div>;
 
   if (!canManage) {
-    return <EmptyState icon={ShieldAlert} title="Access Denied" description="Your identity node lacks permission for community moderation." />;
+    return <EmptyState icon={LucideShieldAlert} title="Access Denied" description="Your identity node lacks permission for community moderation." />;
   }
 
   const anyError = queryError || postsError;
@@ -265,7 +264,7 @@ export default function CommentManagementHub() {
         <CardHeader className="p-6 border-b border-border/30 bg-secondary/5 space-y-4">
            <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                 <LayoutGrid className="w-5 h-5 text-primary" />
+                 <LucideLayoutGrid className="w-5 h-5 text-primary" />
                  <CardTitle className="text-xl font-black uppercase tracking-tight">Post Mesh</CardTitle>
               </div>
               <div className="flex items-center gap-2">
@@ -281,18 +280,18 @@ export default function CommentManagementHub() {
         <CardContent className="flex-1 p-3 space-y-1 overflow-y-auto custom-scrollbar">
            {loadingComments || loadingPosts ? (
              <div className="flex flex-col items-center justify-center p-12 space-y-4 opacity-40">
-               <Loader2 className="w-6 h-6 animate-spin text-primary" />
+               <LucideLoader2 className="w-6 h-6 animate-spin text-primary" />
                <p className="text-[8px] font-black uppercase tracking-widest">Syncing Nodes</p>
              </div>
            ) : anyError ? (
               <div className="p-4 text-center space-y-4">
-                 <AlertCircle className="w-8 h-8 mx-auto text-destructive" />
+                 <LucideAlertCircle className="w-8 h-8 mx-auto text-destructive" />
                  <p className="text-[10px] font-black uppercase text-destructive tracking-widest">Registry Sync Interrupted</p>
                  {renderDiagnosticPanel(anyError)}
               </div>
            ) : postGroups.length === 0 ? (
              <div className="p-8 text-center space-y-4 opacity-40">
-                <MessageSquare className="w-8 h-8 mx-auto" />
+                <LucideMessageSquare className="w-8 h-8 mx-auto" />
                 <p className="text-[9px] font-black uppercase tracking-widest leading-relaxed">Registry Quiescent</p>
              </div>
            ) : (
@@ -310,7 +309,7 @@ export default function CommentManagementHub() {
                       "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border",
                       activePostId === group.post.id ? "bg-white/20 border-white/20" : "bg-primary/5 border-primary/10"
                     )}>
-                      <FileText className="w-5 h-5" />
+                      <LucideFileText className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
                       <p className="font-bold text-sm truncate leading-tight uppercase">{group.post.title}</p>
@@ -319,7 +318,7 @@ export default function CommentManagementHub() {
                       </p>
                     </div>
                  </div>
-                 <ChevronRight className={cn("w-4 h-4 opacity-0 group-hover:opacity-100 transition-all", activePostId === group.post.id && "opacity-100 text-white")} />
+                 <LucideChevronRight className={cn("w-4 h-4 opacity-0 group-hover:opacity-100 transition-all", activePostId === group.post.id && "opacity-100 text-white")} />
                </button>
              ))
            )}
@@ -333,7 +332,7 @@ export default function CommentManagementHub() {
         {!activeGroup ? (
           <div className="flex-1 flex flex-col items-center justify-center space-y-6 opacity-40 p-12 text-center">
              <div className="w-24 h-24 bg-primary/10 rounded-[2.5rem] flex items-center justify-center">
-                <MessageSquare className="w-12 h-12 text-primary" />
+                <LucideMessageSquare className="w-12 h-12 text-primary" />
              </div>
              <div className="space-y-2">
                 <p className="text-xl font-black uppercase tracking-widest">Select Narrative Node</p>
@@ -345,7 +344,7 @@ export default function CommentManagementHub() {
             <CardHeader className="p-6 md:p-8 border-b border-border/30 bg-secondary/5 flex flex-col lg:flex-row items-center justify-between gap-6">
               <div className="flex items-center gap-4 min-w-0 flex-1">
                  <button onClick={() => setActivePostId(null)} className="p-2 rounded-xl hover:bg-secondary/10 transition-all">
-                    <ArrowLeft className="w-6 h-6" />
+                    <LucideArrowLeft className="w-6 h-6" />
                  </button>
                  <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-3">
@@ -353,15 +352,15 @@ export default function CommentManagementHub() {
                        <Badge variant="outline" className="text-primary border-primary/20 bg-primary/5 uppercase font-black text-[8px] hidden sm:flex">THREAD-01</Badge>
                     </div>
                     <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
-                       <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {activeGroup.count} Combined Nodes</span>
-                       {showDeleted && <span className="flex items-center gap-1.5 text-destructive"><Trash2 className="w-3.5 h-3.5" /> Purged View</span>}
+                       <span className="flex items-center gap-1.5"><LucideUsers className="w-3.5 h-3.5" /> {activeGroup.count} Combined Nodes</span>
+                       {showDeleted && <span className="flex items-center gap-1.5 text-destructive"><LucideTrash2 className="w-3.5 h-3.5" /> Purged View</span>}
                     </div>
                  </div>
               </div>
               
               <div className="flex items-center gap-3 w-full lg:w-auto">
                  <div className="relative flex-1 lg:w-64">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
+                    <LucideSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground opacity-40" />
                     <Input 
                       placeholder="Query thread..." 
                       className="pl-10 h-10 text-xs rounded-xl bg-background/50"
@@ -380,7 +379,7 @@ export default function CommentManagementHub() {
                        <SelectItem value="hidden">HIDDEN</SelectItem>
                     </SelectContent>
                  </Select>
-                 <Button variant="ghost" size="icon" onClick={() => window.location.reload()} className="h-10 w-10 rounded-xl bg-background/50 border border-border/50"><RefreshCcw className="w-4 h-4" /></Button>
+                 <Button variant="ghost" size="icon" onClick={() => window.location.reload()} className="h-10 w-10 rounded-xl bg-background/50 border border-border/50"><LucideRefreshCcw className="w-4 h-4" /></Button>
               </div>
             </CardHeader>
 
@@ -388,7 +387,7 @@ export default function CommentManagementHub() {
                {anyError ? (
                  <div className="py-12 text-center space-y-8 animate-fade-in-up">
                     <div className="w-16 h-16 bg-destructive/10 rounded-2xl flex items-center justify-center border border-destructive/20 mx-auto">
-                       <AlertCircle className="w-8 h-8 text-destructive" />
+                       <LucideAlertCircle className="w-8 h-8 text-destructive" />
                     </div>
                     <div className="space-y-2">
                        <h4 className="text-base font-black uppercase tracking-tight text-destructive">Discovery Mesh Failed</h4>
@@ -397,7 +396,7 @@ export default function CommentManagementHub() {
                  </div>
                ) : filteredComments.length === 0 ? (
                  <div className="py-20 text-center space-y-4 opacity-30">
-                    <Layers className="w-10 h-10 mx-auto text-muted-foreground" />
+                    <LucideLayers className="w-10 h-10 mx-auto text-muted-foreground" />
                     <p className="text-[10px] font-black uppercase tracking-widest">No matching nodes resolved</p>
                  </div>
                ) : (
@@ -437,7 +436,7 @@ export default function CommentManagementHub() {
                                    {comment.teamReply && (
                                      <div className="ml-8 p-4 rounded-2xl bg-primary/5 border border-primary/10 relative mt-4 shadow-sm animate-fade-in-up">
                                         <div className="flex items-center gap-2 mb-2">
-                                           <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                                           <LucideShieldCheck className="w-3.5 h-3.5 text-primary" />
                                            <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Official Response</span>
                                         </div>
                                         <p className="text-xs font-bold leading-relaxed">{comment.teamReply.text || comment.teamReply}</p>
@@ -448,10 +447,10 @@ export default function CommentManagementHub() {
 
                                 <div className="flex items-center gap-6 pt-2">
                                    <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground">
-                                      <Heart className="w-3.5 h-3.5 text-primary opacity-40" /> {comment.likes?.length || 0} Likes
+                                      <LucideHeart className="w-3.5 h-3.5 text-primary opacity-40" /> {comment.likes?.length || 0} Likes
                                    </span>
                                    <Button variant="ghost" size="sm" onClick={() => handleViewMetadata(comment)} className="h-8 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2 bg-secondary/30">
-                                      <Terminal className="w-3 h-3" /> Audit Registry
+                                      <LucideTerminal className="w-3 h-3" /> Audit Registry
                                    </Button>
                                 </div>
                              </div>
@@ -463,7 +462,7 @@ export default function CommentManagementHub() {
                                       onClick={() => { setSelectedComment(comment); setReplyText(comment.teamReply?.text || ''); setIsReplyDialogOpen(true); }}
                                       className="w-full h-10 rounded-xl gap-3 font-black uppercase text-[10px] tracking-widest bg-primary text-white shadow-xl"
                                     >
-                                      <Reply className="w-4 h-4" /> Reply
+                                      <LucideReply className="w-4 h-4" /> Reply
                                     </Button>
                                     
                                     {isHidden ? (
@@ -473,7 +472,7 @@ export default function CommentManagementHub() {
                                         onClick={() => handleModerate(comment.id, 'approved')} 
                                         className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest border-border/50"
                                       >
-                                        <Check className="w-3.5 h-3.5" /> Approve
+                                        <LucideCheck className="w-3.5 h-3.5" /> Approve
                                       </Button>
                                     ) : (
                                       <Button 
@@ -482,7 +481,7 @@ export default function CommentManagementHub() {
                                         onClick={() => handleModerate(comment.id, 'hidden')} 
                                         className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest text-orange-600 border-orange-500/20"
                                       >
-                                        <EyeOff className="w-3.5 h-3.5" /> Hide Node
+                                        <LucideEyeOff className="w-3.5 h-3.5" /> Hide Node
                                       </Button>
                                     )}
                                     
@@ -492,7 +491,7 @@ export default function CommentManagementHub() {
                                       onClick={() => handlePurge(comment.id)} 
                                       className="rounded-xl h-10 gap-2 font-black uppercase text-[9px] tracking-widest text-destructive hover:bg-destructive/5"
                                     >
-                                      <Trash2 className="w-3.5 h-3.5" /> Purge
+                                      <LucideTrash2 className="w-3.5 h-3.5" /> Purge
                                     </Button>
                                   </>
                                 ) : (
@@ -500,7 +499,7 @@ export default function CommentManagementHub() {
                                     onClick={() => handleRestore(comment.id)} 
                                     className="w-full h-10 rounded-xl gap-3 font-black uppercase text-[10px] tracking-widest bg-green-600 text-white shadow-xl"
                                   >
-                                    <Undo2 className="w-4 h-4" /> Restore Node
+                                    <LucideUndo2 className="w-4 h-4" /> Restore Node
                                   </Button>
                                 )}
                              </div>
@@ -519,7 +518,7 @@ export default function CommentManagementHub() {
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-3xl">
            <DialogHeader className="space-y-4 text-center">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
-                 <ShieldCheck className="w-10 h-10 text-primary" />
+                 <LucideShieldCheck className="w-10 h-10 text-primary" />
               </div>
               <DialogTitle className="text-3xl font-black uppercase tracking-tight">Audit Discovery</DialogTitle>
               <DialogDescription className="text-lg font-medium text-center text-muted-foreground">Technical telemetry for node {selectedComment?.displayId || selectedComment?.id.slice(0, 8)}.</DialogDescription>
@@ -542,7 +541,7 @@ export default function CommentManagementHub() {
                    </div>
                 </div>
                 <div className="p-6 bg-primary/5 rounded-3xl border border-primary/20 flex gap-4">
-                   <Shield className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                   <LucideShield className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                    <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase tracking-widest">
                      Strictly server-side metadata. Retention protocol: 90 days.
                    </p>
@@ -560,7 +559,7 @@ export default function CommentManagementHub() {
         <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-3xl">
            <DialogHeader className="space-y-4 text-center">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
-                 <Reply className="w-10 h-10 text-primary" />
+                 <LucideReply className="w-10 h-10 text-primary" />
               </div>
               <DialogTitle className="text-3xl font-black tracking-tight text-center uppercase">Official Response</DialogTitle>
               <DialogDescription className="text-lg font-medium text-center text-muted-foreground">Stabilize a team reply for {selectedComment?.authorName}.</DialogDescription>
@@ -583,7 +582,7 @@ export default function CommentManagementHub() {
               </div>
 
               <div className="p-6 bg-primary/5 rounded-[2rem] border border-primary/20 flex gap-4">
-                 <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                 <LucideShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                  <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase tracking-widest text-primary">Identity Attribution</p>
                     <p className="text-[9px] font-bold text-muted-foreground leading-relaxed uppercase">
@@ -600,7 +599,7 @@ export default function CommentManagementHub() {
                 disabled={isProcessing !== null || !replyText.trim()}
                 className="px-12 shadow-2xl h-14 rounded-2xl font-black uppercase text-xs tracking-widest bg-primary text-white"
               >
-                 {isProcessing === 'reply' ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <LucideSendHorizontal className="w-4 h-4 mr-2" />}
+                 {isProcessing === 'reply' ? <LucideLoader2 className="w-4 h-4 animate-spin mr-2" /> : <LucideReply className="w-4 h-4 mr-2" />}
                  Dispatch Reply
               </Button>
            </DialogFooter>

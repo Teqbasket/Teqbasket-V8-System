@@ -1,9 +1,9 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { motion } from 'framer-motion';
 import { 
   Cpu, 
   ArrowRight, 
@@ -32,11 +32,11 @@ import { PageBackground } from '@/components/shared/page-background';
 import { normalizeStorageUrl } from '@/lib/media-utils';
 
 /**
- * APN Systems Registry - Public Discovery Page - STABILIZED v1.5
+ * APN Systems Registry - Public Discovery Page - STABILIZED v1.6
  * 
  * Forensicially synchronized ERP, CRM, LMS, and custom management nodes.
+ * FIXED: Injected missing motion import from framer-motion to resolve ReferenceError.
  * HARDENED: Decoupled sorting from Firestore query to ensure all nodes appear even if displayOrder is missing.
- * RECALIBRATED: Injected absolute visual normalization mesh.
  */
 export default function SystemsDirectory() {
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -85,7 +85,7 @@ export default function SystemsDirectory() {
               <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
            </div>
            
-           <div className="p-4 bg-background/50 rounded-xl border border-border/10">
+           <div className="p-4 bg-background/5 rounded-xl border border-border/10">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
               <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
            </div>
