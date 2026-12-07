@@ -1,3 +1,4 @@
+
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -11,49 +12,54 @@ import images from '@/app/lib/placeholder-images.json';
  * APN Test Mesh Bootstrap Action
  * 
  * Orchestrates technical discovery nodes for 8 categories.
- * UPDATED: Injected 5 stable initial tools for the Orbit Mesh.
+ * UPDATED: Ensured displayOrder and status are present for all nodes to satisfy public query mesh.
  */
 
 const TEST_CONFIG = {
   SERVICE_CATEGORY: [
-    { title: 'TEST — Cloud Infrastructure', icon: 'Cloud', displayOrder: 100, status: 'published' },
-    { title: 'TEST — Software Architecture', icon: 'Code', displayOrder: 101, status: 'published' },
-    { title: 'TEST — AI Orchestration', icon: 'Cpu', displayOrder: 102, status: 'published' },
+    { title: 'Cloud Infrastructure', icon: 'Cloud', displayOrder: 100, status: 'published' },
+    { title: 'Software Architecture', icon: 'Code', displayOrder: 101, status: 'published' },
+    { title: 'AI Orchestration', icon: 'Cpu', displayOrder: 102, status: 'published' },
   ],
   SERVICE: [
-    { title: 'TEST — V8 Migration Mesh', description: 'Technical discovery for planetary scale migrations.', icon: 'Zap', status: 'published' },
-    { title: 'TEST — Identity Guard', description: 'Zero-trust identity mesh stabilization.', icon: 'ShieldCheck', status: 'published' },
-    { title: 'TEST — Neural Data Flow', description: 'Real-time data flow orchestration.', icon: 'Layers', status: 'published' },
+    { title: 'V8 Migration Mesh', description: 'Technical discovery for planetary scale migrations.', icon: 'Zap', displayOrder: 1, status: 'published' },
+    { title: 'Identity Guard', description: 'Zero-trust identity mesh stabilization.', icon: 'ShieldCheck', displayOrder: 2, status: 'published' },
+    { title: 'Neural Data Flow', description: 'Real-time data flow orchestration.', icon: 'Layers', displayOrder: 3, status: 'published' },
   ],
   INDUSTRY: [
-    { title: 'TEST — Technical Discovery', description: 'Operational verticals for research.', icon: 'Search', status: 'published' },
-    { title: 'TEST — High-Fidelity Engineering', description: 'Sector-specific engineering protocols.', icon: 'Briefcase', status: 'published' },
-    { title: 'TEST — Global Logistics', description: 'Logistics synchronization mesh.', icon: 'Truck', status: 'published' },
+    { title: 'Technical Discovery', description: 'Operational verticals for research.', icon: 'Search', displayOrder: 1, status: 'published' },
+    { title: 'High-Fidelity Engineering', description: 'Sector-specific engineering protocols.', icon: 'Briefcase', displayOrder: 2, status: 'published' },
+    { title: 'Global Logistics', description: 'Logistics synchronization mesh.', icon: 'Truck', displayOrder: 3, status: 'published' },
   ],
   PACKAGE_CATEGORY: [
-    { title: 'TEST — Startup Mesh', icon: 'Rocket', displayOrder: 100, status: 'published' },
-    { title: 'TEST — Enterprise OS', icon: 'Building2', displayOrder: 101, status: 'published' },
-    { title: 'TEST — Precision Support', icon: 'Headset', displayOrder: 102, status: 'published' },
+    { title: 'Startup Mesh', icon: 'Rocket', displayOrder: 100, status: 'published' },
+    { title: 'Enterprise OS', icon: 'Building2', displayOrder: 101, status: 'published' },
+    { title: 'Precision Support', icon: 'Headset', displayOrder: 102, status: 'published' },
   ],
   PACKAGES: [
-    { title: 'TEST — Starter Discovery', description: 'Baseline technical initiation.', basePrice: 1500, status: 'published' },
-    { title: 'TEST — Professional V8', description: 'Complete operational ecosystem.', basePrice: 4500, status: 'published' },
-    { title: 'TEST — Planetary Enterprise', description: 'Global scale infrastructure.', basePrice: 12000, status: 'published' },
+    { title: 'Starter Discovery', description: 'Baseline technical initiation.', displayOrder: 1, basePrice: 1500, status: 'published' },
+    { title: 'Professional V8', description: 'Complete operational ecosystem.', displayOrder: 2, basePrice: 4500, status: 'published' },
+    { title: 'Planetary Enterprise', description: 'Global scale infrastructure.', displayOrder: 3, basePrice: 12000, status: 'published' },
   ],
   BLOG: [
-    { title: 'TEST — Future of Registry Mesh', description: 'A clinical look at database synchronization.', status: 'published' },
-    { title: 'TEST — Forensic Auditing V12', description: 'Hardening technical logs for security.', status: 'published' },
-    { title: 'TEST — Stabilization Protocols', description: 'Ensuring zero-latency UI propagation.', status: 'published' },
+    { title: 'Future of Registry Mesh', description: 'A clinical look at database synchronization.', displayOrder: 1, status: 'published' },
+    { title: 'Forensic Auditing V12', description: 'Hardening technical logs for security.', displayOrder: 2, status: 'published' },
+    { title: 'Stabilization Protocols', description: 'Ensuring zero-latency UI propagation.', displayOrder: 3, status: 'published' },
   ],
   PORTFOLIO: [
-    { title: 'TEST — Solis Energy', description: 'A planetary energy management node.', status: 'published' },
-    { title: 'TEST — Madela Tech', description: 'Technical discovery portal implementation.', status: 'published' },
-    { title: 'TEST — Ganesha Hub', description: 'Logistics orchestration mesh.', status: 'published' },
+    { title: 'Solis Energy', description: 'A planetary energy management node.', displayOrder: 1, status: 'published' },
+    { title: 'Madela Tech', description: 'Technical discovery portal implementation.', displayOrder: 2, status: 'published' },
+    { title: 'Ganesha Hub', description: 'Logistics orchestration mesh.', displayOrder: 3, status: 'published' },
   ],
   REQUIREMENT: [
-    { title: 'TEST — Domain Handshake', onboardingKey: 'infrastructure', status: 'published', metadata: { onboardingKey: 'infrastructure', instructionalNarrative: 'Please provide registrar access nodes.', isMandatory: true } },
-    { title: 'TEST — Brand Assets', onboardingKey: 'branding_assets', status: 'published', metadata: { onboardingKey: 'branding_assets', instructionalNarrative: 'Provide vector-based logo artifacts.', isMandatory: true } },
-    { title: 'TEST — Security Credentials', onboardingKey: 'required_access', status: 'published', metadata: { onboardingKey: 'required_access', instructionalNarrative: 'Establish technical secret mesh.', isMandatory: true } },
+    { title: 'Domain Handshake', onboardingKey: 'infrastructure', displayOrder: 1, status: 'published', metadata: { onboardingKey: 'infrastructure', instructionalNarrative: 'Please provide registrar access nodes.', isMandatory: true } },
+    { title: 'Brand Assets', onboardingKey: 'branding_assets', displayOrder: 2, status: 'published', metadata: { onboardingKey: 'branding_assets', instructionalNarrative: 'Provide vector-based logo artifacts.', isMandatory: true } },
+    { title: 'Security Credentials', onboardingKey: 'required_access', displayOrder: 3, status: 'published', metadata: { onboardingKey: 'required_access', instructionalNarrative: 'Establish technical secret mesh.', isMandatory: true } },
+  ],
+  SYSTEM: [
+    { title: 'ERP - Resource Planning', description: 'High-fidelity enterprise resource planning node.', displayOrder: 1, status: 'published', icon: 'Cpu' },
+    { title: 'CRM - Identity Mesh', description: 'Centralized client relationship management mesh.', displayOrder: 2, status: 'published', icon: 'Users' },
+    { title: 'LMS - Intelligence Hub', description: 'Planetary scale learning management system.', displayOrder: 3, status: 'published', icon: 'Layers' },
   ],
   TECHNOLOGY: [
     { title: 'Node.js', image: images['tech-nodejs'].url, displayOrder: 1, status: 'published' },
@@ -75,8 +81,9 @@ export async function bootstrapTestMesh(adminUid: string) {
     const batch = adminDb.batch();
 
     const createRecord = (category: string, data: any) => {
-      // Use deterministic ID for initial tools to prevent duplication
-      const docId = category === 'TECHNOLOGY' ? `tech_${data.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}` : undefined;
+      // Use deterministic ID for initial tools and systems to prevent duplication
+      const deterministicCategories = ['TECHNOLOGY', 'SYSTEM'];
+      const docId = deterministicCategories.includes(category) ? `${category.toLowerCase()}_${data.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}` : undefined;
       const ref = docId ? adminDb.collection('managed_content').doc(docId) : adminDb.collection('managed_content').doc();
       
       const serial = Math.floor(Math.random() * 1000000);
@@ -108,7 +115,7 @@ export async function bootstrapTestMesh(adminUid: string) {
 
     await batch.commit();
 
-    return { success: true, count: 29 };
+    return { success: true, count: 32 };
   } catch (error: any) {
     console.error('[SEED] Bootstrap Failure:', error.message);
     return { success: false, error: error.message };
