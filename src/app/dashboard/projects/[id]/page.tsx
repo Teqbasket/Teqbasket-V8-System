@@ -72,6 +72,7 @@ import {
   UserCheck, 
   Users as LucideUsers, 
   Wallet as LucideWallet,
+  Zap as LucideZap,
   CheckSquare, 
   Settings, 
   FileSignature, 
@@ -198,8 +199,6 @@ export default function ProjectDetailNode() {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const completionImageInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { setHasMounted(true); }, []);
-
   const { data: project, loading: projectLoading } = useDocMesh<any>('projects', id);
   const { data: client } = useDocMesh<any>('clients', project?.clientId || '');
 
@@ -286,6 +285,8 @@ export default function ProjectDetailNode() {
     if (!finalHtml) return '';
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:0;}</style></head><body>${finalHtml}</body></html>`;
   }, [project?.liveHtml]);
+
+  useEffect(() => { setHasMounted(true); }, []);
 
   useEffect(() => {
     if (project) {
@@ -629,8 +630,8 @@ export default function ProjectDetailNode() {
                  
                  {[
                    { label: 'Initialization', status: 'COMPLETED', date: project.createdAt },
-                   { label: 'Discovery & Architecture', status: project.progress >= 20 ? 'COMPLETED' : 'IN_PROGRESS', date: project.startDate },
-                   { label: 'Production Activation', status: project.status === 'ACTIVE' || project.progress >= 40 ? 'COMPLETED' : 'PENDING' },
+                   { label: 'Discovery & Architecture', status: calculatedProgress >= 20 ? 'COMPLETED' : 'IN_PROGRESS', date: project.startDate },
+                   { label: 'Production Activation', status: project.status === 'ACTIVE' || calculatedProgress >= 40 ? 'COMPLETED' : 'PENDING' },
                    { label: 'Mission Terminus', status: project.status === 'COMPLETED' ? 'COMPLETED' : 'FUTURE', date: project.targetDate }
                  ].map((stage, i) => (
                    <div key={stage.label} className={cn("flex flex-col md:flex-row items-center gap-8 relative z-10", i % 2 === 0 ? "md:flex-row" : "md:flex-row-reverse")}>
@@ -1288,7 +1289,7 @@ export default function ProjectDetailNode() {
         </Dialog>
 
         <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-          <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
+          <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
              <DialogHeader className="text-center space-y-4">
                 <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
                    <LucideRocket className="w-10 h-10 text-primary animate-pulse" />
