@@ -68,11 +68,11 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { generateToolSpecs } from '@/ai/flows/generate-tool-specs-flow';
 
 /**
- * APN Tools Architect - STABILIZED v4.7
+ * APN Tools Architect - STABILIZED v5.0
  * 
  * Orchestrates the technical settings for the Tools Orbit mesh.
  * Integrated with GenAI discovery for automated metadata generation.
- * FIXED: Resolved ReferenceError for Dialog component family.
+ * FIXED: Resolved ReferenceError for queryError by destructuring it from useQueryMesh.
  */
 export default function ToolsArchitectPage() {
   const router = useRouter();
@@ -81,6 +81,7 @@ export default function ToolsArchitectPage() {
   const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   
   const [isSaving, setIsSaving] = useState(false);
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('narrative');
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const [localPreviewMesh, setLocalPreviewMesh] = useState<Record<string, string>>({});
@@ -96,7 +97,8 @@ export default function ToolsArchitectPage() {
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'tools-configuration');
   
   // 2. Registry Handshake: Tech Stack Nodes
-  const { data: technologies, loading: loadingTech } = useQueryMesh<any>(
+  // Destructured queryError to resolve ReferenceError
+  const { data: technologies, loading: loadingTech, error: queryError } = useQueryMesh<any>(
     'managed_content',
     [
       where('category', '==', 'TECHNOLOGY'),
@@ -205,18 +207,6 @@ export default function ToolsArchitectPage() {
     } finally {
       setUploadProgress(prev => ({ ...prev, [progressKey]: 0 }));
       if (e.target) e.target.value = '';
-    }
-  };
-
-  const handleUpdateTool = async (toolId: string, data: any) => {
-    if (!user || !canManage) return;
-    const tool = technologies.find(t => t.id === toolId);
-    if (!tool) return;
-    try {
-      const { updatedAt, createdAt, ...cleanTool } = tool;
-      await stabilizeManagedNode({ ...cleanTool, ...data });
-    } catch (e: any) {
-      toast({ variant: "destructive", title: "Update Refused", description: e.message });
     }
   };
 
@@ -414,7 +404,7 @@ export default function ToolsArchitectPage() {
                        <div className="pt-8 border-t border-border/20 space-y-6">
                           <div className="flex justify-between items-center">
                              <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">Feature Nodes (Details)</h4>
-                             <Button variant="ghost" size="sm" onClick={addFeaturePoint} className="text-[9px] font-black uppercase gap-2">
+                             <Button variant="ghost" size="sm" onClick={addFeaturePoint} className="text-[9px] font-black uppercase tracking-widest gap-2">
                                 <PlusCircle className="w-4 h-4" /> Add Label
                              </Button>
                           </div>
@@ -562,7 +552,7 @@ export default function ToolsArchitectPage() {
                     <Label className="text-[10px] font-black uppercase text-primary ml-1">Tool Logo</Label>
                     <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-[2rem] border border-border/50">
                        <div className="relative shrink-0">
-                          <div className="w-20 h-20 bg-background rounded-xl border border-border/50 overflow-hidden shrink-0 flex items-center justify-center shadow-inner">
+                          <div className="w-20 h-20 bg-background rounded-2xl border border-border/50 overflow-hidden shrink-0 flex items-center justify-center shadow-inner">
                              {localPreviewMesh[selectedToolId || 'node'] || nodeForm.image ? (
                                 <img src={localPreviewMesh[selectedToolId || 'node'] || normalizeStorageUrl(nodeForm.image)} className="w-full h-full object-contain p-2" />
                              ) : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
@@ -603,3 +593,4 @@ export default function ToolsArchitectPage() {
     </div>
   );
 }
+
