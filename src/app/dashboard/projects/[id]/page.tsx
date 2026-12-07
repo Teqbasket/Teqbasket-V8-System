@@ -447,15 +447,7 @@ export default function ProjectDetailNode() {
     } finally { setIsProcessing(null); }
   };
 
-  if (projectLoading || !permissionsLoaded || !hasMounted) {
-     return (
-       <div className="flex flex-col items-center justify-center p-24 space-y-6">
-         <LucideLoader2 className="animate-spin text-primary w-12 h-12" />
-         <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing Mission Hub...</p>
-       </div>
-     );
-  }
-
+  // --- IDENTITY MESH & TABS (MOVING UP TO SATISFY HOOKS ORDER) ---
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   const tabList = [
@@ -497,6 +489,15 @@ export default function ProjectDetailNode() {
       </html>
     `;
   }, [project?.liveHtml]);
+
+  if (projectLoading || !permissionsLoaded || !hasMounted) {
+     return (
+       <div className="flex flex-col items-center justify-center p-24 space-y-6">
+         <LucideLoader2 className="animate-spin text-primary w-12 h-12" />
+         <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Syncing Mission Hub...</p>
+       </div>
+     );
+  }
 
   return (
     <div className="space-y-8 pb-32 animate-fade-in-up">
@@ -855,7 +856,15 @@ export default function ProjectDetailNode() {
         <TabsContent value="invoices" className="animate-fade-in-up">
            <Card className="border-none glass-card overflow-hidden rounded-[3rem]">
               <Table>
-                 <TableHeader><TableRow className="bg-secondary/5"><TableHead className="pl-10">Registry ID</TableHead><TableHead>Value</TableHead><TableHead>Due Terminus</TableHead><TableHead>Status</TableHead><TableHead className="text-right pr-10">Action</TableHead></TableRow></TableHeader>
+                 <TableHeader>
+                    <TableRow className="bg-secondary/5">
+                       <TableHead className="pl-10">Registry ID</TableHead>
+                       <TableHead>Value</TableHead>
+                       <TableHead>Due Terminus</TableHead>
+                       <TableHead>Status</TableHead>
+                       <TableHead className="text-right pr-10">Action</TableHead>
+                    </TableRow>
+                 </TableHeader>
                  <TableBody>
                     {projectInvoices.length === 0 ? (
                        <TableRow><TableCell colSpan={5} className="p-24 text-center"><EmptyState icon={Receipt} title="Ledger Quiescent" description="No invoices resolved for this mission." className="border-none" /></TableCell></TableRow>
@@ -972,7 +981,7 @@ export default function ProjectDetailNode() {
                 ) : projectActivity.map(log => (
                   <div key={log.id} className="flex justify-between items-center p-5 bg-secondary/5 rounded-2xl border border-transparent hover:border-primary/20 transition-all group">
                     <div className="flex items-center gap-6">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0 shadow-inner group-hover:scale-110 transition-transform">
+                      <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20 shrink-0 shadow-inner group-hover:scale-110 transition-transform">
                         <Activity className="w-5 h-5 text-primary" />
                       </div>
                       <div>
@@ -1278,7 +1287,7 @@ export default function ProjectDetailNode() {
                                  {uploadProgress > 0 && uploadState === 'desktop' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><LucideLoader2 className="w-4 h-4 animate-spin text-primary" /></div>}
                               </div>
                               <Button variant="outline" size="sm" onClick={() => imageInputRef.current?.click()} className="h-9 px-4 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
-                                 <Upload className="w-3.5 h-3.5" /> Desktop Port
+                                 <LucideUpload className="w-3.5 h-3.5" /> Desktop Port
                               </Button>
                               <input type="file" ref={imageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'DESKTOP')} />
                            </div>
@@ -1293,7 +1302,7 @@ export default function ProjectDetailNode() {
       </Dialog>
 
       <Dialog open={isCompletionDialogOpen} onOpenChange={setIsCompletionDialogOpen}>
-        <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_rgba(0,0,0,0.4)]">
+        <DialogContent className="glass-card border-none max-xl rounded-[3rem] p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.4)]">
            <DialogHeader className="text-center space-y-4">
               <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center border border-primary/20 mx-auto shadow-inner">
                  <LucideRocket className="w-10 h-10 text-primary animate-pulse" />
@@ -1319,7 +1328,7 @@ export default function ProjectDetailNode() {
                        {uploadProgress > 0 && uploadState === 'completion' && <div className="absolute inset-0 bg-background/80 flex items-center justify-center"><LucideLoader2 className="w-4 h-4 animate-spin text-primary" /></div>}
                     </div>
                     <Button variant="outline" size="sm" onClick={() => completionImageInputRef.current?.click()} className="h-10 px-6 rounded-xl text-[9px] font-black uppercase tracking-widest gap-2">
-                       <Upload className="w-3.5 h-3.5" /> Upload Final
+                       <LucideUpload className="w-3.5 h-3.5" /> Upload Final
                     </Button>
                     <input type="file" ref={completionImageInputRef} className="hidden" accept="image/*" onChange={e => handleImageUpload(e, 'COMPLETION')} />
                  </div>
