@@ -26,7 +26,11 @@ import {
   Cpu,
   FileText,
   Target,
-  Sparkles
+  Sparkles,
+  Edit3,
+  ExternalLink,
+  Copy,
+  Terminal
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -55,16 +59,17 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { generateToolSpecs } from '@/ai/flows/generate-tool-specs-flow';
 
 /**
- * APN Tools Architect - STABILIZED v4.5
+ * APN Tools Architect - STABILIZED v4.6
  * 
  * Orchestrates the technical settings for the Tools Orbit mesh.
  * Integrated with GenAI discovery for automated metadata generation.
+ * FIXED: Resolved ReferenceError for Edit3, Terminal, ExternalLink, and Copy.
  */
 export default function ToolsArchitectPage() {
   const router = useRouter();
   const { user } = useUser();
   const { toast } = useToast();
-  const { hasPermission, isLoaded: permissionsLoaded } = usePermissions();
+  const { profile, hasPermission, isLoaded: permissionsLoaded } = usePermissions();
   
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('narrative');
@@ -76,6 +81,7 @@ export default function ToolsArchitectPage() {
   const toolLogoInputRef = useRef<HTMLInputElement>(null);
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // 1. Registry Handshake: Section Configuration
   const { data: config, loading: loadingConfig } = useDocMesh<any>('managed_content', 'tools-configuration');
@@ -175,7 +181,6 @@ export default function ToolsArchitectPage() {
             await stabilizeManagedNode({ ...cleanTool, image: result.url });
             toast({ title: "Tool Visual Stabilized" });
           } else {
-             // Handle case where we are in the dialog
              setNodeForm((prev: any) => ({ ...prev, image: result.url }));
           }
         } else {
@@ -265,8 +270,7 @@ export default function ToolsArchitectPage() {
     if (!user || !canManage || !nodeForm.title) return;
     setIsProcessing('save_node');
     try {
-      const result = await stabilizeManagedNode({
-        id: selectedToolId || undefined,
+      const payload: any = {
         title: nodeForm.title,
         slug: selectedToolId ? undefined : `tool-${Date.now()}`,
         description: nodeForm.description,
@@ -276,8 +280,9 @@ export default function ToolsArchitectPage() {
         image: nodeForm.image,
         websiteUrl: nodeForm.websiteUrl,
         metadata: { ...nodeForm.metadata }
-      });
-      if (result.success) {
+      };
+      const res = await stabilizeManagedNode({ ...payload, id: selectedToolId || undefined });
+      if (res.success) {
         toast({ title: "Registry Node Stabilized" });
         setIsDialogOpen(false);
       }
@@ -306,6 +311,42 @@ export default function ToolsArchitectPage() {
 
   const removeFeaturePoint = (idx: number) => {
     setForm(prev => ({ ...prev, features: prev.features.filter((_, i) => i !== idx) }));
+  };
+
+  const renderDiagnosticPanel = (err: any) => {
+    if (!err || !isStaffMember) return null;
+    const msg = err.message || '';
+    const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
+    const errorCode = (err as any).code || 'FIRESTORE_EXCEPTION';
+
+    return (
+      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 animate-fade-in-up text-left max-w-2xl mx-auto">
+        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
+           <Terminal className="w-6 h-6 text-destructive" />
+           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+        </div>
+        <div className="space-y-4">
+           <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-destructive/10">
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Status Code</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">{errorCode}</Badge>
+           </div>
+           <div className="p-4 bg-background/5 rounded-xl border border-border/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2">Technical Narrative</p>
+              <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+           </div>
+        </div>
+        <div className="flex flex-wrap gap-4 pt-2">
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive text-white h-11 px-6 rounded-xl uppercase font-black text-[10px]">Create Required Index</Button>}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-border/50 h-11 px-6 text-[10px] font-black uppercase tracking-widest gap-2">
+              <Copy className="w-4 h-4" /> Copy Error Details
+           </Button>
+        </div>
+      </div>
+    );
+  };
+
+  const handleImageError = (id: string) => {
+    setBrokenImages(prev => ({ ...prev, [id]: true }));
   };
 
   if (loadingConfig || loadingTech) {
@@ -425,7 +466,7 @@ export default function ToolsArchitectPage() {
                                       {tool.image ? <img src={normalizeStorageUrl(tool.image)} className="w-full h-full object-contain p-2" alt="" /> : <Box className="w-6 h-6 opacity-20" />}
                                    </div>
                                    <div className="flex-1">
-                                      <Input value={tool.title} onChange={e => handleUpdateTool(tool.id, { title: e.target.value })} className="h-9 text-xs font-bold border-none bg-transparent focus-visible:ring-0 shadow-none p-0" />
+                                      <p className="font-bold text-sm truncate uppercase">{tool.title}</p>
                                       <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest mt-0.5">{tool.displayId}</p>
                                    </div>
                                 </div>
@@ -512,10 +553,10 @@ export default function ToolsArchitectPage() {
                     <Label className="text-[10px] font-black uppercase text-primary ml-1">Tool Logo</Label>
                     <div className="flex items-center gap-6 p-6 bg-secondary/5 rounded-2xl border border-border/50">
                        <div className="relative shrink-0">
-                          <div className="w-20 h-20 bg-background rounded-xl border border-border/50 overflow-hidden flex items-center justify-center">
+                          <div className="w-20 h-20 bg-background rounded-xl border border-border/50 overflow-hidden shrink-0 flex items-center justify-center shadow-inner">
                              {localPreviewMesh[selectedToolId || 'node'] || nodeForm.image ? (
                                 <img src={localPreviewMesh[selectedToolId || 'node'] || normalizeStorageUrl(nodeForm.image)} className="w-full h-full object-contain p-2" />
-                             ) : <ImageIcon className="w-8 h-8 opacity-20" />}
+                             ) : <ImageIcon className="w-8 h-8 text-muted-foreground/20" />}
                           </div>
                           <Button variant="outline" size="icon" onClick={() => toolLogoInputRef.current?.click()} className="absolute -bottom-2 -right-2 p-2 bg-primary text-white rounded-xl shadow-xl hover:scale-110"><Upload className="w-3.5 h-3.5" /></Button>
                           <input ref={toolLogoInputRef} type="file" className="hidden" accept="image/*" onChange={e => handleAssetUpload(e, 'node_image', selectedToolId || 'node')} />
@@ -548,6 +589,8 @@ export default function ToolsArchitectPage() {
            </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      {queryError && renderDiagnosticPanel(queryError)}
     </div>
   );
 }
