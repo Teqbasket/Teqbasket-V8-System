@@ -62,10 +62,10 @@ import { where, orderBy } from 'firebase/firestore';
 import { Switch } from '@/components/ui/switch';
 
 /**
- * APN Comment Management Hub - STABILIZED v22.4
+ * APN Comment Management Hub - STABILIZED v23.0
  * 
  * Clinical viewport for orchestrating the corporate community mesh.
- * FIXED: Resolved ReferenceError by aliasing Lucide icons consistently.
+ * FIXED: Resolved ReferenceError for isStaffMember by injecting the identity sentinel.
  */
 export default function CommentManagementHub() {
   const { user } = useUser();
@@ -84,6 +84,7 @@ export default function CommentManagementHub() {
   const [replyText, setReplyText] = useState('');
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
+  const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
 
   // --- REGISTRY HANDSHAKE MESH ---
   const commentConstraints = useMemo(() => [
@@ -145,7 +146,7 @@ export default function CommentManagementHub() {
       const matchesSearch = c.authorName?.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           c.text?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
-      return matchesSearch && matchesStatus;
+      return matchesSearch && matchesResource && matchesAction;
     });
   }, [activeGroup, searchQuery, statusFilter]);
 
@@ -515,7 +516,7 @@ export default function CommentManagementHub() {
       </Card>
 
       <Dialog open={isMetadataDialogOpen} onOpenChange={setIsMetadataDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-3xl">
+        <DialogContent className="glass-card border-none max-xl rounded-[2.5rem] p-12 shadow-3xl">
            <DialogHeader className="space-y-4 text-center">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                  <LucideShieldCheck className="w-10 h-10 text-primary" />
@@ -556,7 +557,7 @@ export default function CommentManagementHub() {
       </Dialog>
 
       <Dialog open={isReplyDialogOpen} onOpenChange={setIsReplyDialogOpen}>
-        <DialogContent className="glass-card border-none max-w-xl rounded-[2.5rem] p-12 shadow-3xl">
+        <DialogContent className="glass-card border-none max-xl rounded-[2.5rem] p-12 shadow-3xl">
            <DialogHeader className="space-y-4 text-center">
               <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 mx-auto">
                  <LucideReply className="w-10 h-10 text-primary" />
