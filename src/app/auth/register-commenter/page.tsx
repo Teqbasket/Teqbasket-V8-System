@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -56,9 +55,9 @@ export default function RegisterCommenterPage() {
       const result = await registerCommenter(form);
       
       if (result.success) {
-        // 2. Newsletter Handshake (If Consented)
+        // 2. Newsletter Handshake (Public context)
         if (newsletterConsent) {
-          await stabilizeNewsletterContact(result.uid, {
+          await stabilizeNewsletterContact('public-signup', {
             email: form.email,
             name: form.name,
             segment: 'SUBSCRIBER',

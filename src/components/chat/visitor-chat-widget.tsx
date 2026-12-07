@@ -313,7 +313,8 @@ export function VisitorChatWidget() {
 
     setIsNewsletterProcessing(true);
     try {
-      const result = await stabilizeNewsletterContact('visitor-hub', {
+      // RECALIBRATED: Using the 'public-signup' bypass for unauthenticated visitor signup.
+      const result = await stabilizeNewsletterContact('public-signup', {
         email: newsletterEmail,
         name: bookingDraft?.name || 'Valued Partner',
         segment: 'SUBSCRIBER',
