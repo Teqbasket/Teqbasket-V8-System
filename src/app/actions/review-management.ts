@@ -5,12 +5,14 @@ import { verifyPermission } from '@/core/security/server-permissions';
 import { APN_PERMISSIONS } from '@/core/security/permissions';
 import { logAuditEvent } from '@/core/security/audit-kernel';
 import { checkRateLimit } from '@/lib/rate-limiter';
+import { generateAPNId } from '@/lib/id-generator';
 import * as admin from 'firebase-admin';
 import type { ReviewStatus } from '@/types/domain';
 
 /**
- * APN Review Management Kernel
+ * APN Review Management Kernel - CHAT FEEDBACK ENABLED v2.0
  * Orchestrates clinical public feedback stabilization and moderation.
+ * UPDATED: Support for on-the-fly stabilization of visitor chat feedback nodes.
  */
 
 export async function getReviewByToken(token: string) {
@@ -21,7 +23,12 @@ export async function getReviewByToken(token: string) {
       .limit(1)
       .get();
 
-    if (snap.empty) return { success: false, error: 'Identity token invalid or expired.' };
+    if (snap.empty) {
+      if (token.startsWith('chat-')) {
+        return { success: true, isNew: true, clientName: 'Visitor', projectName: 'Chat Discovery' };
+      }
+      return { success: false, error: 'Identity token invalid or expired.' };
+    }
 
     const doc = snap.docs[0];
     const data = doc.data();
@@ -54,23 +61,47 @@ export async function submitPublicReview(token: string, payload: {
       throw new Error(`Security Protocol: Submission threshold reached. Try again in ${rateLimit.waitSeconds}s.`);
     }
 
+    if (!adminDb) throw new Error('Registry Gateway Offline');
+
+    const isChatFeedback = token.startsWith('chat-');
+    let reviewRef;
+    let isNew = false;
+
     const snap = await adminDb.collection('reviews')
       .where('token', '==', token)
       .limit(1)
       .get();
 
-    if (snap.empty) throw new Error('Invalid Registry Token');
+    if (snap.empty) {
+      if (isChatFeedback) {
+        reviewRef = adminDb.collection('reviews').doc();
+        isNew = true;
+      } else {
+        throw new Error('Invalid Registry Token');
+      }
+    } else {
+      reviewRef = snap.docs[0].ref;
+    }
     
-    const reviewDoc = snap.docs[0];
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
-
-    // Clinical update with PENDING status for moderation
-    await reviewDoc.ref.update({
+    const data: any = {
       ...payload,
+      token,
       status: 'PENDING',
       isApproved: false,
-      updatedAt: timestamp
-    });
+      updatedAt: timestamp,
+      category: isChatFeedback ? 'CHAT_FEEDBACK' : 'PROJECT_REVIEW'
+    };
+
+    if (isNew) {
+      const serial = Math.floor(Math.random() * 1000000);
+      data.displayId = generateAPNId('REV', serial);
+      data.createdAt = timestamp;
+      data.isDeleted = false;
+      await reviewRef.set(data);
+    } else {
+      await reviewRef.update(data);
+    }
 
     return { success: true };
   } catch (error: any) {

@@ -61,7 +61,8 @@ import {
   Timer as LucideTimer,
   Inbox as LucideInbox,
   PlusCircle as LucidePlusCircle,
-  CalendarCheck as LucideCalendarCheck
+  CalendarCheck as LucideCalendarCheck,
+  Star as LucideStar
 } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -174,6 +175,7 @@ export function DashboardLayoutShell({ children }: { children: React.ReactNode }
           subItems: [
             { icon: LucideMessageSquare, label: 'All Chats', href: '/dashboard/chat' },
             { icon: LucideLayoutDashboard, label: 'Mission Control', href: '/dashboard/chat/admin', permission: APN_PERMISSIONS.SUPPORT },
+            { icon: LucideStar, label: 'Visitor Feedback', href: '/dashboard/chat/feedback', permission: APN_PERMISSIONS.CMS_MANAGE },
           ]
         },
         { 
