@@ -1,4 +1,3 @@
-
 'use server';
 
 import { adminDb } from '@/core/firebase/admin';
@@ -8,15 +7,19 @@ import { checkRateLimit } from '@/lib/rate-limiter';
 import { dispatchNotification } from '@/services/notifications/kernel';
 import { sendEmail } from '@/services/mail';
 import { getLegalFooterHtml } from '@/lib/legal-mesh';
+import { getVerifiedUid } from '@/core/security/server-auth';
+import { verifyPermission } from '@/core/security/server-permissions';
+import { APN_PERMISSIONS } from '@/core/security/permissions';
 import * as admin from 'firebase-admin';
-import type { JobApplication } from '@/types/domain';
+import crypto from 'crypto';
+import type { JobApplication, ApplicationStatus, ApplicationActivity } from '@/types/domain';
 
 /**
- * APN Career Operations Kernel - STABILIZED v2.0
+ * APN Career Operations Kernel - STABILIZED v3.0
  * 
- * Orchestrates clinical ingestion of candidate nodes into Firestore.
- * Features: Rate Limiting, Registry Stabilization, and Multi-channel Dispatch.
- * HARDENED: Secured for private artifact storage and executive review.
+ * Orchestrates clinical ingestion and management of candidate nodes.
+ * Features: Rate Limiting, Registry Stabilization, Multi-channel Dispatch, 
+ * and Administrative Audit Mesh.
  */
 
 export async function submitJobApplication(data: any) {
@@ -36,8 +39,17 @@ export async function submitJobApplication(data: any) {
     const serial = Math.floor(Math.random() * 1000000);
     const displayId = generateAPNId('DOC', serial).replace('DOC', 'APP'); // APP for Application
 
+    const initialActivity: ApplicationActivity = {
+      id: crypto.randomUUID(),
+      action: 'APPLICATION_SUBMITTED',
+      status: 'PENDING',
+      timestamp: admin.firestore.Timestamp.now(),
+      actorUid: 'guest-candidate',
+      actorEmail: data.email,
+      note: 'Candidate initialized technical ingestion mesh.'
+    };
+
     // 3. Registry Stabilization
-    // Capturing vacancy ID, applicant details, answers, screening results, file metadata, consent, and status.
     const applicationPayload: any = {
       vacancyId: data.vacancyId,
       vacancyTitle: data.vacancyTitle,
@@ -70,6 +82,7 @@ export async function submitJobApplication(data: any) {
       },
       displayId,
       status: 'PENDING',
+      activity: [initialActivity],
       createdAt: timestamp,
       updatedAt: timestamp,
       isDeleted: false
@@ -140,6 +153,133 @@ export async function submitJobApplication(data: any) {
     return { success: true, displayId };
   } catch (error: any) {
     console.error('[CAREER KERNEL] Submission failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * ADMINISTRATIVE OPS: Update Application Status
+ * Orchestrates clinical state transitions and archives the action in the activity ledger.
+ */
+export async function updateApplicationStatusAction(applicationId: string, status: ApplicationStatus, note?: string) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    const adminUser = await adminDb.collection('users').doc(adminUid).get();
+    const adminEmail = adminUser.data()?.email || 'system-admin';
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+    const now = admin.firestore.Timestamp.now();
+
+    const activity: ApplicationActivity = {
+      id: crypto.randomUUID(),
+      action: `STATUS_UPDATE_${status}`,
+      status,
+      timestamp: now,
+      actorUid: adminUid,
+      actorEmail: adminEmail,
+      note: note || `Status transitioned to ${status}.`
+    };
+
+    await adminDb.collection('job_applications').doc(applicationId).update({
+      status,
+      activity: admin.firestore.FieldValue.arrayUnion(activity),
+      updatedAt: timestamp
+    });
+
+    await logAuditEvent({
+      actorUid: adminUid,
+      actorEmail: adminEmail,
+      action: 'CAREER_APPLICATION_STATUS_UPDATE',
+      resource: 'job_applications',
+      resourceId: applicationId,
+      status: 'success',
+      metadata: { newStatus: status }
+    });
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('[CAREER KERNEL] Status Update failure:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * ADMINISTRATIVE OPS: Dispatch Clarification Request
+ */
+export async function dispatchClarificationRequest(applicationId: string, message: string) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const appRef = adminDb.collection('job_applications').doc(applicationId);
+    const appDoc = await appRef.get();
+    if (!appDoc.exists) throw new Error('Application node not found.');
+    const app = appDoc.data() as JobApplication;
+
+    const adminUser = await adminDb.collection('users').doc(adminUid).get();
+    const adminEmail = adminUser.data()?.email || 'system-admin';
+
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    // 1. Update Activity Ledger
+    const activity: ApplicationActivity = {
+      id: crypto.randomUUID(),
+      action: 'CLARIFICATION_REQUESTED',
+      status: app.status,
+      timestamp: admin.firestore.Timestamp.now(),
+      actorUid: adminUid,
+      actorEmail: adminEmail,
+      note: `Inquiry dispatched: ${message}`
+    };
+
+    await appRef.update({
+      activity: admin.firestore.FieldValue.arrayUnion(activity),
+      updatedAt: timestamp
+    });
+
+    // 2. Dispatch Handshake (Email)
+    const legalFooter = await getLegalFooterHtml();
+    const emailBody = `
+      <div style="font-family: sans-serif; padding: 20px; line-height: 1.6;">
+        <h2 style="color: #082A52;">Inquiry: ${app.vacancyTitle}</h2>
+        <p>Greetings ${app.name},</p>
+        <p>Our orchestrators are reviewing your profile (${app.displayId}) and require additional technical context:</p>
+        <div style="background-color: #F1F5F9; padding: 20px; border-radius: 12px; margin: 20px 0; border-left: 4px solid #0DAFBE;">
+           <p style="margin: 0; font-weight: 500;">${message}</p>
+        </div>
+        <p>Please reply to this email node to provide the requested details.</p>
+        ${legalFooter}
+      </div>
+    `;
+
+    await sendEmail(app.email, `Inquiry: Your Application for ${app.vacancyTitle}`, `Greetings ${app.name}, our team has a question regarding your application.`, emailBody);
+
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function purgeApplicationNode(id: string) {
+  try {
+    const adminUid = await getVerifiedUid();
+    if (!adminUid) throw new Error('Unauthenticated');
+
+    const isAuthorized = await verifyPermission(adminUid, APN_PERMISSIONS.CMS_MANAGE);
+    if (!isAuthorized) throw new Error('Unauthorized');
+
+    await adminDb.collection('job_applications').doc(id).update({
+      isDeleted: true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
 }

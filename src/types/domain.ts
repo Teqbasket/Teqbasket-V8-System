@@ -208,7 +208,17 @@ export interface LeaveRequest extends BaseEntity {
 // RECRUITMENT MESH
 // =========================================================================
 
-export type ApplicationStatus = 'PENDING' | 'REVIEWED' | 'INTERVIEW' | 'REJECTED' | 'HIRED';
+export type ApplicationStatus = 'PENDING' | 'REVIEWED' | 'SHORTLISTED' | 'INTERVIEW' | 'REJECTED' | 'HIRED' | 'SELECTED';
+
+export interface ApplicationActivity {
+  id: string;
+  action: string;
+  status: ApplicationStatus;
+  timestamp: any;
+  actorUid: string;
+  actorEmail: string;
+  note?: string;
+}
 
 export interface JobApplication extends BaseEntity {
   vacancyId: string;
@@ -228,12 +238,19 @@ export interface JobApplication extends BaseEntity {
     linkedin?: string;
   };
   resumeUrl: string;
+  resumeName: string;
   coverLetter?: string;
   status: ApplicationStatus;
   responses?: Record<string, any>; // Role-specific question answers
   screeningResponses?: Record<string, string>;
   screeningResult?: {
     passed: boolean;
+    timestamp: any;
+  };
+  activity?: ApplicationActivity[];
+  consent: {
+    dataProcessing: boolean;
+    privacyPolicy: boolean;
     timestamp: any;
   };
 }
