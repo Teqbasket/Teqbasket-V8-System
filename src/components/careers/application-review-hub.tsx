@@ -5,7 +5,6 @@ import {
   Search, 
   Filter, 
   Loader2, 
-  User, 
   Mail, 
   Phone, 
   MapPin, 
@@ -42,7 +41,11 @@ import {
   Globe,
   PlusCircle,
   Gavel,
-  ClipboardCheck
+  ClipboardCheck,
+  Linkedin,
+  Github,
+  GraduationCap,
+  SendHorizontal
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -71,13 +74,11 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/shared/empty-state';
 import { where, orderBy } from 'firebase/firestore';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
+import { Users } from 'lucide-react';
 
-/**
- * APN Application Review Hub - STABILIZED v1.0
- * 
- * Clinical viewport for administrative review of recruitment nodes.
- * Features: Multi-registry discovery, forensic detail view, and mission-critical status orchestration.
- */
 
 const STATUS_PILLS: { id: string; label: string; color: string }[] = [
   { id: 'ALL', label: 'All Nodes', color: 'bg-secondary' },
@@ -104,9 +105,8 @@ export function ApplicationReviewHub() {
 
   const canManage = hasPermission(APN_PERMISSIONS.CMS_MANAGE);
 
-  // --- REGISTRY HANDSHAKE MESH ---
   const { data: applications, loading: loadingApps, error } = useQueryMesh<any>(
-    'job_applications',
+    'career-applications',
     [where('isDeleted', '==', false), orderBy('createdAt', 'desc')],
     500,
     permissionsLoaded && canManage
@@ -129,14 +129,14 @@ export function ApplicationReviewHub() {
     });
   }, [applications, searchQuery, statusFilter, vacancyFilter]);
 
-  const handleUpdateStatus = async (status: any, note?: string) => {
+  const handleUpdateStatus = async (status: any) => {
     if (!selectedApp) return;
     setIsProcessing('status');
     try {
-      const res = await updateApplicationStatusAction(selectedApp.id, status, note);
+      const res = await updateApplicationStatusAction(selectedApp.id, status);
       if (res.success) {
         toast({ title: "Node Status Synchronized", description: `Registry established as ${status}.` });
-        if (!isDetailsOpen) setIsDetailsOpen(false); // Only close if it's from quick action
+        if (!isDetailsOpen) setIsDetailsOpen(false);
       }
     } finally {
       setIsProcessing(null);
@@ -147,7 +147,7 @@ export function ApplicationReviewHub() {
     if (!selectedApp || !clarifyMessage.trim()) return;
     setIsProcessing('clarify');
     try {
-       const res = await dispatchClarificationRequest(selectedApp.id, clarifyMessage);
+       const res = await dispatchClarificationRequest(selectedApp.id, selectedApp.email, selectedApp.name, selectedApp.vacancyTitle, clarifyMessage);
        if (res.success) {
           toast({ title: "Clarification Dispatched", description: "Identity node notified via email." });
           setIsClarifyOpen(false);
@@ -305,7 +305,7 @@ export function ApplicationReviewHub() {
                       <TableCell className="text-right pr-8">
                         <div className="flex justify-end gap-2">
                            <Button variant="ghost" size="sm" onClick={() => handleViewDetails(app)} className="h-9 px-4 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white transition-all">
-                              Review Node <ArrowUpRight className="w-3.5 h-3.5" />
+                              Review Node <ArrowRight className="w-3.5 h-3.5" />
                            </Button>
                            <DropdownMenu>
                               <DropdownMenuTrigger asChild>
@@ -362,7 +362,7 @@ export function ApplicationReviewHub() {
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                        <Button className="h-14 px-10 rounded-[1.5rem] gap-3 shadow-3xl bg-primary text-white font-black uppercase text-xs tracking-widest">
-                          Decision Protocol <ChevronDown className="w-4 h-4" />
+                          Decision Protocol <ChevronRight className="w-4 h-4" />
                        </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-64 glass-card p-2 rounded-2xl shadow-3xl">
@@ -373,7 +373,7 @@ export function ApplicationReviewHub() {
                        <DropdownMenuItem onClick={() => handleUpdateStatus('REJECTED')} className="rounded-xl px-4 py-3 font-bold gap-3 text-sm cursor-pointer text-destructive"><XCircle className="w-5 h-5" /> Reject Identity</DropdownMenuItem>
                     </DropdownMenuContent>
                  </DropdownMenu>
-                 <Button variant="ghost" size="icon" onClick={() => setIsDetailsOpen(false)} className="rounded-xl h-12 w-12 ml-4"><LucideX className="w-8 h-8" /></Button>
+                 <Button variant="ghost" size="icon" onClick={() => setIsDetailsOpen(false)} className="rounded-xl h-12 w-12 ml-4"><XCircle className="w-8 h-8" /></Button>
               </div>
            </header>
 
@@ -522,7 +522,7 @@ export function ApplicationReviewHub() {
                        <div className="p-6 bg-background border-2 border-primary/20 rounded-[2.5rem] flex items-center justify-between group hover:border-primary transition-all shadow-xl">
                           <div className="flex items-center gap-5">
                              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 shrink-0">
-                                <FileIcon className="w-7 h-7 text-primary" />
+                                <FileText className="w-7 h-7 text-primary" />
                              </div>
                              <div className="min-w-0">
                                 <p className="text-sm font-black uppercase truncate max-w-[200px]">{selectedApp?.resumeName || 'resume.pdf'}</p>

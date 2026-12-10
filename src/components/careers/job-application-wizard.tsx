@@ -34,7 +34,11 @@ import {
   Search,
   Settings2,
   Lock,
-  Target as TargetIcon
+  Target as TargetIcon,
+  Eye,
+  History,
+  AlertTriangle,
+  RefreshCw
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -46,7 +50,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { submitJobApplication } from '@/app/actions/career-ops';
+import { submitApplication, retryNotifications } from '@/app/actions/career-ops';
 import type { ManagedContentNode, VacancyQuestion, ScreeningQuestion } from '@/types/domain';
 import { 
   Tooltip, 
@@ -58,17 +62,11 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { storage } from '@/core/firebase/client';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { motion, AnimatePresence } from 'framer-motion';
 
-/**
- * APN Job Application Architect - STABILIZED v2.0
- * 
- * High-fidelity ingestion mesh with Role-Specific Screening.
- * HARDENED: Secure Firebase Storage ingestion for resumes (Max 20MB).
- * Features: Screening Validation, progress telemetry, and zero-trust archival.
- */
 
 const STORAGE_KEY_PREFIX = 'apn_job_app_';
-const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+const MAX_FILE_SIZE = 20 * 1024 * 1024; 
 
 interface JobApplicationWizardProps {
   vacancy: ManagedContentNode;
@@ -96,18 +94,32 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const { toast } = useToast();
   const resumeInputRef = useRef<HTMLInputElement>(null);
+  const [submissionResult, setSubmissionResult] = useState<any>(null);
 
-  const [form, setForm] = useState<any>({
-    name: '', email: '', phone: '', location: '', workMode: 'REMOTE',
-    experience: '', skills: '', history: '', education: '',
-    portfolioUrl: '', githubUrl: '', linkedinUrl: '',
-    resumeUrl: '', resumeName: '', coverLetter: '',
-    responses: {} as Record<string, any>,
-    screeningResponses: {} as Record<string, string>,
-    consent: {
-      dataProcessing: false,
-      privacyPolicy: false
+  const [form, setForm] = useState<any>(() => {
+    const storageKey = `${STORAGE_KEY_PREFIX}${vacancy.id}`;
+    const saved = typeof window !== 'undefined' ? localStorage.getItem(storageKey) : null;
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem(storageKey);
+        }
+      }
     }
+    return {
+      name: '', email: '', phone: '', location: '', workMode: 'REMOTE',
+      experience: '', skills: '', history: '', education: '',
+      portfolioUrl: '', githubUrl: '', linkedinUrl: '',
+      resumeUrl: '', resumeName: '', coverLetter: '',
+      responses: {} as Record<string, any>,
+      screeningResponses: {} as Record<string, string>,
+      consent: {
+        dataProcessing: false,
+        privacyPolicy: false
+      }
+    };
   });
 
   const [screeningErrors, setScreeningErrors] = useState<Record<string, string>>({});
@@ -116,18 +128,13 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
   const storageKey = `${STORAGE_KEY_PREFIX}${vacancy.id}`;
 
   useEffect(() => {
-    const saved = localStorage.getItem(storageKey);
-    if (saved) {
-      try {
-        setForm(JSON.parse(saved));
-      } catch (e) {
-        localStorage.removeItem(storageKey);
-      }
-    }
-  }, [storageKey]);
-
-  useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(form));
+    const handleBeforeUnload = () => {
+      localStorage.setItem(storageKey, JSON.stringify(form));
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
   }, [form, storageKey]);
 
   const questions = vacancy.metadata?.questions || [];
@@ -163,14 +170,24 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
   };
 
   const handleNext = () => {
-    if (!validateStep(step)) {
+    if (validateStep(step)) {
+      setStep(prev => {
+        const nextStep = Math.min(prev + 1, totalSteps);
+        localStorage.setItem(storageKey, JSON.stringify(form));
+        return nextStep;
+      });
+    } else {
       if (step !== 4) toast({ variant: "destructive", title: "Validation Sentinel", description: "Mandatory registry nodes required." });
-      return;
     }
-    setStep(prev => Math.min(prev + 1, totalSteps));
   };
 
-  const handleBack = () => setStep(prev => Math.max(prev - 1, 1));
+  const handleBack = () => {
+    setStep(prev => {
+      const newStep = Math.max(prev - 1, 1);
+      localStorage.setItem(storageKey, JSON.stringify(form));
+      return newStep;
+    });
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -212,16 +229,18 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
   const handleFinalSubmit = async () => {
     setIsProcessing('submit');
     try {
-      const result = await submitJobApplication({
+      const result = await submitApplication({
         ...form,
         vacancyId: vacancy.id,
         vacancyTitle: vacancy.title,
         screeningPassed: Object.keys(screeningErrors).length === 0
       });
 
+      setSubmissionResult(result);
+
       if (result.success) {
         localStorage.removeItem(storageKey);
-        toast({ title: "Application Stabilized", description: `Registry ID: ${result.displayId}` });
+        toast({ title: "Application Stabilized", description: `Registry ID: ${result.applicationId}` });
         if (onSuccess) onSuccess();
       } else {
         toast({ variant: "destructive", title: "Submission Refused", description: result.error });
@@ -232,6 +251,25 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
       setIsProcessing(null);
     }
   };
+  
+    const handleRetry = async () => {
+    if (!submissionResult?.applicationId) return;
+    setIsProcessing('retry');
+    try {
+      const result = await retryNotifications(submissionResult.applicationId);
+      setSubmissionResult((prev: any) => ({ ...prev, notificationStatus: result.notificationStatus }));
+      if (result.success) {
+        toast({ title: "Notification Resent", description: "Successfully triggered notification sequence." });
+      } else {
+        toast({ variant: "destructive", title: "Retry Failed", description: result.error });
+      }
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "System Anomaly", description: err.message });
+    } finally {
+      setIsProcessing(null);
+    }
+  };
+
 
   const stepInfo = [
     { label: 'Identity', icon: User },
@@ -265,6 +303,54 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
       </Tooltip>
     </div>
   );
+
+  if (submissionResult?.success) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full max-w-2xl mx-auto text-center space-y-8 py-20 animate-fade-in-up">
+        <CheckCircle2 className="w-24 h-24 text-green-500 animate-scale-in" />
+        <div className="space-y-4">
+          <h2 className="text-4xl font-black tracking-tighter uppercase font-headline">Application Received</h2>
+          <p className="text-lg text-muted-foreground max-w-md mx-auto">
+            Your application for the <strong>{vacancy.title}</strong> role has been successfully submitted.
+          </p>
+          <p className="text-sm font-mono bg-secondary px-4 py-2 rounded-lg inline-block">
+            Reference ID: {submissionResult.applicationId}
+          </p>
+        </div>
+
+        <div className="w-full pt-8 mt-8 border-t border-border/20">
+          <h3 className="text-sm font-black uppercase tracking-widest text-muted-foreground mb-4">Notification Status</h3>
+          <div className="flex items-center justify-center gap-4 p-4 rounded-lg bg-secondary/50 border border-border/20">
+            {submissionResult.notificationStatus === 'sent' && (
+              <>
+                <CheckCircle2 className="w-6 h-6 text-green-500" />
+                <p className="font-bold uppercase text-sm">Confirmation & HR emails sent.</p>
+              </>
+            )}
+            {submissionResult.notificationStatus === 'failed' && (
+              <>
+                <AlertTriangle className="w-6 h-6 text-destructive" />
+                <p className="font-bold uppercase text-sm text-destructive">Notification delivery failed.</p>
+              </>
+            )}
+            {submissionResult.notificationStatus === 'pending' && (
+              <>
+                <Loader2 className="w-6 h-6 animate-spin" />
+                <p className="font-bold uppercase text-sm">Sending notifications...</p>
+              </>
+            )}
+            
+            {submissionResult.notificationStatus === 'failed' && (
+                <Button onClick={handleRetry} disabled={isProcessing === 'retry'} size="sm" className="gap-2">
+                    {isProcessing === 'retry' ? <Loader2 className="w-4 h-4 animate-spin"/> : <RefreshCw className="w-4 h-4"/>}
+                    Retry
+                </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <TooltipProvider delayDuration={100}>
@@ -389,7 +475,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
             <div className="space-y-10 animate-fade-in-up">
                {screeningQuestions.length === 0 ? (
                   <div className="py-24 text-center space-y-6">
-                    <LucideInfo className="w-12 h-12 text-primary/20 mx-auto" />
+                    <Info className="w-12 h-12 text-primary/20 mx-auto" />
                     <p className="text-sm font-black uppercase tracking-widest opacity-40">No additional screening required for this node.</p>
                     <Button onClick={handleNext} variant="outline" className="rounded-xl">Advance Protocol</Button>
                   </div>
@@ -402,7 +488,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
                        </p>
                     </div>
 
-                    {screeningQuestions.map((q, idx) => (
+                    {screeningQuestions.map((q: VacancyQuestion, idx: number) => (
                       <div key={q.id} className="space-y-4 animate-fade-in-up" style={{ animationDelay: `${idx * 100}ms` }}>
                          <div className="flex items-center gap-3">
                             {renderFieldLabel(q.label, `screening-${q.id}`, q.helpText, q.required)}
@@ -466,13 +552,13 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
             <div className="space-y-10 animate-fade-in-up">
                {questions.length === 0 ? (
                  <div className="py-24 text-center space-y-6">
-                    <LucideInfo className="w-12 h-12 text-primary/20 mx-auto" />
+                    <Info className="w-12 h-12 text-primary/20 mx-auto" />
                     <p className="text-sm font-black uppercase tracking-widest opacity-40">No role-specific questions resolved.</p>
                     <Button onClick={handleNext} variant="outline" className="rounded-xl">Advance Protocol</Button>
                  </div>
                ) : (
                  <div className="grid grid-cols-1 gap-10">
-                    {questions.map((q, idx) => (
+                    {questions.map((q: VacancyQuestion, idx: number) => (
                       <div key={q.id} className="space-y-4 animate-fade-in-up" style={{ animationDelay: `${idx * 100}ms` }}>
                          <div className="flex items-center gap-3">
                             {renderFieldLabel(q.label, `q-${q.id}`, q.helpText, q.required)}
@@ -515,7 +601,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
                                       <Checkbox 
                                         id={`${q.id}-${opt}`}
                                         checked={isChecked} 
-                                        onCheckedChange={c => {
+                                        onCheckedChange={(c: any) => {
                                           const next = c ? [...current, opt] : current.filter((o: string) => o !== opt);
                                           setForm({ ...form, responses: { ...form.responses, [q.id]: next } });
                                         }}
@@ -662,7 +748,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
                           <div className="space-y-1">
                             <p className="text-[9px] font-black uppercase text-primary tracking-widest">Binary Artifact</p>
                             <div className="flex items-center gap-2">
-                                <FileIcon className="w-4 h-4 text-green-500" />
+                                <FileText className="w-4 h-4 text-green-500" />
                                 <span className="text-xs font-bold uppercase truncate">{form.resumeName}</span>
                             </div>
                           </div>
@@ -671,11 +757,11 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
 
                     <div className="space-y-4 pt-6 border-t border-primary/10">
                       <div className="flex items-start gap-4">
-                          <Checkbox id="consent-1" checked={form.consent.dataProcessing} onCheckedChange={c => setForm({...form, consent: { ...form.consent, dataProcessing: !!c }})} />
+                          <Checkbox id="consent-1" checked={form.consent.dataProcessing} onCheckedChange={(c:any) => setForm({...form, consent: { ...form.consent, dataProcessing: !!c }})} />
                           <Label htmlFor="consent-1" className="text-[9px] font-black uppercase leading-tight cursor-pointer">I authorize APN WebWorks to clinically process my identity node for recruitment.</Label>
                       </div>
                       <div className="flex items-start gap-4">
-                          <Checkbox id="consent-2" checked={form.consent.privacyPolicy} onCheckedChange={c => setForm({...form, consent: { ...form.consent, privacyPolicy: !!c }})} />
+                          <Checkbox id="consent-2" checked={form.consent.privacyPolicy} onCheckedChange={(c:any) => setForm({...form, consent: { ...form.consent, privacyPolicy: !!c }})} />
                           <Label htmlFor="consent-2" className="text-[9px] font-black uppercase leading-tight cursor-pointer">I accept the Corporate Privacy Mesh and data retention protocols.</Label>
                       </div>
                     </div>

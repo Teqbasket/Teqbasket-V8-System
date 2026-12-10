@@ -43,7 +43,17 @@ async function getVacancyData(slug: string): Promise<ManagedContentNode | null> 
     if (snap.empty) return null;
     
     const doc = snap.docs[0];
-    return { id: doc.id, ...doc.data() } as ManagedContentNode;
+    const data = doc.data();
+
+    // Serialize timestamp fields
+    const serializedData = {
+      ...data,
+      createdAt: data.createdAt?.toDate().toISOString(),
+      updatedAt: data.updatedAt?.toDate().toISOString(),
+      lastPublishedAt: data.lastPublishedAt?.toDate().toISOString(),
+    };
+
+    return { id: doc.id, ...serializedData } as ManagedContentNode;
   } catch (e) {
     console.error('[CAREERS REGISTRY] Node resolution failure:', e);
     return null;

@@ -14,7 +14,8 @@ import {
   Info,
   MapPin,
   Users,
-  ArrowRight
+  ArrowRight,
+  ChevronRight
 } from 'lucide-react';
 import { adminDb } from '@/core/firebase/admin';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +28,7 @@ import type { ManagedContentNode } from '@/types/domain';
 import { format } from 'date-fns';
 import { cleanHtmlPayload } from '@/lib/html-utils';
 import { PageBackground } from '@/components/shared/page-background';
+import { cn } from '@/lib/utils';
 
 /**
  * APN Vacancy Detail Node - STABILIZED v1.0
@@ -55,7 +57,16 @@ async function getVacancyData(slug: string): Promise<ManagedContentNode | null> 
     if (snap.empty) return null;
     
     const doc = snap.docs[0];
-    return { id: doc.id, ...doc.data() } as ManagedContentNode;
+    const data = doc.data();
+
+    return {
+      id: doc.id,
+      ...data,
+      createdAt: data.createdAt?.toDate().toISOString(),
+      updatedAt: data.updatedAt?.toDate().toISOString(),
+      lastPublishedAt: data.lastPublishedAt?.toDate().toISOString(),
+    } as ManagedContentNode;
+
   } catch (e) {
     console.error('[CAREERS REGISTRY] Node resolution failure:', e);
     return null;
@@ -95,7 +106,7 @@ export default async function VacancyDetailPage({ params }: PageProps) {
   
   // Temporal Resolution
   const deadline = meta.deadline ? format(new Date(meta.deadline), 'MMMM dd, yyyy') : 'Open until filled';
-  const postedDate = vacancy.lastPublishedAt ? format(vacancy.lastPublishedAt.toDate(), 'MMM dd, yyyy') : 'Recently';
+  const postedDate = vacancy.lastPublishedAt ? format(new Date(vacancy.lastPublishedAt), 'MMM dd, yyyy') : 'Recently';
 
   return (
     <PublicLayoutShell>
@@ -147,7 +158,7 @@ export default async function VacancyDetailPage({ params }: PageProps) {
         </section>
 
         {/* PHASE 2: MISSION DETAILS MESH */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 lg:py-24">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 lg:py_24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-16">
             
             {/* Primary Content Mesh */}
