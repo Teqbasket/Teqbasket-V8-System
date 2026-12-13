@@ -1,4 +1,6 @@
 {
     "IDX.aI.enableInlineCompletion": true,
-    "diffEditor.experimental.useTrueInlineView": true
+    "diffEditor.experimental.useTrueInlineView": true,
+    "IDX.aI.showChatInEditorTab": true,
+    "IDX.agenticWorkspace": true
 }

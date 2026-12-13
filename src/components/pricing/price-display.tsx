@@ -52,13 +52,19 @@ export function PriceDisplay({
               {resolved.currency}
             </span>
             <div className="flex items-center gap-1 mt-0.5 opacity-40">
-               {resolved.isFallback ? (
-                 <ShieldCheck className="w-2.5 h-2.5 text-primary" title="Fallback Mesh Active" />
-               ) : resolved.mode === 'MANUAL_COUNTRY' ? (
-                 <Banknote className="w-2.5 h-2.5 text-accent" title="Manual Country Price" />
-               ) : (
-                 <Globe className="w-2.5 h-2.5 text-primary" title="Automated Conversion" />
-               )}
+            {resolved.isFallback ? (
+  <span title="Fallback Mesh Active">
+    <ShieldCheck className="w-2.5 h-2.5 text-primary" />
+  </span>
+) : resolved.mode === 'MANUAL_COUNTRY' ? (
+  <span title="Manual Country Price">
+    <Banknote className="w-2.5 h-2.5 text-accent" />
+  </span>
+) : (
+  <span title="Automated Conversion">
+    <Globe className="w-2.5 h-2.5 text-primary" />
+  </span>
+)}
             </div>
           </div>
         </>

@@ -12,6 +12,7 @@ import {
   Zap, 
   TriangleAlert,
   ArrowRight,
+  ChevronRight,
   ExternalLink,
   Layers,
   Inbox

@@ -81,10 +81,10 @@ export function ProjectsShowcase() {
           {/* Header Node */}
           <div className="text-center space-y-3 animate-fade-in-up">
              <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.4em] mb-1">
-                <Briefcase className="w-4 h-4 text-primary" /> Production Showcase
+                <Briefcase className="w-4 h-4 text-primary" /> Our Projects
              </div>
              <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
-                Featured Projects
+                Our Featured Projects
              </h2>
           </div>
 
@@ -227,7 +227,7 @@ export function ProjectsShowcase() {
                           href={`/portfolio/${node.slug}`}
                           className="inline-flex items-center gap-1.5 text-primary text-[8px] font-black uppercase tracking-widest hover:gap-2 transition-all group/btn"
                         >
-                            View Mission <ArrowUpRight className="w-3 h-3 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                            View Project <ArrowUpRight className="w-3 h-3 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
                         </Link>
                       </div>
                     </div>
@@ -243,7 +243,7 @@ export function ProjectsShowcase() {
           <Link href="/portfolio">
              <button className="inline-flex items-center gap-4 px-10 py-3.5 bg-primary text-primary-foreground rounded-full text-[10px] font-black uppercase tracking-[0.4em] shadow-3xl hover:scale-105 active:scale-95 transition-all group">
                 <LayoutGrid className="w-4 h-4" />
-                FULL PORTFOLIO REGISTRY
+                OUR PROJECTS
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-2 transition-transform" />
              </button>
           </Link>

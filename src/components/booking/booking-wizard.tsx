@@ -437,7 +437,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                       key={s.id}
                       onClick={() => setForm({...form, serviceId: s.id})}
                       className={cn(
-                        "p-8 rounded-[2.5rem] border-2 transition-all duration-700 text-left flex flex-col gap-4 group relative overflow-hidden",
+                        "p-8 !rounded-lg border-2 transition-all duration-700 text-left flex flex-col gap-4 group relative overflow-hidden",
                         form.serviceId === s.id 
                           ? "bg-primary text-primary-foreground border-primary shadow-3xl" 
                           : "bg-secondary/10 border-transparent hover:border-primary/20 hover:bg-background shadow-xl"
@@ -488,31 +488,48 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                 <p className="text-[10px] font-black uppercase tracking-widest">Syncing Investment Tiers...</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 items-stretch gap-3 min-[520px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 xl:gap-5">
                 {packages.map((p: any) => {
-                  const priceNode = form.billingCycle === 'monthly' 
-                    ? (p.metadata?.monthlyPrice || p.metadata?.basePrice) 
+                  const priceNode = form.billingCycle === 'monthly'
+                    ? (p.metadata?.monthlyPrice || p.metadata?.basePrice || 'Custom')
                     : (p.metadata?.yearlyPrice || 'Custom');
+                  const isSelected = form.packageId === p.id;
 
                   return (
-                    <button 
+                    <button
                       key={p.id}
-                      onClick={() => setForm({...form, packageId: p.id})}
+                      type="button"
+                      onClick={() => setForm((prev: any) => ({ ...prev, packageId: p.id }))}
                       className={cn(
-                        "p-8 rounded-[2.5rem] border-2 transition-all duration-700 flex flex-col text-left group relative",
-                        form.packageId === p.id 
-                          ? "bg-primary text-primary-foreground border-primary shadow-3xl scale-[1.03] z-10" 
-                          : "bg-secondary/10 border-transparent hover:border-primary/20 shadow-xl"
+                        "group relative flex min-h-[190px] w-full min-w-0 flex-col !rounded-lg border p-4 text-left shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:min-h-[205px] sm:p-5 lg:min-h-[215px] lg:p-5",
+                        isSelected
+                          ? "z-10 border-primary bg-primary text-primary-foreground shadow-lg"
+                          : "border-border/60 bg-card hover:border-primary/40"
                       )}
                     >
-                      <div className="space-y-1 mb-8">
-                          <h4 className="font-black text-2xl tracking-tighter uppercase">{p.title}</h4>
-                          <Badge variant={form.packageId === p.id ? 'secondary' : 'default'} className="font-black px-3 py-1">
-                            {priceNode !== 'Custom' && '$'}{priceNode}
-                          </Badge>
+                      <div className="mb-3 space-y-2 sm:mb-4">
+                        <h4 className={cn(
+                          "break-normal pr-6 text-base font-black uppercase leading-tight tracking-tight sm:text-lg lg:text-xl",
+                          isSelected ? "text-white" : "text-foreground"
+                        )}>
+                          {p.title}
+                        </h4>
+                        <Badge
+                          variant={isSelected ? 'secondary' : 'default'}
+                          className="max-w-full px-2.5 py-1 text-[10px] font-black sm:px-3 sm:text-xs"
+                        >
+                          {priceNode !== 'Custom' && '$'}{priceNode}
+                        </Badge>
                       </div>
-                      <p className={cn("text-[10px] font-medium leading-relaxed opacity-70", form.packageId === p.id ? "text-white" : "")}>{p.description}</p>
-                      {form.packageId === p.id && <CheckCircle2 className="absolute top-6 right-6 w-6 h-6 text-white" />}
+                      <p className={cn(
+                        "line-clamp-3 text-[10px] font-medium leading-relaxed opacity-75 sm:text-[11px]",
+                        isSelected ? "text-white" : "text-muted-foreground"
+                      )}>
+                        {p.description}
+                      </p>
+                      {isSelected && (
+                        <CheckCircle2 className="absolute right-3 top-3 h-5 w-5 text-white sm:right-4 sm:top-4 sm:h-5 sm:w-5" />
+                      )}
                     </button>
                   );
                 })}
@@ -560,7 +577,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                         key={addon.id}
                         onClick={() => toggleAddOn(addon.id)}
                         className={cn(
-                          "p-8 rounded-[2.5rem] border-2 transition-all duration-700 cursor-pointer flex flex-col justify-between gap-6 group relative overflow-hidden",
+                          "p-8 !rounded-lg border-2 transition-all duration-700 cursor-pointer flex flex-col justify-between gap-6 group relative overflow-hidden",
                           isSelected 
                             ? "bg-primary text-primary-foreground border-primary shadow-3xl scale-[1.02]" 
                             : "bg-secondary/5 border-transparent hover:border-primary/20 shadow-xl"
@@ -589,7 +606,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                </div>
              )}
 
-             <div className="p-8 bg-primary/5 rounded-[3rem] border border-primary/20 flex gap-6 shadow-inner items-center">
+             <div className="p-8 bg-primary/5 !rounded-lg border border-primary/20 flex gap-6 shadow-inner items-center">
                 <Info className="w-10 h-10 text-primary shrink-0 opacity-40" />
                 <div className="space-y-1">
                    <p className="text-xs font-black uppercase tracking-widest text-primary">Technical Sync Active</p>
@@ -623,7 +640,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                       key={opt.id}
                       onClick={() => setForm({...form, brandingStatus: opt.id})}
                       className={cn(
-                        "p-8 rounded-[2rem] border-2 transition-all duration-300 text-center space-y-4 group",
+                        "p-8 !rounded-lg border-2 transition-all duration-300 text-center space-y-4 group",
                         form.brandingStatus === opt.id ? "bg-primary/5 border-primary shadow-xl" : "bg-secondary/5 border-transparent hover:border-primary/20"
                       )}
                      >
@@ -640,7 +657,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
              {(form.brandingStatus === 'ready' || form.brandingStatus === 'partial') && (
                <div className="space-y-4 animate-fade-in-up">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Current Brand Identity (Logo)</Label>
-                  <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 rounded-[2.5rem] border border-border/50">
+                  <div className="flex flex-col sm:flex-row items-center gap-8 p-8 bg-secondary/5 !rounded-lg border border-border/50">
                     <div className="relative group/logo shrink-0">
                        <div className="w-24 h-24 rounded-2xl bg-background border-2 border-border/50 flex items-center justify-center overflow-hidden shadow-inner relative transition-all duration-500 group-hover:scale-105">
                           {form.logo ? (
@@ -681,7 +698,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Mission Requirements (Mandatory)</Label>
                <Textarea 
                 placeholder="Describe your technical objectives and specific requirements..." 
-                className="min-h-[180px] rounded-[2rem] p-8 text-sm font-medium leading-relaxed bg-secondary/10 border-border/50"
+                className="min-h-[180px] !rounded-lg p-8 text-sm font-medium leading-relaxed bg-secondary/10 border-border/50"
                 value={form.requirements}
                 onChange={e => setForm({...form, requirements: e.target.value})}
                />
@@ -724,7 +741,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                 <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Reference Links (Inspiration)</Label>
                 <Textarea 
                  placeholder="List any competitor nodes or visual inspirations..." 
-                 className="min-h-[120px] rounded-[2rem] p-6 text-sm font-medium bg-secondary/10"
+                 className="min-h-[120px] !rounded-lg p-6 text-sm font-medium bg-secondary/10"
                  value={form.referenceLinks}
                  onChange={e => setForm({...form, referenceLinks: e.target.value})}
                 />
@@ -734,7 +751,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                  <Label className="text-[10px] font-black uppercase tracking-widest text-primary ml-1">Binary Artifacts (File Uploads)</Label>
                  <div 
                   onClick={() => artifactInputRef.current?.click()}
-                  className="p-12 border-2 border-dashed border-border/50 rounded-[3rem] bg-secondary/5 text-center space-y-6 group hover:border-primary/40 transition-all duration-500 cursor-pointer relative overflow-hidden"
+                  className="p-12 border-2 border-dashed border-border/50 !rounded-lg bg-secondary/5 text-center space-y-6 group hover:border-primary/40 transition-all duration-500 cursor-pointer relative overflow-hidden"
                  >
                     {isProcessing === 'artifact_upload' && (
                       <div className="absolute inset-0 bg-background/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4 z-20">
@@ -776,16 +793,16 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         )}
 
         {step === 8 && (
-           <div className="space-y-12 animate-fade-in-up">
-              <div className="space-y-10">
+           <div className="space-y-8 animate-fade-in-up">
+              <div className="space-y-6">
                 <h3 className="text-2xl font-black uppercase tracking-tight flex items-center gap-3">
                    <FileSearch className="w-7 h-7 text-primary" /> Technical Review Audit
                 </h3>
                 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                    <div className="lg:col-span-2 space-y-8">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                        <Card className="border-none bg-secondary/10 p-4 sm:p-5 !rounded-lg space-y-3">
                            <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
                               <User className="w-3 h-3" /> Identity Hub
                            </h4>
@@ -795,7 +812,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                               <p className="text-xs font-bold text-muted-foreground">{form.phone}</p>
                            </div>
                         </Card>
-                        <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
+                        <Card className="border-none bg-secondary/10 p-4 sm:p-5 !rounded-lg space-y-3">
                            <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
                               <Zap className="w-3 h-3" /> Technical Path
                            </h4>
@@ -810,7 +827,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                         </Card>
                       </div>
 
-                      <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
+                      <Card className="border-none bg-secondary/10 p-4 sm:p-5 !rounded-lg space-y-3">
                         <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
                            <Target className="w-3 h-3" /> Mission Parameters
                         </h4>
@@ -832,8 +849,8 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                         </div>
                       </Card>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                        <Card className="border-none bg-secondary/10 p-4 sm:p-5 !rounded-lg space-y-3">
                            <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
                               <PlusCircle className="w-3 h-3" /> Enhancement Mesh
                            </h4>
@@ -846,7 +863,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                               )) : <p className="text-[10px] italic opacity-40 font-bold">No enhancements selected.</p>}
                            </div>
                         </Card>
-                        <Card className="border-none bg-secondary/10 p-6 rounded-[2rem] space-y-4">
+                        <Card className="border-none bg-secondary/10 p-4 sm:p-5 !rounded-lg space-y-3">
                            <h4 className="text-[10px] font-black uppercase tracking-widest text-primary border-b border-primary/10 pb-2 flex items-center gap-2">
                               <FileCheck className="w-3 h-3" /> Artifact Registry
                            </h4>
@@ -863,7 +880,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                    </div>
 
                    <div className="space-y-8">
-                      <Card className="border-none bg-primary text-primary-foreground p-8 rounded-[3rem] shadow-3xl shadow-primary/20 space-y-6">
+                      <Card className="border-none bg-primary text-primary-foreground p-5 sm:p-6 !rounded-lg shadow-3xl shadow-primary/20 space-y-6">
                          <h4 className="text-xl font-black uppercase tracking-[0.25em] border-b border-white/20 pb-4">Capital Ledger</h4>
                          <div className="space-y-3">
                             <div className="flex justify-between items-center text-[10px] font-bold opacity-60 uppercase tracking-widest">
@@ -885,7 +902,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                             </div>
                          </div>
                          <div className="pt-6 border-t border-white/20">
-                            <div className="p-4 bg-white/10 rounded-2xl border border-white/20 flex items-center justify-between">
+                            <div className="p-3 sm:p-4 bg-white/10 !rounded-lg border border-white/20 flex items-center justify-between">
                                <div>
                                   <p className="text-[9px] font-black uppercase opacity-60">Priority Deposit</p>
                                   <p className="text-xl font-black">{selectedCurrency} {financialSummary.deposit.toLocaleString()}</p>
@@ -896,7 +913,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                       </Card>
 
                       <div 
-                        className="flex items-center gap-4 p-6 bg-background rounded-3xl border-2 border-primary/40 hover:border-primary shadow-2xl transition-all cursor-pointer group"
+                        className="flex items-center gap-4 p-6 bg-background !rounded-lg border-2 border-primary/40 hover:border-primary shadow-2xl transition-all cursor-pointer group"
                         onClick={() => setForm((f: any) => ({...f, advancePayment: !f.advancePayment}))}
                       >
                           <Checkbox checked={form.advancePayment} onCheckedChange={(c) => setForm((f: any) => ({...f, advancePayment: c === true}))} className="h-6 w-6" />
@@ -916,31 +933,44 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
                       <p className="text-sm font-medium text-muted-foreground">Please establish a secure consent handshake for each technical protocol.</p>
                    </div>
 
-                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                       {[
                         { key: 'agreement', label: 'Service Agreement', slug: 'master-service-agreement' },
                         { key: 'privacy', label: 'Privacy Policy', slug: 'privacy-policy' },
                         { key: 'terms', label: 'Terms & Conditions', slug: 'terms-of-service' },
                         { key: 'cookies', label: 'Cookie Policy', slug: 'cookie-policy' }
                       ].map((policy) => (
-                        <div key={policy.key} className="p-6 bg-secondary/10 rounded-[2rem] border border-border/50 flex items-start gap-5 hover:bg-background transition-all group">
-                           <Checkbox 
-                              id={`consent-${policy.key}`} 
-                              checked={form.consent[policy.key]} 
-                              onCheckedChange={(c) => setForm({...form, consent: {...form.consent, [policy.key]: c === true}})}
-                              className="mt-1"
-                           />
-                           <div className="space-y-2">
-                              <Label htmlFor={`consent-${policy.key}`} className="text-xs font-black uppercase tracking-widest cursor-pointer leading-tight block">
-                                 Consent to {policy.label}
-                              </Label>
-                              <Link 
-                                href={`/legal/${policy.slug}`} 
-                                target="_blank"
-                                className="text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1.5"
-                                onClick={(e) => e.stopPropagation()}
+                        <div key={policy.key} className="p-4 sm:p-5 bg-secondary/10 !rounded-lg border border-border/50 flex items-start gap-3 hover:bg-background transition-colors group">
+                           <div className="min-w-0 flex-1 space-y-2">
+                              <button
+                                type="button"
+                                role="checkbox"
+                                aria-checked={form.consent[policy.key] === true}
+                                onClick={() => setForm((prev: any) => ({
+                                  ...prev,
+                                  consent: { ...prev.consent, [policy.key]: !prev.consent[policy.key] }
+                                }))}
+                                className="flex w-full items-start gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-sm"
                               >
-                                 Open Discovery Node <ExternalLink className="w-2.5 h-2.5" />
+                                <span className={cn(
+                                  "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border-2 transition-colors",
+                                  form.consent[policy.key] === true
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : "border-primary bg-background text-transparent"
+                                )}>
+                                  <Check className="h-3.5 w-3.5" />
+                                </span>
+                                <span className="text-xs font-black uppercase tracking-widest leading-tight">
+                                  Consent to {policy.label}
+                                </span>
+                              </button>
+                              <Link
+                                href={`/legal/${policy.slug}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="ml-8 text-[9px] font-black uppercase text-primary hover:underline flex items-center gap-1.5"
+                              >
+                                Open Discovery Node <ExternalLink className="w-2.5 h-2.5" />
                               </Link>
                            </div>
                         </div>
@@ -957,7 +987,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
         )}
       </div>
 
-      <footer className={cn("pt-10 border-t border-border/10 flex flex-col sm:flex-row justify-between items-center gap-8 shrink-0", isModal ? "" : "p-10 bg-secondary/5 rounded-[4rem]")}>
+      <footer className={cn("pt-10 border-t border-border/10 flex flex-col sm:flex-row justify-between items-center gap-8 shrink-0", isModal ? "" : "p-10 bg-secondary/5 !rounded-lg")}>
         <div className="flex gap-4 w-full sm:w-auto">
           {step > 1 && (
             <Button variant="ghost" onClick={prevStep} className="flex-1 sm:flex-none gap-2 px-10 rounded-xl font-black uppercase text-[10px] tracking-widest h-14 transition-all">
@@ -983,7 +1013,7 @@ export function BookingWizard({ initialPackageId, isModal = false, onClose }: Bo
               Continue Mission <ChevronRight className="w-5 h-5" />
             </Button>
           ) : (
-            <Button onClick={handleFinalSubmit} disabled={!!isProcessing || !canProgress()} className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 rounded-[2rem] font-black uppercase text-sm tracking-widest shadow-[0_20px_50px_rgba(var(--primary),0.3)] bg-primary text-white">
+            <Button onClick={handleFinalSubmit} disabled={!!isProcessing || !canProgress()} className="w-full sm:w-auto gap-4 px-16 md:px-32 h-16 !rounded-lg font-black uppercase text-sm tracking-widest shadow-[0_20px_50px_rgba(var(--primary),0.3)] bg-primary text-white">
               {isProcessing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Rocket className="w-4 h-4 fill-current" />}
               Stabilize Mission
             </Button>

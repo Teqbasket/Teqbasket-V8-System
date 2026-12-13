@@ -1,3 +1,4 @@
+import 'server-only';
 
 import { authenticator } from 'otplib';
 import QRCode from 'qrcode';

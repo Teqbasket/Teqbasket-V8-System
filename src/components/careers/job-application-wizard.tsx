@@ -488,7 +488,7 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
                        </p>
                     </div>
 
-                    {screeningQuestions.map((q: VacancyQuestion, idx: number) => (
+                    {screeningQuestions.map((q: ScreeningQuestion, idx: number) => (
                       <div key={q.id} className="space-y-4 animate-fade-in-up" style={{ animationDelay: `${idx * 100}ms` }}>
                          <div className="flex items-center gap-3">
                             {renderFieldLabel(q.label, `screening-${q.id}`, q.helpText, q.required)}
@@ -785,7 +785,6 @@ export function JobApplicationWizard({ vacancy, onSuccess }: JobApplicationWizar
                 onClick={handleNext} 
                 className={cn(
                   "w-full sm:w-auto gap-4 px-16 md:px-24 h-16 rounded-2xl font-black uppercase text-xs tracking-widest shadow-2xl transition-all",
-                  !validateStep(step) && "opacity-50 grayscale cursor-not-allowed"
                 )}
               >
                 Continue Protocol <ChevronRight className="w-5 h-5" />

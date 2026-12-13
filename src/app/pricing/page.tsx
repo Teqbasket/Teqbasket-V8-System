@@ -74,6 +74,7 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCurrency } from '@/components/currency-context';
 import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
 import { where, orderBy } from 'firebase/firestore';
@@ -112,7 +113,9 @@ export default function PricingPage() {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [activeCategory, setActiveCategory] = useState('all');
   const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
+  const [selectedComparisonPackageId, setSelectedComparisonPackageId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [readMorePackage, setReadMorePackage] = useState<any>(null);
   
   const { selectedCurrency } = useCurrency();
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
@@ -176,8 +179,56 @@ export default function PricingPage() {
   }, [packages, activeCategory]);
 
   const comparePackages = useMemo(() => {
-    return filteredPackages.filter((pkg: any) => pkg.metadata?.showInComparison === true).slice(0, 4);
+    const selectedForComparison = filteredPackages.filter(
+      (pkg: any) => pkg.metadata?.showInComparison === true
+    );
+
+    // If no package is explicitly marked in Firestore, use the visible plans.
+    return (selectedForComparison.length > 0 ? selectedForComparison : filteredPackages).slice(0, 4);
   }, [filteredPackages]);
+
+  const selectedComparisonPackage = filteredPackages.find(
+    (pkg: any) => pkg.id === selectedComparisonPackageId
+  ) || null;
+
+  const comparisonDisplayPackages = useMemo(() => {
+    if (!selectedComparisonPackage) return [];
+    const otherPackages = comparePackages.filter((pkg: any) => pkg.id !== selectedComparisonPackage.id);
+    return [selectedComparisonPackage, ...otherPackages].slice(0, 4);
+  }, [selectedComparisonPackage, comparePackages]);
+
+  const comparisonRows = useMemo(() => {
+    const metricRows = COMPARISON_FEATURES
+      .filter((feature) => comparisonDisplayPackages.some((pkg: any) => {
+        const metrics = pkg.metadata?.comparisonMetrics;
+        return metrics?.[feature.key] !== undefined && metrics?.[feature.key] !== null;
+      }))
+      .map((feature) => ({ ...feature, rowType: 'metric' }));
+
+    const packageFeatures = Array.from(new Set(
+      comparisonDisplayPackages.flatMap((pkg: any) =>
+        billingCycle === 'yearly' && Array.isArray(pkg.metadata?.yearlyFeatures) && pkg.metadata.yearlyFeatures.length > 0
+          ? pkg.metadata.yearlyFeatures
+          : (Array.isArray(pkg.metadata?.features) ? pkg.metadata.features : [])
+      ).filter((feature: unknown) => typeof feature === 'string' && feature.trim().length > 0)
+    )).slice(0, 16);
+
+    const featureRows = packageFeatures.map((feature) => ({
+      label: feature,
+      key: `package-feature-${feature}`,
+      type: 'boolean',
+      rowType: 'package-feature',
+    }));
+
+    return [...metricRows, ...featureRows];
+  }, [comparisonDisplayPackages, billingCycle]);
+
+  const handleComparePackage = (packageId: string) => {
+    setSelectedComparisonPackageId(packageId);
+    window.requestAnimationFrame(() => {
+      document.getElementById('compare-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
 
   const handleSelect = (id: string) => {
     setSelectedPackageId(id);
@@ -308,7 +359,7 @@ export default function PricingPage() {
                     role="tablist"
                   >
                     <button 
-                      onClick={() => { setActiveCategory('all'); setSelectedPackageId(null); }}
+                      onClick={() => { setActiveCategory('all'); setSelectedPackageId(null); setSelectedComparisonPackageId(null); }}
                       className={cn(
                         "snap-center px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-500 flex items-center gap-2 shrink-0 border-2",
                         activeCategory === 'all' 
@@ -322,7 +373,7 @@ export default function PricingPage() {
                     {categories.map((cat: any) => (
                       <button 
                         key={cat.id}
-                        onClick={() => { setActiveCategory(cat.id); setSelectedPackageId(null); }}
+                        onClick={() => { setActiveCategory(cat.id); setSelectedPackageId(null); setSelectedComparisonPackageId(null); }}
                         className={cn(
                           "snap-center px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-500 flex items-center gap-2 shrink-0 border-2",
                           activeCategory === cat.id 
@@ -374,74 +425,128 @@ export default function PricingPage() {
                   <p className="text-sm font-black uppercase tracking-widest">No plans found in this category.</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8 items-stretch">
-                  {filteredPackages.map((pkg: any, i: number) => {
+                <>
+                <p className="mb-2 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground sm:hidden">
+                  <ChevronLeft className="h-3 w-3" /> Swipe to view plans <ChevronRight className="h-3 w-3" />
+                </p>
+                <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth overscroll-x-contain px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 xl:grid-cols-4 items-stretch">
+                  {filteredPackages.map((pkg: any) => {
                     const meta = pkg.metadata || {};
-                    const isPopular = meta.isPopular;
-                    const price = billingCycle === 'monthly' ? (meta.monthlyPrice || meta.basePrice) : (meta.yearlyPrice || 'Custom');
+                    const isPopular = Boolean(meta.isPopular);
+                    const price = billingCycle === 'monthly'
+                      ? (meta.monthlyPrice || meta.basePrice || 'Custom')
+                      : (meta.yearlyPrice || 'Custom');
                     const Icon = ICON_MAP[pkg.icon] || Briefcase;
-                    const activeFeatures = billingCycle === 'yearly' && meta.yearlyFeatures?.length > 0 ? meta.yearlyFeatures : (meta.features || []);
+                    const activeFeatures = billingCycle === 'yearly' && meta.yearlyFeatures?.length
+                      ? meta.yearlyFeatures
+                      : (meta.features || []);
 
                     return (
                       <Card key={pkg.id} className={cn(
-                        "group p-0 overflow-hidden flex flex-col h-full border-border/40 hover:border-primary/40 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl",
-                        isPopular ? "border-primary lg:scale-[1.05] z-10 shadow-primary/10 bg-[#082A52] text-white" : ""
-                      )}>
-                        <CardHeader className="p-8 md:p-10 pb-4 space-y-6">
-                            <div className="flex justify-between items-start">
-                              <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner border", isPopular ? "bg-white/10 border-white/20" : "bg-primary/5 border-primary/10 text-primary")}>
-                                  <Icon className={cn("w-6 h-6", isPopular ? "text-white" : "text-primary")} />
-                              </div>
-                              {isPopular && <Badge variant="info" className="bg-apn-cyan text-white border-none font-black text-[7px] px-3 uppercase tracking-tighter h-6">Most Popular</Badge>}
+                        "group relative flex h-full min-h-[470px] w-[82vw] max-w-[320px] shrink-0 snap-center flex-col overflow-visible rounded-lg border bg-card shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-auto sm:max-w-none sm:shrink",
+                        isPopular
+                          ? "z-10 border-primary/70 bg-[#0b2d52] text-white shadow-primary/15"
+                          : "border-border/60 hover:border-primary/40"
+                      )} style={{ borderRadius: "8px" }}>
+                        {isPopular && (
+                          <Badge className="absolute -top-3 left-5 z-20 rounded-full border-2 border-background bg-amber-400 px-3 py-1 text-[9px] font-black uppercase tracking-wider text-slate-950 shadow-md">
+                            <Star className="mr-1 h-3 w-3 fill-current" /> Most Popular
+                          </Badge>
+                        )}
+
+                        <CardHeader className="space-y-3 p-5 pb-3 md:p-6 md:pb-3">
+                          <div className="flex items-center justify-between">
+                            <div className={cn(
+                              "flex h-10 w-10 items-center justify-center rounded-xl border",
+                              isPopular ? "border-white/20 bg-white/10" : "border-primary/10 bg-primary/5"
+                            )}>
+                              <Icon className={cn("h-5 w-5", isPopular ? "text-cyan-300" : "text-primary")} />
                             </div>
-                            <div className="space-y-1">
-                              <h3 className={cn("text-2xl font-black uppercase tracking-tight", isPopular ? "text-white" : "text-foreground")}>{pkg.title}</h3>
-                              <p className={cn("text-[10px] font-medium leading-relaxed", isPopular ? "text-white/60" : "text-muted-foreground")}>{pkg.description}</p>
-                            </div>
+                          </div>
+                          <div className="space-y-1.5">
+                            <h3 className={cn(
+                              "text-xl font-black uppercase leading-tight tracking-tight",
+                              isPopular ? "text-white" : "text-foreground"
+                            )}>{pkg.title}</h3>
+                            <p className={cn(
+                              "line-clamp-3 text-xs font-medium leading-relaxed",
+                              isPopular ? "text-white/70" : "text-muted-foreground"
+                            )}>{pkg.description}</p>
+                          </div>
                         </CardHeader>
-                        <CardContent className="p-8 md:p-10 pt-0 flex-1 flex flex-col">
-                            <div className="mb-8">
-                              <div className="flex items-baseline gap-1">
-                                  <span className={cn("text-3xl font-black", isPopular ? "text-apn-lime" : "text-primary")}>$</span>
-                                  <span className="text-5xl font-black tracking-tighter font-headline leading-none">{price}</span>
-                                  {price !== 'Custom' && (
-                                    <span className={cn("text-[10px] font-black uppercase opacity-60 ml-2", isPopular ? "text-white" : "text-muted-foreground")}>
-                                      /{billingCycle === 'monthly' ? 'mo' : 'yr'}
-                                    </span>
-                                  )}
-                              </div>
-                            </div>
 
-                            <div className="space-y-4 flex-1">
-                              {activeFeatures.map((feat: string, j: number) => (
-                                <div key={j} className="flex items-start gap-3">
-                                  <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", isPopular ? "text-apn-lime" : "text-primary")} />
-                                  <span className={cn("text-[10px] font-bold uppercase tracking-widest", isPopular ? "text-white/90" : "text-foreground/80")}>{feat}</span>
-                                </div>
-                              ))}
-                            </div>
+                        <CardContent className="flex flex-1 flex-col p-5 pt-0 md:p-6 md:pt-0">
+                          <div className="mb-5 flex items-baseline gap-1">
+                            <span className={cn("text-2xl font-black", isPopular ? "text-amber-300" : "text-primary")}>$</span>
+                            <span className="font-headline text-4xl font-black leading-none tracking-tighter">{price}</span>
+                            {price !== 'Custom' && (
+                              <span className={cn(
+                                "ml-1 text-[10px] font-bold uppercase opacity-70",
+                                isPopular ? "text-white" : "text-muted-foreground"
+                              )}>/{billingCycle === 'monthly' ? 'mo' : 'yr'}</span>
+                            )}
+                          </div>
 
-                            <div className="pt-10 mt-auto">
-                              <Button 
-                                onClick={() => handleSelect(pkg.id)}
+                          <ul className="flex-1 space-y-2.5">
+                            {activeFeatures.slice(0, 8).map((feature: string, index: number) => (
+                              <li key={`${index}-${feature}`} className="flex items-start gap-2.5">
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                                <span className={cn(
+                                  "text-xs font-medium leading-snug",
+                                  isPopular ? "text-white/90" : "text-foreground/85"
+                                )}>{feature}</span>
+                              </li>
+                            ))}
+                          </ul>
+
+                          <div className="mt-auto space-y-1.5 pt-5">
+                            <Button
+                              onClick={() => handleSelect(pkg.id)}
+                              className={cn(
+                                "h-10 w-full rounded-xl text-[10px] font-black uppercase tracking-widest shadow-md",
+                                isPopular && "bg-amber-400 text-slate-950 hover:bg-amber-300"
+                              )}
+                            >
+                              Book Now <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                            </Button>
+                            <div className="flex items-center justify-center gap-1">
+                              <Button
+                                type="button"
+                                variant="link"
+                                size="sm"
+                                onClick={() => setReadMorePackage({ ...pkg, activeFeatures })}
                                 className={cn(
-                                  "w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest gap-2 transition-all shadow-xl",
-                                  isPopular ? "bg-apn-cyan hover:bg-white hover:text-primary" : ""
+                                  "h-8 flex-1 px-1 text-[9px] font-black uppercase tracking-wide",
+                                  isPopular ? "text-amber-300 hover:text-amber-200" : "text-primary"
                                 )}
                               >
-                                  {meta.ctaText || 'Initialize Discovery'} <ArrowRight className="w-3.5 h-3.5" />
+                                Read More <ChevronRight className="ml-1 h-3 w-3" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="link"
+                                size="sm"
+                                onClick={() => handleComparePackage(pkg.id)}
+                                className={cn(
+                                  "h-8 flex-1 px-1 text-[9px] font-black uppercase tracking-wide",
+                                  isPopular ? "text-amber-300 hover:text-amber-200" : "text-primary"
+                                )}
+                              >
+                                Compare Plans <ChevronRight className="ml-1 h-3 w-3" />
                               </Button>
                             </div>
+                          </div>
                         </CardContent>
                       </Card>
                     );
                   })}
                 </div>
+                </>
               )}
            </div>
         </section>
 
-        <section className="py-12 px-6">
+        <section id="compare-plans" className="scroll-mt-24 py-12 px-6">
            <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10">
               <div className="lg:col-span-8">
                  <Card className="border-none glass-card overflow-hidden h-full flex flex-col rounded-[2.5rem]">
@@ -461,32 +566,67 @@ export default function PricingPage() {
                              <Loader2 className="w-8 h-8 animate-spin text-primary" />
                              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Syncing Registry...</p>
                           </div>
-                        ) : comparePackages.length === 0 ? (
+                        ) : !selectedComparisonPackage ? (
+                          <div className="p-12 text-center space-y-3">
+                             <Layers className="w-10 h-10 mx-auto text-primary/50" />
+                             <p className="text-sm font-bold text-foreground">Choose a plan to compare</p>
+                             <p className="text-xs text-muted-foreground">Click “Compare Plans” on a pricing card to show its package details here.</p>
+                          </div>
+                        ) : comparisonDisplayPackages.length === 0 ? (
                           <div className="p-20 text-center space-y-4 opacity-40">
                              <FileSearch2 className="w-12 h-12 mx-auto" />
                              <p className="text-sm font-black uppercase tracking-widest">No comparison nodes resolved for this category.</p>
                           </div>
                         ) : (
+                          <>
+                          <div className="mx-5 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 md:mx-8">
+                            <div>
+                              <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Selected package</p>
+                              <p className="mt-1 text-sm font-bold text-foreground">{selectedComparisonPackage.title}</p>
+                            </div>
+                            <Badge variant="outline" className="font-mono text-[10px]">
+                              ID: {selectedComparisonPackage.id}
+                            </Badge>
+                          </div>
                           <Table className="min-w-[800px]">
                             <TableHeader>
                                <TableRow className="hover:bg-transparent bg-background/40">
                                   <TableHead className="w-[240px] pl-10 border-r">Features</TableHead>
-                                  {comparePackages.map((pkg: any) => (
-                                     <TableHead key={pkg.id} className="text-center uppercase font-black text-[10px] text-primary snap-center min-w-[150px]">
-                                        {pkg.title}
+                                  {comparisonDisplayPackages.map((pkg: any) => (
+                                     <TableHead key={pkg.id} className={cn(
+                                       "min-w-[150px] text-center text-[10px] font-black uppercase snap-center",
+                                       pkg.id === selectedComparisonPackageId ? "bg-primary/10 text-primary" : "text-muted-foreground"
+                                     )}>
+                                        <span className="block">{pkg.title}</span>
+                                        <span className="mt-1 block font-mono text-[8px] font-medium normal-case tracking-normal opacity-70">ID: {pkg.id}</span>
                                      </TableHead>
                                   ))}
                                </TableRow>
                             </TableHeader>
                             <TableBody>
-                               {COMPARISON_FEATURES.map((feat, i) => (
+                               {comparisonRows.map((feat, i) => (
                                  <TableRow key={i} className="group transition-all">
                                     <TableCell className="pl-10 text-[10px] font-bold uppercase tracking-widest text-foreground/80 border-r bg-secondary/5">{feat.label}</TableCell>
-                                    {comparePackages.map((pkg: any, j: number) => {
+                                    {comparisonDisplayPackages.map((pkg: any, j: number) => {
                                       const val = pkg.metadata?.comparisonMetrics?.[feat.key];
+                                      const packageFeatures = billingCycle === 'yearly' && Array.isArray(pkg.metadata?.yearlyFeatures) && pkg.metadata.yearlyFeatures.length > 0
+                                        ? pkg.metadata.yearlyFeatures
+                                        : (Array.isArray(pkg.metadata?.features) ? pkg.metadata.features : []);
+                                      const includesFeature = packageFeatures.some((item: string) =>
+                                        item.trim().toLowerCase() === feat.label.toLowerCase()
+                                      );
                                       return (
-                                        <TableCell key={`${i}-${j}`} className="text-center snap-center">
-                                          {feat.type === 'boolean' ? (
+                                        <TableCell key={`${i}-${j}`} className={cn(
+                                          "text-center snap-center",
+                                          pkg.id === selectedComparisonPackageId && "bg-primary/[0.04]"
+                                        )}>
+                                          {feat.rowType === 'package-feature' ? (
+                                            includesFeature ? (
+                                              <CheckCircle2 className="w-5 h-5 text-green-500 mx-auto" />
+                                            ) : (
+                                              <span className="text-muted-foreground/30 font-black">—</span>
+                                            )
+                                          ) : feat.type === 'boolean' ? (
                                             val === true ? (
                                               <CheckCircle2 className="w-5 h-5 text-green-500 mx-auto" />
                                             ) : (
@@ -502,6 +642,7 @@ export default function PricingPage() {
                                ))}
                             </TableBody>
                           </Table>
+                          </>
                         )}
                     </div>
                  </Card>
@@ -553,6 +694,58 @@ export default function PricingPage() {
            <p className="text-[10px] font-black uppercase tracking-[0.6em] text-foreground">APN-CAPITAL-REGISTRY • GLOBAL INVESTMENT MESH</p>
         </div>
       </main>
+
+      <Dialog open={!!readMorePackage} onOpenChange={(open) => !open && setReadMorePackage(null)}>
+        <DialogContent className="max-h-[85vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl">
+          {readMorePackage && (
+            <>
+              <DialogHeader className="text-left">
+                {readMorePackage.metadata?.isPopular && (
+                  <Badge className="mb-2 w-fit bg-amber-400 text-slate-950">
+                    <Star className="mr-1 h-3 w-3 fill-current" /> Most Popular
+                  </Badge>
+                )}
+                <DialogTitle className="text-2xl font-black uppercase leading-tight">{readMorePackage.title}</DialogTitle>
+                <DialogDescription className="text-sm leading-relaxed">{readMorePackage.description}</DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-5 py-2">
+                <div className="flex items-baseline gap-1 border-b border-border/50 pb-4">
+                  <span className="text-3xl font-black text-primary">$</span>
+                  <span className="text-4xl font-black tracking-tight">
+                    {billingCycle === 'monthly'
+                      ? (readMorePackage.metadata?.monthlyPrice || readMorePackage.metadata?.basePrice || 'Custom')
+                      : (readMorePackage.metadata?.yearlyPrice || 'Custom')}
+                  </span>
+                  <span className="text-xs text-muted-foreground">/{billingCycle === 'monthly' ? 'mo' : 'yr'}</span>
+                </div>
+                <div>
+                  <h4 className="mb-3 text-xs font-black uppercase tracking-wider text-muted-foreground">Included features</h4>
+                  <ul className="space-y-3">
+                    {(readMorePackage.activeFeatures || readMorePackage.metadata?.features || []).map((feature: string, index: number) => (
+                      <li key={`${index}-${feature}`} className="flex items-start gap-2.5 text-sm leading-relaxed">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <DialogFooter className="gap-2 sm:justify-start">
+                <Button onClick={() => {
+                  const packageId = readMorePackage.id;
+                  setReadMorePackage(null);
+                  handleSelect(packageId);
+                }}>
+                  Book Now <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setReadMorePackage(null)}>Close</Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <BookingModal 
         isOpen={isModalOpen} 
