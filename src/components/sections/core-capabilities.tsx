@@ -30,8 +30,9 @@ import {
   Settings2,
   Database,
   ArrowRight,
-  Info,
-  CheckCircle2
+  ChevronLeft,
+  ChevronRight,
+  Info
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQueryMesh } from '@/hooks/use-db-client';
@@ -39,7 +40,6 @@ import { where, orderBy } from 'firebase/firestore';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   Tooltip,
   TooltipContent,
@@ -63,6 +63,14 @@ const ICON_MAP: Record<string, any> = {
   MessageSquare, FileText, Zap, Target, Code, Settings2, Database
 };
 
+const CARD_TONES = [
+  { border: 'border-b-cyan-500', icon: 'text-cyan-700 dark:text-cyan-300', iconBg: 'bg-cyan-50 dark:bg-cyan-400/10', iconBorder: 'border-cyan-200 dark:border-cyan-400/20' },
+  { border: 'border-b-blue-500', icon: 'text-blue-700 dark:text-blue-300', iconBg: 'bg-blue-50 dark:bg-blue-400/10', iconBorder: 'border-blue-200 dark:border-blue-400/20' },
+  { border: 'border-b-violet-500', icon: 'text-violet-700 dark:text-violet-300', iconBg: 'bg-violet-50 dark:bg-violet-400/10', iconBorder: 'border-violet-200 dark:border-violet-400/20' },
+  { border: 'border-b-amber-500', icon: 'text-amber-700 dark:text-amber-300', iconBg: 'bg-amber-50 dark:bg-amber-400/10', iconBorder: 'border-amber-200 dark:border-amber-400/20' },
+  { border: 'border-b-emerald-500', icon: 'text-emerald-700 dark:text-emerald-300', iconBg: 'bg-emerald-50 dark:bg-emerald-400/10', iconBorder: 'border-emerald-200 dark:border-emerald-400/20' },
+];
+
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
@@ -83,6 +91,8 @@ const cardVariants: Variants = {
 };
 
 export function CoreCapabilities() {
+  const [page, setPage] = React.useState(0);
+  const [pageSize, setPageSize] = React.useState(4);
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
@@ -99,6 +109,21 @@ export function CoreCapabilities() {
     serviceConstraints,
     10 
   );
+
+  // Keep the service grid to two rows across desktop, tablet, and mobile sizes.
+  React.useEffect(() => {
+    const updatePageSize = () => {
+      const width = window.innerWidth;
+      setPageSize(width >= 1024 ? 10 : width >= 640 ? 6 : 4);
+    };
+    updatePageSize();
+    window.addEventListener('resize', updatePageSize);
+    return () => window.removeEventListener('resize', updatePageSize);
+  }, []);
+
+  React.useEffect(() => {
+    setPage(0);
+  }, [pageSize, services.length]);
 
   const renderDiagnosticPanel = (err: any) => {
     if (!err || !isStaffMember) return null;
@@ -131,13 +156,38 @@ export function CoreCapabilities() {
   };
 
   return (
-    <section className="py-20 relative overflow-hidden bg-background" id="solutions">
-      <div className="max-w-7xl mx-auto px-6">
+    <section className="relative overflow-hidden bg-background py-16" id="solutions">
+      <div className="mx-auto max-w-7xl px-5 sm:px-6">
         
-        <div className="text-center space-y-4 mb-16 animate-fade-in-up">
-           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none font-headline text-gradient">
-              Our Solutions: What we do
+        <style jsx>{`
+          .apn-capabilities-title {
+            background-image: linear-gradient(100deg, #0f9f87 0%, #15966b 48%, #80b943 100%);
+            background-size: 220% 100%;
+            background-position: 0% 50%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: apn-capabilities-gradient 7s ease-in-out infinite alternate;
+          }
+          @keyframes apn-capabilities-gradient {
+            from { background-position: 0% 50%; }
+            to { background-position: 100% 50%; }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .apn-capabilities-title { animation: none; }
+          }
+        `}</style>
+
+        <div className="mb-10 space-y-3 text-center animate-fade-in-up sm:mb-12">
+           <p className="text-[10px] font-black uppercase tracking-[0.28em] text-primary">
+              APN WEBWORKS · OUR SERVICES
+           </p>
+           <h2 className="apn-capabilities-title text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-tight font-headline">
+              APN WebWorks Core Capabilities
            </h2>
+           <p className="mx-auto max-w-3xl text-sm font-medium leading-relaxed text-muted-foreground sm:text-base">
+              End-to-end digital services to plan, build, and grow what’s next for your business.
+           </p>
         </div>
 
         {loading ? (
@@ -161,15 +211,15 @@ export function CoreCapabilities() {
         ) : (
           <TooltipProvider delayDuration={200}>
             <motion.div 
-              className="grid grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6"
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 lg:gap-5"
               variants={containerVariants}
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true, margin: "-100px" }}
             >
-              {services.map((item, idx) => {
+              {services.slice(page * pageSize, (page + 1) * pageSize).map((item, index) => {
                 const IconComp = ICON_MAP[item.icon || 'Zap'] || Zap;
-                const borderColorClass = idx % 2 === 0 ? "border-t-[hsl(var(--apn-lime))]" : "border-t-[hsl(var(--apn-yellow))]";
+                const tone = CARD_TONES[(page * pageSize + index) % CARD_TONES.length];
                 
                 // SYNTHESIZE APN ORCHESTRATION NARRATIVE
                 const apnUsageDraft = item.metadata?.apnUsage || "We deliver dependable technical solutions focused on your specific operational scale and long-term growth.";
@@ -178,36 +228,40 @@ export function CoreCapabilities() {
                   <motion.div
                     key={item.id}
                     variants={cardVariants}
-                    className="h-full relative"
+                    className="relative h-full"
                   >
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Link href={`/services/${item.slug}`} className="block h-full group outline-none">
                           <div className={cn(
-                            "relative h-full p-5 bg-card border border-border/40 border-t-4 rounded-[16px] flex flex-col items-start text-left gap-4 transition-all duration-500",
-                            borderColorClass,
-                            "hover:shadow-2xl hover:-translate-y-1 shadow-lg dark:shadow-none"
+                            "relative flex h-full min-h-[258px] flex-col items-start gap-3 overflow-hidden rounded-[10px] border border-slate-200 border-b-4 bg-white p-3.5 text-left shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:shadow-lg dark:shadow-black/20 sm:p-4",
+                            tone.border
                           )}>
-                            <div className="p-3 bg-secondary/10 rounded-[12px] group-hover:bg-primary/5 transition-colors shrink-0">
-                              <IconComp className="w-7 h-7 text-primary stroke-[1.5]" />
+                            <div className="absolute right-3 top-3 flex flex-col items-center text-slate-500 dark:text-cyan-300" aria-label="APN WebWorks">
+                              <span className="text-[11px] font-black leading-none tracking-tight">APN</span>
+                              <span className="mt-0.5 text-[5px] font-black uppercase leading-none tracking-[0.08em]">WEBWORKS</span>
                             </div>
 
-                            <div className="space-y-2 flex-1 overflow-hidden">
+                            <div className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-[8px] border transition-colors", tone.iconBg, tone.iconBorder)}>
+                              <IconComp className={cn("h-6 w-6 stroke-[1.5]", tone.icon)} />
+                            </div>
+
+                            <div className="flex w-full flex-1 flex-col gap-2 overflow-hidden">
                               <div className="flex justify-between items-start">
-                                <h3 className="text-xs md:text-sm font-black uppercase tracking-tight text-foreground leading-tight font-headline group-hover:text-primary transition-colors">
+                                <h3 className="line-clamp-2 text-xs font-black uppercase tracking-tight text-slate-900 leading-tight font-headline transition-colors group-hover:text-cyan-700 dark:text-slate-100 dark:group-hover:text-cyan-300 sm:text-sm">
                                   {item.title}
                                 </h3>
-                                <Info className="w-3.5 h-3.5 text-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-0.5" />
+                                <Info className={cn("mt-0.5 h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100", tone.icon)} />
                               </div>
-                              <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-80">
+                              <p className="line-clamp-2 text-[10px] font-medium leading-relaxed text-slate-600 dark:text-slate-300 sm:text-[11px]">
                                 {item.description}
                               </p>
                             </div>
 
-                            <div className="mt-auto w-full pt-3 border-t border-border/10">
-                              <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-primary">
-                                DISCOVER <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
-                              </div>
+                            <div className="mt-auto w-full border-t border-slate-200 pt-3 dark:border-slate-700">
+                              <span className="inline-flex h-8 items-center gap-2 rounded-[6px] bg-primary px-3 text-[8px] font-black uppercase tracking-[0.14em] text-primary-foreground shadow-sm transition-transform group-hover:translate-x-0.5">
+                                DISCOVER <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                              </span>
                             </div>
                           </div>
                         </Link>
@@ -257,6 +311,33 @@ export function CoreCapabilities() {
                 );
               })}
             </motion.div>
+            {services.length > pageSize && (
+              <div className="mt-5 flex items-center justify-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label="Previous services"
+                  disabled={page === 0}
+                  onClick={() => setPage((current) => Math.max(0, current - 1))}
+                  className="h-9 w-9 rounded-[8px] border-border p-0 text-foreground transition hover:border-primary/40 hover:text-primary disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="min-w-14 text-center text-[10px] font-bold tracking-wider text-muted-foreground">
+                  {page + 1} / {Math.ceil(services.length / pageSize)}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label="Next services"
+                  disabled={(page + 1) * pageSize >= services.length}
+                  onClick={() => setPage((current) => Math.min(Math.ceil(services.length / pageSize) - 1, current + 1))}
+                  className="h-9 w-9 rounded-[8px] border-border p-0 text-foreground transition hover:border-primary/40 hover:text-primary disabled:opacity-40"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
           </TooltipProvider>
         )}
       </div>

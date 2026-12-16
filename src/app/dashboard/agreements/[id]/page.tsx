@@ -5,28 +5,21 @@ import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
   Printer, 
-  Mail, 
   Cpu, 
   Loader2, 
   ShieldCheck,
   CheckCircle2,
   FileSignature,
   Download,
-  Info,
-  ChevronRight,
   FileText,
-  X,
-  AlertCircle,
   AlertTriangle,
-  History,
-  Lock,
-  Globe,
   PenTool,
-  RotateCcw
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import Image from 'next/image';
 import { useDocMesh } from '@/hooks/use-db-client';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -69,6 +62,7 @@ export default function AgreementDocument() {
   const [isDeclineDialogOpen, setIsDeclineDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [readiness, setReadiness] = useState<{ ready: boolean; missing: string[] } | null>(null);
+  const [zoomLevel, setZoomLevel] = useState(100);
   
   const [signatureForm, setSignaturePayload] = useState({
     name: '',
@@ -96,6 +90,9 @@ export default function AgreementDocument() {
   }, [agreement, user]);
 
   const handlePrint = () => window.print();
+  const changeZoom = (amount: number) => {
+    setZoomLevel((current) => Math.min(140, Math.max(55, current + amount)));
+  };
 
   const handleSign = async () => {
     if (!user || !signatureForm.consent || !signatureForm.name) return;
@@ -169,7 +166,38 @@ export default function AgreementDocument() {
   const isCompleted = agreement.status === 'COMPLETED';
 
   return (
-    <div className="space-y-12 pb-32">
+    <div className="min-h-screen space-y-8 bg-slate-100 pb-16 text-slate-900 dark:bg-slate-950 dark:text-slate-100 print:min-h-0 print:space-y-0 print:bg-white print:p-0 print:text-black">
+      <style jsx global>{`
+        @page { size: A4 portrait; margin: 0; }
+        @media print {
+          html, body { width: 210mm !important; min-width: 0 !important; background: #fff !important; }
+          body * { visibility: hidden !important; }
+          #agreement-print-root, #agreement-print-root * { visibility: visible !important; }
+          #agreement-print-root {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 210mm !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            zoom: 1 !important;
+          }
+          #agreement-print-root .agreement-paper {
+            width: 210mm !important;
+            min-height: 297mm !important;
+            margin: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            background: #fff !important;
+            color: #111827 !important;
+          }
+          #agreement-print-root .agreement-paper * { color-adjust: exact; -webkit-print-color-adjust: exact; }
+          .agreement-no-break { break-inside: avoid; page-break-inside: avoid; }
+        }
+      `}</style>
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 print:hidden">
         <div className="space-y-2">
           <button 
@@ -221,10 +249,45 @@ export default function AgreementDocument() {
         </Card>
       )}
 
-      {/* A4 PORTRAIT MESH */}
-      <div className="max-w-[842px] mx-auto print:max-w-none" ref={printRef}>
-        <Card className="border-none glass-card shadow-2xl rounded-[3rem] overflow-hidden print:shadow-none print:border-none print:rounded-none print:bg-white print:text-black">
-          <CardContent className="p-12 md:p-16 lg:p-20 space-y-16 print:p-0">
+      {/* PDF-reader style toolbar */}
+      <div className="mx-auto w-full max-w-[1100px] overflow-hidden rounded-xl border border-slate-700 bg-[#202124] text-white shadow-xl print:hidden">
+        <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <FileText className="h-5 w-5 shrink-0 text-cyan-300" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{agreement.displayId || agreement.title}.pdf</p>
+              <p className="text-[10px] uppercase tracking-wider text-slate-400">Agreement document · A4 portrait</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex items-center rounded-lg bg-black/25 p-1">
+              <Button type="button" variant="ghost" size="icon" aria-label="Zoom out" onClick={() => changeZoom(-10)} disabled={zoomLevel <= 55} className="h-8 w-8 text-white hover:bg-white/10 hover:text-white">
+                <ZoomOut className="h-4 w-4" />
+              </Button>
+              <button type="button" onClick={() => setZoomLevel(100)} className="min-w-14 px-2 text-xs font-semibold tabular-nums" aria-label="Reset zoom">
+                {zoomLevel}%
+              </button>
+              <Button type="button" variant="ghost" size="icon" aria-label="Zoom in" onClick={() => changeZoom(10)} disabled={zoomLevel >= 140} className="h-8 w-8 text-white hover:bg-white/10 hover:text-white">
+                <ZoomIn className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <Button type="button" variant="outline" onClick={handlePrint} className="h-9 gap-2 border-slate-600 bg-transparent px-3 text-xs text-white hover:bg-white/10 hover:text-white">
+              <Download className="h-4 w-4" /> <span className="hidden sm:inline">Save as PDF</span><span className="sm:hidden">PDF</span>
+            </Button>
+            <Button type="button" onClick={handlePrint} className="h-9 gap-2 bg-cyan-600 px-3 text-xs text-white hover:bg-cyan-500">
+              <Printer className="h-4 w-4" /> Print
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* A4 paper in the reader canvas. The browser print dialog can save this as a real PDF. */}
+      <div className="mx-auto w-full max-w-[1100px] overflow-x-auto rounded-xl bg-slate-300/70 p-3 shadow-inner dark:bg-slate-900 md:p-8 print:overflow-visible print:bg-white print:p-0 print:shadow-none">
+       <div id="agreement-print-root" className="mx-auto w-fit print:!w-[210mm]" style={{ zoom: `${zoomLevel}%` }}>
+        <div ref={printRef} className="agreement-paper min-h-[297mm] w-[210mm] border border-slate-200 bg-white text-slate-900 shadow-2xl print:min-h-[297mm] print:w-[210mm]">
+          <div className="space-y-12 p-[14mm] md:space-y-14 print:space-y-10 print:p-[14mm]">
             
             {/* Branded Header */}
             <div className="flex flex-row justify-between items-start">
@@ -338,9 +401,45 @@ export default function AgreementDocument() {
                 <LegalLinks variant="horizontal" />
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
+       </div>
       </div>
+
+      {/* Decline Dialog */}
+      <Dialog open={isDeclineDialogOpen} onOpenChange={setIsDeclineDialogOpen}>
+        <DialogContent className="max-w-lg rounded-2xl p-6 sm:p-8">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black">Decline this agreement?</DialogTitle>
+            <DialogDescription>
+              Add a short reason so the team can review and update the agreement.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-3">
+            <Label htmlFor="decline-reason">Reason</Label>
+            <Input
+              id="decline-reason"
+              value={declineReason}
+              onChange={(event) => setDeclineReason(event.target.value)}
+              placeholder="Enter the reason for declining"
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setIsDeclineDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleDecline}
+              disabled={isProcessing || !declineReason.trim()}
+            >
+              {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Confirm decline
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Signature Dialog */}
       <Dialog open={isSignDialogOpen} onOpenChange={setIsSignDialogOpen}>

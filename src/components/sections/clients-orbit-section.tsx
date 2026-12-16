@@ -1,219 +1,368 @@
 'use client';
 
-import React, { useMemo, useState, useEffect } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { 
-  Zap, 
-  ShieldCheck, 
-  Loader2, 
-  Cpu, 
-  Box, 
-  Pause, 
-  Play,
-  CheckCircle2,
-  Layers,
-  ArrowRight,
-  Building2
-} from 'lucide-react';
-import { useQueryMesh, useDocMesh } from '@/hooks/use-db-client';
-import { where, orderBy } from 'firebase/firestore';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { normalizeStorageUrl } from '@/lib/media-utils';
+import { Building2, ChevronLeft, ChevronRight, ExternalLink, Pause, Play, ShieldCheck, Loader2 } from 'lucide-react';
+import { useReducedMotion } from 'framer-motion';
 import { useTheme } from 'next-themes';
-import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
+import { orderBy, where } from 'firebase/firestore';
+import { useDocMesh, useQueryMesh } from '@/hooks/use-db-client';
+import { normalizeStorageUrl } from '@/lib/media-utils';
 
-/**
- * APN Clients Section - ARCHITECTURAL ORBIT v10.0
- * 
- * Forensicially synchronized with the "THE TOOLS WE COMMAND" aesthetic.
- * RECALIBRATED: Narrative (Letters) on the LEFT, Orbit (Logos) on the RIGHT.
- */
+type ClientNode = {
+  id?: string;
+  title?: string;
+  image?: string;
+  [key: string]: unknown;
+};
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
+
+// Accept a saved web address, including a domain entered without https.
+// Never turn script URLs or other non-web protocols into links.
+function webUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const raw = value.trim();
+  if (!raw || /[\u0000-\u001f]/.test(raw)) return null;
+  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\')) return raw;
+  let candidate = raw;
+  if (raw.startsWith('//')) candidate = 'https:' + raw;
+  else if (!/^[a-z][a-z\d+.-]*:/i.test(raw) && /^[^\s/]+\.[^\s/]+/.test(raw)) candidate = 'https://' + raw;
+  try {
+    const parsed = new URL(candidate);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function getClientUrl(client: ClientNode): string | null {
+  // Prefer the project/work URL when both a project and a company URL exist.
+  const sources = [
+    client,
+    asRecord(client.metadata),
+    asRecord(client.links),
+    asRecord(client.cta),
+  ].filter((source): source is Record<string, unknown> => source !== null);
+  const fields = ['projectUrl', 'portfolioUrl', 'workUrl', 'caseStudyUrl', 'liveUrl', 'liveWebsiteUrl', 'projectLink', 'linkUrl', 'externalUrl', 'targetUrl', 'destinationUrl', 'buttonUrl', 'url', 'href', 'link', 'websiteUrl', 'websiteLink', 'website', 'clientUrl'];
+  for (const field of fields) {
+    for (const source of sources) {
+      const value = source[field];
+      const nested = asRecord(value);
+      const url = webUrl(value) || (nested && (webUrl(nested.href) || webUrl(nested.url)));
+      if (url) return url;
+    }
+  }
+  return null;
+}
+
+type Point = { x: number; y: number };
+type Segment = { length: number; point: (t: number) => Point };
+
+const LAP_MS = 48000;
+
+// A rounded square with four straight sides. Distances are measured along
+// the path so tiles travel at a constant speed through the corners.
+function makeTrack(size: number, inset: number) {
+  const lo = inset;
+  const hi = size - inset;
+  const radius = Math.min(16, (hi - lo) / 8);
+  const straight = hi - lo - 2 * radius;
+  const quarter = Math.PI * radius / 2;
+  const line = (a: Point, b: Point): Segment => ({
+    length: straight,
+    point: (t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }),
+  });
+  const arc = (cx: number, cy: number, start: number): Segment => ({
+    length: quarter,
+    point: (t) => ({
+      x: cx + radius * Math.cos(start + t * Math.PI / 2),
+      y: cy + radius * Math.sin(start + t * Math.PI / 2),
+    }),
+  });
+  const segments: Segment[] = [
+    line({ x: lo + radius, y: lo }, { x: hi - radius, y: lo }),
+    arc(hi - radius, lo + radius, -Math.PI / 2),
+    line({ x: hi, y: lo + radius }, { x: hi, y: hi - radius }),
+    arc(hi - radius, hi - radius, 0),
+    line({ x: hi - radius, y: hi }, { x: lo + radius, y: hi }),
+    arc(lo + radius, hi - radius, Math.PI / 2),
+    line({ x: lo, y: hi - radius }, { x: lo, y: lo + radius }),
+    arc(lo + radius, lo + radius, Math.PI),
+  ];
+  const length = segments.reduce((sum, segment) => sum + segment.length, 0);
+  const path = [
+    'M ' + (lo + radius) + ' ' + lo,
+    'H ' + (hi - radius),
+    'A ' + radius + ' ' + radius + ' 0 0 1 ' + hi + ' ' + (lo + radius),
+    'V ' + (hi - radius),
+    'A ' + radius + ' ' + radius + ' 0 0 1 ' + (hi - radius) + ' ' + hi,
+    'H ' + (lo + radius),
+    'A ' + radius + ' ' + radius + ' 0 0 1 ' + lo + ' ' + (hi - radius),
+    'V ' + (lo + radius),
+    'A ' + radius + ' ' + radius + ' 0 0 1 ' + (lo + radius) + ' ' + lo,
+    'Z',
+  ].join(' ');
+
+  function pointAt(fraction: number): Point {
+    let distance = ((fraction % 1) + 1) % 1 * length;
+    for (const segment of segments) {
+      if (distance <= segment.length) return segment.point(distance / segment.length);
+      distance -= segment.length;
+    }
+    return segments[0].point(0);
+  }
+  return { path, pointAt };
+}
+
+function initialTileTransform(point: Point, width: number, height: number) {
+  return 'translate3d(' + (point.x - width / 2) + 'px,' + (point.y - height / 2) + 'px,0)';
+}
+
+function LogoTile({ client, width, height }: { client: ClientNode; width: number; height: number }) {
+  const src = normalizeStorageUrl(client.image || null);
+  const [failed, setFailed] = useState(false);
+  return (
+    <div
+      className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1 text-center shadow-[0_3px_10px_rgba(15,40,65,0.10)] dark:border-slate-700 dark:bg-slate-900"
+      title={client.title || 'Client'}
+    >
+      <div className="relative flex shrink-0 items-center justify-center" style={{ width: Math.round(width * 0.55), height: Math.round(height * 0.43) }}>
+        {src && !failed ? (
+          <Image src={src} alt="" fill unoptimized sizes="64px" className="object-contain" onError={() => setFailed(true)} />
+        ) : (
+          <Building2 className="h-5 w-5 text-teal-600 dark:text-cyan-300" aria-hidden="true" />
+        )}
+      </div>
+      <span className="w-full break-words text-[9px] font-extrabold uppercase leading-[1.12] text-slate-800 dark:text-slate-100">
+        {client.title || 'Client'}
+      </span>
+    </div>
+  );
+}
 
 export function ClientsOrbitSection() {
-  const { theme } = useTheme();
-  const shouldReduceMotion = useReducedMotion();
-  
-  const [isPaused, setIsPaused] = useState(false);
-  const [cycleIndex, setCycleIndex] = useState(0);
-  const [windowWidth, setWindowWidth] = useState(1200);
+  const { resolvedTheme } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const [pauseOverride, setPauseOverride] = useState<boolean | null>(null);
+  const paused = pauseOverride ?? Boolean(reducedMotion);
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(0);
+  const [inView, setInView] = useState(true);
+  const [hovered, setHovered] = useState(false);
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
+  const [touching, setTouching] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const tileRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const elapsedRef = useRef(0);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    setWindowWidth(window.innerWidth);
-    const handleResize = () => setWindowWidth(window.innerWidth);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // 1. Registry Handshake: Client Logos (Real-time Mesh)
-  const { data: clients, loading: loadingClients } = useQueryMesh<any>(
-    'managed_content',
-    [
-      where('category', '==', 'CLIENT_LOGOS'),
-      where('status', '==', 'published'),
-      where('isDeleted', '==', false),
-      orderBy('displayOrder', 'asc')
-    ]
+  // Keep the same live Firestore sources and ordering as the original section.
+  const constraints = useMemo(() => [
+    where('category', '==', 'CLIENT_LOGOS'),
+    where('status', '==', 'published'),
+    where('isDeleted', '==', false),
+    orderBy('displayOrder', 'asc'),
+  ], []);
+  const { data: clients, loading: loadingClients } = useQueryMesh<any>('managed_content', constraints);
+  const { data: branding } = useDocMesh<{ logoPrimary?: string; logoDark?: string }>('managed_content', 'branding-configuration');
+  const brandLogo = normalizeStorageUrl(
+    (resolvedTheme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null)
   );
+  const list: ClientNode[] = useMemo(() => Array.isArray(clients) ? clients : [], [clients]);
 
-  // 2. Registry Handshake: Branding & Config
-  const { data: branding } = useDocMesh<any>('managed_content', 'branding-configuration');
-  const brandLogoUrl = normalizeStorageUrl((theme === 'dark' && branding?.logoDark) ? branding.logoDark : (branding?.logoPrimary || null));
-
-  // 3. Orbital Mesh Geometry
-  const radius = useMemo(() => {
-     if (windowWidth < 400) return 100;
-     if (windowWidth < 768) return 140;
-     if (windowWidth < 1024) return 180;
-     return 220; 
-  }, [windowWidth]);
-
-  const maxVisibleNodes = 12;
-
-  // Technical Cycle Logic (Unlimited Node Handling)
   useEffect(() => {
-    if (clients.length <= maxVisibleNodes || isPaused || shouldReduceMotion) return;
-    const interval = setInterval(() => {
-      setCycleIndex(prev => (prev + 1) % clients.length);
-    }, 5000); 
-    return () => clearInterval(interval);
-  }, [clients.length, isPaused, shouldReduceMotion]);
-
-  const displayItems = useMemo(() => {
-    if (clients.length === 0) return [];
-    if (clients.length <= maxVisibleNodes) return clients;
-    const items = [];
-    for (let i = 0; i < maxVisibleNodes; i++) {
-      items.push(clients[(cycleIndex + i) % clients.length]);
+    const stage = stageRef.current;
+    if (!stage) return;
+    const measure = () => setSize(Math.round(stage.getBoundingClientRect().width));
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(measure);
+      observer.observe(stage);
+      return () => observer.disconnect();
     }
-    return items;
-  }, [clients, cycleIndex]);
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [loadingClients, list.length > 0]);
 
-  if (loadingClients && clients.length === 0) {
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [loadingClients, list.length > 0]);
+
+  // Fewer tiles per lap on narrow screens. Every client remains accessible
+  // through the page controls and automatic page advance after each lap.
+  const capacity = size < 360 ? 8 : size < 480 ? 10 : 12;
+  const pageCount = Math.max(1, Math.ceil(list.length / capacity));
+  const currentPage = Math.min(page, pageCount - 1);
+  const items = useMemo(
+    () => list.slice(currentPage * capacity, (currentPage + 1) * capacity),
+    [list, currentPage, capacity]
+  );
+  const tileWidth = Math.max(52, Math.min(86, Math.round(size * 0.145)));
+  const tileHeight = tileWidth + 8;
+  const inset = tileHeight / 2 + 5;
+  const track = useMemo(() => makeTrack(Math.max(size, 160), inset), [size, inset]);
+
+  const paint = useCallback(() => {
+    if (!size || !items.length) return;
+    const phase = elapsedRef.current / LAP_MS;
+    items.forEach((_, index) => {
+      const element = tileRefs.current[index];
+      if (!element) return;
+      const p = track.pointAt(index / items.length + phase);
+      // Only translate the tile. Its logo and text always stay upright.
+      element.style.transform = 'translate3d(' + (p.x - tileWidth / 2) + 'px,' + (p.y - tileHeight / 2) + 'px,0)';
+    });
+  }, [size, items, track, tileWidth, tileHeight]);
+
+  useEffect(() => { paint(); }, [paint]);
+
+  useEffect(() => {
+    if (paused || hovered || keyboardFocused || touching || !inView || !size || !items.length) return;
+    let frame = 0;
+    let previous: number | null = null;
+    const tick = (now: number) => {
+      if (previous !== null) {
+        // Avoid a jump when returning from a background tab.
+        elapsedRef.current += Math.min(now - previous, 50);
+        if (elapsedRef.current >= LAP_MS) {
+          elapsedRef.current %= LAP_MS;
+          if (pageCount > 1) setPage((p) => (Math.min(p, pageCount - 1) + 1) % pageCount);
+        }
+        paint();
+      }
+      previous = now;
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [paused, hovered, keyboardFocused, touching, inView, size, items.length, pageCount, paint]);
+
+  const changePage = (direction: number) => {
+    elapsedRef.current = 0;
+    setPage((p) => (Math.min(p, pageCount - 1) + direction + pageCount) % pageCount);
+  };
+
+  if (loadingClients && !list.length) {
     return (
-      <div className="py-32 flex flex-col items-center gap-4 opacity-40">
-        <Loader2 className="w-12 h-12 animate-spin text-primary" />
-        <span className="text-[10px] font-black uppercase tracking-widest">Syncing Client Registry...</span>
+      <div className="flex items-center justify-center gap-3 py-20 text-slate-500" role="status">
+        <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+        <span>Loading clients...</span>
       </div>
     );
   }
-
-  if (clients.length === 0) return null;
+  if (!list.length) return null;
 
   return (
-    <section className="py-24 relative overflow-hidden bg-background" id="clients">
-      <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
-        
-        {/* LEFT COLUMN: STRATEGIC NARRATIVE (Letters) */}
-        <div className="lg:col-span-5 space-y-8 order-1 lg:order-1 text-center lg:text-left animate-fade-in-up">
-           <div className="space-y-4">
-              <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 mb-6">
-                 {/* 🏷️ SIDE IDENTITY NODE */}
-                 <div className="w-20 h-10 relative shrink-0 grayscale opacity-40 hover:grayscale-0 hover:opacity-100 transition-all duration-700">
-                    {brandLogoUrl && <Image src={brandLogoUrl} alt="APN" fill className="object-contain object-left" unoptimized />}
-                 </div>
-                 <div className="w-16 h-1.5 bg-[#A5BE12] rounded-full shadow-sm mt-4 lg:mt-5" />
+    <section id="clients" className="overflow-hidden bg-slate-50 py-14 text-slate-950 dark:bg-slate-950 dark:text-slate-50 md:py-24">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-12">
+        <div className="space-y-5 text-center lg:text-left">
+          <div className="flex flex-col items-center gap-4 lg:items-start">
+            {brandLogo && (
+              <div className="relative h-12 w-28">
+                <Image src={brandLogo} alt="APN WebWorks" fill unoptimized sizes="112px" className="object-contain lg:object-left" />
               </div>
-              <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase font-headline leading-[0.95] text-foreground">
-                 OUR CLIENTS
-              </h2>
-              <p className="text-lg md:text-xl font-bold text-apn-cyan/80 uppercase tracking-tight">
-                 Partnerships built around your goals
-              </p>
-           </div>
-
-           <p className="text-base md:text-lg text-muted-foreground leading-relaxed font-medium max-xl mx-auto lg:mx-0">
-              Every business has its own customers, challenges, and plans for growth. We work closely with our clients to understand what they need, then design and deliver digital solutions that fit their workflows and budget. From the first discussion through launch and ongoing support, we aim to make technology useful, dependable, and ready to grow with them.
-           </p>
-
-           <div className="pt-6 hidden lg:flex items-center gap-6">
-              <div className="flex items-center gap-4 opacity-40 select-none grayscale hover:opacity-100 hover:grayscale-0 transition-all duration-700">
-                 <ShieldCheck className="w-6 h-6 text-primary" />
-                 <span className="text-[10px] font-black uppercase tracking-[0.4em]">Corporate Reputation Mesh</span>
-              </div>
-              <div className="h-px w-24 bg-border/40" />
-           </div>
+            )}
+            <div className="h-1 w-12 rounded-full bg-lime-500" />
+          </div>
+          <h2 className="text-3xl font-black uppercase leading-tight tracking-tight sm:text-5xl">Our Clients</h2>
+          <p className="text-base font-bold uppercase text-teal-700 dark:text-cyan-300 sm:text-lg">
+            Partnerships built around your goals
+          </p>
+          <p className="mx-auto max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base lg:mx-0">
+            Every business has its own customers, challenges, and plans for growth. We work closely with our clients to understand what they need, then design and deliver digital solutions that fit their workflows and budget. From the first discussion through launch and ongoing support, we aim to make technology useful, dependable, and ready to grow with them.
+          </p>
+          <div className="hidden items-center gap-3 pt-3 text-slate-500 dark:text-slate-400 lg:flex">
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Corporate Reputation Mesh</span>
+          </div>
         </div>
 
-        {/* RIGHT COLUMN: KINETIC ORBIT MESH (Logos) */}
-        <div className="lg:col-span-7 relative w-full aspect-square flex items-center justify-center order-2 lg:order-2 transition-all duration-700">
-           
-           {/* Center Node: Fixed Identity */}
-           <div className="relative z-[50] w-32 md:w-48 h-16 md:h-20 flex items-center justify-center bg-background p-2 select-none pointer-events-none rounded-3xl border-2 border-primary/10 shadow-3xl overflow-hidden group">
-              <div className="absolute inset-0 bg-primary/[0.02] group-hover:bg-primary/5 transition-colors" />
-              {brandLogoUrl ? (
-                <div className="relative w-full h-full p-2">
-                   <Image src={brandLogoUrl} alt="APN" fill className="object-contain" unoptimized />
+        <div className="min-w-0">
+          <div
+            ref={stageRef}
+            className="relative mx-auto aspect-square w-full max-w-[580px]"
+            onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(true); }}
+            onPointerLeave={() => { setHovered(false); setTouching(false); }}
+            onPointerDown={(event) => { if (event.pointerType !== 'mouse') setTouching(true); }}
+            onPointerUp={() => setTouching(false)}
+            onPointerCancel={() => setTouching(false)}
+            onFocusCapture={(event) => setKeyboardFocused(event.target.matches(':focus-visible'))}
+            onBlurCapture={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setKeyboardFocused(false);
+            }}
+          >
+            {size > 0 && (
+              <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={'0 0 ' + size + ' ' + size} aria-hidden="true">
+                <path d={track.path} fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="5 5" className="text-cyan-500/70 dark:text-cyan-400/70" />
+              </svg>
+            )}
+            <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-[17%] w-[29%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+              {brandLogo ? (
+                <div className="relative h-full w-full">
+                  <Image src={brandLogo} alt="APN WebWorks" fill unoptimized sizes="160px" className="object-contain" />
                 </div>
               ) : (
-                <div className="flex items-center gap-3">
-                   <Cpu className="w-8 h-8 text-primary" />
-                   <span className="text-xl font-black uppercase tracking-tighter text-primary">CORE</span>
-                </div>
+                <span className="text-center text-xs font-black text-slate-800 dark:text-white sm:text-base">APN WEBWORKS</span>
               )}
-           </div>
-
-           {/* Orbit Path Visualizer */}
-           <div className="absolute border-2 border-dashed border-primary/10 rounded-full" style={{ width: radius * 2, height: radius * 2 }} />
-
-           {/* Orbiting Tech Nodes */}
-           <motion.div 
-             className="absolute inset-0 flex items-center justify-center"
-             animate={{ rotate: isPaused ? 0 : 360 }}
-             transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
-           >
-             {displayItems.map((item: any, idx: number) => {
-               const angle = (idx / displayItems.length) * Math.PI * 2;
-               const x = Math.cos(angle) * radius;
-               const y = Math.sin(angle) * radius;
-               const itemImg = normalizeStorageUrl(item.image);
-               
-               return (
-                 <div 
-                   key={`${item.id}-${idx}`}
-                   className="absolute pointer-events-none select-none z-20"
-                   style={{ 
-                     left: `calc(50% + ${x}px)`, 
-                     top: `calc(50% + ${y}px)`,
-                     transform: 'translate(-50%, -50%)'
-                   }}
-                 >
-                    <motion.div 
-                      className="flex flex-col items-center text-center gap-3"
-                      animate={{ rotate: isPaused ? 0 : -360 }}
-                      transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
-                    >
-                       <div className="w-14 h-14 md:w-16 md:h-16 p-3 bg-card rounded-2xl md:rounded-3xl shadow-2xl flex items-center justify-center border border-border/40 hover:border-primary/40 transition-all duration-500 hover:scale-110 pointer-events-auto cursor-help">
-                          {itemImg ? (
-                            <div className="relative w-full h-full">
-                               <Image src={itemImg} alt={item.title} fill className="object-contain" unoptimized />
-                            </div>
-                          ) : (
-                            <div className="h-full w-full bg-primary/5 rounded-xl border border-primary/10 flex items-center justify-center">
-                               <Building2 className="w-6 h-6 text-primary/40" />
-                            </div>
-                          )}
-                       </div>
-                       <Badge variant="secondary" className="bg-background/80 backdrop-blur-md px-3 py-1 rounded-full border border-border/40 text-[9px] font-black uppercase tracking-widest shadow-xl text-foreground">
-                          {item.title}
-                       </Badge>
-                    </motion.div>
-                 </div>
-               );
-             })}
-           </motion.div>
-
-           {/* Control Node: Pause/Resume */}
-           <div className="absolute -bottom-16 left-1/2 -translate-x-1/2 z-40">
-              <button 
-                onClick={() => setIsPaused(!isPaused)}
-                className="flex items-center gap-3 px-6 py-3 rounded-full bg-secondary/80 backdrop-blur-xl hover:bg-primary hover:text-white transition-all border border-border/50 shadow-2xl group pointer-events-auto"
+            </div>
+            {size > 0 && items.map((client, index) => {
+              const href = getClientUrl(client);
+              const tile = (
+                <LogoTile key={(client.image || '') + (client.id || client.title || '')} client={client} width={tileWidth} height={tileHeight} />
+              );
+              return (
+              <div
+                key={(client.id || client.title || 'client') + '-' + index}
+                ref={(element) => { tileRefs.current[index] = element; }}
+                className="absolute left-0 top-0 z-20 will-change-transform"
+                style={{
+                  width: tileWidth,
+                  height: tileHeight,
+                  transform: initialTileTransform(track.pointAt(index / items.length), tileWidth, tileHeight),
+                }}
               >
-                {isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5 fill-current" />}
-                <span className="text-[9px] font-black uppercase tracking-widest">{isPaused ? 'Resume' : 'Pause'}</span>
-              </button>
-           </div>
+                {href ? (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={(client.title || 'Client project') + ' (opens in a new tab)'}
+                    className="group relative block h-full w-full rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+                  >
+                    {tile}
+                    <ExternalLink aria-hidden="true" className="pointer-events-none absolute right-1 top-1 h-3 w-3 text-teal-600 opacity-70 dark:text-cyan-300" />
+                  </a>
+                ) : tile}
+              </div>
+              );
+            })}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setPauseOverride(!paused)}
+              aria-label={paused ? 'Resume client animation' : 'Pause client animation'}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-xs font-bold uppercase text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+            >
+              {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+              {paused ? 'Resume' : 'Pause'}
+            </button>
+            {pageCount > 1 && (
+              <div className="flex items-center gap-2">
+                <button type="button" aria-label="Previous clients" onClick={() => changePage(-1)} className="rounded-lg border border-slate-300 p-2 dark:border-slate-700"><ChevronLeft className="h-4 w-4" /></button>
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{currentPage + 1} / {pageCount}</span>
+                <button type="button" aria-label="Next clients" onClick={() => changePage(1)} className="rounded-lg border border-slate-300 p-2 dark:border-slate-700"><ChevronRight className="h-4 w-4" /></button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>

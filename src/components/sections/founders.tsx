@@ -8,24 +8,13 @@ import {
   Facebook,
   Instagram,
   Twitter,
-  Phone,
-  Mail,
   Loader2,
-  Users,
   Zap,
   ShieldCheck,
-  Briefcase,
-  Target,
-  Trophy,
-  Heart,
-  TrendingUp,
-  Award,
-  Medal,
-  Crown,
   Quote
 } from 'lucide-react';
+import Image from 'next/image';
 import { GlassCard } from '@/components/shared/glass';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { useQueryMesh } from '@/hooks/use-db-client';
 import { where } from 'firebase/firestore';
@@ -108,7 +97,7 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-7xl mx-auto">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="w-full h-24 rounded-full bg-secondary/20 border border-border/50 animate-pulse" />
+          <div key={i} className="w-full h-28 rounded-xl bg-secondary/20 border border-border/50 animate-pulse" />
         ))}
       </div>
     );
@@ -123,44 +112,59 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: idx * 0.1, duration: 0.8 }}
-            className="w-full"
+            className="relative z-0 w-full hover:z-20 focus-within:z-20"
           >
             <Tooltip>
                <TooltipTrigger asChild>
-                  <div className="outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-full">
+                  <div className="relative outline-none focus-visible:ring-2 focus-visible:ring-apn-cyan focus-visible:ring-offset-2 rounded-[12px]">
                     <GlassCard className={cn(
-                      "group p-2.5 flex flex-row items-center gap-5 rounded-full transition-all duration-700 shadow-2xl overflow-hidden w-full h-[96px]",
-                      "bg-white/80 dark:bg-[#082A52]/20 border-border/40 dark:border-white/10 hover:border-primary/40 hover:-translate-y-1"
+                      "group relative isolate p-3 sm:p-3.5 flex flex-row items-center gap-3 sm:gap-4 rounded-[12px] transition-all duration-300 shadow-[0_10px_28px_rgba(8,42,82,0.10)] overflow-hidden w-full h-[112px] sm:h-[124px]",
+                      "bg-white/90 dark:bg-[#0b1727]/90 border-[#082A52]/10 dark:border-white/10 hover:border-apn-cyan/35 hover:-translate-y-1 hover:shadow-[0_16px_38px_rgba(8,42,82,0.16)]"
                     )}>
-                      <div className="relative shrink-0 flex items-center justify-center">
-                        <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-primary via-apn-cyan to-apn-lime opacity-0 group-hover:opacity-100 animate-spin-slow transition-opacity duration-1000" />
-                        <Avatar className="h-[72px] w-[72px] rounded-full border-2 border-background relative z-10 shadow-xl transition-all duration-700 group-hover:scale-105">
-                          <AvatarImage src={normalizeStorageUrl(founder.photoURL)} className="object-cover transition-all duration-700 group-hover:grayscale-0 grayscale-[0.2]" />
-                          <AvatarFallback className="font-black text-lg uppercase bg-primary/10 text-primary">
-                            {founder.name?.charAt(0) || '?'}
-                          </AvatarFallback>
-                        </Avatar>
+                      {/* Two small APN tech-corner accents, kept above the card surface. */}
+                      <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-2.5 z-20 h-3.5 w-3.5 rounded-tl-[5px] border-l-2 border-t-2 border-apn-cyan/80" />
+                      <span aria-hidden="true" className="pointer-events-none absolute bottom-2.5 right-2.5 z-20 h-3.5 w-3.5 rounded-br-[5px] border-b-2 border-r-2 border-apn-lime/90" />
+
+                      <div className="relative z-10 shrink-0 rounded-full bg-gradient-to-br from-apn-cyan via-[#77d8cf] to-apn-lime p-[2px] shadow-[0_4px_14px_rgba(13,175,190,0.20)] transition-transform duration-300 group-hover:scale-[1.03]">
+                        <div className="relative h-[68px] w-[68px] overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 sm:h-[80px] sm:w-[80px]">
+                          {normalizeStorageUrl(founder.photoURL) ? (
+                            <Image
+                              src={normalizeStorageUrl(founder.photoURL) || ''}
+                              alt={founder.name || 'APN team member'}
+                              fill
+                              sizes="(max-width: 640px) 68px, 80px"
+                              quality={100}
+                              unoptimized
+                              draggable={false}
+                              className="pointer-events-none select-none object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-apn-cyan/10 text-xl font-black uppercase text-apn-cyan">
+                              {founder.name?.charAt(0) || '?'}
+                            </div>
+                          )}
+                        </div>
                       </div>
                       
-                      <div className="flex-1 space-y-1.5 min-w-0">
-                        <h3 className="font-black text-sm md:text-base uppercase tracking-tight text-foreground truncate leading-none font-headline">
+                      <div className="relative z-10 flex-1 space-y-2 min-w-0">
+                        <h3 className="font-black text-sm sm:text-base uppercase tracking-tight text-[#082A52] dark:text-white truncate leading-none font-headline">
                           {founder.name}
                         </h3>
                         
                         <div className="flex flex-col gap-2">
-                          <Badge variant="outline" className={cn("text-[7px] md:text-[8px] font-black uppercase tracking-[0.15em] px-2.5 py-0.5 h-auto rounded-full leading-none border-transparent w-fit shadow-sm", getRoleStyles(founder.designation))}>
+                          <Badge variant="outline" className={cn("max-w-full truncate text-[7px] sm:text-[8px] font-black uppercase tracking-[0.12em] px-2.5 py-1 h-auto rounded-full leading-none border-transparent w-fit shadow-sm", getRoleStyles(founder.designation))}>
                             {founder.designation}
                           </Badge>
                           
-                          <div className="flex items-center gap-3 opacity-60 group-hover:opacity-100 transition-opacity">
+                          <div className="flex items-center gap-3 text-[#082A52]/70 dark:text-white/70 group-hover:text-apn-cyan transition-colors">
                             {renderSocialMesh(founder.socialMesh)}
                           </div>
                         </div>
                       </div>
 
                       {founder.status === 'active' && (
-                        <div className="pr-6 shrink-0 hidden sm:block">
-                          <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.8)]" aria-hidden="true" />
+                        <div className="relative z-10 mr-2 sm:mr-3 shrink-0">
+                          <div className="w-2.5 h-2.5 rounded-full bg-[#8bbf3f] animate-pulse shadow-[0_0_10px_rgba(139,191,63,0.65)]" aria-hidden="true" />
                         </div>
                       )}
                     </GlassCard>
@@ -171,7 +175,7 @@ export function FoundersSection({ data: propsData }: { data?: StaffProfile[] }) 
                 <TooltipContent 
                   side="top" 
                   sideOffset={15} 
-                  className="z-[250] w-64 p-5 bg-popover text-popover-foreground rounded-[2rem] border border-border/50 shadow-2xl animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                  className="z-[9999] w-64 p-5 bg-popover text-popover-foreground rounded-xl border border-border/50 shadow-[0_20px_60px_rgba(2,12,27,0.28)] animate-in fade-in zoom-in duration-200 backdrop-blur-xl"
                 >
                     <div className="space-y-4">
                       <div className="flex items-center justify-between border-b border-border/50 pb-3">

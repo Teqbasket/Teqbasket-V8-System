@@ -18,9 +18,13 @@ interface HeroAnimationProps {
   preset: HeroAnimationPreset;
   speed?: number;
   intensity?: number;
+  resolutionScale?: number;
+  orbitLogos?: Array<{ id: string; name: string; url: string }>;
   className?: string;
   customCode?: string;
 }
+
+type OrbitLogo = { id: string; name: string; url: string };
 
 const COLORS = {
   navy: '#082a52',
@@ -30,12 +34,12 @@ const COLORS = {
   accent: '#1e3a8a'
 };
 
-export function HeroAnimation({ preset, speed = 1, intensity = 1, className, customCode }: HeroAnimationProps) {
+export function HeroAnimation({ preset, speed = 1, intensity = 1, resolutionScale = 1, orbitLogos = [], className, customCode }: HeroAnimationProps) {
   if (preset === 'BRAND_VISUAL') return <div className={className}><BrandVisual /></div>;
 
   return (
     <div className={cn("relative w-full h-full flex items-center justify-center overflow-visible", className)}>
-       <TechnicalCanvasEngine preset={preset} speed={speed} intensity={intensity} customCode={customCode} />
+       <TechnicalCanvasEngine preset={preset} speed={speed} intensity={intensity} resolutionScale={resolutionScale} orbitLogos={orbitLogos} customCode={customCode} />
     </div>
   );
 }
@@ -44,10 +48,23 @@ export function HeroAnimation({ preset, speed = 1, intensity = 1, className, cus
 // THE CORE CANVAS ENGINE
 // =========================================================================
 
-function TechnicalCanvasEngine({ preset, speed, intensity, customCode }: { preset: string, speed: number, intensity: number, customCode?: string }) {
+function TechnicalCanvasEngine({ preset, speed, intensity, resolutionScale, orbitLogos, customCode }: { preset: string, speed: number, intensity: number, resolutionScale: number, orbitLogos: OrbitLogo[], customCode?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const logoImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const frameRef = useRef<number>(0);
   const startTime = useRef<number>(Date.now());
+
+  useEffect(() => {
+    const imageMap = new Map<string, HTMLImageElement>();
+    const urls = orbitLogos.map((logo) => logo.url).filter((url): url is string => Boolean(url));
+    Array.from(new Set(urls)).forEach((url) => {
+      const image = new Image();
+      image.src = url;
+      imageMap.set(url, image);
+    });
+    logoImagesRef.current = imageMap;
+    return () => imageMap.clear();
+  }, [orbitLogos]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -64,12 +81,14 @@ function TechnicalCanvasEngine({ preset, speed, intensity, customCode }: { prese
       if (parent) {
         width = parent.clientWidth;
         height = parent.clientHeight;
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
+        // Render extra backing pixels when CSS scales the animation up, so
+        // the larger artwork stays sharp instead of stretching a small bitmap.
+        const dpr = Math.min(5, (window.devicePixelRatio || 1) * Math.max(1, resolutionScale));
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
         canvas.style.width = `${width}px`;
         canvas.style.height = `${height}px`;
-        ctx.scale(dpr, dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
     };
 
@@ -117,6 +136,11 @@ function TechnicalCanvasEngine({ preset, speed, intensity, customCode }: { prese
       const elapsed = (Date.now() - startTime.current) / 1000;
       const t = elapsed * speed;
 
+      // Shared APN technology treatment for the other built-in presets.
+      // Keep the completed world orb as-is; style every other preset consistently.
+      const useApnTechFrame = preset !== 'GLOBAL_TELEMETRY_ORB';
+      if (useApnTechFrame) drawApnTechBackdrop(ctx, width, height, t, intensity);
+
       switch (preset) {
         case 'CUSTOM_CANVAS':
           drawCustomCanvas(ctx, width, height, t, intensity, customCode || '');
@@ -125,7 +149,7 @@ function TechnicalCanvasEngine({ preset, speed, intensity, customCode }: { prese
           drawNeuralSphere(ctx, width, height, t, intensity, particles);
           break;
         case 'GLOBAL_TELEMETRY_ORB':
-          drawTelemetryOrb(ctx, width, height, t, intensity);
+          drawTelemetryOrb(ctx, width, height, t, intensity, orbitLogos, logoImagesRef.current);
           break;
         case 'DIGITAL_NETWORK_MESH':
           drawNetworkMesh(ctx, width, height, t, intensity, particles);
@@ -233,6 +257,8 @@ function TechnicalCanvasEngine({ preset, speed, intensity, customCode }: { prese
           drawGenericFallback(ctx, width, height, t);
       }
 
+      if (useApnTechFrame) drawApnTechOverlay(ctx, width, height, t, intensity);
+
       frameRef.current = requestAnimationFrame(render);
     };
 
@@ -243,7 +269,7 @@ function TechnicalCanvasEngine({ preset, speed, intensity, customCode }: { prese
       cancelAnimationFrame(frameRef.current);
       window.removeEventListener('resize', resize);
     };
-  }, [preset, speed, intensity, customCode]);
+  }, [preset, speed, intensity, resolutionScale, orbitLogos, customCode]);
 
   return <canvas ref={canvasRef} className="w-full h-full" />;
 }
@@ -251,6 +277,95 @@ function TechnicalCanvasEngine({ preset, speed, intensity, customCode }: { prese
 // =========================================================================
 // CUSTOM CODE DRAWER
 // =========================================================================
+
+/** Subtle branded circuit grid placed behind the non-orb built-in animations. */
+function drawApnTechBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  ctx.save();
+  ctx.globalAlpha = 1;
+
+  const cx = w / 2;
+  const cy = h / 2;
+  const radius = Math.min(w, h) * 0.52;
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+  glow.addColorStop(0, 'rgba(13, 175, 190, 0.10)');
+  glow.addColorStop(0.62, 'rgba(8, 42, 82, 0.035)');
+  glow.addColorStop(1, 'rgba(8, 42, 82, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+
+  const gridStep = Math.max(30, Math.min(54, Math.round(Math.min(w, h) / 8)));
+  ctx.lineWidth = 0.55;
+  ctx.strokeStyle = 'rgba(13, 175, 190, 0.055)';
+  ctx.beginPath();
+  for (let x = (cx % gridStep); x < w; x += gridStep) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+  }
+  for (let y = (cy % gridStep); y < h; y += gridStep) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+  }
+  ctx.stroke();
+
+  // Faint rotating scan arc behind the chosen animation.
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.035);
+  ctx.strokeStyle = 'rgba(13, 175, 190, 0.07)';
+  ctx.lineWidth = 0.8;
+  ctx.setLineDash([3, 9]);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, Math.min(w, h) * 0.37 * intensity, Math.min(w, h) * 0.15 * intensity, 0, -Math.PI * 0.8, Math.PI * 0.8);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Lightweight HUD corners and a moving status trace for built-in tech presets. */
+function drawApnTechOverlay(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+  const inset = Math.max(12, Math.min(24, Math.min(w, h) * 0.045));
+  const length = Math.max(12, Math.min(25, Math.min(w, h) * 0.055));
+  const right = w - inset;
+  const bottom = h - inset;
+
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(13, 175, 190, 0.34)';
+  ctx.beginPath();
+  // Four restrained circuit-style corner brackets.
+  ctx.moveTo(inset, inset + length); ctx.lineTo(inset, inset); ctx.lineTo(inset + length, inset);
+  ctx.moveTo(right - length, inset); ctx.lineTo(right, inset); ctx.lineTo(right, inset + length);
+  ctx.moveTo(inset, bottom - length); ctx.lineTo(inset, bottom); ctx.lineTo(inset + length, bottom);
+  ctx.moveTo(right - length, bottom); ctx.lineTo(right, bottom); ctx.lineTo(right, bottom - length);
+  ctx.stroke();
+
+  const traceY = bottom - Math.max(8, inset * 0.65);
+  const traceWidth = Math.max(26, w * 0.18);
+  const progress = (t * 0.18) % 1;
+  const traceX = inset + (w - inset * 2 - traceWidth) * progress;
+  ctx.strokeStyle = 'rgba(13, 175, 190, 0.2)';
+  ctx.beginPath();
+  ctx.moveTo(inset + length + 5, traceY);
+  ctx.lineTo(right - length - 5, traceY);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(13, 175, 190, 0.78)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(traceX, traceY);
+  ctx.lineTo(Math.min(right - length, traceX + traceWidth), traceY);
+  ctx.stroke();
+
+  // Small APN lime status pulse; intensity also controls its restrained glow.
+  const pulse = 0.55 + (Math.sin(t * 2.4) + 1) * 0.2;
+  ctx.globalAlpha = pulse;
+  ctx.fillStyle = COLORS.lime;
+  ctx.shadowBlur = 7 * Math.max(0.5, intensity);
+  ctx.shadowColor = COLORS.lime;
+  ctx.beginPath();
+  ctx.arc(right - length * 0.35, inset + length * 0.35, 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
 
 function drawCustomCanvas(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, code: string) {
   try {
@@ -302,59 +417,300 @@ function drawNeuralSphere(ctx: CanvasRenderingContext2D, w: number, h: number, t
   ctx.restore();
 }
 
-function drawTelemetryOrb(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number) {
+function drawTelemetryOrb(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, orbitLogos: OrbitLogo[], logoImages: Map<string, HTMLImageElement>) {
   const cx = w / 2;
   const cy = h / 2;
-  const r = 200 * intensity;
+  const minDimension = Math.min(w, h);
+  // Leave room for the orbiting technology and service badges around the Earth.
+  const maxOrbitExtent = 2.05;
+  const edgePadding = minDimension * 0.055;
+  const maxFittedRadius = Math.max(1, (minDimension / 2 - edgePadding) / maxOrbitExtent);
+  // Keep room above the default size so the Hero Editor scale control remains responsive.
+  // Clamp only at the physical canvas fit limit to stop the globe/orbits being clipped.
+  const preferredRadius = minDimension * 0.24 * Math.max(0.05, intensity);
+  const r = Math.min(preferredRadius, maxFittedRadius);
+  const rotation = t * 0.12;
+  const continents = [
+    // North America
+    [[-0.91, -0.45], [-0.83, -0.64], [-0.68, -0.73], [-0.53, -0.69], [-0.43, -0.57], [-0.31, -0.53], [-0.28, -0.42], [-0.39, -0.34], [-0.43, -0.22], [-0.57, -0.18], [-0.63, -0.28], [-0.75, -0.29], [-0.84, -0.37]],
+    // Central America
+    [[-0.45, -0.16], [-0.34, -0.19], [-0.29, -0.26], [-0.23, -0.31], [-0.26, -0.37], [-0.34, -0.31]],
+    // South America
+    [[-0.43, -0.08], [-0.29, -0.08], [-0.22, 0.02], [-0.25, 0.16], [-0.31, 0.31], [-0.37, 0.48], [-0.42, 0.68], [-0.50, 0.53], [-0.55, 0.32], [-0.59, 0.12], [-0.53, -0.01]],
+    // Greenland
+    [[-0.62, -0.78], [-0.48, -0.83], [-0.39, -0.75], [-0.45, -0.65], [-0.57, -0.64]],
+    // Europe and Asia
+    [[-0.12, -0.56], [-0.06, -0.68], [0.10, -0.70], [0.20, -0.63], [0.31, -0.66], [0.40, -0.59], [0.54, -0.63], [0.67, -0.56], [0.82, -0.52], [0.91, -0.43], [0.87, -0.32], [0.77, -0.28], [0.72, -0.18], [0.59, -0.15], [0.52, -0.08], [0.40, -0.11], [0.31, -0.04], [0.23, -0.10], [0.16, -0.04], [0.07, -0.13], [-0.02, -0.12], [-0.10, -0.25], [-0.20, -0.31], [-0.18, -0.43]],
+    // Africa
+    [[-0.16, -0.12], [-0.03, -0.15], [0.10, -0.10], [0.17, 0.02], [0.13, 0.20], [0.07, 0.39], [-0.01, 0.56], [-0.12, 0.48], [-0.20, 0.29], [-0.25, 0.10], [-0.23, -0.02]],
+    // India and Southeast Asia
+    [[0.24, -0.05], [0.34, -0.11], [0.39, 0.00], [0.36, 0.14], [0.30, 0.23], [0.25, 0.10]],
+    [[0.42, 0.01], [0.57, -0.02], [0.65, 0.08], [0.61, 0.18], [0.52, 0.16], [0.47, 0.10]],
+    // Australia
+    [[0.57, 0.38], [0.70, 0.34], [0.83, 0.40], [0.87, 0.51], [0.78, 0.61], [0.65, 0.60], [0.56, 0.50]],
+    // Japan / island groups
+    [[0.78, -0.11], [0.83, -0.15], [0.85, -0.08], [0.81, -0.03]],
+  ];
+
+  const pointInPolygon = (x: number, y: number, polygon: number[][]) => {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const [xi, yi] = polygon[i];
+      const [xj, yj] = polygon[j];
+      const crosses = (yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
+      if (crosses) inside = !inside;
+    }
+    return inside;
+  };
+
   ctx.save();
-  
-  // High-Fidelity Vertical Lattice (Longitude)
-  ctx.strokeStyle = `${COLORS.cyan}22`;
-  ctx.lineWidth = 0.6;
-  const lonCount = 12;
-  for (let i = 0; i < lonCount; i++) {
-    const angle = (i / lonCount) * Math.PI + t * 0.1;
-    const curR = r * Math.sin(angle);
+  ctx.globalAlpha = 1;
+
+  // Soft cyan halo around the globe.
+  const halo = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 1.3);
+  halo.addColorStop(0, 'rgba(13, 175, 190, 0.16)');
+  halo.addColorStop(0.62, 'rgba(13, 175, 190, 0.07)');
+  halo.addColorStop(1, 'rgba(13, 175, 190, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 1.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Deep teal sphere fill gives the cyan map and lime nodes clear contrast.
+  const sphereFill = ctx.createRadialGradient(cx - r * 0.34, cy - r * 0.38, r * 0.05, cx, cy, r * 1.05);
+  sphereFill.addColorStop(0, 'rgba(13, 175, 190, 0.24)');
+  sphereFill.addColorStop(0.58, 'rgba(8, 54, 78, 0.94)');
+  sphereFill.addColorStop(1, 'rgba(8, 42, 82, 0.98)');
+  ctx.fillStyle = sphereFill;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Rotating longitude and latitude mesh.
+  ctx.lineWidth = 0.8;
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI + rotation;
+    const longitudeWidth = Math.max(1, Math.abs(Math.sin(angle)) * r);
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(49, 218, 225, 0.32)' : 'rgba(49, 218, 225, 0.18)';
     ctx.beginPath();
-    ctx.ellipse(cx, cy, Math.abs(curR), r, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, longitudeWidth, r, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Horizontal Mesh (Latitude)
-  ctx.strokeStyle = `${COLORS.cyan}22`;
-  const latCount = 14;
-  for (let i = 1; i < latCount; i++) {
-    const yRatio = (i / latCount) * 2 - 1;
-    const yOffset = yRatio * r;
-    const horizontalR = Math.sqrt(Math.sqrt(Math.pow(r, 2) - Math.pow(yOffset, 2)));
+  for (let i = 1; i < 14; i++) {
+    const latitude = (i / 14) * 2 - 1;
+    const yOffset = latitude * r;
+    const latitudeWidth = Math.sqrt(Math.max(0, r * r - yOffset * yOffset));
+    ctx.strokeStyle = i === 7 ? 'rgba(49, 218, 225, 0.34)' : 'rgba(49, 218, 225, 0.2)';
     ctx.beginPath();
-    ctx.ellipse(cx, cy + yOffset, horizontalR, horizontalR * 0.1, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + yOffset, latitudeWidth, Math.max(2, r * 0.035), 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Dynamic Telemetry Nodes (Dots) - Strictly following user reference
-  for (let i = 0; i < 20; i++) {
-    // Distribute nodes mostly on top and center for technical aesthetic
-    const lat = (i * 0.15) + (Math.PI * 0.1); 
-    const lon = (t * 0.4) + i * (Math.PI * 2 / 20); 
-    
-    const x = Math.sin(lat) * Math.cos(lon) * r;
-    const y = Math.cos(lat) * r;
-    const z = Math.sin(lat) * Math.sin(lon) * r;
-    
-    const px = cx + x;
-    const py = cy + y;
-    
-    // Only draw front half for realistic projection
-    if (z > -20) {
+  // Dotted world map. The longitude rotation makes the continents slowly travel across the globe.
+  for (let mapY = -0.79; mapY <= 0.7; mapY += 0.035) {
+    for (let mapX = -0.94; mapX <= 0.94; mapX += 0.035) {
+      if (!continents.some((polygon) => pointInPolygon(mapX, mapY, polygon))) continue;
+
+      const latitude = mapY * (Math.PI / 2);
+      const longitude = mapX * Math.PI + rotation;
+      const x = Math.cos(latitude) * Math.sin(longitude);
+      const y = -Math.sin(latitude);
+      const z = Math.cos(latitude) * Math.cos(longitude);
+      if (z <= 0.04) continue;
+
+      const px = cx + x * r;
+      const py = cy + y * r;
+      const depthAlpha = 0.42 + z * 0.48;
+      const dotSize = 0.8 + z * 0.55;
+      ctx.globalAlpha = depthAlpha;
+      ctx.fillStyle = 'rgba(174, 250, 255, 0.96)';
       ctx.beginPath();
-      ctx.arc(px, py, 3, 0, Math.PI * 2);
-      ctx.fillStyle = i % 2 === 0 ? COLORS.lime : COLORS.cyan;
-      ctx.globalAlpha = 0.9;
+      ctx.arc(px, py, dotSize, 0, Math.PI * 2);
       ctx.fill();
     }
   }
+
+  // Moving cyan and lime telemetry points on the globe surface.
+  for (let i = 0; i < 20; i++) {
+    const latitude = -0.72 + ((i * 0.173) % 1.42);
+    const longitude = rotation * 1.8 + i * (Math.PI * 2 / 20);
+    const x = Math.cos(latitude) * Math.sin(longitude);
+    const y = -Math.sin(latitude);
+    const z = Math.cos(latitude) * Math.cos(longitude);
+    if (z <= 0.02) continue;
+
+    const px = cx + x * r;
+    const py = cy + y * r;
+    ctx.globalAlpha = 0.92;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = i % 4 === 0 ? COLORS.lime : COLORS.cyan;
+    ctx.fillStyle = i % 4 === 0 ? COLORS.lime : COLORS.cyan;
+    ctx.beginPath();
+    ctx.arc(px, py, 2 + z * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   ctx.restore();
+
+  // Thin orbital paths and travelling signal nodes around the globe.
+  const orbits = [
+    { x: 1.48, y: 0.44, tilt: -0.28, color: COLORS.cyan, phase: 0.2 },
+    { x: 1.38, y: 0.52, tilt: 0.55, color: COLORS.lime, phase: 2.1 },
+    { x: 1.55, y: 0.35, tilt: 0.12, color: COLORS.cyan, phase: 4.2 },
+  ];
+  orbits.forEach((orbit, index) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(orbit.tilt + Math.sin(t * 0.16 + index) * 0.035);
+    ctx.strokeStyle = index === 1 ? 'rgba(139, 191, 63, 0.72)' : 'rgba(13, 175, 190, 0.7)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * orbit.x, r * orbit.y, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const pointAngle = t * 0.42 + orbit.phase;
+    const nodeX = Math.cos(pointAngle) * r * orbit.x;
+    const nodeY = Math.sin(pointAngle) * r * orbit.y;
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = orbit.color;
+    ctx.fillStyle = orbit.color;
+    ctx.beginPath();
+    ctx.arc(nodeX, nodeY, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Crisp outer edge and subtle highlight.
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 15;
+  ctx.shadowColor = 'rgba(13, 175, 190, 0.6)';
+  ctx.strokeStyle = 'rgba(91, 235, 239, 0.72)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // APN services and tools move around the globe like the reference concept.
+  drawOrbitalServiceBadges(ctx, cx, cy, r, t, orbitLogos, logoImages);
+}
+
+function drawOrbitalServiceBadges(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, t: number, clientLogos: OrbitLogo[], logoImages: Map<string, HTMLImageElement>) {
+  const serviceBadges = [
+    { mark: 'V', label: 'VERCEL', color: '#111827' },
+    { mark: 'CF', label: 'CLOUDFLARE', color: '#f48120' },
+    { mark: 'JS', label: 'NODE.JS', color: '#43853d' },
+    { mark: 'R', label: 'REACT', color: '#149eca' },
+    { mark: 'N', label: 'NEXT.JS', color: '#111827' },
+    { mark: 'F', label: 'FIREBASE', color: '#f5a623' },
+    { mark: 'W', label: 'WEBSITE', color: '#0f7895' },
+    { mark: 'EC', label: 'E-COMMERCE', color: '#0a3157' },
+    { mark: 'E', label: 'ERP', color: '#7157d9' },
+    { mark: 'B', label: 'BOOKING', color: '#0e9fa6' },
+    { mark: 'M', label: 'MOBILE APP', color: '#3274db' },
+  ];
+  const visibleServices = r < 110 ? 8 : serviceBadges.length;
+  const visibleClients = clientLogos.slice(0, r < 110 ? 2 : 4).map((client) => ({
+    mark: (client.name.trim()[0] || 'C').toUpperCase(),
+    label: client.name.trim().toUpperCase(),
+    color: '#0e9fa6',
+    logoUrl: client.url,
+  }));
+  const badges = [
+    ...serviceBadges.slice(0, 4),
+    ...visibleClients,
+    ...serviceBadges.slice(4, visibleServices),
+  ];
+  const rx = r * 1.66;
+  const ry = r * 1.08;
+  const tilt = -0.18;
+  const cosTilt = Math.cos(tilt);
+  const sinTilt = Math.sin(tilt);
+  const approximateOrbitCircumference = Math.PI * (3 * (rx + ry) - Math.sqrt((3 * rx + ry) * (rx + 3 * ry)));
+  const badgeW = Math.max(54, Math.min(94, approximateOrbitCircumference / badges.length * 0.83));
+  const badgeH = Math.min(36, Math.max(29, r * 0.25));
+
+  const positioned = badges.map((badge, index) => {
+    const angle = (index / badges.length) * Math.PI * 2 + t * 0.105;
+    const x = Math.cos(angle) * rx;
+    const y = Math.sin(angle) * ry;
+    return {
+      ...badge,
+      x: cx + x * cosTilt - y * sinTilt,
+      y: cy + x * sinTilt + y * cosTilt,
+      depth: (Math.sin(angle) + 1) / 2,
+    };
+  }).sort((a, b) => a.depth - b.depth);
+
+  positioned.forEach((badge) => {
+    const perspective = 0.82 + badge.depth * 0.18;
+    const width = badgeW * perspective;
+    const height = badgeH * perspective;
+    ctx.save();
+    ctx.globalAlpha = 0.7 + badge.depth * 0.3;
+    ctx.shadowColor = 'rgba(8, 42, 82, 0.2)';
+    ctx.shadowBlur = 10 * perspective;
+    ctx.shadowOffsetY = 3 * perspective;
+
+    roundedRectPath(ctx, badge.x - width / 2, badge.y - height / 2, width, height, height / 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(8, 42, 82, 0.13)';
+    ctx.stroke();
+
+    const iconRadius = height * 0.29;
+    const iconX = badge.x - width / 2 + height * 0.55;
+    const clientImage = 'logoUrl' in badge ? logoImages.get(badge.logoUrl) : undefined;
+    if (clientImage?.complete && clientImage.naturalWidth > 0) {
+      const imageWidth = height * 0.76;
+      const imageHeight = height * 0.62;
+      const containScale = Math.min(imageWidth / clientImage.naturalWidth, imageHeight / clientImage.naturalHeight);
+      const drawWidth = clientImage.naturalWidth * containScale;
+      const drawHeight = clientImage.naturalHeight * containScale;
+      ctx.drawImage(clientImage, iconX - drawWidth / 2, badge.y - drawHeight / 2, drawWidth, drawHeight);
+    } else {
+      ctx.beginPath();
+      ctx.arc(iconX, badge.y, iconRadius, 0, Math.PI * 2);
+      ctx.fillStyle = badge.color;
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.max(6, height * (badge.mark.length > 1 ? 0.22 : 0.27))}px Arial, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(badge.mark, iconX, badge.y + 0.3);
+    }
+
+    ctx.fillStyle = '#0b2542';
+    ctx.font = `800 ${Math.max(6.5, height * 0.24)}px Arial, sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.fillText(badge.label, iconX + iconRadius + height * 0.18, badge.y + 0.3, width * 0.68);
+    ctx.restore();
+  });
+}
+
+function roundedRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + width - r, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+  ctx.lineTo(x + width, y + height - r);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+  ctx.lineTo(x + r, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
 }
 
 function drawNetworkMesh(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, intensity: number, points: any[]) {

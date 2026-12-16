@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { 
   ArrowRight, 
+  ChevronLeft,
+  ChevronRight,
   Loader2, 
   Calendar, 
   Code,
@@ -59,6 +61,8 @@ const CATEGORY_ICONS: Record<string, any> = {
 };
 
 export function BlogShowcase() {
+  const [page, setPage] = React.useState(0);
+  const [pageSize, setPageSize] = React.useState(4);
   const { data: blogs, loading } = useQueryMesh<any>(
     'managed_content',
     [
@@ -68,6 +72,21 @@ export function BlogShowcase() {
       orderBy('displayOrder', 'asc')
     ]
   );
+
+  // One card row at a time, sized to the responsive grid.
+  React.useEffect(() => {
+    const updatePageSize = () => {
+      const width = window.innerWidth;
+      setPageSize(width >= 1024 ? 4 : width >= 640 ? 2 : 1);
+    };
+    updatePageSize();
+    window.addEventListener('resize', updatePageSize);
+    return () => window.removeEventListener('resize', updatePageSize);
+  }, []);
+
+  React.useEffect(() => {
+    setPage(0);
+  }, [pageSize, blogs.length]);
 
   if (loading && blogs.length === 0) {
     return (
@@ -81,8 +100,8 @@ export function BlogShowcase() {
 
   return (
     <TooltipProvider delayDuration={200}>
-      <section className="py-20 relative overflow-hidden bg-background" id="blog-insights">
-        <div className="max-w-7xl mx-auto px-6 space-y-12">
+      <section className="relative overflow-hidden bg-background py-16" id="blog-insights">
+        <div className="mx-auto max-w-7xl space-y-10 px-5 sm:px-6">
           
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 animate-fade-in-up">
              <div className="space-y-4">
@@ -106,8 +125,9 @@ export function BlogShowcase() {
              </Link>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-             {blogs.map((post: any, idx: number) => {
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+             {blogs.slice(page * pageSize, (page + 1) * pageSize).map((post: any, visibleIdx: number) => {
+               const idx = page * pageSize + visibleIdx;
                const categoryLabel = post.metadata?.blogCategory || 'UPDATE';
                const IconComp = CATEGORY_ICONS[categoryLabel.toUpperCase()] || FileText;
                const displayImage = normalizeStorageUrl(post.image);
@@ -122,12 +142,12 @@ export function BlogShowcase() {
                    transition={{ delay: idx * 0.1, duration: 0.6 }}
                    className="h-full"
                  >
-                    <Card className="p-0 border-none bg-card hover:bg-secondary/5 transition-all duration-700 rounded-[2rem] overflow-hidden group shadow-xl hover:shadow-3xl h-full flex flex-col border border-border/40 hover:border-primary/20 relative">
-                       <div className="absolute top-4 right-4 z-40">
+                    <Card className="relative flex h-full flex-col overflow-hidden rounded-[10px] border border-border/50 bg-card p-0 shadow-md transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:bg-secondary/5 hover:shadow-xl">
+                       <div className="absolute right-3 top-3 z-40">
                           <Tooltip>
                              <TooltipTrigger asChild>
                                 <button 
-                                  className="w-9 h-9 rounded-xl bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none focus:opacity-100"
+                                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 bg-background/85 text-primary shadow-md backdrop-blur-md transition hover:scale-105 focus:opacity-100"
                                   onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
                                   aria-label="View article preview"
                                 >
@@ -138,7 +158,7 @@ export function BlogShowcase() {
                                <TooltipContent 
                                  side="top" 
                                  sideOffset={15} 
-                                 className="w-64 p-5 bg-popover/95 text-popover-foreground rounded-[2rem] border border-border/50 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                                 className="w-64 rounded-xl border border-border/50 bg-popover/95 p-4 text-popover-foreground shadow-xl backdrop-blur-xl animate-in fade-in zoom-in duration-200"
                                >
                                    <div className="space-y-4">
                                      <div className="flex items-center justify-between border-b border-border/50 pb-3">
@@ -179,22 +199,22 @@ export function BlogShowcase() {
                              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
                           </div>
 
-                          <div className="p-6 md:p-8 flex flex-col flex-1 space-y-4">
-                             <div className="inline-flex items-center gap-2 px-3 py-1 bg-secondary/30 rounded-lg border border-border/50 text-primary w-fit">
+                          <div className="flex flex-1 flex-col space-y-3 p-4 sm:p-5">
+                             <div className="inline-flex w-fit items-center gap-2 rounded-md border border-border/50 bg-secondary/30 px-2.5 py-1 text-primary">
                                 <IconComp className="w-3.5 h-3.5" />
                                 <span className="text-[8px] font-black uppercase tracking-widest">{categoryLabel}</span>
                              </div>
 
-                             <div className="space-y-2 flex-1">
-                                <h3 className="text-base md:text-lg font-black tracking-tight leading-tight uppercase group-hover:text-primary transition-colors line-clamp-2">
+                             <div className="flex-1 space-y-2">
+                                <h3 className="line-clamp-2 text-sm font-black uppercase leading-snug tracking-tight transition-colors group-hover:text-primary sm:text-base">
                                   {post.title}
                                 </h3>
-                                <p className="text-[10px] md:text-xs font-medium text-muted-foreground leading-relaxed line-clamp-2 opacity-80">
+                                <p className="line-clamp-2 text-[10px] font-medium leading-relaxed text-muted-foreground opacity-80 sm:text-xs">
                                    {post.description}
                                 </p>
                              </div>
 
-                             <div className="pt-4 border-t border-border/10 flex items-center justify-between mt-auto">
+                             <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/40 pt-3">
                                 <div className="flex items-center gap-4 text-[8px] font-black uppercase text-muted-foreground/60 tracking-widest">
                                    <span className="flex items-center gap-1.5">
                                       <Calendar className="w-3 h-3 text-primary/40" />
@@ -202,7 +222,7 @@ export function BlogShowcase() {
                                    </span>
                                 </div>
                                 
-                                <div className="text-[8px] font-black uppercase tracking-widest text-primary flex items-center gap-2 hover:gap-3 transition-all">
+                                <div className="flex items-center gap-1.5 whitespace-nowrap text-[8px] font-black uppercase tracking-wider text-primary transition-all hover:gap-2.5">
                                    READ ARTICLE <ArrowUpRight className="w-3 h-3" />
                                 </div>
                              </div>
@@ -213,6 +233,31 @@ export function BlogShowcase() {
                );
              })}
           </div>
+          {blogs.length > pageSize && (
+            <div className="flex items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                aria-label="Previous articles"
+                disabled={page === 0}
+                onClick={() => setPage((current) => Math.max(0, current - 1))}
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="min-w-14 text-center text-[10px] font-bold tracking-wider text-muted-foreground">
+                {page + 1} / {Math.ceil(blogs.length / pageSize)}
+              </span>
+              <button
+                type="button"
+                aria-label="Next articles"
+                disabled={(page + 1) * pageSize >= blogs.length}
+                onClick={() => setPage((current) => Math.min(Math.ceil(blogs.length / pageSize) - 1, current + 1))}
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </div>
       </section>
     </TooltipProvider>

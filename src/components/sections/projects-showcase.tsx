@@ -65,7 +65,7 @@ export function ProjectsShowcase() {
 
   if (loading && projects.length === 0) {
     return (
-      <div className="w-full py-24 flex items-center justify-center opacity-40">
+      <div className="flex w-full items-center justify-center py-20 opacity-40">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
@@ -75,21 +75,21 @@ export function ProjectsShowcase() {
 
   return (
     <TooltipProvider delayDuration={200}>
-      <section className="py-12 relative overflow-hidden" id="projects-mesh">
-        <div className="max-w-7xl mx-auto px-6 space-y-10">
+      <section className="relative overflow-hidden bg-slate-50 py-14 text-slate-900 dark:bg-slate-950 dark:text-white sm:py-16" id="projects-mesh">
+        <div className="mx-auto max-w-[1500px] space-y-8 px-4 sm:space-y-10 sm:px-6 lg:px-8">
           
           {/* Header Node */}
-          <div className="text-center space-y-3 animate-fade-in-up">
-             <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.4em] mb-1">
-                <Briefcase className="w-4 h-4 text-primary" /> Our Projects
+          <div className="animate-fade-in-up space-y-4 text-center">
+             <div className="mb-1 inline-flex items-center gap-3 rounded-lg border border-slate-300 bg-white/80 px-5 py-2 text-[10px] font-black uppercase tracking-[0.28em] text-slate-800 shadow-sm dark:border-white/15 dark:bg-slate-900 dark:text-slate-100">
+                <Briefcase className="h-4 w-4 text-teal-700 dark:text-teal-300" /> Our Projects
              </div>
-             <h2 className="text-4xl md:text-5xl font-black tracking-tighter text-foreground uppercase leading-none font-headline text-gradient">
+             <h2 className="bg-gradient-to-r from-teal-600 via-emerald-600 to-green-600 bg-clip-text text-3xl font-black uppercase leading-none tracking-tight text-transparent sm:text-4xl md:text-5xl">
                 Our Featured Projects
              </h2>
           </div>
 
-          {/* 2-Column Mesh - SMALL LENGTH LANDSCAPE DESIGN */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+          {/* Single horizontal row: two cards show on desktop; swipe/scroll for more. */}
+          <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:gap-5 sm:px-0 lg:gap-6 [scrollbar-width:thin] [scrollbar-color:#94a3b8_transparent]">
             {projects.map((node: any, idx: number) => {
               const sequenceNumber = (idx + 1).toString().padStart(2, '0');
               const meta = node.metadata || {};
@@ -102,14 +102,14 @@ export function ProjectsShowcase() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: idx * 0.1, duration: 0.8 }}
-                  className="relative"
+                  className="relative w-[88vw] flex-none snap-start sm:w-[min(80vw,680px)] lg:w-[calc((100%-1.5rem)/2)]"
                 >
                   {/* Discovery Trigger Mesh */}
                   <div className="absolute top-4 right-4 z-40">
                     <Tooltip>
                       <TooltipTrigger asChild>
                          <button 
-                           className="w-9 h-9 rounded-xl bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-xl opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all hover:scale-110 active:scale-95 outline-none focus:opacity-100"
+                           className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white/90 text-slate-700 shadow-md backdrop-blur transition hover:scale-105 active:scale-95 focus:opacity-100 dark:border-white/15 dark:bg-slate-900/90 dark:text-white"
                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
                            aria-label="View mission details"
                          >
@@ -120,7 +120,7 @@ export function ProjectsShowcase() {
                         <TooltipContent 
                           side="top" 
                           sideOffset={15} 
-                          className="w-64 p-5 bg-popover/95 text-popover-foreground rounded-[2rem] border border-border/50 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                          className="w-64 rounded-[3px] border border-slate-200 bg-white/95 p-4 text-slate-900 shadow-xl animate-in fade-in zoom-in duration-200 backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/95 dark:text-white"
                         >
                            <div className="space-y-4">
                               <div className="flex items-center justify-between border-b border-border/50 pb-3">
@@ -147,10 +147,10 @@ export function ProjectsShowcase() {
                     </Tooltip>
                   </div>
 
-                  <Card className="p-0 overflow-hidden flex flex-col sm:flex-row h-full border-border/40 hover:border-primary/30 transition-all duration-700 rounded-[2.5rem] bg-card/60 shadow-xl group min-h-[220px]">
+                  <Card className="group flex h-full min-h-[250px] flex-col overflow-hidden rounded-[10px] border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.08)] transition duration-300 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-[0_14px_32px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-teal-700 sm:min-h-[280px] sm:flex-row">
                     
                     {/* Visual Node */}
-                    <div className="relative w-full sm:w-[35%] h-44 sm:h-auto overflow-hidden bg-secondary/10 shrink-0">
+                    <div className="relative h-48 w-full shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-800 sm:h-auto sm:w-[40%]">
                       <div className="relative w-full h-full transition-transform duration-1000 group-hover:scale-105">
                         {displayImage ? (
                           <Image 
@@ -170,62 +170,65 @@ export function ProjectsShowcase() {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
                       
                       {/* Sequence Node */}
-                      <div className="absolute bottom-3 left-5 z-20">
-                        <span className="text-3xl font-black text-white/30 uppercase font-headline tracking-tighter select-none group-hover:text-primary transition-colors">
+                      <div className="absolute bottom-3 left-3 z-20">
+                        <span className="select-none text-2xl font-black uppercase tracking-tighter text-white/80 transition-colors">
                           {sequenceNumber}
                         </span>
                       </div>
                     </div>
 
                     {/* Information Mesh */}
-                    <div className="flex-1 p-5 md:p-6 flex flex-col justify-between bg-card">
-                      <div className="space-y-4">
+                    <div className="flex min-w-0 flex-1 flex-col justify-between bg-white p-4 dark:bg-slate-900 sm:p-5 lg:p-6">
+                      <div className="space-y-3">
                         <div className="flex justify-start">
-                          <Badge variant="outline" className="text-apn-cyan border-apn-cyan/30 bg-apn-cyan/5 text-[7px] font-black uppercase tracking-[0.2em] px-3 py-1 rounded-full h-auto leading-none">
+                          <Badge variant="outline" className="h-auto rounded-[3px] border border-teal-200 bg-teal-50 px-2.5 py-1 text-[8px] font-black uppercase leading-none tracking-[0.14em] text-teal-800 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-200">
                             {meta.portfolioCategory || 'TECHNICAL PROTOCOL'}
                           </Badge>
                         </div>
 
                         <div className="space-y-1">
-                          <h3 className="text-xl font-black tracking-tight group-hover:text-primary transition-colors leading-none font-headline uppercase truncate">
+                          <h3 className="truncate text-lg font-black uppercase leading-tight tracking-tight text-slate-900 transition-colors group-hover:text-teal-700 dark:text-white dark:group-hover:text-teal-300 sm:text-xl">
                             {node.title}
                           </h3>
-                          <p className="text-[10px] font-medium text-muted-foreground leading-relaxed line-clamp-1 opacity-80">
+                          <p className="line-clamp-2 text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
                             {node.description}
                           </p>
                         </div>
 
-                        <div className="space-y-2 pt-2 border-t border-border/10">
+                        <div className="space-y-2.5 border-t border-slate-200 pt-2.5 dark:border-slate-700">
                           <div className="space-y-1">
                             {meta.projectType && (
-                              <div className="flex items-center gap-4">
-                                  <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Type</span>
-                                  <span className="text-[10px] font-bold text-foreground/80 truncate">{meta.projectType}</span>
+                              <div className="flex min-w-0 items-center gap-3">
+                                  <span className="w-12 shrink-0 text-[11px] font-bold text-slate-800 dark:text-slate-100">Type:</span>
+                                  <span className="truncate text-[11px] font-semibold text-slate-700 dark:text-slate-200">{meta.projectType}</span>
                               </div>
                             )}
                             {meta.projectFocus && (
-                              <div className="flex items-center gap-4">
-                                  <span className="bg-secondary/40 text-[7px] font-black uppercase px-2 py-0.5 rounded-full w-14 text-center text-muted-foreground shrink-0">Focus</span>
-                                  <span className="text-[10px] font-bold text-foreground/80 truncate">{meta.projectFocus}</span>
+                              <div className="flex min-w-0 items-center gap-3">
+                                  <span className="w-12 shrink-0 text-[11px] font-bold text-slate-800 dark:text-slate-100">Focus:</span>
+                                  <span className="truncate text-[11px] font-semibold text-slate-700 dark:text-slate-200">{meta.projectFocus}</span>
                               </div>
                             )}
                           </div>
 
-                          <div className="flex flex-wrap gap-2 pt-2">
-                            {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 3).map((tag: string) => (
-                              <div key={tag} className="flex items-center gap-2.5 px-3 py-1 bg-secondary/30 rounded-full border border-transparent group-hover:border-primary/20 transition-all">
-                                  <Zap className="w-3 h-3 text-[#0dafbe] fill-[#0dafbe]" />
-                                  <span className="text-[9px] font-black uppercase tracking-widest text-foreground">{tag}</span>
-                              </div>
-                            ))}
+                          <div className="border-t border-slate-200 pt-2 dark:border-slate-700">
+                            <p className="mb-1.5 text-[9px] font-black uppercase tracking-[0.12em] text-slate-700 dark:text-slate-200">Technical Stack</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {[...(meta.tools || []), ...(meta.customTools || [])].slice(0, 3).map((tag: string) => (
+                                <div key={tag} className="flex items-center gap-1 rounded-[3px] border border-slate-200 bg-white px-2 py-1 transition-colors group-hover:border-teal-200 dark:border-slate-700 dark:bg-slate-800">
+                                    <Zap className="h-3 w-3 shrink-0 fill-teal-600 text-teal-600 dark:fill-teal-300 dark:text-teal-300" />
+                                    <span className="text-[8px] font-bold text-slate-700 dark:text-slate-200">{tag}</span>
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       </div>
 
-                      <div className="pt-4 border-t border-border/10 flex items-center justify-between">
+                      <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-700">
                         <Link 
                           href={`/portfolio/${node.slug}`}
-                          className="inline-flex items-center gap-1.5 text-primary text-[8px] font-black uppercase tracking-widest hover:gap-2 transition-all group/btn"
+                          className="inline-flex items-center gap-2 rounded-[3px] bg-[#0b2d53] px-4 py-2.5 text-[9px] font-black uppercase tracking-[0.12em] text-white transition hover:gap-3 hover:bg-[#123d6d] group/btn"
                         >
                             View Project <ArrowUpRight className="w-3 h-3 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
                         </Link>
@@ -239,9 +242,9 @@ export function ProjectsShowcase() {
         </div>
 
         {/* View All Gateway */}
-        <div className="flex justify-center pt-6">
+        <div className="flex justify-center pt-5">
           <Link href="/portfolio">
-             <button className="inline-flex items-center gap-4 px-10 py-3.5 bg-primary text-primary-foreground rounded-full text-[10px] font-black uppercase tracking-[0.4em] shadow-3xl hover:scale-105 active:scale-95 transition-all group">
+             <button className="group inline-flex items-center gap-4 rounded-lg bg-[#0b2d53] px-8 py-3.5 text-[10px] font-black uppercase tracking-[0.24em] text-white shadow-lg transition hover:scale-[1.02] hover:bg-[#123d6d] active:scale-95 sm:px-10">
                 <LayoutGrid className="w-4 h-4" />
                 OUR PROJECTS
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-2 transition-transform" />

@@ -48,7 +48,7 @@ export function PublicFooter() {
     intelligence: [
       { label: 'Onboarding', href: '/#onboarding-mesh' },
       { label: 'The Team', href: '/team' },
-      { label: 'Contact', href: 'mailto:hello@apnwebworks.ca' },
+      { label: 'Contact', href: 'mailto:info@apnwebworks.ca' },
       { label: 'Portal', href: '/auth/login' },
     ]
   };
@@ -143,13 +143,13 @@ export function PublicFooter() {
           <div className="lg:col-span-4 space-y-6">
             <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary dark:text-apn-cyan">Discovery</h4>
             <div className="space-y-4">
-              <a href={`mailto:${config?.email || 'hello@apnwebworks.ca'}`} className="flex items-center gap-3 group cursor-pointer">
+              <a href={`mailto:${config?.email || 'info@apnwebworks.ca'}`} className="flex items-center gap-3 group cursor-pointer">
                 <div className="w-9 h-9 rounded-xl bg-primary/5 dark:bg-white/5 border border-border/50 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all">
                   <Mail className="w-3.5 h-3.5 text-primary" />
                 </div>
                 <div>
                    <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest mb-0.5 opacity-60">Email Node</p>
-                   <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">{config?.email || 'hello@apnwebworks.ca'}</p>
+                   <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">{config?.email || 'info@apnwebworks.ca'}</p>
                 </div>
               </a>
               

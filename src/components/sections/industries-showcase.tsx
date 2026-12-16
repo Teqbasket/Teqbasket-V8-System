@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { 
   HeartPulse, 
@@ -16,6 +16,8 @@ import {
   Landmark, 
   Droplets,
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
   Zap,
   Briefcase,
   Building2,
@@ -24,12 +26,9 @@ import {
   Loader2,
   AlertCircle,
   Terminal,
-  ExternalLink,
   Copy,
   Info,
   ShieldCheck,
-  CheckCircle2,
-  X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassCard } from '@/components/shared/glass';
@@ -50,18 +49,30 @@ import Link from 'next/link';
 
 /**
  * APN Industries Mesh - REAL-TIME REGISTRY SYNCHRONIZED v3.2
- * 
- * High-fidelity grid derived from the CMS Industries registry.
- * FIXED: Tooltip now triggers on entire card hover and tap.
+ *
+ * Design refresh only: keeps the existing registry query, permissions,
+ * diagnostic panel, links, and tooltip behavior intact.
  */
 
 const ICON_MAP: Record<string, any> = {
-  HeartPulse, Scale, Home, ShoppingCart, HardHat, Factory, Truck, Utensils, 
-  GraduationCap, Flower2, Landmark, Droplets, Zap, Briefcase, Building2, 
+  HeartPulse, Scale, Home, ShoppingCart, HardHat, Factory, Truck, Utensils,
+  GraduationCap, Flower2, Landmark, Droplets, Zap, Briefcase, Building2,
   Stethoscope, Hammer
 };
 
+// Presentation-only palette, cycled through the existing industry records.
+const INDUSTRY_THEMES = [
+  { panel: 'bg-teal-50 border-teal-100 dark:bg-teal-950/35 dark:border-teal-900/60', icon: 'text-teal-600 dark:text-teal-300', edge: 'border-l-teal-500 dark:border-l-teal-400' },
+  { panel: 'bg-blue-50 border-blue-100 dark:bg-blue-950/35 dark:border-blue-900/60', icon: 'text-blue-600 dark:text-blue-300', edge: 'border-l-blue-500 dark:border-l-blue-400' },
+  { panel: 'bg-violet-50 border-violet-100 dark:bg-violet-950/35 dark:border-violet-900/60', icon: 'text-violet-600 dark:text-violet-300', edge: 'border-l-violet-500 dark:border-l-violet-400' },
+  { panel: 'bg-amber-50 border-amber-100 dark:bg-amber-950/35 dark:border-amber-900/60', icon: 'text-amber-600 dark:text-amber-300', edge: 'border-l-amber-500 dark:border-l-amber-400' },
+  { panel: 'bg-lime-50 border-lime-100 dark:bg-lime-950/35 dark:border-lime-900/60', icon: 'text-lime-700 dark:text-lime-300', edge: 'border-l-lime-600 dark:border-l-lime-400' },
+  { panel: 'bg-sky-50 border-sky-100 dark:bg-sky-950/35 dark:border-sky-900/60', icon: 'text-sky-600 dark:text-sky-300', edge: 'border-l-sky-500 dark:border-l-sky-400' },
+];
+
 export function IndustriesShowcase() {
+  const [page, setPage] = React.useState(0);
+  const [pageSize, setPageSize] = React.useState(4);
   const { profile, isLoaded: permissionsLoaded } = usePermissions();
   const { toast } = useToast();
   const isStaffMember = permissionsLoaded && profile?.roles?.some((r: string) => r !== 'CLIENT');
@@ -76,24 +87,39 @@ export function IndustriesShowcase() {
     ]
   );
 
+  // Keep exactly two card rows at each responsive breakpoint.
+  React.useEffect(() => {
+    const updatePageSize = () => {
+      const width = window.innerWidth;
+      setPageSize(width >= 1280 ? 10 : width >= 768 ? 6 : 4);
+    };
+    updatePageSize();
+    window.addEventListener('resize', updatePageSize);
+    return () => window.removeEventListener('resize', updatePageSize);
+  }, []);
+
+  React.useEffect(() => {
+    setPage(0);
+  }, [pageSize, industries.length]);
+
   const renderDiagnosticPanel = (err: any) => {
     if (!err || !isStaffMember) return null;
     const msg = err.message || '';
     const indexUrl = msg.match(/https?:\/\/console\.firebase\.google\.com[^\s]+/)?.[0];
 
     return (
-      <div className="mt-8 p-8 bg-destructive/5 rounded-[2.5rem] border border-destructive/20 space-y-6 text-left max-w-2xl mx-auto">
-        <div className="flex items-center gap-4 border-b border-destructive/10 pb-4">
-           <Terminal className="w-6 h-6 text-destructive" />
-           <h4 className="text-sm font-black uppercase tracking-widest text-destructive">Admin Diagnostic Node</h4>
+      <div className="mx-auto mt-8 max-w-2xl space-y-5 rounded-[10px] border border-destructive/20 bg-destructive/5 p-5 text-left sm:p-7">
+        <div className="flex items-center gap-3 border-b border-destructive/10 pb-4">
+           <Terminal className="h-5 w-5 text-destructive" />
+           <h4 className="text-xs font-black uppercase tracking-[0.16em] text-destructive">Admin Diagnostic Node</h4>
         </div>
-        <div className="p-4 bg-background/5 rounded-xl border border-destructive/10">
-           <p className="text-xs font-mono text-destructive leading-relaxed whitespace-pre-wrap">{msg}</p>
+        <div className="rounded-[8px] border border-destructive/10 bg-background/5 p-4">
+           <p className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-destructive">{msg}</p>
         </div>
-        <div className="flex gap-4">
-           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="bg-destructive hover:bg-destructive/90 text-white font-black uppercase text-[10px] tracking-widest rounded-xl h-11 px-6">Create Index</Button>}
-           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="rounded-xl border-destructive/20 text-destructive h-11 px-6 gap-2 text-[10px] font-black uppercase tracking-widest">
-              <Copy className="w-4 h-4" /> Copy Error
+        <div className="flex flex-wrap gap-3">
+           {indexUrl && <Button onClick={() => window.open(indexUrl, '_blank')} className="h-10 rounded-[8px] bg-destructive px-5 text-[10px] font-black uppercase tracking-widest text-white hover:bg-destructive/90">Create Index</Button>}
+           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(msg); toast({ title: "Diagnostics Copied" }); }} className="h-10 gap-2 rounded-[8px] border-destructive/20 px-5 text-[10px] font-black uppercase tracking-widest text-destructive">
+              <Copy className="h-4 w-4" /> Copy Error
            </Button>
         </div>
       </div>
@@ -101,26 +127,29 @@ export function IndustriesShowcase() {
   };
 
   return (
-    <section className="py-12 relative overflow-hidden" id="industries">
-      <div className="max-w-7xl mx-auto px-6">
-        
-        {/* Header Node */}
-        <div className="text-center space-y-4 mb-16 animate-fade-in-up">
-           <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-primary/5 rounded-full border border-primary/10 text-[9px] font-black text-primary uppercase tracking-[0.5em]">
+    <section className="relative overflow-hidden bg-slate-50 py-14 text-slate-900 dark:bg-background dark:text-foreground sm:py-16" id="industries">
+      <div className="pointer-events-none absolute -left-32 top-10 h-72 w-72 rounded-full bg-teal-300/10 blur-3xl dark:bg-teal-500/5" />
+      <div className="pointer-events-none absolute -right-28 top-20 h-80 w-80 rounded-full bg-blue-300/10 blur-3xl dark:bg-blue-500/5" />
+
+      <div className="relative mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8">
+        {/* Existing header content, restyled */}
+        <div className="mb-10 space-y-4 text-center sm:mb-12">
+           <div className="inline-flex items-center gap-2.5 rounded-[8px] border border-slate-200 bg-white px-4 py-2 text-[9px] font-black uppercase tracking-[0.24em] text-[#12395d] shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+              <Briefcase className="h-4 w-4" />
               INDUSTRIES WE EMPOWER
            </div>
-           <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground dark:text-white uppercase leading-none font-headline text-gradient">
+           <h2 className="bg-gradient-to-r from-teal-600 via-emerald-600 to-green-600 bg-clip-text text-3xl font-black uppercase leading-tight tracking-tight text-transparent sm:text-4xl lg:text-[42px]">
               POWERING GROWTH FOR BUSINESSES
            </h2>
         </div>
 
         {loading ? (
           <div className="flex justify-center py-24">
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
           </div>
         ) : error ? (
-          <div className="py-12 text-center space-y-6">
-            <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+          <div className="space-y-5 py-12 text-center">
+            <AlertCircle className="mx-auto h-12 w-12 text-destructive" />
             <div className="space-y-2">
               <p className="text-sm font-black uppercase tracking-widest text-destructive">Registry Synchronization Failure</p>
               <p className="text-xs font-medium text-muted-foreground">The technical discover mesh for industries could not be established.</p>
@@ -128,85 +157,95 @@ export function IndustriesShowcase() {
             {renderDiagnosticPanel(error)}
           </div>
         ) : industries.length === 0 ? (
-          <div className="py-24 text-center border-2 border-dashed border-border/30 rounded-[3rem] opacity-40">
-             <Briefcase className="w-12 h-12 mx-auto mb-4" />
+          <div className="rounded-[10px] border border-dashed border-border/50 py-20 text-center opacity-60">
+             <Briefcase className="mx-auto mb-4 h-10 w-10" />
              <p className="text-xs font-black uppercase tracking-widest">Verticals Registry Quiescent</p>
           </div>
         ) : (
           <TooltipProvider delayDuration={200}>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 md:gap-6">
-              {industries.map((item, idx) => {
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
+              {industries.slice(page * pageSize, (page + 1) * pageSize).map((item, visibleIdx) => {
+                const idx = page * pageSize + visibleIdx;
                 const IconComp = ICON_MAP[item.icon || 'Briefcase'] || Briefcase;
+                const theme = INDUSTRY_THEMES[idx % INDUSTRY_THEMES.length];
+                const sequenceNumber = String(idx + 1).padStart(2, '0');
+
                 return (
                   <motion.div
                     key={item.id}
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 16 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ delay: idx * 0.05, duration: 0.6 }}
+                    transition={{ delay: idx * 0.04, duration: 0.45 }}
                     viewport={{ once: true }}
-                    className="relative"
+                    className="relative h-full"
                   >
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <div className="relative group">
-                          {/* Card Linkage Mesh */}
-                          <Link href={`/industries/${item.slug}`}>
-                            <GlassCard className="group p-6 h-full flex flex-col items-center text-center gap-6 rounded-[2.5rem] bg-card/40 border-border/40 hover:border-primary/30 transition-all duration-500 shadow-xl cursor-pointer">
-                              <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-primary/5 border border-primary/10 group-hover:scale-110 transition-all duration-500 shadow-inner">
-                                <IconComp className="w-5 h-5 text-primary" />
+                        <div className="group relative h-full">
+                          {/* Card click target and destination are unchanged */}
+                          <Link href={`/industries/${item.slug}`} className="block h-full rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2">
+                            <GlassCard className={cn('group relative flex h-full min-h-[258px] w-full flex-col overflow-hidden rounded-[10px] border border-slate-200/90 border-l-4 bg-white p-3 text-left shadow-[0_7px_18px_rgba(15,35,55,0.07)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(15,35,55,0.12)] dark:border-slate-700 dark:bg-slate-900 sm:p-4', theme.edge)}>
+                              {/* Industry-specific visual panel; all mapped icons remain visible */}
+                              <div className={cn('relative mb-3 flex h-[94px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] border', theme.panel)}>
+                                <span className="absolute left-2.5 top-2.5 rounded-[5px] bg-white/90 px-2 py-1 text-[8px] font-black tracking-wider text-slate-600 dark:bg-slate-900/80 dark:text-slate-300">
+                                  {sequenceNumber}
+                                </span>
+                                <span className="absolute left-1/2 top-3 -translate-x-1/2 text-[7px] font-black uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500">
+                                  Sector
+                                </span>
+                                <div className="pointer-events-none absolute -right-3 -top-8 h-24 w-24 rounded-full border border-current opacity-[0.07]" />
+                                <div className="pointer-events-none absolute -bottom-12 -left-2 h-24 w-24 rounded-full border border-current opacity-[0.07]" />
+                                <div className={cn('relative flex h-14 w-14 items-center justify-center rounded-[10px] border border-white/80 bg-white/85 shadow-sm dark:border-white/10 dark:bg-slate-900/60', theme.icon)}>
+                                  <IconComp className="h-7 w-7" strokeWidth={1.8} />
+                                </div>
                               </div>
-                              <div className="space-y-2 flex-1">
-                                <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground leading-tight">
+
+                              <div className="flex flex-1 flex-col">
+                                <h3 className="text-[13px] font-black uppercase leading-5 tracking-[0.035em] text-slate-900 dark:text-white sm:text-sm">
                                   {item.title}
                                 </h3>
-                                <p className="text-[9px] font-medium text-muted-foreground leading-relaxed max-w-[140px] mx-auto line-clamp-2">
+                                <p className="mt-2 line-clamp-4 text-xs font-medium leading-[1.2rem] text-slate-600 dark:text-slate-300">
                                   {item.description}
                                 </p>
                               </div>
-                              <div className="w-10 h-10 rounded-full bg-secondary/30 border border-border/50 flex items-center justify-center group-hover:bg-primary group-hover:border-primary transition-all duration-500 shadow-lg">
-                                <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary-foreground transition-colors" />
+
+                              <div className="mt-3 flex items-center justify-end border-t border-slate-100 pt-2.5 dark:border-slate-700">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#0b2d53] text-white shadow-sm transition duration-200 group-hover:translate-x-0.5 group-hover:bg-[#164675]">
+                                  <ArrowUpRight className="h-4 w-4" />
+                                </span>
                               </div>
                             </GlassCard>
                           </Link>
 
-                          {/* Discovery Identity Node (Mobile Cue) */}
-                          <div className="absolute top-4 right-4 z-40 pointer-events-none">
-                            <div className="w-7 h-7 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 flex items-center justify-center text-primary shadow-lg opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all duration-500">
-                               <Info className="w-3.5 h-3.5" />
-                            </div>
+                          {/* Info icon remains visible on every card; tooltip still works on hover and tap */}
+                          <div className="pointer-events-none absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-[7px] border border-slate-200 bg-white/95 text-slate-600 shadow-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+                            <Info className="h-3.5 w-3.5" />
                           </div>
                         </div>
                       </TooltipTrigger>
 
                       <TooltipPortal>
-                        <TooltipContent 
-                          side="top" 
-                          sideOffset={15} 
-                          className="z-[250] w-72 p-6 bg-popover/95 text-popover-foreground rounded-[2.5rem] border border-primary/20 shadow-[0_30px_70px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in duration-300 backdrop-blur-xl"
+                        <TooltipContent
+                          side="top"
+                          sideOffset={12}
+                          className="z-[250] w-72 rounded-[10px] border border-slate-200 bg-white/95 p-5 text-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.2)] animate-in fade-in zoom-in duration-200 backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/95 dark:text-white"
                         >
-                           <div className="space-y-5">
-                              <div className="flex items-center justify-between border-b border-border/50 pb-3">
-                                 <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-center">
-                                       <IconComp className="w-4 h-4 text-primary" />
-                                    </div>
-                                    <span className="text-[9px] font-black uppercase tracking-[0.2em] text-primary">Sector Node</span>
+                           <div className="space-y-4">
+                              <div className="flex items-center gap-3 border-b border-slate-200 pb-3 dark:border-slate-700">
+                                 <div className={cn('flex h-9 w-9 items-center justify-center rounded-[8px] border bg-white dark:bg-slate-800', theme.panel, theme.icon)}>
+                                    <IconComp className="h-4 w-4" />
                                  </div>
+                                 <span className="text-[9px] font-black uppercase tracking-[0.2em] text-teal-700 dark:text-teal-300">Sector Node</span>
                               </div>
                               <div className="space-y-2">
-                                 <p className="text-[11px] font-black uppercase text-foreground leading-tight">{item.title}</p>
-                                 <p className="text-[11px] font-medium leading-relaxed text-muted-foreground">
+                                 <p className="text-[11px] font-black uppercase leading-tight text-slate-900 dark:text-white">{item.title}</p>
+                                 <p className="text-[11px] font-medium leading-relaxed text-slate-600 dark:text-slate-300">
                                     {item.description}
                                  </p>
                               </div>
-                              <div className="pt-3 border-t border-border/10 flex items-center justify-between">
-                                 <div className="flex items-center gap-2">
-                                    <ShieldCheck className="w-3.5 h-3.5 text-primary opacity-40" />
-                                    <span className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-60">Registry Verified</span>
-                                 </div>
-                                 <div className="lg:hidden">
-                                    <X className="w-3 h-3 opacity-40" />
-                                 </div>
+                              <div className="flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-700">
+                                 <ShieldCheck className="h-3.5 w-3.5 text-teal-600 dark:text-teal-300" />
+                                 <span className="text-[7px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Registry Verified</span>
                               </div>
                            </div>
                         </TooltipContent>
@@ -216,6 +255,33 @@ export function IndustriesShowcase() {
                 );
               })}
             </div>
+            {industries.length > pageSize && (
+              <div className="mt-5 flex items-center justify-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label="Previous industries"
+                  disabled={page === 0}
+                  onClick={() => setPage((current) => Math.max(0, current - 1))}
+                  className="h-9 w-9 rounded-[8px] border-slate-300 p-0 text-[#0b2d53] disabled:opacity-40 dark:border-slate-700 dark:text-white"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="min-w-16 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {page + 1} / {Math.ceil(industries.length / pageSize)}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label="Next industries"
+                  disabled={(page + 1) * pageSize >= industries.length}
+                  onClick={() => setPage((current) => Math.min(Math.ceil(industries.length / pageSize) - 1, current + 1))}
+                  className="h-9 w-9 rounded-[8px] border-slate-300 p-0 text-[#0b2d53] disabled:opacity-40 dark:border-slate-700 dark:text-white"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
           </TooltipProvider>
         )}
       </div>

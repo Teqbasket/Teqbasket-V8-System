@@ -1,33 +1,53 @@
-# APN Business OS - Project Memory
+# Project Memory
 
-## 🏗️ System Architecture
-- **Framework**: Next.js 15.5 (App Router), React 19.
-- **Styling**: Tailwind CSS, Shadcn UI, Framer Motion.
-- **Design Language**: APN Liquid-Glass (High-fidelity translucency, blurs, and glossy reflections).
-- **Registry Node (Database)**: Firebase Firestore (Memory-cache optimized for Workstations).
-- **Identity Mesh**: Firebase Auth with MFA and OTP protocols.
-- **Asset Registry**: Hybrid Mesh (Firebase Storage for Private Docs / cPanel for Public Media).
-- **Execution Mesh**: Node.js 20.x, Vercel/Firebase App Hosting.
+This document provides a comprehensive overview of the project, including its purpose, key technologies, and architecture.
 
-## 🚀 Core Modules
-- **Public Discovery**: Home, About, Team, Services, Industries, Pricing, Portfolio, Blog.
-- **Command Hub (Admin)**: 
-    - **CRM Mesh**: Client and lead management.
-    - **Production Desk**: Project and task orchestration with time-tracking.
-    - **Finance Hub**: Invoicing, capital stabilization, and budget telemetry.
-    - **CMS Architect**: Real-time management of all public content nodes.
-    - **Mail Center**: Multi-account SMTP/IMAP synchronization with zero-trust isolation.
-    - **DevOps Monitor**: Infrastructure pulse and domain lifecycle management.
-- **Security Kernel**: RBAC permissions mesh, forensic audit logging, and automated threat detection.
-- **Licensing Mesh**: Real-time synchronization with the external APN License Platform via HMAC-secured webhooks.
+## Project Overview
 
-## 📅 Roadmap: Extension Cycle v9.0
-- **Project History Mesh**: Implementation of /projects/{id}/cases and /versions to track lifecycle transitions.
-- **Internal Team Calendar**: Scoped appointment registry for staff-only resource synchronization.
-- **Registry Hardening**: Update backend.json with new ProjectCase and TeamAppointment schemas.
+The project is a modern, full-stack web application built with Next.js and Firebase. It leverages a variety of technologies to provide a rich user experience and a robust backend.
 
-## 💎 Recent Calibrations (Infrastructure & Media)
-- **Diagnostic Protocol Stabilization (DIAG-AL4KQI)**: Resolved 404 blockages in the Connectivity Handshake stage.
-- **Legal Compliance Mesh**: Synchronized Privacy, Terms, and Cookie policies with a unified wide-layout Server Component architecture.
-- **Establish Live Status**: Resolved deadlocks in the publication action node for the LEGAL category.
-- **Cookie Consent Mesh**: Implemented Zero-Trust compliance banner with granular preference orchestration.
+## Key Technologies
+
+### Frontend
+
+*   **Next.js:** A React framework for building server-side rendered and statically generated web applications.
+*   **React:** A JavaScript library for building user interfaces.
+*   **TypeScript:** A typed superset of JavaScript that compiles to plain JavaScript.
+*   **Tailwind CSS:** A utility-first CSS framework for rapidly building custom designs.
+*   **Shadcn/ui:** A collection of re-usable components built using Radix UI and Tailwind CSS.
+*   **Framer Motion:** A library for creating animations.
+
+### Backend
+
+*   **Firebase:** A platform for building web and mobile applications, providing services such as authentication, database, storage, and hosting.
+*   **Genkit:** A framework for building AI-powered features.
+*   **Stripe:** A payment processing platform.
+*   **Nodemailer:** A library for sending emails.
+
+### Testing
+
+*   **Jest:** A JavaScript testing framework.
+*   **React Testing Library:** A library for testing React components.
+
+## Architecture
+
+The application is a Next.js application with a serverless backend. The frontend is built with React and Tailwind CSS, and the backend is powered by Firebase services. The application also uses Genkit for AI-powered features and Stripe for payment processing.
+
+The `next.config.ts` file is configured to:
+
+*   Ignore TypeScript and ESLint errors during builds.
+*   Allow server-side rendering of external packages.
+*   Set a body size limit of 50mb for server actions.
+*   Optimize images from external sources.
+*   Set a strict Content Security Policy (CSP) to prevent cross-site scripting (XSS) attacks.
+
+## Project Structure
+
+The project is organized into the following directories:
+
+*   `src/app`: Contains the main application code, including pages, components, and actions.
+*   `src/components`: Contains re-usable UI components.
+*   `src/lib`: Contains utility functions and libraries.
+*   `src/services`: Contains services for interacting with external APIs.
+*   `src/ai`: Contains the Genkit AI flows.
+*   `docs`: Contains project documentation.

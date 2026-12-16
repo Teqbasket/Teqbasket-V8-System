@@ -10,11 +10,11 @@ import type { ManagedContentNode, Project } from '@/types/domain';
 import { Badge } from '@/components/ui/badge';
 
 /**
- * APN Real-time Partner Marquee - COLOUR OPTIMIZED v11.2
- * 
+ * APN Real-time Partner Marquee - COMPACT COLOUR OPTIMIZED v11.3
+ *
  * High-fidelity infinite scroll mesh for corporate reputation nodes.
- * Forensicially synchronizes with both the PORTFOLIO registry and PUBLISHED projects.
- * Optimized to prevent duplication and prioritize brand-consistent logos.
+ * Synchronizes with the PORTFOLIO registry and PUBLISHED projects,
+ * removes duplicate partner names, and prioritizes brand-consistent logos.
  */
 export function PartnerMarquee() {
   // 1. Registry Handshake: Manual Portfolio Nodes (Explicit brand logos)
@@ -38,24 +38,31 @@ export function PartnerMarquee() {
 
   // 3. Technical Logo Resolution Mesh
   const logoMesh = useMemo(() => {
-    // We use a Map keyed by name to ensure unique partner representation
+    // Use a Map keyed by name to ensure unique partner representation.
     const uniqueMap = new Map<string, { id: string; name: string; url: string }>();
 
-    // A. Ingest Manual Partners (Top Priority - usually higher fidelity logos)
-    partners.forEach(p => {
-      if (p.image) {
-        uniqueMap.set(p.title.toUpperCase(), { id: p.id, name: p.title, url: p.image });
+    // Manual partners take priority because they usually have higher-fidelity logos.
+    partners.forEach((partner) => {
+      if (partner.image) {
+        uniqueMap.set(partner.title.toUpperCase(), {
+          id: partner.id,
+          name: partner.title,
+          url: partner.image,
+        });
       }
     });
 
-    // B. Ingest Auto-Synced Project Partners
-    projects.forEach(p => {
-      const logo = p.showcaseMetadata?.clientLogo || p.image;
-      const name = p.clientName || p.title;
-      
-      // If we don't have this partner yet, or the project provides a specific client logo
+    // Add published projects when a matching partner has not already been added.
+    projects.forEach((project) => {
+      const logo = project.showcaseMetadata?.clientLogo || project.image;
+      const name = project.clientName || project.title;
+
       if (logo && !uniqueMap.has(name.toUpperCase())) {
-        uniqueMap.set(name.toUpperCase(), { id: `sync-${p.id}`, name, url: logo });
+        uniqueMap.set(name.toUpperCase(), {
+          id: `sync-${project.id}`,
+          name,
+          url: logo,
+        });
       }
     });
 
@@ -64,49 +71,58 @@ export function PartnerMarquee() {
 
   if ((loadingPartners || loadingProjects) && logoMesh.length === 0) {
     return (
-      <div className="w-full py-12 flex items-center justify-center opacity-40">
-        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      <div className="flex w-full items-center justify-center py-8 opacity-40">
+        <Loader2 className="h-5 w-5 animate-spin text-primary" />
       </div>
     );
   }
 
   if (logoMesh.length === 0) return null;
 
-  // Duplicate to ensure seamless scroll across wide viewports
-  // Using 6x multiplier for dense high-res screens
-  const extendedMesh = [...logoMesh, ...logoMesh, ...logoMesh, ...logoMesh, ...logoMesh, ...logoMesh];
+  // Duplicate the data to maintain the seamless marquee animation.
+  const extendedMesh = [
+    ...logoMesh,
+    ...logoMesh,
+    ...logoMesh,
+    ...logoMesh,
+    ...logoMesh,
+    ...logoMesh,
+  ];
 
   return (
-    <section className="w-full overflow-hidden py-12 border-y border-border/30 bg-secondary/10 backdrop-blur-md select-none shadow-inner relative z-20">
-      <div className="flex whitespace-nowrap relative">
-        <motion.div 
-          className="flex gap-24 md:gap-40 items-center px-4"
+    <section className="relative z-20 w-full select-none overflow-hidden border-y border-border/30 bg-secondary/10 py-7 shadow-inner backdrop-blur-md">
+      <div className="relative flex whitespace-nowrap">
+        <motion.div
+          className="flex items-center gap-14 px-4 md:gap-28"
           animate={{ x: [-2000, 0] }}
-          transition={{ 
-            duration: 60, 
-            repeat: Infinity, 
-            ease: "linear" 
+          transition={{
+            duration: 60,
+            repeat: Infinity,
+            ease: 'linear',
           }}
         >
-          {extendedMesh.map((node, i) => (
-            <div 
-              key={`${node.id}-${i}`} 
-              className="flex items-center justify-center shrink-0 transition-all duration-700 hover:scale-110 group relative"
+          {extendedMesh.map((node, index) => (
+            <div
+              key={`${node.id}-${index}`}
+              className="group relative flex shrink-0 items-center justify-center transition-transform duration-500 hover:scale-105"
             >
-              <div className="relative h-12 md:h-16 w-44 md:w-64">
+              <div className="relative h-10 w-36 md:h-14 md:w-52">
                 <Image
                   src={node.url}
                   alt={node.name}
                   fill
-                  className="object-contain transition-all duration-500"
+                  className="object-contain transition-opacity duration-300"
                 />
               </div>
-              
-              {/* Strategic Identity Indicator */}
-              <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-all duration-500">
-                 <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest bg-background/90 backdrop-blur-md border-primary/20 text-primary whitespace-nowrap px-3 py-0.5">
-                    {node.name}
-                 </Badge>
+
+              {/* Partner name appears on hover without changing the marquee data. */}
+              <div className="pointer-events-none absolute -bottom-7 left-1/2 -translate-x-1/2 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                <Badge
+                  variant="outline"
+                  className="whitespace-nowrap border-primary/20 bg-background/90 px-2.5 py-0.5 text-[7px] font-black uppercase tracking-widest text-primary backdrop-blur-md"
+                >
+                  {node.name}
+                </Badge>
               </div>
             </div>
           ))}
